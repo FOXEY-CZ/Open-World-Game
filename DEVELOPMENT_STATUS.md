@@ -242,6 +242,14 @@
 - Inspected actual 07-pedestrians.png: named greeting, visible NPC and player on the sidewalk, differentiated clothing. Both share the same rigid prototype silhouette and a street lamp partially obstructs the frame. HUD reports 6 FPS with CPU software graphics, not actual GPU performance.
 - Next: build first AI traffic with a separate controller, safe road routes and obstruction detection, without interfering with verified player vehicle controls. NPC physical reactions, persistent identity and daily schedules still outstanding. Android, multiplayer and physical-device input/rendering not yet verified.
 
+## 0.0.15 — First autonomous road traffic (2026-11-27)
+
+- Added separate traffic controller inheriting shared exterior geometry, with two differently colored cars on opposing right-hand lanes x +/-2.0. AI cars use simplified opaque windows, no cockpit, cameras or headlights; player vehicle retains full configuration.
+- AI accelerates toward 6/7 m/s, brakes based on swept body detection and stopping distance, illuminates rear brake lamps and resumes when clear. Traffic mask includes pedestrians and player/world bodies. Vehicles are not enterable. No overtaking, intersections, lane changes, steering AI or seated drivers.
+- At the ends of the current single road, traffic waits near the player and recycles to the opposite end only when both locations are at least 18m from the observer and the destination shape is clear. Observer follows player or occupied player car. This is a prototype recycling mechanism, not a connected route network; parked player car can obstruct a lane.
+- Added eight assertions (61 expected total), including opposing movement, lane adherence, braking before actual player collider, brake lamps, resumption and endpoint recycling. Ambient traffic is explicitly disabled during previous deterministic movement checks and enabled for traffic checks. Eighth real screenshot required. Full integrated traffic/player driving is not yet exhaustively tested.
+- Version 0.0.15 in feature/traffic-015 pending CI and render review; main remains 0.0.14. Physical-device performance, Android and multiplayer remain outstanding.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
