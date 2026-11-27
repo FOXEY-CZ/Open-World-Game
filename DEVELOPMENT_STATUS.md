@@ -206,6 +206,13 @@
 - Five new assertions for cockpit components, camera switches, speed display and steering wheel; expected total 39. Sixth real render capture 06-cockpit.png required in Windows CI.
 - Version bumped to 0.0.12 on feature/cockpit-012. Material transparency, cockpit visibility, visual quality and runtime compatibility pending actual render/build review. Main remains verified 0.0.11. Physical GPU performance and mobile input untested.
 
+## 0.0.12 — Verified cockpit and merge (2026-11-27)
+
+- PR #6 run 46031509354 passed all 39 assertions, six actual OpenGL Compatibility captures, Windows x64 export, checksum and Windows headless startup. One known dummy renderer teardown warning remains.
+- Merged PR #6 into main at 71d5026b91d60f8b8bf53fab101b2146554bee93. Windows artifact 15214243401 and screenshots 15214053703.
+- Inspected actual 05-driving.png and 06-cockpit.png. Tapered exterior and visible transparent cabin, steering wheel, road view and digital speed display confirmed at rest. Roof occupies too much of cockpit frame; exposed painted body surface and simplistic dashboard/door trim need work. Rear seat visible through glazing; body still primitive. Capture reports 4–5 FPS in software renderer, not a physical GPU benchmark.
+- Next: adjust driver viewpoint and cabin lining/dashboard, improve vehicle exterior details and add collision/handling tests. Consider expanding actual gameplay instead of indefinite visual tweaks. No physical Windows graphics/input, Android build or multiplayer verification yet.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
