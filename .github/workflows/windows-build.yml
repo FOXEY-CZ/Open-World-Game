@@ -141,6 +141,8 @@ jobs:
           test -s visual-capture/73-relay-panel.png
           test -s visual-capture/74-southwood-overview.png
           test -s visual-capture/75-southwood-trail.png
+          test -s visual-capture/76-listening-post.png
+          test -s visual-capture/77-receiver-interior.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
