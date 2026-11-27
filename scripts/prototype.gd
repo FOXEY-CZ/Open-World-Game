@@ -543,7 +543,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving):
+		if not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.inspect_transmitter(player.global_position,not player.driving):
 			interact_vehicle()
 	if not startup_check:
 		return
@@ -591,6 +591,12 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label("Inspect relay" if touch_mode() else "E: inspect relay")
 		if country.can_read_post(player.global_position,not player.driving):
 			hud.text += "\n"+language.label("Inspect receiver" if touch_mode() else "E: inspect receiver")
+		if country.can_open_cellar_door(player.global_position,not player.driving):
+			hud.text += "\n"+language.label("Open door" if touch_mode() else "E: open door")
+		if country.can_inspect_transmitter(player.global_position,not player.driving):
+			hud.text += "\n"+language.label("Inspect transmitter" if touch_mode() else "E: inspect transmitter")
+		if country.transmitter_remaining>0.0:
+			hud.text += "\n"+language.label(country.TRANSMITTER_TEXT)
 		if country.post_remaining>0.0:
 			hud.text += "\n"+language.label(country.POST_TEXT)
 		if country.relay_remaining>0.0:
