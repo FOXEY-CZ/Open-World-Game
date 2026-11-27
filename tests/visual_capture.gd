@@ -590,6 +590,11 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("84-recovered-transmitter.png")):
 		quit(1)
 		return
+	session.world.country.restore_exploration(true,true,true,true,true,true,true,true)
+	session.show_journal("playing",3)
+	if not await _save_frame(folder.path_join("85-investigation-journal.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
