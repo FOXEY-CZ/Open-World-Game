@@ -26,15 +26,20 @@ var speed := 0.0
 var road_wetness := 0.0
 var road_snow := 0.0
 var visibility_loss := 0.0
+const SURFACE_GRIP := {"asphalt":1.0,"concrete":0.95,"gravel":0.78,"soil":0.72,"grass":0.64}
+var driving_surface := "asphalt"
+var surface_grip := 1.0
 var grip := 1.0
 var terrain_visual: Node3D
 var terrain_pose := Vector3.ZERO
 
-func set_road_conditions(wetness: float, fog: float, snow: float = 0.0) -> void:
+func set_road_conditions(wetness: float, fog: float, snow: float = 0.0, surface: String = "asphalt") -> void:
+	driving_surface = surface if SURFACE_GRIP.has(surface) else "asphalt"
+	surface_grip = float(SURFACE_GRIP[driving_surface])
 	road_wetness = clampf(wetness,0.0,1.0)
 	visibility_loss = clampf(fog,0.0,1.0)
 	road_snow = clampf(snow,0.0,1.0)
-	grip = minf(lerpf(1.0,0.58,road_wetness),lerpf(1.0,0.36,road_snow))
+	grip = surface_grip*minf(lerpf(1.0,0.58,road_wetness),lerpf(1.0,0.36,road_snow))
 
 # Sample dedicated gentle terrain under the four wheel positions.
 func sample_terrain_pose(at: Vector3,yaw: float) -> Vector3:
@@ -57,7 +62,7 @@ func braking_acceleration() -> float:
 	return 15.0*grip
 
 func steering_grip() -> float:
-	return minf(lerpf(1.0,0.72,road_wetness),lerpf(1.0,0.52,road_snow))
+	return sqrt(surface_grip)*minf(lerpf(1.0,0.72,road_wetness),lerpf(1.0,0.52,road_snow))
 
 var camera: Camera3D
 var driver_camera: Camera3D
