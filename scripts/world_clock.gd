@@ -22,6 +22,8 @@ var star_material: StandardMaterial3D
 var moon_material: StandardMaterial3D
 var night_visibility := 0.0
 var observer_position := Vector3.ZERO
+var cloud_cover := 0.0
+var weather_fog := 0.0
 
 func configure(sun_node: DirectionalLight3D, env: Environment) -> void:
 	sun = sun_node
@@ -147,20 +149,23 @@ func _apply() -> void:
 	daylight = smoothstep(-0.15,0.30,elevation)
 	var twilight := smoothstep(-0.20,0.02,elevation)*(1.0-smoothstep(0.02,0.42,elevation))
 	sun.rotation_degrees = Vector3(-maxf(elevation*65.0,0.1),fposmod((hour-6.0)*15.0-100.0,360.0),0)
-	sun.light_energy = 0.82*smoothstep(-0.02,0.25,elevation)
+	sun.light_energy = 0.82*smoothstep(-0.02,0.25,elevation)*lerpf(1.0,0.24,cloud_cover)
 	sun.light_color = Color("#fff1da").lerp(Color("#ffad72"),twilight)
 	sun.visible = sun.light_energy > 0.002
-	environment.ambient_light_energy = lerpf(0.12,0.40,daylight)
+	environment.ambient_light_energy = lerpf(0.12,0.40,daylight)*lerpf(1.0,0.78,cloud_cover)
 	environment.ambient_light_color = Color("#687ca7").lerp(Color("#d6deeb"),daylight)
 	var horizon := Color("#17213a").lerp(Color("#aebac2"),daylight).lerp(Color("#d58b69"),twilight*0.65)
-	sky_material.sky_top_color = Color("#080f24").lerp(Color("#315782"),daylight)
+	var cloud_color := Color("#17202d").lerp(Color("#929ca5"),daylight)
+	horizon = horizon.lerp(cloud_color,cloud_cover*0.85)
+	sky_material.sky_top_color = Color("#080f24").lerp(Color("#315782"),daylight).lerp(cloud_color,cloud_cover)
 	sky_material.sky_horizon_color = horizon
 	sky_material.ground_horizon_color = horizon.darkened(0.35)
 	sky_material.ground_bottom_color = Color("#101722").lerp(Color("#424a3d"),daylight)
 	environment.fog_light_color = horizon
-	street_light_level = 1.0-smoothstep(-0.10,0.18,elevation)
+	environment.fog_density = lerpf(0.0025,0.055,weather_fog)
+	street_light_level = maxf(1.0-smoothstep(-0.10,0.18,elevation),cloud_cover*weather_fog*0.6)
 	lamp_material.emission_energy_multiplier = 2.8*street_light_level
-	night_visibility = 1.0-smoothstep(-0.25,-0.08,elevation)
+	night_visibility = (1.0-smoothstep(-0.25,-0.08,elevation))*(1.0-cloud_cover)
 	celestial.visible = night_visibility>0.01
 	star_material.albedo_color = Color("#10182a").lerp(Color("#cbd8ef"),night_visibility)
 	moon_material.albedo_color = Color("#10182a").lerp(Color("#dce4ef"),night_visibility)
