@@ -30,6 +30,9 @@ var cloud_material: ShaderMaterial
 var cloud_drift := Vector2.ZERO
 var cloud_wind := Vector2.ZERO
 var cloud_quality := 2
+var cloud_shadow_strength := 0.0
+var morning_mist := 0.0
+var atmosphere_surfaces: Dictionary = {}
 var weather_fog := 0.0
 var daylight_hours := 12.0
 var noon_altitude := 65.0
@@ -143,6 +146,7 @@ func set_cloud_quality(quality: int) -> void:
 	cloud_quality = clampi(quality,0,2)
 	cloud_dome.visible = cloud_quality>0
 	cloud_material.set_shader_parameter("fine_detail",cloud_quality==2)
+	_apply()
 
 func register_lamp(at: Vector3) -> void:
 	var lens := MeshInstance3D.new()
@@ -209,6 +213,12 @@ func _apply() -> void:
 	cloud_material.set_shader_parameter("daylight",daylight)
 	cloud_material.set_shader_parameter("twilight",twilight)
 	cloud_material.set_shader_parameter("sun_direction",sun.transform.basis.z.normalized())
+	cloud_material.set_shader_parameter("solar_glow",smoothstep(-0.02,0.12,elevation)*(1.0-cloud_cover*0.85))
+	cloud_shadow_strength = 0.22*daylight*sin(clampf(cloud_cover,0.0,1.0)*PI) if cloud_quality>0 else 0.0
+	for material in atmosphere_surfaces.values():
+		if material is ShaderMaterial:
+			material.set_shader_parameter("cloud_shadow_strength",cloud_shadow_strength)
+			material.set_shader_parameter("cloud_shadow_offset",cloud_drift)
 	var horizon := Color("#17213a").lerp(Color("#9cabb8"),daylight).lerp(Color("#e79b75"),twilight*0.82)
 	var cloud_color := Color("#17202d").lerp(Color("#929ca5"),daylight)
 	horizon = horizon.lerp(cloud_color,cloud_cover*0.85)
@@ -217,7 +227,9 @@ func _apply() -> void:
 	sky_material.ground_horizon_color = horizon.darkened(0.35)
 	sky_material.ground_bottom_color = Color("#101722").lerp(Color("#424a3d"),daylight)
 	environment.fog_light_color = horizon
-	environment.fog_density = lerpf(0.0016,0.055,weather_fog)
+	var since_sunrise := hour-sunrise_hour()
+	morning_mist = smoothstep(-0.7,0.05,since_sunrise)*(1.0-smoothstep(0.35,2.1,since_sunrise))*(1.0-weather_fog)*(1.0-cloud_cover*0.65)
+	environment.fog_density = lerpf(0.0016,0.055,weather_fog)+morning_mist*0.0045
 	street_light_level = maxf(1.0-smoothstep(-0.10,0.18,elevation),cloud_cover*weather_fog*0.6)
 	lamp_material.emission_energy_multiplier = 2.8*street_light_level
 	night_visibility = (1.0-smoothstep(-0.25,-0.08,elevation))*(1.0-cloud_cover)
