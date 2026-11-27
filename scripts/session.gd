@@ -152,6 +152,7 @@ func request_continue() -> void:
 
 func resume_game() -> void:
 	menu_state = "playing"
+	world.refresh_hud()
 	overlay.hide()
 	get_tree().paused = false
 	touch_pause.visible = DisplayServer.is_touchscreen_available()
@@ -257,6 +258,7 @@ func change_language(value: String) -> void:
 	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.29"
 	touch_pause.text = language.label("Menu")
 	world.refresh_touch_labels()
+	world.refresh_hud()
 	show_settings(settings_return)
 
 func _leave_settings() -> void:
