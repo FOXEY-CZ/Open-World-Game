@@ -87,6 +87,7 @@ func _build_world() -> void:
 		var z: float = -31.0 + i * 19.0
 		_house(Vector3(-15, 0, z), Color("#b4b2a1") if i % 2 == 0 else Color("#a18b78"), 1, i % 3)
 		_house(Vector3(15, 0, z + 4), Color("#d0c8b7") if i % 2 == 0 else Color("#779090"), -1, (i + 1) % 3)
+	_build_street_details()
 	# Fences at the ends of the local test area.
 	for z in [-49.5, 49.5]:
 		_box(Vector3(0, 0.8, z), Vector3(120, 1.7, 0.25), Color("#70746a"), true)
@@ -100,6 +101,71 @@ func _build_world() -> void:
 		_box(Vector3(-6.3, 2.2, z), Vector3(0.14, 4.4, 0.14), Color("#4c5051"), true)
 		_box(Vector3(-5.65, 4.35, z), Vector3(1.4, 0.16, 0.22), Color("#727779"))
 		_box(Vector3(-5.05, 4.22, z), Vector3(0.45, 0.12, 0.40), Color("#ded7c3"))
+
+func _build_street_details() -> void:
+	# Leave the road, entry paths and the existing house collision test lane clear.
+	for i in range(4):
+		var z: float = -31.0 + i * 19.0
+		_front_garden(Vector3(-8.1, 0, z), 1)
+		_front_garden(Vector3(8.1, 0, z + 4), -1)
+	# Parallel parking bays in the verge, not in the driving lane.
+	for side in [-1, 1]:
+		var x: float = side * 7.25
+		for z in [-39.0, -20.0, -1.0, 18.0, 37.0]:
+			_parking_bay(Vector3(x, 0, z))
+	# Street furniture clear of the main pedestrian route.
+	for z in [-16.0, 22.0]:
+		_bench(Vector3(-6.7, 0, z), 1)
+		_bench(Vector3(6.7, 0, z + 4.0), -1)
+	for z in [-42.0, 3.0, 42.0]:
+		_bin(Vector3(-6.65, 0, z))
+		_bin(Vector3(6.65, 0, z))
+	# Marked crossing near the north end of the residential street.
+	for i in range(9):
+		_box(Vector3(-3.2 + i * 0.8, 0.043, -44.0), Vector3(0.39, 0.008, 2.7), Color("#e0ded1"))
+	for side in [-1, 1]:
+		_box(Vector3(side * 4.05, 0.012, -44), Vector3(0.34, 0.02, 2.7), Color("#b5a789"))
+
+func _front_garden(p: Vector3, facing: int) -> void:
+	# Paired planting beds flank the entrance; no fence blocks the path.
+	for offset in [-3.4, 3.4]:
+		var center: Vector3 = p + Vector3(-facing * 0.65, 0, offset)
+		_box(center + Vector3(0, 0.02, 0), Vector3(1.0, 0.04, 2.8), Color("#655645"))
+		for j in range(3):
+			var shrub := MeshInstance3D.new()
+			var mesh := SphereMesh.new()
+			mesh.radius = 0.34
+			mesh.height = 0.56
+			mesh.radial_segments = 8
+			mesh.rings = 4
+			mesh.material = _material(Color("#536944") if j % 2 == 0 else Color("#40563d"))
+			shrub.mesh = mesh
+			shrub.position = center + Vector3(0, 0.28, -0.82 + j * 0.82)
+			add_child(shrub)
+	# Short side dividers behind the parking verge, preserving entrance gaps.
+	for offset in [-6.4, 6.4]:
+		_box(p + Vector3(-facing * 0.9, 0.42, offset), Vector3(1.4, 0.84, 0.09), Color("#87877a"), true)
+		_box(p + Vector3(-facing * 0.9, 0.86, offset), Vector3(1.5, 0.08, 0.15), Color("#aaa89b"))
+
+func _parking_bay(p: Vector3) -> void:
+	_box(p + Vector3(0, 0.012, 0), Vector3(2.35, 0.024, 5.1), Color("#626360"))
+	for offset in [-2.49, 2.49]:
+		_box(p + Vector3(0, 0.029, offset), Vector3(2.25, 0.009, 0.085), Color("#dedad1"))
+
+func _bench(p: Vector3, facing: int) -> void:
+	var wood := Color("#87715a")
+	var metal := Color("#454b4d")
+	_box(p + Vector3(0, 0.47, 0), Vector3(0.46, 0.09, 1.65), wood, true)
+	for offset in [-0.62, 0.62]:
+		_box(p + Vector3(0, 0.23, offset), Vector3(0.30, 0.46, 0.09), metal)
+		_box(p + Vector3(-facing * 0.20, 0.70, offset), Vector3(0.09, 0.52, 0.09), metal)
+	for y in [0.72, 0.88]:
+		_box(p + Vector3(-facing * 0.24, y, 0), Vector3(0.07, 0.12, 1.65), wood)
+
+func _bin(p: Vector3) -> void:
+	_box(p + Vector3(0, 0.43, 0), Vector3(0.40, 0.86, 0.40), Color("#3d4b48"), true)
+	_box(p + Vector3(0, 0.88, 0), Vector3(0.47, 0.08, 0.47), Color("#303737"))
+	_box(p + Vector3(0, 0.82, -0.208), Vector3(0.27, 0.095, 0.015), Color("#222626"))
 
 func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
 	# Three related fixed architectural types; retain the footprint for physics tests.
@@ -246,7 +312,7 @@ func _build_hud() -> void:
 func _process(_delta: float) -> void:
 	if is_instance_valid(hud):
 		var hint := "Left drag: move | Right drag: look" if DisplayServer.is_touchscreen_available() else "WASD | Shift | Space | V: FPS/TPS | Esc: mouse"
-		hud.text = "ROADS YET UNKNOWN  |  0.0.6  |  %s  |  %d FPS\n%s" % ["FPS" if player.first_person else "TPS", Engine.get_frames_per_second(), hint]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.7  |  %s  |  %d FPS\n%s" % ["FPS" if player.first_person else "TPS", Engine.get_frames_per_second(), hint]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
