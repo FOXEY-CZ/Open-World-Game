@@ -265,6 +265,12 @@
 - Existing straight-road AI traffic is deliberately unchanged, still recycles at endpoints; connected road graph is the basis for future route traversal, turning and right-of-way. No traffic signs, new pedestrian routes, building interiors, streaming or actual town-scale map yet.
 - Version 0.0.16 on feature/road-network-016 pending rendered tests/export and visual review; main remains verified 0.0.15. Physical-device performance, Android and multiplayer remain outstanding.
 
+## 0.0.16 — Road geometry import fix (2026-11-27)
+
+- Initial PR #10 run 46035265991 failed during GDScript import: road_network.gd could not infer types of curb and line from untyped loop values. Gameplay tests, visual captures and Windows export were skipped.
+- Commit 4a92de28589549169aa25fe5d715ab282de4d346 explicitly declares Vector2 and converts side to float in both calculations. No map layout or test expectations changed.
+- Review new CI run before merge. Main remains verified 0.0.15; 69 assertions, ninth capture and Windows launch remain pending.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
