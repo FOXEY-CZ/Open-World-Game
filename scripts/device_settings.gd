@@ -59,5 +59,6 @@ func apply(world) -> void:
 	world.car.set_spray_quality(quality)
 	world.weather.rain.amount = [100,200,320][quality]
 	world.weather.snow.amount = [60,120,180][quality]
+	world.player.flashlight.shadow_enabled = quality==2
 	world.player.look_sensitivity = SENSITIVITIES[sensitivity]
 	Engine.max_fps = FPS_LIMITS[fps_option]
