@@ -29,6 +29,14 @@ func _run() -> void:
 		push_error("Player missing")
 		quit(1)
 		return
+	var landscape = world.get_node_or_null("Landscape")
+	_check(landscape != null, "Landscape module present")
+	if landscape != null:
+		var near_trunks := landscape.get_node_or_null("bark_near") as MultiMeshInstance3D
+		_check(near_trunks != null and near_trunks.multimesh != null and near_trunks.multimesh.instance_count == 48, "48 local tree trunks batched")
+		var far_trunks := landscape.get_node_or_null("bark_far") as MultiMeshInstance3D
+		_check(far_trunks != null and far_trunks.multimesh != null and far_trunks.multimesh.instance_count > 0, "Distant forest batched")
+		_check(landscape._hill_height(60.0, 50.0) < 0.0 and landscape._hill_height(-60.0, -50.0) < 0.0, "Backdrop stays below playable corners")
 	await _frames(90)
 	_check(player.is_on_floor(), "Player lands on ground")
 	_check(absf(player.position.y) < 0.15, "Ground contact height")

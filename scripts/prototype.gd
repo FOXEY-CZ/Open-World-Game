@@ -2,6 +2,7 @@ extends Node3D
 
 const PlayerScript = preload("res://scripts/player.gd")
 const SurfaceDetail = preload("res://shaders/surface_detail.gdshader")
+const LandscapeScript = preload("res://scripts/landscape.gd")
 var player: PlayerScript
 var hud: Label
 var move_finger := -1
@@ -98,10 +99,9 @@ func _build_world() -> void:
 		_box(Vector3(0, 0.8, z), Vector3(120, 1.7, 0.25), Color("#70746a"), true)
 	for x in [-59.5, 59.5]:
 		_box(Vector3(x, 0.8, 0), Vector3(0.25, 1.7, 100), Color("#70746a"), true)
-	for i in range(48):
-		var side := -1.0 if i % 2 == 0 else 1.0
-		var p := Vector3(side * rng.randf_range(24, 55), 0, rng.randf_range(-45, 45))
-		_tree(p, rng.randf_range(3.0, 6.0))
+	var landscape := LandscapeScript.new()
+	landscape.name = "Landscape"
+	add_child(landscape)
 	for z in range(-40, 45, 14):
 		_box(Vector3(-6.3, 2.2, z), Vector3(0.14, 4.4, 0.14), Color("#4c5051"), true)
 		_box(Vector3(-5.65, 4.35, z), Vector3(1.4, 0.16, 0.22), Color("#727779"))
@@ -254,40 +254,6 @@ func _gable(p: Vector3, z: float, color: Color) -> void:
 	instance.position = p
 	add_child(instance)
 
-func _tree(p: Vector3, h: float) -> void:
-	var trunk := MeshInstance3D.new()
-	var bark := CylinderMesh.new()
-	bark.top_radius = 0.075
-	bark.bottom_radius = 0.19
-	bark.height = h * 0.72
-	bark.radial_segments = 8
-	bark.material = _material(Color("#665243"))
-	trunk.mesh = bark
-	trunk.position = p + Vector3(0, bark.height * 0.5, 0)
-	add_child(trunk)
-	var body := StaticBody3D.new()
-	body.position = trunk.position
-	var collider := CollisionShape3D.new()
-	var shape := CylinderShape3D.new()
-	shape.radius = 0.18
-	shape.height = bark.height
-	collider.shape = shape
-	body.add_child(collider)
-	add_child(body)
-	for i in range(5):
-		var instance := MeshInstance3D.new()
-		var mesh := SphereMesh.new()
-		mesh.radius = h * (0.25 if i == 0 else 0.19)
-		mesh.height = mesh.radius * 2.35
-		mesh.radial_segments = 12
-		mesh.rings = 6
-		mesh.material = _material(Color("#3e583e") if (i % 2 == 0) else Color("#4f6342"))
-		instance.mesh = mesh
-		var angle := float(i) * TAU / 4.0
-		var offset := 0.0 if i == 0 else h * 0.17
-		instance.position = p + Vector3(cos(angle) * offset, h * (0.83 if i == 0 else 0.67), sin(angle) * offset)
-		add_child(instance)
-
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -329,7 +295,7 @@ func _physics_process(_delta: float) -> void:
 func _process(_delta: float) -> void:
 	if is_instance_valid(hud):
 		var hint := "Left drag: move | Right drag: look" if DisplayServer.is_touchscreen_available() else "WASD | Shift | Space | V: FPS/TPS | Esc: mouse"
-		hud.text = "ROADS YET UNKNOWN  |  0.0.7  |  %s  |  %d FPS\n%s" % ["FPS" if player.first_person else "TPS", Engine.get_frames_per_second(), hint]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.8  |  %s  |  %d FPS\n%s" % ["FPS" if player.first_person else "TPS", Engine.get_frames_per_second(), hint]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
