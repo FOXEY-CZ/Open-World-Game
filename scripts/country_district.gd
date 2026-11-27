@@ -428,6 +428,9 @@ func _make_splash_sound() -> AudioStreamWAV:
 	return stream
 
 func _update_splash_drops() -> void:
+	if pond_ripples[0].z>=0.50 and pond_ripples[1].z>=0.50:
+		splash_drops.visible = false
+		return
 	var active := false
 	for slot in range(2):
 		var event := pond_ripples[slot]
