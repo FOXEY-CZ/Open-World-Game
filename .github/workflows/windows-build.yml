@@ -118,7 +118,7 @@ jobs:
           $log = Join-Path $PWD 'windows-launch.log'
           $expected = ((Get-Content 'prototype/SHA256SUMS.txt') -split '\s+')[0]
           if ((Get-FileHash $exe -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
-          $process = Start-Process -FilePath $exe -ArgumentList @('--headless', '--quit-after', '120', '--log-file', $log) -PassThru
+          $process = Start-Process -FilePath $exe -ArgumentList @('--headless', '--log-file', $log, '--', '--verify-startup') -PassThru
           if (-not $process.WaitForExit(60000)) {
             Stop-Process -Id $process.Id -Force
             throw 'Windows launch timed out'
@@ -126,7 +126,41 @@ jobs:
           if ($process.ExitCode -ne 0) { throw "Windows exit code: $($process.ExitCode)" }
           if (-not (Test-Path $log)) { throw 'No Godot launch log' }
           Get-Content $log
-          if (Select-String -Path $log -Pattern 'SCRIPT ERROR|Parse Error|ERROR:') { throw 'Engine errors in launch log' }
+          $lines = @(Get-Content $log)
+          $ready = [array]::IndexOf($lines, 'RYU_STARTUP_READY')
+          $physics = [array]::IndexOf($lines, 'RYU_STARTUP_PHYSICS_OK')
+          if ($ready -lt 0 -or $physics -le $ready) { throw 'Startup or physics readiness marker missing' }
+          $dummyShutdownCount = 0
+          for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -notmatch 'SCRIPT ERROR|Parse Error|ERROR:') { continue }
+            # Known Godot 4.3 dummy renderer teardown diagnostic only.
+            if ($i -gt $physics -and $lines[$i] -match '^(USER )?ERROR: Parameter "m" is null\.
+      - name: Upload Windows launch log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-launch-diagnostics
+          path: windows-launch.log
+          if-no-files-found: ignore
+          retention-days: 7
+ -and ($i + 1) -lt $lines.Count -and $lines[$i + 1] -match '^\s*at: mesh_get_surface_count \(servers/rendering/dummy/storage/mesh_storage\.h:120\)
+      - name: Upload Windows launch log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-launch-diagnostics
+          path: windows-launch.log
+          if-no-files-found: ignore
+          retention-days: 7
+) {
+              $dummyShutdownCount++
+              continue
+            }
+            throw "Unexpected engine error: $($lines[$i])"
+          }
+          if ($dummyShutdownCount -gt 1) { throw "Dummy renderer error count increased: $dummyShutdownCount" }
+          if ($dummyShutdownCount -eq 1) { Write-Warning 'Known single dummy renderer shutdown diagnostic remains; real rendering is checked separately.' }
+          Write-Host 'Windows startup and physics readiness verified in headless mode.'
       - name: Upload Windows launch log
         if: always()
         uses: actions/upload-artifact@v4
