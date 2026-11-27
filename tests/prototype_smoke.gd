@@ -1338,6 +1338,34 @@ func _run() -> void:
 			break
 	touch_player.touch_move = Vector2.ZERO
 	_check(cellar_exited, "Player walks back up ramp to surface")
+	touch_player.global_position = Vector3(-11,-2.95,187.0)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var security_ray := PhysicsRayQueryParameters3D.create(Vector3(-11,-1.7,187.8),Vector3(-11,-1.7,189.2),1)
+	_check(not country_space.intersect_ray(security_ray).is_empty() and not country.cellar_door_open, "Closed cellar door blocks passage")
+	_check(not country.open_cellar_door(Vector3(-11,0,187),true) and not country.open_cellar_door(Vector3(-11,-2.95,187),false), "Door interaction requires a nearby pedestrian below ground")
+	_check(not country.inspect_transmitter(Vector3(-11,-2.95,191),true), "Transmitter requires opened security door")
+	_check(country.open_cellar_door(touch_player.global_position,true), "Nearby player opens security door")
+	await _frames(65)
+	_check(country.cellar_door.position.x> -8.80 and country_space.intersect_ray(security_ray).is_empty(), "Sliding door physically clears doorway")
+	touch_player.rotation.y = PI
+	touch_player.touch_move = Vector2(0,-1)
+	await _frames(55)
+	touch_player.touch_move = Vector2.ZERO
+	await _frames(8)
+	_check(touch_player.global_position.z>189.8 and touch_player.global_position.z<191.6, "Player can walk through opened door")
+	_check(country.inspect_transmitter(touch_player.global_position,true) and country.transmitter_found, "Recovered transmitter reveals fourth story clue")
+	var door_snapshot: Dictionary = slot.capture(session_world)
+	_check(door_snapshot.exploration.cellar_door_open and door_snapshot.exploration.transmitter_found and slot.validate(door_snapshot,session_world), "Door and clue progress captured")
+	door_snapshot.exploration.cellar_door_open = false
+	_check(not slot.validate(door_snapshot,session_world), "Inconsistent transmitter progress rejected")
+	var threshold_snapshot: Dictionary = slot.capture(session_world)
+	threshold_snapshot.player.position = [-11.0,-2.95,188.5]
+	_check(not slot._safe_positions(threshold_snapshot,session_world), "Moving door threshold cannot be used as save position")
+	var transmitter_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(true,true,true,true,true,true)
+	await _frames(2)
+	_check(transmitter_saved and slot.load_world(session_world) and country.cellar_door_open and country.transmitter_found and country.transmitter_remaining==0.0, "Save restores opened door and transmitter discovery")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
