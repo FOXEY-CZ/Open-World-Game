@@ -59,6 +59,11 @@ const QUARRY_SITE := Rect2(-20,276,66,34)
 var quarry_discovered := false
 var quarry_rock_count := 0
 var quarry_terrain: MeshInstance3D
+const PROCESSING_HALL_SITE := Rect2(-4,292,12,16)
+const PROCESSING_HALL_LEVEL := 0.10
+var processing_wall_count := 0
+var conveyor_roller_count := 0
+var quarry_container_count := 0
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -149,6 +154,7 @@ func build(game_world) -> void:
 	_build_cascade_details()
 	_build_rock_cave()
 	_build_quarry()
+	_build_processing_hall()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -1620,7 +1626,11 @@ func quarry_height(x: float,z: float) -> float:
 	var end_bank := 0.35*smoothstep(308.0,316.0,z)*smoothstep(4.0,12.0,side)
 	var floor_height := 0.12+0.12*sin(x*0.16)*sin(z*0.09)
 	floor_height *= smoothstep(3.0,9.0,side)
-	return lerpf(ridge_forest_height(x,260.0),floor_height+benches+end_bank,approach)
+	var base := lerpf(ridge_forest_height(x,260.0),floor_height+benches+end_bank,approach)
+	var hall_distance := Vector2(maxf(absf(x-2.0)-8.0,0.0),maxf(absf(z-300.0)-10.0,0.0)).length()
+	base = lerpf(PROCESSING_HALL_LEVEL,base,smoothstep(0.0,3.0,hall_distance))
+	var equipment_distance := Vector2(maxf(absf(x-26.0)-6.0,0.0),maxf(absf(z-306.0)-8.0,0.0)).length()
+	return lerpf(PROCESSING_HALL_LEVEL,base,smoothstep(0.0,3.0,equipment_distance))
 
 func _build_quarry() -> void:
 	var surface := SurfaceTool.new()
@@ -1706,6 +1716,87 @@ func _build_quarry() -> void:
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(batch)
 	quarry_rock_count = group.instance_count
+
+func _processing_wall(point: Vector3,size: Vector3,color: String) -> void:
+	_box(point,size,color,true)
+	processing_wall_count += 1
+
+func _build_processing_hall() -> void:
+	var y := PROCESSING_HALL_LEVEL
+	# Ground-level factory shell, open northern loading bay and east access.
+	_box(Vector3(2,y+0.015,300),Vector3(12,0.03,16),"#a5a29a")
+	_processing_wall(Vector3(-4,y+2.35,300),Vector3(0.22,4.7,16),"#676d70")
+	_processing_wall(Vector3(2,y+2.35,308),Vector3(12,4.7,0.22),"#676d70")
+	for x in [-2.5,6.5]:
+		_processing_wall(Vector3(x,y+2.35,292),Vector3(3.0,4.7,0.22),"#676d70")
+	_processing_wall(Vector3(2,y+4.25,292),Vector3(6,0.90,0.22),"#676d70")
+	for z in [295.0,305.0]:
+		_processing_wall(Vector3(8,y+2.35,z),Vector3(0.22,4.7,6),"#676d70")
+	_processing_wall(Vector3(8,y+4.05,300),Vector3(0.22,1.30,4),"#676d70")
+	# Flat corrugated metal roof and rusted exposed frame.
+	_box(Vector3(2,y+4.85,300),Vector3(12.6,0.26,16.5),"#454b4d",true)
+	for z in [292.3,296.0,300.0,304.0,307.7]:
+		for x in [-3.75,7.75]:
+			_box(Vector3(x,y+2.32,z),Vector3(0.24,4.64,0.24),"#875c45",true)
+		_box(Vector3(2,y+4.52,z),Vector3(11.8,0.22,0.24),"#875c45")
+	for i in range(13):
+		var x := -4.0+float(i)
+		_box(Vector3(x,y+5.0,300),Vector3(0.055,0.09,16.2),"#676d70")
+	# Wall cladding ribs; keep the two loading openings unobstructed.
+	for z in range(293,308):
+		_box(Vector3(-4.14,y+2.35,float(z)),Vector3(0.07,4.4,0.10),"#454b4d")
+	for x in range(-3,8):
+		_box(Vector3(float(x),y+2.35,308.14),Vector3(0.10,4.4,0.07),"#454b4d")
+	_sign_text("PROCESSING 02",Vector3(2,y+4.20,291.86),PI,0.009)
+	# A stationary crusher body, feed hopper and control panel in the west bay.
+	_box(Vector3(-1.5,y+0.60,303.5),Vector3(2.6,1.2,3.1),"#454b4d",true)
+	_box(Vector3(-1.5,y+1.55,303.5),Vector3(2.35,0.70,2.7),"#875c45",true)
+	_box(Vector3(-1.5,y+2.20,303.5),Vector3(2.75,0.60,2.95),"#676d70",true)
+	_box(Vector3(-1.5,y+2.52,303.5),Vector3(2.15,0.08,2.15),"#292e31")
+	_box(Vector3(0.2,y+0.75,305.2),Vector3(0.8,1.5,0.55),"#454b4d",true)
+	for i in range(3):
+		_box(Vector3(-0.02+float(i)*0.20,y+1.24,304.90),Vector3(0.10,0.10,0.04),"#b36d39")
+	# External stopped conveyor. Solid frame supports an inclined belt.
+	var start := Vector3(24,y+0.75,298)
+	var finish := Vector3(24,y+3.00,310)
+	var delta := finish-start
+	var belt := world._box((start+finish)*0.5,Vector3(1.7,0.20,delta.length()),Color("#292e31"),true) as MeshInstance3D
+	belt.get_parent().rotation.x = -atan2(delta.y,delta.z)
+	for z in [298.0,302.0,306.0,310.0]:
+		var height := lerpf(0.75,3.0,(z-298.0)/12.0)
+		for x in [23.15,24.85]:
+			_box(Vector3(x,y+height*0.5,z),Vector3(0.18,height,0.18),"#875c45",true)
+		_box(Vector3(24,y+height-0.18,z),Vector3(1.9,0.15,0.16),"#875c45")
+	for i in range(16):
+		var at := start.lerp(finish,float(i)/15.0)
+		for side in [-1.0,1.0]:
+			_box(at+Vector3(side*0.90,0.10,0),Vector3(0.12,0.16,0.30),"#875c45")
+		_box(at+Vector3(0,0.12,0),Vector3(1.62,0.10,0.12),"#676d70")
+		conveyor_roller_count += 1
+	# Two static corrugated storage containers, separate from the haul road.
+	for z in [300.0,311.0]:
+		var center := Vector3(30,y+1.25,z)
+		_box(center,Vector3(2.45,2.5,5.8),"#875c45",true)
+		for i in range(9):
+			var rib_z: float = z-2.55+float(i)*0.63
+			for side in [-1.0,1.0]:
+				_box(Vector3(30+side*1.25,y+1.25,rib_z),Vector3(0.06,2.38,0.12),"#676d70")
+		for x in [29.4,30.6]:
+			_box(Vector3(x,y+1.2,z-2.94),Vector3(1.12,2.2,0.06),"#655645")
+			_box(Vector3(x,y+1.2,z-3.00),Vector3(0.06,1.9,0.06),"#676d70")
+		quarry_container_count += 1
+	# Visible cross-link from the haul road; floor collision comes from terrain.
+	_box(Vector3(9,y+0.045,300),Vector3(2.0,0.025,4.0),"#8c8370")
+	driving_surfaces.append({"rect":Rect2(-4,292,12,16),"kind":"concrete"})
+	# One small fixture; no electricity, repair or operation chores.
+	var lamp := OmniLight3D.new()
+	lamp.name = "ProcessingHallFill"
+	lamp.position = Vector3(2,y+3.9,302)
+	lamp.light_color = Color("#d4c6a9")
+	lamp.light_energy = 0.16
+	lamp.omni_range = 7.0
+	lamp.shadow_enabled = false
+	add_child(lamp)
 
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.

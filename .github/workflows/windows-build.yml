@@ -171,6 +171,9 @@ jobs:
           test -s visual-capture/103-rock-shelter-interior.png
           test -s visual-capture/104-abandoned-quarry.png
           test -s visual-capture/105-quarry-weigh-station.png
+          test -s visual-capture/106-quarry-processing-hall.png
+          test -s visual-capture/107-processing-hall-interior.png
+          test -s visual-capture/108-quarry-conveyor.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
