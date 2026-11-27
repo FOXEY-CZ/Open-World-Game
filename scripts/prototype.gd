@@ -523,7 +523,8 @@ func _physics_process(_delta: float) -> void:
 		save_feedback = maxf(0.0,save_feedback-_delta)
 	junction_control.update_traffic(traffic)
 	player.thermal.advance(_delta,climate.temperature_c,weather.wind.length(),weather.rain_intensity(),player.driving)
-	car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover)
+	var car_point := Vector2(car.global_position.x,car.global_position.z)
+	car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,country.driving_surface_at(car_point))
 	for npc_car in traffic:
 		npc_car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover)
 		npc_car.update_automatic_lights(maxf(world_clock.street_light_level,maxf(weather.state.y,weather.state.z)),world_clock.observer_position)
