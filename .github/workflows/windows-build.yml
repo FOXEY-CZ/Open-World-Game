@@ -127,6 +127,8 @@ jobs:
           test -s visual-capture/59-clouds-day.png
           test -s visual-capture/60-clouds-twilight.png
           test -s visual-capture/61-morning-mist.png
+          test -s visual-capture/62-full-moon.png
+          test -s visual-capture/63-quarter-moon.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
