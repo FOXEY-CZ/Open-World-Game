@@ -684,6 +684,20 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("101-creek-pool.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-33,2.5,246)
+	quality_camera.look_at(Vector3(-40,2.0,246))
+	if not await _save_frame(folder.path_join("102-rock-shelter-entrance.png")):
+		quit(1)
+		return
+	shelter_player.global_position = Vector3(-40,0.85,246)
+	shelter_player.rotation.y = PI/2.0
+	shelter_player.pitch = 0.0
+	if not shelter_player.flashlight_on:
+		shelter_player.toggle_flashlight()
+	shelter_player._apply_camera()
+	if not await _save_frame(folder.path_join("103-rock-shelter-interior.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

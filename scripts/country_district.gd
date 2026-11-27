@@ -4,7 +4,7 @@ const SOUTH_END := 260.0
 const WIDTH := 160.0
 const AREA := 33600.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -47,6 +47,14 @@ const CASCADE_DROP := 0.48
 var cascade_rock_count := 0
 var cascade_moss_count := 0
 var creek_pool_mesh: MeshInstance3D
+const ROCK_CAVE_SITE := Rect2(-48,242,12,8)
+const ROCK_CAVE_LEVEL := 0.80
+const ROCK_CAVE_NOTE := Vector3(-42,1.58,244.65)
+const ROCK_CAVE_TEXT := "Field report: The signal was stronger near the old quarry. Follow the marked survey route before the next transmission."
+var cave_note_found := false
+var cave_remaining := 0.0
+var rock_cave_mesh: MeshInstance3D
+var rock_cave_body: StaticBody3D
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -135,6 +143,7 @@ func build(game_world) -> void:
 	_build_ridge_understory()
 	_build_creek()
 	_build_cascade_details()
+	_build_rock_cave()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -409,6 +418,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	cellar_remaining = maxf(0.0,cellar_remaining-delta)
 	advance_cellar_door(delta)
 	archive_remaining = maxf(0.0,archive_remaining-delta)
+	cave_remaining = maxf(0.0,cave_remaining-delta)
 	_update_ridge_audio(delta,point,on_foot)
 	_update_creek_audio(point,on_foot)
 	if not lookout_discovered and on_foot and LOOKOUT_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-LOOKOUT_LEVEL)<1.0:
@@ -439,7 +449,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -457,6 +467,8 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	archive_remaining = 0.0
 	set_archive_panel_open(panel_open)
 	lookout_discovered = lookout_seen
+	cave_note_found = cave_read
+	cave_remaining = 0.0
 
 func _rest_details() -> void:
 	# Small picnic shelter beside the existing tables; keep parking clear.
@@ -985,7 +997,9 @@ func ridge_forest_height(x: float,z: float) -> float:
 	if distance>bank:
 		channel = lerpf(level+0.12,level+0.24,clampf((distance-bank)/2.0,0.0,1.0))
 	var length_blend := smoothstep(200.0,CREEK_START,z)*(1.0-smoothstep(CREEK_END,260.0,z))
-	return lerpf(base,channel,length_blend*(1.0-smoothstep(bank+2.0,bank+6.0,distance)))
+	base = lerpf(base,channel,length_blend*(1.0-smoothstep(bank+2.0,bank+6.0,distance)))
+	var cave_distance := Vector2(maxf(absf(x+42.0)-8.0,0.0),maxf(absf(z-246.0)-4.0,0.0)).length()
+	return lerpf(ROCK_CAVE_LEVEL,base,smoothstep(0.0,6.0,cave_distance))
 
 func _ridge_height_at(x: float,z: float) -> float:
 	return southwood_height(x,z) if z<=200.0 else ridge_forest_height(x,z)
@@ -1064,6 +1078,8 @@ func _build_ridge_forest() -> void:
 			x = -40.0
 		if x>=-23.0 and x<=16.0 and absf(z-230.0)<3.5:
 			z = 235.0 if z>=230.0 else 224.0
+		if ROCK_CAVE_SITE.grow(3.0).has_point(Vector2(x,z)):
+			z = 235.0-float(i%3)*2.0
 		var at := Vector3(x,ridge_forest_height(x,z),z)
 		var leafy := i%3==0
 		var h := random.randf_range(4.5,8.5) if leafy else random.randf_range(5.5,11.0)
@@ -1094,7 +1110,7 @@ func _build_ridge_forest() -> void:
 	ridge_forest_tree_count = 72
 
 func _ridge_detail_allowed(point: Vector2) -> bool:
-	return absf(point.x-14.0)>3.5 and not LOOKOUT_SITE.grow(2.0).has_point(point) and not Rect2(12,242,17,6).has_point(point) and absf(point.x-CREEK_X)>creek_bank_radius(point.y)+2.5 and not Rect2(-34,227,5,25).has_point(point) and not Rect2(-31,226,48,8).has_point(point)
+	return absf(point.x-14.0)>3.5 and not LOOKOUT_SITE.grow(2.0).has_point(point) and not Rect2(12,242,17,6).has_point(point) and absf(point.x-CREEK_X)>creek_bank_radius(point.y)+2.5 and not Rect2(-34,227,5,25).has_point(point) and not Rect2(-31,226,48,8).has_point(point) and not ROCK_CAVE_SITE.grow(3.0).has_point(point) and not Rect2(-38,244,6,4).has_point(point)
 
 func _build_ridge_understory() -> void:
 	var random := RandomNumberGenerator.new()
@@ -1113,7 +1129,7 @@ func _build_ridge_understory() -> void:
 			var z := random.randf_range(202.0,256.0)
 			# Keep every quality prefix distributed over the region.
 			if not _ridge_detail_allowed(Vector2(x,z)):
-				x = random.randf_range(-73.0,-39.0)
+				x = random.randf_range(-73.0,-54.0)
 			var scale := random.randf_range(0.65,1.30)
 			var size := Vector3.ONE*scale
 			var offset := 0.02
@@ -1353,6 +1369,107 @@ func _build_cascade_details() -> void:
 	cascade_rock_count = stones.instance_count
 	cascade_moss_count = mosses.instance_count
 
+func _build_rock_cave() -> void:
+	# Hand-built irregular arch shell. Both ends remain physically open.
+	# Outer faces and inner faces share the same ring geometry and end caps.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world._material(Color("#77766d")))
+	var inner_profile: Array[Vector2] = [Vector2(-1.90,0),Vector2(-1.85,1.55),Vector2(-1.18,2.38),Vector2(0,2.62),Vector2(1.18,2.38),Vector2(1.85,1.55),Vector2(1.90,0)]
+	var inner: Array = []
+	var outer: Array = []
+	for row in range(7):
+		var inside: Array[Vector3] = []
+		var outside: Array[Vector3] = []
+		for i in range(inner_profile.size()):
+			var profile := inner_profile[i]
+			var wobble := sin(float(row)*1.8+float(i)*2.4)*0.10
+			var x := -48.0+float(row)*2.0
+			inside.append(Vector3(x,ROCK_CAVE_LEVEL+profile.y+wobble*minf(1.0,profile.y),246.0+profile.x+wobble))
+			var outward := -1.0 if profile.x<0.0 else (1.0 if profile.x>0.0 else 0.0)
+			outside.append(Vector3(x,ROCK_CAVE_LEVEL+profile.y+(0.62 if profile.y>0.0 else -0.08)+wobble*2.0,246.0+profile.x+outward*(0.68+0.12*sin(float(row)))))
+		inner.append(inside)
+		outer.append(outside)
+	for row in range(6):
+		for i in range(6):
+			var a: Vector3 = inner[row][i]
+			var b: Vector3 = inner[row+1][i]
+			var c: Vector3 = inner[row][i+1]
+			var d: Vector3 = inner[row+1][i+1]
+			for vertex in [a,c,b,b,c,d]:
+				surface.add_vertex(vertex)
+			a = outer[row][i]
+			b = outer[row+1][i]
+			c = outer[row][i+1]
+			d = outer[row+1][i+1]
+			for vertex in [a,b,c,b,d,c]:
+				surface.add_vertex(vertex)
+	for row in [0,6]:
+		for i in range(6):
+			var a: Vector3 = inner[row][i]
+			var b: Vector3 = outer[row][i]
+			var c: Vector3 = inner[row][i+1]
+			var d: Vector3 = outer[row][i+1]
+			var vertices := [a,b,c,b,d,c] if row==0 else [a,c,b,b,c,d]
+			for vertex in vertices:
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var shell := surface.commit()
+	rock_cave_mesh = MeshInstance3D.new()
+	rock_cave_mesh.name = "SouthwoodRockShelter"
+	rock_cave_mesh.mesh = shell
+	add_child(rock_cave_mesh)
+	rock_cave_body = StaticBody3D.new()
+	rock_cave_body.name = "RockShelterCollider"
+	rock_cave_body.collision_layer = 1
+	var collider := CollisionShape3D.new()
+	var shape := shell.create_trimesh_shape()
+	shape.backface_collision = true
+	collider.shape = shape
+	rock_cave_body.add_child(collider)
+	add_child(rock_cave_body)
+	# Vehicle-only blockers at either opening; no collision for pedestrians.
+	for x in [-48.0,-36.0]:
+		var barrier := StaticBody3D.new()
+		barrier.collision_layer = 8
+		barrier.position = Vector3(x,ROCK_CAVE_LEVEL+0.65,246)
+		var block := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.14,1.3,3.8)
+		block.shape = box
+		barrier.add_child(block)
+		add_child(barrier)
+	# Short terrain-conforming footpath from the existing shore path.
+	var path := SurfaceTool.new()
+	path.begin(Mesh.PRIMITIVE_TRIANGLES)
+	path.set_material(world._material(Color("#8c8370")))
+	for x in range(-36,-32,2):
+		var a := Vector3(x,ridge_forest_height(x,244)+0.035,244)
+		var b := Vector3(x+2,ridge_forest_height(x+2,244)+0.035,244)
+		var c := Vector3(x,ridge_forest_height(x,246)+0.035,246)
+		var d := Vector3(x+2,ridge_forest_height(x+2,246)+0.035,246)
+		for vertex in [a,b,c,b,d,c]:
+			path.add_vertex(vertex)
+	path.generate_normals()
+	var path_node := MeshInstance3D.new()
+	path_node.name = "RockShelterPath"
+	path_node.mesh = path.commit()
+	add_child(path_node)
+	driving_surfaces.append({"rect":Rect2(-36,244,4,2),"kind":"gravel"})
+	_box(Vector3(-42,ROCK_CAVE_LEVEL+0.36,244.65),Vector3(1.1,0.72,0.55),"#77766d",true)
+	_box(ROCK_CAVE_NOTE,Vector3(0.32,0.035,0.42),"#e0d6b7")
+	_box(Vector3(-42.45,ROCK_CAVE_LEVEL+0.75,244.65),Vector3(0.16,0.10,0.21),"#454b4d")
+
+func can_read_rock_cave(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and ROCK_CAVE_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-ROCK_CAVE_LEVEL)<0.6 and point.distance_to(ROCK_CAVE_NOTE)<1.9
+
+func read_rock_cave(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_rock_cave(point,on_foot):
+		return false
+	cave_note_found = true
+	cave_remaining = 12.0
+	return true
+
 func _update_creek_audio(point: Vector3,on_foot: bool) -> void:
 	if not is_instance_valid(creek_audio):
 		return
@@ -1469,6 +1586,8 @@ func _build_ridge_lookout() -> void:
 	for i in range(6):
 		var x := -39.0-float(i%3)*10.0
 		var z := 216.0+float(i)*6.5
+		if ROCK_CAVE_SITE.grow(3.0).has_point(Vector2(x,z)):
+			x = -56.0
 		var log := MeshInstance3D.new()
 		var mesh := CylinderMesh.new()
 		mesh.top_radius = 0.16
@@ -1767,6 +1886,8 @@ func journal_entries() -> Array[String]:
 		entries.append(CELLAR_TEXT)
 	if archive_note_found:
 		entries.append(ARCHIVE_TEXT)
+	if cave_note_found:
+		entries.append(ROCK_CAVE_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:

@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==8 and country.tree_count==24, "Eight country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==9 and country.tree_count==24, "Nine country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1452,7 +1452,7 @@ func _run() -> void:
 	_check(not slot.validate(archive_invalid,session_world), "Malformed archive clue flag rejected")
 	_check(country.archive_panel_open and slot.capture(session_world).exploration.archive_panel_open, "Secret panel state persists")
 	var journal_entries: Array[String] = country.journal_entries()
-	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=5, "Journal includes found clues without duplicates")
+	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=6, "Journal includes found clues without duplicates")
 	country.restore_exploration(false,false)
 	_check(country.journal_entries().is_empty() and not country.archive_panel_open, "Fresh exploration hides all undiscovered clues")
 	_check(country.open_archive_panel(Vector3(-4.8,-2.95,191),true), "Concealed panel can open from archive side")
@@ -1470,6 +1470,35 @@ func _run() -> void:
 			break
 	touch_player.touch_move = Vector2.ZERO
 	_check(bridge_crossed, "Player physically walks across creek bridge")
+	var cave_passage_ray := PhysicsRayQueryParameters3D.create(Vector3(-49,1.85,246),Vector3(-35,1.85,246),1)
+	var cave_wall_ray := PhysicsRayQueryParameters3D.create(Vector3(-44,1.85,246),Vector3(-44,1.85,250),1)
+	_check(country_space.intersect_ray(cave_passage_ray).is_empty() and not country_space.intersect_ray(cave_wall_ray).is_empty(), "Rock shelter has open ends and physical rock walls")
+	touch_player.global_position = Vector3(-49,country.ROCK_CAVE_LEVEL+0.10,246)
+	touch_player.rotation.y = -PI/2.0
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	touch_player.touch_move = Vector2(0,-1)
+	var cave_crossed := false
+	for i in range(420):
+		await physics_frame
+		if touch_player.global_position.x> -35.5 and touch_player.is_on_floor():
+			cave_crossed = true
+			break
+	touch_player.touch_move = Vector2.ZERO
+	_check(cave_crossed, "Player physically walks through rock shelter")
+	var cave_near := Vector3(-42,0.85,246)
+	_check(not country.read_rock_cave(cave_near,false) and not country.read_rock_cave(Vector3(-42,4,246),true), "Cave clue requires nearby pedestrian on floor")
+	_check(country.read_rock_cave(cave_near,true) and country.journal_entries().has(country.ROCK_CAVE_TEXT), "Cave adds sixth story clue to journal")
+	touch_player.global_position = cave_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var cave_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	touch_player.global_position = Vector3(14,0.1,230)
+	_check(cave_saved and slot.load_world(session_world) and country.cave_note_found and country.cave_remaining==0.0 and absf(touch_player.global_position.x+42.0)<0.1, "Cave clue and interior position restore")
+	var cave_invalid: Dictionary = slot.capture(session_world)
+	cave_invalid.exploration.cave_note_found = "yes"
+	_check(not slot.validate(cave_invalid,session_world), "Malformed cave clue flag rejected")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

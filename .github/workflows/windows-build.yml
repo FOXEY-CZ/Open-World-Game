@@ -167,6 +167,8 @@ jobs:
           test -s visual-capture/99-creek-bridge.png
           test -s visual-capture/100-ridge-cascade.png
           test -s visual-capture/101-creek-pool.png
+          test -s visual-capture/102-rock-shelter-entrance.png
+          test -s visual-capture/103-rock-shelter-interior.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
