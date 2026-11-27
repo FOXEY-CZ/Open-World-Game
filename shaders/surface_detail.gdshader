@@ -10,6 +10,8 @@ uniform float weather_wetness : hint_range(0.0, 1.0) = 0.0;
 uniform float snow_cover : hint_range(0.0,1.0) = 0.0;
 uniform vec4 climate_grass_color : source_color = vec4(1.0);
 uniform float climate_grass_amount : hint_range(0.0, 1.0) = 0.0;
+uniform float cloud_shadow_strength : hint_range(0.0,0.3) = 0.0;
+uniform vec2 cloud_shadow_offset = vec2(0.0);
 varying vec3 world_position;
 varying vec3 world_normal;
 
@@ -117,6 +119,11 @@ void fragment() {
 	float retention = surface_kind == 2 || surface_kind == 6 ? 0.68 : (surface_kind == 4 ? 0.0 : 1.0);
 	float snow = upward * retention * smoothstep(0.0,0.22,snow_cover) * smoothstep(0.0,0.24,snow_cover-coarse*0.72+0.12);
 	ALBEDO = mix(climate_color * clamp(shade, 0.3, 1.15),vec3(0.83,0.88,0.93)*(0.92+fine*0.10),snow);
+	if (cloud_shadow_strength > 0.001) {
+		vec2 patch = p.xz*0.033+cloud_shadow_offset;
+		float moving_shadow = smoothstep(0.37,0.65,value_noise(vec3(patch.x,0.5,patch.y)));
+		ALBEDO *= 1.0-cloud_shadow_strength*moving_shadow;
+	}
 	SPECULAR = mix(mix(0.16, 0.42, wet),0.18,snow);
 	ROUGHNESS = clamp(mix(rough + (coarse - 0.5) * 0.06,0.88,snow), 0.05, 1.0);
 }
