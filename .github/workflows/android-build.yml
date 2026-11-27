@@ -66,8 +66,8 @@ jobs:
           chmod +x "$GODOT"
           curl --fail --location --retry 3 "$BASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -o /tmp/templates.tpz
           mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
-          unzip -q /tmp/templates.tpz templates/android_debug.apk -d /tmp/godot-templates
-          cp /tmp/godot-templates/templates/android_debug.apk "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
+          unzip -q /tmp/templates.tpz templates/android_debug.apk templates/android_release.apk templates/android_source.zip -d /tmp/godot-templates
+          cp /tmp/godot-templates/templates/android_debug.apk /tmp/godot-templates/templates/android_release.apk /tmp/godot-templates/templates/android_source.zip "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
           "$GODOT" --version
       - name: Configure development-only signing and SDK paths
         shell: bash
@@ -95,7 +95,7 @@ jobs:
           "$GODOT" --headless --path . --editor --import 2>&1 | tee /tmp/android-import.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/android-import.log; then exit 1; fi
           mkdir -p build/android
-          "$GODOT" --headless --path . --export-debug "Android Dev" build/android/RoadsYetUnknown-dev.apk 2>&1 | tee /tmp/android-export.log
+          "$GODOT" --headless --verbose --path . --export-debug "Android Dev" build/android/RoadsYetUnknown-dev.apk 2>&1 | tee /tmp/android-export.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/android-export.log; then exit 1; fi
           test -s build/android/RoadsYetUnknown-dev.apk
       - name: Verify APK signature, manifest and architecture
