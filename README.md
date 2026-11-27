@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.35 (development branch)
+## Prototype 0.0.36 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -89,3 +89,5 @@ Open Actions → Windows prototype build → select a successful run (or Run wor
 0.0.35 adds 240 distant tree silhouettes in two shadow-free MultiMesh batches with deterministic placement beyond the playable rectangle; Low/Balanced/High render 80/160/240 additional trees. Refined rolling backdrop heights and vertex color variation, while retaining flat playable ground and existing collisions. Three additional assertions (234 expected total); existing countryside renders cover the horizon. No new playable land, no authored final vegetation assets, and no measured device performance. Branch depends on unmerged 0.0.34 and is not yet validated.
 
 Android 0.0.34 verification passed in run 46058761416. Version 0.0.35 adds two required comparative horizon captures (46 total); actual output pending.
+
+0.0.36 adds 96 visible branch forks to 32 nearby deciduous trees in one MultiMesh using the existing trunk mesh; conifer tier crowns have deterministic slight offsets, rotations and oval widths. Existing tree locations, trunk collision, random sequence, material count and distant tree density retained. One new assertion (235 expected total). No final authored art or measured GPU performance; unverified branch depends on 0.0.35. No PR until prerequisite checks are reviewed.
