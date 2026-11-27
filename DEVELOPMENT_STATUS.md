@@ -127,6 +127,13 @@
 - Downloaded and inspected actual screenshots from this run. Distant landscape base now fills the background, but horizon remains empty, white facades and sidewalks are still too bright, avatar and vegetation are visibly primitive. Screenshot FPS (4–5) reflects CPU software rendering, not real GPU performance. No physical Windows graphics/input test or Android test yet.
 - Next: use a new private PR for visual iteration, prioritize believable vegetation/landscape silhouettes, material response and character assets over additional graybox buildings. Keep strict rendered smoke checks, compare captures, and distinguish Windows headless validation from real GPU testing.
 
+## 0.0.8 — Landscape and batched vegetation (2026-11-27)
+
+- Added `scripts/landscape.gd` with deterministic rolling hills outside the playable area, 48 local trees with trunk collisions, and up to 112 distant trees without collision. Three procedural silhouettes: layered conifer, broad deciduous and narrow deciduous.
+- Shared primitive resources and MultiMesh batches separated into near/far groups; distant groups do not cast shadows. This reduces individual mesh instances by design; actual frame rate and GPU savings are not yet measured. Existing houses, street, player mechanics and playable boundary retained.
+- Version bumped to 0.0.8 on feature/landscape-008. Original procedural assets are not production-quality trees or realistic foliage. Visual review and headless/Compatibility regression tests pending; physical Windows Mobile renderer and Android remain unverified.
+- Next: inspect PR build and compare rendered screenshots to verified 0.0.7; fix any issues before merging. Prioritize material response and character model after landscape is validated.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
