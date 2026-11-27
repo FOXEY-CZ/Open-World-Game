@@ -1,6 +1,7 @@
 extends Node3D
 
 const PlayerScript = preload("res://scripts/player.gd")
+const SurfaceDetail = preload("res://shaders/surface_detail.gdshader")
 var player: PlayerScript
 var hud: Label
 var move_finger := -1
@@ -18,12 +19,31 @@ func _ready() -> void:
 	add_child(player)
 	_build_hud()
 
-func _material(color: Color) -> StandardMaterial3D:
+func _material(color: Color) -> Material:
 	if not materials.has(color):
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
-		mat.roughness = 0.88
-		materials[color] = mat
+		if color == Color("#43555f"):
+			var glass := StandardMaterial3D.new()
+			glass.albedo_color = color
+			glass.roughness = 0.22
+			glass.metallic = 0.12
+			materials[color] = glass
+		else:
+			var mat := ShaderMaterial.new()
+			mat.shader = SurfaceDetail
+			mat.set_shader_parameter("base_color", color)
+			var strength := 0.18
+			var frequency := 16.0
+			if color == Color("#59644b"):
+				strength = 0.42
+				frequency = 10.0
+			elif color == Color("#414348"):
+				strength = 0.26
+				frequency = 32.0
+			elif color == Color("#e5d7a4") or color == Color("#c2c1b6"):
+				strength = 0.06
+			mat.set_shader_parameter("detail_strength", strength)
+			mat.set_shader_parameter("detail_frequency", frequency)
+			materials[color] = mat
 	return materials[color]
 
 func _box(p: Vector3, s: Vector3, color: Color, solid: bool = false, rotation_y: float = 0.0) -> void:
@@ -119,17 +139,38 @@ func _gable(p: Vector3, z: float, color: Color) -> void:
 	add_child(instance)
 
 func _tree(p: Vector3, h: float) -> void:
-	_box(p + Vector3(0, h * 0.28, 0), Vector3(0.28, h * 0.56, 0.28), Color("#665243"), true)
-	var instance := MeshInstance3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = h * 0.30
-	mesh.height = h * 0.85
-	mesh.radial_segments = 10
-	mesh.rings = 5
-	mesh.material = _material(Color("#3e583e") if rng.randf() > 0.5 else Color("#4f6342"))
-	instance.mesh = mesh
-	instance.position = p + Vector3(0, h * 0.72, 0)
-	add_child(instance)
+	var trunk := MeshInstance3D.new()
+	var bark := CylinderMesh.new()
+	bark.top_radius = 0.075
+	bark.bottom_radius = 0.19
+	bark.height = h * 0.72
+	bark.radial_segments = 8
+	bark.material = _material(Color("#665243"))
+	trunk.mesh = bark
+	trunk.position = p + Vector3(0, bark.height * 0.5, 0)
+	add_child(trunk)
+	var body := StaticBody3D.new()
+	body.position = trunk.position
+	var collider := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.18
+	shape.height = bark.height
+	collider.shape = shape
+	body.add_child(collider)
+	add_child(body)
+	for i in range(5):
+		var instance := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = h * (0.25 if i == 0 else 0.19)
+		mesh.height = mesh.radius * 2.35
+		mesh.radial_segments = 12
+		mesh.rings = 6
+		mesh.material = _material(Color("#3e583e") if (i % 2 == 0) else Color("#4f6342"))
+		instance.mesh = mesh
+		var angle := float(i) * TAU / 4.0
+		var offset := 0.0 if i == 0 else h * 0.17
+		instance.position = p + Vector3(cos(angle) * offset, h * (0.83 if i == 0 else 0.67), sin(angle) * offset)
+		add_child(instance)
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -160,7 +201,7 @@ func _build_hud() -> void:
 func _process(_delta: float) -> void:
 	if is_instance_valid(hud):
 		var hint := "Left drag: move | Right drag: look" if DisplayServer.is_touchscreen_available() else "WASD | Shift | Space | V: FPS/TPS | Esc: mouse"
-		hud.text = "ROADS YET UNKNOWN  |  0.0.3  |  %s  |  %d FPS\n%s" % ["FPS" if player.first_person else "TPS", Engine.get_frames_per_second(), hint]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.4  |  %s  |  %d FPS\n%s" % ["FPS" if player.first_person else "TPS", Engine.get_frames_per_second(), hint]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
