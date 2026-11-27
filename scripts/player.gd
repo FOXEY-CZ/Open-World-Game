@@ -21,6 +21,8 @@ var avatar: AvatarScript
 var jump_held := false
 var driving := false
 var water_depth := 0.0
+var flashlight: SpotLight3D
+var flashlight_on := false
 var saved_collision_layer := 1
 var saved_collision_mask := 1
 
@@ -39,6 +41,17 @@ func _ready() -> void:
 	pivot = Node3D.new()
 	pivot.position.y = 1.63
 	add_child(pivot)
+	flashlight = SpotLight3D.new()
+	flashlight.name = "Flashlight"
+	flashlight.position = Vector3(0.18,-0.08,-0.12)
+	flashlight.spot_range = 18.0
+	flashlight.spot_angle = 29.0
+	flashlight.spot_attenuation = 1.4
+	flashlight.light_color = Color("#fff2d7")
+	flashlight.light_energy = 2.4
+	flashlight.shadow_enabled = true
+	flashlight.visible = false
+	pivot.add_child(flashlight)
 	arm = SpringArm3D.new()
 	arm.spring_length = 4.1
 	arm.margin = 0.15
@@ -90,10 +103,16 @@ func _apply_camera() -> void:
 	else:
 		third_camera.make_current()
 
+func toggle_flashlight() -> void:
+	if not driving:
+		flashlight_on = not flashlight_on
+		flashlight.visible = flashlight_on
+
 func set_driving(active: bool) -> void:
 	if driving == active:
 		return
 	driving = active
+	flashlight.visible = flashlight_on and not driving
 	velocity = Vector3.ZERO
 	touch_move = Vector2.ZERO
 	touch_sprint = false
