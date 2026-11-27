@@ -591,9 +591,10 @@
 
 - Extended 0.0.45 with a dedicated UV-mapped front windshield shader for player car: procedural downward-moving drops and trails, gradual water accumulation/drying, tint and opacity for reduced visibility, two geometry wipers that automatically sweep faster in heavier rain and park when dry, and synchronized approximate swept clear bands. Four additional assertions (305 expected total), mandatory frame 68 from driver camera. No true refraction, fluid simulation, individual droplet persistence, manual wiper controls or NPC windshield effects. Visual correctness and runtime cost unverified.
 
-- Extended 0.0.45 with four wiper modes Auto/Off/Slow/Fast (B on keyboard), temporary washer override (N), touch buttons in the upper-right row, localized labels and HUD mode display. Existing automatic mode remains default. Three additional assertions (308 expected total), existing 68 required renders. Washer is a temporary shader moisture increase with forced wiper sweep, not fluid jets; manual mode and washer state not saved. Touch layout and visual behavior await CI, real device testing and render review.
 
 - Verified 0.0.44 Windows 46068361097 and Android 46068361147; merged PR #40 at d5afc5e885d4a6e8d7dda5382210308f24955e6d. 0.0.45 ready for CI.
+
+- Creative direction update (user decision, 2026-11-27): Roads Yet Unknown is an accessible open-world action/adventure with story, exploration, driving and optional light survival, not a detailed vehicle or life simulator. Preserve atmospheric rain, wet paint, tire spray and automatic wipers as visual details. Remove manual wiper modes, washer commands and related HUD/touch controls. Abandon the unmerged cabin climate 0.0.46 experiment; no cabin temperature management, manual heating, AC or defog controls. Keep the existing outdoor weather/season and basic comfort systems for now, without adding management chores. 305 expected assertions and 68 required frames; revised 0.0.45 must pass CI before merge. Prior 308-assertion build is superseded.
 
 ## Approved creative direction
 
