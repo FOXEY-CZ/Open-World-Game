@@ -543,7 +543,8 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		interact_vehicle()
+		if not country.read_ranger_note(player.global_position,not player.driving):
+			interact_vehicle()
 	if not startup_check:
 		return
 	headless_physics_frames += 1
@@ -584,6 +585,10 @@ func refresh_hud() -> void:
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		if save_feedback>0.0:
 			hud.text += " | " + language.label(local_save.message)
+		if country.can_read_ranger_note(player.global_position,not player.driving):
+			hud.text += "\n"+language.label("Read ranger log" if touch_mode() else "E: read ranger log")
+		if country.note_remaining>0.0:
+			hud.text += "\n"+language.label(country.RANGER_NOTE_TEXT)
 		if country.discovery_remaining>0.0:
 			hud.text += "\n"+language.label("Location discovered")+": "+language.label("Old Pine Ranger Station")
 
