@@ -1486,7 +1486,7 @@ func _run() -> void:
 	_check(not slot.validate(archive_invalid,session_world), "Malformed archive clue flag rejected")
 	_check(country.archive_panel_open and slot.capture(session_world).exploration.archive_panel_open, "Secret panel state persists")
 	var journal_entries: Array[String] = country.journal_entries()
-	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=6, "Journal includes found clues without duplicates")
+	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=7, "Journal includes found clues without duplicates")
 	country.restore_exploration(false,false)
 	_check(country.journal_entries().is_empty() and not country.archive_panel_open, "Fresh exploration hides all undiscovered clues")
 	_check(country.open_archive_panel(Vector3(-4.8,-2.95,191),true), "Concealed panel can open from archive side")
@@ -1533,6 +1533,22 @@ func _run() -> void:
 	var cave_invalid: Dictionary = slot.capture(session_world)
 	cave_invalid.exploration.cave_note_found = "yes"
 	_check(not slot.validate(cave_invalid,session_world), "Malformed cave clue flag rejected")
+	var office_entry_ray := PhysicsRayQueryParameters3D.create(Vector3(8,1.3,281),Vector3(4,1.3,281),1)
+	var office_wall_ray := PhysicsRayQueryParameters3D.create(Vector3(3,1.3,277),Vector3(3,1.3,279),1)
+	_check(country.quarry_office_wall_count==6 and country_space.intersect_ray(office_entry_ray).is_empty() and not country_space.intersect_ray(office_wall_ray).is_empty(), "Quarry office has open entrance and physical walls")
+	var office_near := Vector3(1,0.23,280.2)
+	_check(not country.read_quarry_report(office_near,false) and not country.read_quarry_report(Vector3(1,3.4,280.2),true), "Supervisor log requires pedestrian on office floor")
+	_check(country.read_quarry_report(office_near,true) and country.journal_entries().has(country.QUARRY_REPORT_TEXT), "Supervisor log adds seventh story clue")
+	touch_player.global_position = office_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var office_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	touch_player.global_position = Vector3(14,0.1,270)
+	_check(office_saved and slot.load_world(session_world) and country.quarry_report_found and country.quarry_report_remaining==0.0 and absf(touch_player.global_position.x-1.0)<0.1, "Office position and supervisor log restore silently")
+	var invalid_office: Dictionary = slot.capture(session_world)
+	invalid_office.exploration.quarry_report_found = 1
+	_check(not slot.validate(invalid_office,session_world), "Malformed quarry report flag rejected")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

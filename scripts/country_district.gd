@@ -69,6 +69,13 @@ var quarry_vehicle_count := 0
 var quarry_pile_count := 0
 var quarry_fence_sections := 0
 var crew_cabin_wall_count := 0
+const QUARRY_OFFICE_SITE := Rect2(-1,278,8,6)
+const QUARRY_OFFICE_LEVEL := 0.18
+const QUARRY_REPORT := Vector3(1,1.04,279.0)
+const QUARRY_REPORT_TEXT := "Quarry supervisor log: The equipment was shut down after the last signal. The survey team moved a receiver into the old pumping station."
+var quarry_report_found := false
+var quarry_report_remaining := 0.0
+var quarry_office_wall_count := 0
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -161,6 +168,7 @@ func build(game_world) -> void:
 	_build_quarry()
 	_build_processing_hall()
 	_build_quarry_yard()
+	_build_quarry_office()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -436,6 +444,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	advance_cellar_door(delta)
 	archive_remaining = maxf(0.0,archive_remaining-delta)
 	cave_remaining = maxf(0.0,cave_remaining-delta)
+	quarry_report_remaining = maxf(0.0,quarry_report_remaining-delta)
 	_update_ridge_audio(delta,point,on_foot)
 	_update_creek_audio(point,on_foot)
 	if not quarry_discovered and on_foot and QUARRY_SITE.has_point(Vector2(point.x,point.z)):
@@ -470,7 +479,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -490,6 +499,8 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	lookout_discovered = lookout_seen
 	cave_note_found = cave_read
 	quarry_discovered = quarry_seen
+	quarry_report_found = quarry_report_read
+	quarry_report_remaining = 0.0
 	cave_remaining = 0.0
 
 func _rest_details() -> void:
@@ -1640,7 +1651,9 @@ func quarry_height(x: float,z: float) -> float:
 	var yard_distance := Vector2(maxf(absf(x+12.0)-10.0,0.0),maxf(absf(z-283.0)-7.0,0.0)).length()
 	base = lerpf(QUARRY_YARD_LEVEL,base,smoothstep(0.0,4.0,yard_distance))
 	var truck_distance := Vector2(maxf(absf(x-25.0)-5.0,0.0),maxf(absf(z-274.0)-5.0,0.0)).length()
-	return lerpf(QUARRY_YARD_LEVEL,base,smoothstep(0.0,3.0,truck_distance))
+	base = lerpf(QUARRY_YARD_LEVEL,base,smoothstep(0.0,3.0,truck_distance))
+	var office_distance := Vector2(maxf(absf(x-3.0)-5.0,0.0),maxf(absf(z-281.0)-5.0,0.0)).length()
+	return lerpf(QUARRY_OFFICE_LEVEL,base,smoothstep(0.0,2.0,office_distance))
 
 func _build_quarry() -> void:
 	var surface := SurfaceTool.new()
@@ -1940,6 +1953,56 @@ func _build_quarry_yard() -> void:
 		add_child(body)
 		quarry_pile_count += 1
 
+func _build_quarry_office() -> void:
+	var y := QUARRY_OFFICE_LEVEL
+	_box(Vector3(3,y+0.02,281),Vector3(8,0.04,6),"#a5a29a")
+	# Open east entrance, solid north/west/south walls and physical roof.
+	for spec in [[Vector3(-1,y+1.4,281),Vector3(0.22,2.8,6)],[Vector3(3,y+1.4,278),Vector3(8,2.8,0.22)],[Vector3(3,y+1.4,284),Vector3(8,2.8,0.22)],[Vector3(7,y+1.4,279),Vector3(0.22,2.8,2)],[Vector3(7,y+1.4,283),Vector3(0.22,2.8,2)],[Vector3(7,y+2.6,281),Vector3(0.22,0.4,2)]]:
+		_box(spec[0],spec[1],"#b0a99a",true)
+		quarry_office_wall_count += 1
+	_box(Vector3(3,y+2.95,281),Vector3(8.5,0.3,6.5),"#454b4d",true)
+	_sign_text("QUARRY OFFICE",Vector3(7.14,y+2.55,281),PI/2.0,0.006)
+	_box(Vector3(1,y+0.42,279),Vector3(2.4,0.12,1.0),"#655645")
+	for x in [0.0,2.0]:
+		_box(Vector3(x,y+0.18,279),Vector3(0.16,0.36,0.85),"#676d70")
+	# Raised document stand and passive, damaged receiver, not an interactive machine.
+	_box(Vector3(1,y+0.66,279),Vector3(0.86,0.36,0.70),"#655645",true)
+	_box(QUARRY_REPORT,Vector3(0.34,0.025,0.45),"#e0d6b7")
+	_box(Vector3(2.0,y+0.61,279),Vector3(0.48,0.26,0.38),"#454b4d")
+	for i in range(3):
+		_box(Vector3(1.86+float(i)*0.14,y+0.70,279.21),Vector3(0.06,0.06,0.025),"#b36d39")
+	_yard_bar(Vector3(2.18,y+0.72,279),Vector3(2.27,y+1.15,278.90),0.025,"#676d70")
+	# Filing cabinet, stacked paper and spare chair, all clear of entrance.
+	_box(Vector3(0.0,y+1.0,283.1),Vector3(0.74,2.0,0.74),"#676d70",true)
+	for i in range(4):
+		_box(Vector3(0.39,y+0.36+float(i)*0.43,283.1),Vector3(0.07,0.07,0.26),"#292e31")
+	_box(Vector3(4.4,y+0.45,283.2),Vector3(0.48,0.10,0.48),"#655645")
+	_box(Vector3(4.4,y+0.69,283.42),Vector3(0.48,0.45,0.10),"#655645")
+	for x in [4.23,4.57]:
+		for z in [283.03,283.37]:
+			_box(Vector3(x,y+0.20,z),Vector3(0.06,0.40,0.06),"#676d70")
+	_box(Vector3(8.5,y+0.035,281),Vector3(3.0,0.025,2.0),"#8c8370")
+	driving_surfaces.append({"rect":QUARRY_OFFICE_SITE,"kind":"concrete"})
+	var lamp := OmniLight3D.new()
+	lamp.name = "QuarryOfficeFill"
+	lamp.position = Vector3(3,y+2.4,281)
+	lamp.light_color = Color("#d4c6a9")
+	lamp.light_energy = 0.18
+	lamp.omni_range = 5.0
+	lamp.shadow_enabled = false
+	add_child(lamp)
+
+func can_read_quarry_report(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and QUARRY_OFFICE_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-QUARRY_OFFICE_LEVEL)<0.6 and point.distance_to(QUARRY_REPORT)<1.9
+
+func read_quarry_report(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_quarry_report(point,on_foot):
+		return false
+	quarry_discovered = true
+	quarry_report_found = true
+	quarry_report_remaining = 12.0
+	return true
+
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.
 	var random := RandomNumberGenerator.new()
@@ -2227,6 +2290,8 @@ func journal_entries() -> Array[String]:
 		entries.append(ARCHIVE_TEXT)
 	if cave_note_found:
 		entries.append(ROCK_CAVE_TEXT)
+	if quarry_report_found:
+		entries.append(QUARRY_REPORT_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:

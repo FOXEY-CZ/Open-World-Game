@@ -543,7 +543,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving):
+		if not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving):
 			interact_vehicle()
 	if not startup_check:
 		return
@@ -601,6 +601,10 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label("Read archive file" if touch_mode() else "E: read archive file")
 		if country.can_read_rock_cave(player.global_position,not player.driving):
 			hud.text += "\n"+language.label("Read field report" if touch_mode() else "E: read field report")
+		if country.can_read_quarry_report(player.global_position,not player.driving):
+			hud.text += "\n"+language.label("Read supervisor log" if touch_mode() else "E: read supervisor log")
+		if country.quarry_report_remaining>0.0:
+			hud.text += "\n"+language.label(country.QUARRY_REPORT_TEXT)
 		if country.cave_remaining>0.0:
 			hud.text += "\n"+language.label(country.ROCK_CAVE_TEXT)
 		if country.archive_remaining>0.0:

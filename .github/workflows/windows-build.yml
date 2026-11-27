@@ -177,6 +177,8 @@ jobs:
           test -s visual-capture/109-quarry-excavator.png
           test -s visual-capture/110-quarry-dump-truck.png
           test -s visual-capture/111-quarry-crew-room.png
+          test -s visual-capture/112-quarry-office.png
+          test -s visual-capture/113-quarry-supervisor-log.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
