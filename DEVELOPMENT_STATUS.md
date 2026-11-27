@@ -105,6 +105,13 @@
 - Verification branch commits 9709f2f105b967ea124b658844d374924384f7bc and 144181ce50048113075e7747e4093efdbf3a8615 add an explicit opt-in startup verification mode with world readiness and 90 physics frames/player floor-contact checks, followed by controlled exit. Windows CI requires both markers in order, exit code zero and verified checksum. Only a single exact known dummy mesh shutdown diagnostic after the physics marker is separately reported as a warning; all other errors and increased counts fail. This is diagnostic classification, not a fix for the remaining engine message. Normal game startup is unchanged.
 - PR remains unmerged; next run must be reviewed. OpenGL real-render checks remain strict; target Mobile renderer and actual PC/mobile performance remain unverified.
 
+## 0.0.7 — First visual review and lighting refinement (2026-11-27)
+
+- Downloaded and opened actual rendered screenshots from private artifact 15205680870. Observed overbright sidewalk/facade surfaces, repetitive rounded avatar, simple foliage, flat empty horizon and highly visible procedural noise. These are prototype assets, not target visual quality. Screenshot HUD showed 6–8 FPS on CPU software OpenGL; this is not a physical PC/mobile performance benchmark.
+- Verification branch commit 277a51fa55c0c70de3d597d8de12c49b6aefbdc9 reduces sunlight and ambient intensity, adjusts sky color, adds subtle distance fog and a non-colliding 700 x 700 m distant ground plane below playable terrain. Commit 5264de22d86d2bed52f317c181c3d8bd756652c0 reduces broad shader noise and specular intensity. Playable map remains 120 x 100 m; distant ground is visual only.
+- Visual changes are unverified pending fresh render and remain on the existing verification branch. No successful complete Windows verification run retrieved for 144181ce50048113075e7747e4093efdbf3a8615; do not merge until current PR checks are reviewed. Previous executable remains a test build.
+- Next: inspect new render and startup readiness checks; focus on authored character/vegetation assets and coherent landscape rather than increasing graybox object count.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
