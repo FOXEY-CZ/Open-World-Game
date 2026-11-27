@@ -674,3 +674,13 @@ Read this file and relevant source files before each development change. Update 
 ## Cellar ascent regression (2026-11-27)
 
 - Windows 0.0.47 run 46073246358 and 0.0.48 run 46073462641 each failed exactly the ramp-ascent assertion; descent and underground save checks passed. 0.0.47 Android 46073246357 passed. 0.0.48 Android 46073462636 exported an APK but manifest verification failed because export preset remained 0.0.47 (code 47). Flattened terrain around upper ramp lip with a four-meter blend to remove the suspected height discontinuity, moved decorative signpost aside and added position/velocity/floor diagnostic. No assertions relaxed or removed. Synchronized Android export preset to 0.0.48 / code 48. Fresh CI required; ascent fix is a hypothesis, not verified. Further underground expansion deferred until safe egress is confirmed.
+
+## 0.0.49 — Radio room security door (2026-11-27)
+
+- Android corrected 0.0.47 run 46073948570 and 0.0.48 run 46073963848 passed; Windows runs 46073948552 and 46073963915 were still in progress at branch preparation. Keep 0.0.49 isolated until preceding builds verified.
+- Split the existing underground chamber into access corridor and radio room with collision-bearing partition and sliding security door. E/touch opens it permanently for this save, from either side; immediate slide into wall pocket, no closing, lock/key or animation yet. Save records boolean and validates target door state before moving player. Legacy saves default to closed; previously valid positions intersecting new wall/door can be rejected. Seven added assertions (357 expected total), captures 84–85; Android project and export versions synchronized. No new terrain footprint or secret passage yet, no engine/visual verification.
+
+## 0.0.50 — Underground atmosphere (2026-11-27)
+
+- Corrected 0.0.47 and 0.0.48 Windows jobs 140757168272 and 140757215955 advanced past gameplay test step into actual screenshot capture; full exports/startup still pending at observation. Both corrected Android exports passed. 0.0.49 CI pending. Keep branch separate until dependencies verified.
+- Added 1.15-second eased security door slide with moving existing collision body and original synthesized spatial metal/latch audio. Open state restores instantly and silently; no closing or power management. Save collision check ignores current leaf and uses saved closed-state footprint; three additional assertions (360 expected total). Two static warm emergency fixtures, shadow-free local lights; mandatory captures 86 (mid-slide) and 87 (emergency light without flashlight). No secret passage yet, no new terrain; actual motion, audio, appearance and device performance unverified. Project and Android versions synchronized.

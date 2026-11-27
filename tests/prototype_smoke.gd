@@ -1339,6 +1339,21 @@ func _run() -> void:
 	touch_player.touch_move = Vector2.ZERO
 	print("Cellar ascent diagnostic: position=",touch_player.global_position," velocity=",touch_player.velocity," floor=",touch_player.is_on_floor()," terrain_lip=",country.southwood_height(-11.0,176.0))
 	_check(cellar_exited, "Player walks back up ramp to surface")
+	var radio_door_ray := PhysicsRayQueryParameters3D.create(Vector3(-11,-1.7,188),Vector3(-11,-1.7,190),1)
+	_check(not country.cellar_door_open and not country_space.intersect_ray(radio_door_ray).is_empty(), "Closed security door physically blocks radio room")
+	_check(not country.open_cellar_door(Vector3(-11,0,188),true) and not country.open_cellar_door(Vector3(-11,-2.95,188),false) and not country.open_cellar_door(Vector3(-11,-2.95,185),true), "Door interaction requires nearby underground pedestrian")
+	_check(country.open_cellar_door(Vector3(-11,-2.95,188),true) and country.cellar_door_open, "Security door opens from access corridor")
+	_check(country.cellar_door_progress<1.0 and country.cellar_door_audio.stream is AudioStreamWAV, "Opening begins with synthesized spatial audio and unfinished movement")
+	await _frames(30)
+	_check(country.cellar_door_progress>0.0 and country.cellar_door_progress<1.0 and country.cellar_door.position.x>country.CELLAR_DOOR_CENTER.x, "Security door slides progressively")
+	await _frames(55)
+	_check(country.cellar_door_progress==1.0 and country_space.intersect_ray(radio_door_ray).is_empty(), "Opened door clears physical passage")
+	_check(country.cellar_emergency_lights.size()==2 and not country.cellar_emergency_lights[0].shadow_enabled and country.cellar_emergency_lights[0].light_energy>0.0, "Cellar has two bounded shadow-free emergency lights")
+	var door_snapshot: Dictionary = slot.capture(session_world)
+	_check(door_snapshot.exploration.cellar_door_open and slot.validate(door_snapshot,session_world), "Save stores opened security door")
+	var invalid_door: Dictionary = door_snapshot.duplicate(true)
+	invalid_door.exploration.cellar_door_open = 1
+	_check(not slot.validate(invalid_door,session_world), "Malformed door save flag rejected")
 	var transmitter_near := Vector3(-9,-2.95,190.8)
 	_check(not country.read_cellar(Vector3(-9,0.05,190.8),true) and not country.read_cellar(transmitter_near,false), "Transmitter cannot be inspected from surface or vehicle")
 	_check(not country.read_cellar(Vector3(-11,-2.95,185),true), "Transmitter requires close proximity")
@@ -1351,6 +1366,7 @@ func _run() -> void:
 	var transmitter_saved: bool = slot.save_world(session_world)
 	country.restore_exploration(false,false)
 	_check(transmitter_saved and slot.load_world(session_world) and country.cellar_note_found and country.cellar_remaining==0.0, "Transmitter clue restores without repeating notification")
+	_check(country.cellar_door_open and country.cellar_door_progress==1.0 and is_equal_approx(country.cellar_door.position.x,country.CELLAR_DOOR_CENTER.x+2.0), "Opened door restores from save")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

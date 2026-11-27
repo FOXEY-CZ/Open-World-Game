@@ -41,6 +41,14 @@ const CELLAR_TRANSMITTER := Vector3(-9,-2.05,192)
 const CELLAR_TEXT := "Transmitter log: The distress call was scheduled to repeat. Someone sealed the original recording below Shelter 07."
 var cellar_note_found := false
 var cellar_remaining := 0.0
+const CELLAR_DOOR_CENTER := Vector3(-11,-1.85,189)
+var cellar_door: Node3D
+var cellar_door_body: StaticBody3D
+var cellar_door_open := false
+var cellar_door_progress := 0.0
+const CELLAR_DOOR_DURATION := 1.15
+var cellar_door_audio: AudioStreamPlayer3D
+var cellar_emergency_lights: Array[OmniLight3D] = []
 var crop_count := 0
 var nature_detail_count := 0
 var farm_track_count := 0
@@ -362,6 +370,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	relay_remaining = maxf(0.0,relay_remaining-delta)
 	post_remaining = maxf(0.0,post_remaining-delta)
 	cellar_remaining = maxf(0.0,cellar_remaining-delta)
+	advance_cellar_door(delta)
 	if not post_discovered and on_foot and POST_SITE.has_point(Vector2(point.x,point.z)):
 		post_discovered = true
 		discovery_name = "Southwood Listening Post"
@@ -386,7 +395,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -399,6 +408,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	post_remaining = 0.0
 	cellar_note_found = cellar_read
 	cellar_remaining = 0.0
+	set_cellar_door_open(door_open)
 
 func _rest_details() -> void:
 	# Small picnic shelter beside the existing tables; keep parking clear.
@@ -1047,6 +1057,54 @@ func _build_cellar() -> void:
 		barrier.add_child(collider)
 		add_child(barrier)
 	_box(Vector3(-14,-2.5,192),Vector3(1.3,1.0,0.9),"#655645",true)
+	# Partition the existing chamber into an access corridor and radio room.
+	for x in [-13.8,-8.2]:
+		_box(Vector3(x,-1.56,189),Vector3(3.8,2.88,0.22),"#454b4d",true)
+	_box(Vector3(-11,-0.41,189),Vector3(1.8,0.58,0.22),"#454b4d",true)
+	var leaf := _box(CELLAR_DOOR_CENTER,Vector3(1.78,2.30,0.18),"#676d70",true)
+	cellar_door = leaf.get_parent() as Node3D
+	cellar_door.name = "CellarSecurityDoor"
+	cellar_door_body = cellar_door.get_child(1) as StaticBody3D
+	for side in [-1.0,1.0]:
+		var handle := MeshInstance3D.new()
+		var handle_mesh := BoxMesh.new()
+		handle_mesh.size = Vector3(0.23,0.08,0.10)
+		handle_mesh.material = world._material(Color("#292e31"))
+		handle.mesh = handle_mesh
+		handle.position = Vector3(-0.65,-0.1,side*0.14)
+		cellar_door.add_child(handle)
+	_sign_text("RADIO ROOM",Vector3(-11,-0.48,188.87),PI,0.005)
+	cellar_door_audio = AudioStreamPlayer3D.new()
+	cellar_door_audio.name = "SecurityDoorAudio"
+	cellar_door_audio.position = CELLAR_DOOR_CENTER
+	cellar_door_audio.stream = _make_cellar_door_sound()
+	cellar_door_audio.unit_size = 2.0
+	cellar_door_audio.max_distance = 13.0
+	cellar_door_audio.volume_db = -12.0
+	add_child(cellar_door_audio)
+	# Two static, shadow-free lights: limited cost and no power-management chore.
+	for fixture in [Vector3(-11,-0.36,186.1),Vector3(-11,-0.36,191.2)]:
+		_box(fixture,Vector3(0.50,0.17,0.24),"#454b4d")
+		var lens := MeshInstance3D.new()
+		var lens_mesh := BoxMesh.new()
+		lens_mesh.size = Vector3(0.36,0.07,0.15)
+		var lens_mat := StandardMaterial3D.new()
+		lens_mat.albedo_color = Color("#d77c39")
+		lens_mat.emission_enabled = true
+		lens_mat.emission = Color("#ff9a51")
+		lens_mat.emission_energy_multiplier = 0.7
+		lens_mesh.material = lens_mat
+		lens.mesh = lens_mesh
+		lens.position = fixture-Vector3(0,0.10,0)
+		add_child(lens)
+		var lamp := OmniLight3D.new()
+		lamp.position = fixture-Vector3(0,0.25,0)
+		lamp.light_color = Color("#ffab72")
+		lamp.light_energy = 0.28
+		lamp.omni_range = 4.0
+		lamp.shadow_enabled = false
+		add_child(lamp)
+		cellar_emergency_lights.append(lamp)
 	# Workbench, original transmitter, dials, cable and stored equipment.
 	_box(Vector3(-9,-2.28,192),Vector3(2.6,0.14,0.85),"#655645",true)
 	for x in [-10.1,-7.9]:
@@ -1062,6 +1120,58 @@ func _build_cellar() -> void:
 	_box(Vector3(-15.35,-2.48,189.5),Vector3(0.45,0.38,0.5),"#655645")
 	_box(Vector3(-15.4,1.4,175.6),Vector3(0.10,2.8,0.10),"#676d70")
 	_sign_text("LOWER ACCESS",Vector3(-15.4,2.5,175.5),PI,0.006)
+
+func set_cellar_door_open(open: bool) -> void:
+	# Save restoration is immediate and silent.
+	cellar_door_open = open
+	cellar_door_progress = 1.0 if open else 0.0
+	if is_instance_valid(cellar_door_audio):
+		cellar_door_audio.stop()
+	_apply_cellar_door_pose()
+
+func _apply_cellar_door_pose() -> void:
+	if is_instance_valid(cellar_door):
+		cellar_door.position = CELLAR_DOOR_CENTER + Vector3(2.0*smoothstep(0.0,1.0,cellar_door_progress),0,0)
+
+func advance_cellar_door(delta: float) -> void:
+	if cellar_door_open and cellar_door_progress < 1.0:
+		cellar_door_progress = minf(1.0,cellar_door_progress+maxf(delta,0.0)/CELLAR_DOOR_DURATION)
+		_apply_cellar_door_pose()
+
+func _make_cellar_door_sound() -> AudioStreamWAV:
+	# Original synthesized metal rumble and two latch transients.
+	var random := RandomNumberGenerator.new()
+	random.seed = 707049
+	var samples := PackedByteArray()
+	var count := roundi(22050.0*CELLAR_DOOR_DURATION)
+	samples.resize(count*2)
+	var filtered := 0.0
+	for i in range(count):
+		var t := float(i)/22050.0
+		filtered = lerpf(filtered,random.randf_range(-1.0,1.0),0.16)
+		var envelope := sin(PI*clampf(t/CELLAR_DOOR_DURATION,0.0,1.0))
+		var latch := exp(-t*48.0)*sin(TAU*170.0*t)
+		var end_t := maxf(0.0,t-1.0)
+		var end_latch := exp(-end_t*35.0)*sin(TAU*115.0*end_t) if t>=1.0 else 0.0
+		var value := (filtered*0.52+sin(TAU*57.0*t)*0.14)*envelope+latch*0.22+end_latch*0.25
+		samples.encode_s16(i*2,roundi(clampf(value,-1.0,1.0)*24000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.data = samples
+	return stream
+
+func can_open_cellar_door(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and not cellar_door_open and point.y < -2.5 and absf(point.x-CELLAR_DOOR_CENTER.x)<1.5 and absf(point.z-CELLAR_DOOR_CENTER.z)<1.5
+
+func open_cellar_door(point: Vector3,on_foot: bool) -> bool:
+	if not can_open_cellar_door(point,on_foot):
+		return false
+	cellar_door_open = true
+	if is_instance_valid(cellar_door_audio):
+		cellar_door_audio.play()
+	return true
 
 func can_read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return on_foot and point.y < -2.5 and CELLAR_CUTOUT.has_point(Vector2(point.x,point.z)) and point.distance_to(CELLAR_TRANSMITTER)<1.9
