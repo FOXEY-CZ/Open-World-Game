@@ -29,6 +29,13 @@ func _run() -> void:
 		push_error("Player missing")
 		quit(1)
 		return
+	var roads = world.get_node_or_null("RoadNetwork")
+	_check(roads != null, "Connected road network exists")
+	if roads != null:
+		_check(roads.junctions.size() == 6 and roads.edges.size() == 7, "Six junctions and seven connected edges")
+		_check(roads.connected("north_west","south_east") and roads.connected("south_west","north_east") and not roads.connected("missing","north_main"), "Road graph connects both residential loops")
+		_check(roads.is_road(Vector2(0,0)) and roads.is_road(Vector2(38,0)) and roads.is_road(Vector2(-38,0)) and roads.is_road(Vector2(20,43)) and roads.is_road(Vector2(-20,-43)), "Main and side streets have continuous asphalt")
+		_check(not roads.is_road(Vector2(15,0)) and not roads.is_road(Vector2(51,0)), "Residential plots remain outside road surface")
 	var landscape = world.get_node_or_null("Landscape")
 	_check(landscape != null, "Landscape module present")
 	if landscape != null:
@@ -36,7 +43,7 @@ func _run() -> void:
 		_check(near_trunks != null and near_trunks.multimesh != null and near_trunks.multimesh.instance_count == 48, "48 local tree trunks batched")
 		var far_trunks := landscape.get_node_or_null("bark_far") as MultiMeshInstance3D
 		_check(far_trunks != null and far_trunks.multimesh != null and far_trunks.multimesh.instance_count > 0, "Distant forest batched")
-		_check(landscape._hill_height(60.0, 50.0) < 0.0 and landscape._hill_height(-60.0, -50.0) < 0.0, "Backdrop stays below playable corners")
+		_check(landscape._hill_height(80.0, 50.0) < 0.0 and landscape._hill_height(-80.0, -50.0) < 0.0, "Backdrop stays below playable corners")
 	for profile in [[Color("#59644b"), 1], [Color("#414348"), 2], [Color("#a5a29a"), 3], [Color("#b4b2a1"), 4], [Color("#56514e"), 5], [Color("#e5d7a4"), 6]]:
 		var material := world._material(profile[0]) as ShaderMaterial
 		_check(material != null and int(material.get_shader_parameter("surface_kind")) == profile[1], "Surface profile %s assigned" % profile[1])
@@ -195,5 +202,24 @@ func _run() -> void:
 	var trips: int = south.completed_trips
 	await _frames(8)
 	_check(south.completed_trips > trips and south.global_position.z < -39.0, "Distant endpoint safely recycles traffic")
+	# Drive across the new east-west road with the actual player vehicle.
+	if car != null:
+		south.traffic_active = false
+		south.collision_layer = 0
+		south.collision_mask = 0
+		car.global_position = Vector3(8,0.02,43)
+		car.rotation.y = -PI*0.5
+		car.speed = 0.0
+		player.global_position = car.to_global(Vector3(-1.65,0.05,0))
+		player.velocity = Vector3.ZERO
+		await _frames(8)
+		_check(world.interact_vehicle(), "Player enters car on new cross street")
+		car.drive_axis = Vector2(0,-1)
+		await _frames(180)
+		_check(car.global_position.x > 25.0 and absf(car.global_position.z-43.0)<0.2 and car.speed>8.0, "Player drives across new east-west street")
+		car.brake = true
+		car.drive_axis = Vector2.ZERO
+		await _frames(90)
+		_check(world.interact_vehicle() and not player.driving, "Player exits safely in expanded district")
 	print("Prototype smoke: ", failures.size(), " failures")
 	quit(0 if failures.is_empty() else 1)

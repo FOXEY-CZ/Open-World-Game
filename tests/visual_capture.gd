@@ -81,6 +81,13 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("08-traffic.png")):
 		quit(1)
 		return
+	camera.global_position = Vector3(85,65,75)
+	camera.look_at(Vector3(0,0,0))
+	camera.fov = 78.0
+	camera.make_current()
+	if not await _save_frame(folder.path_join("09-road-network.png")):
+		quit(1)
+		return
 	quit(0)
 
 func _save_frame(path: String) -> bool:
