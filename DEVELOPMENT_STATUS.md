@@ -28,6 +28,14 @@
 - Godot is not installed locally and GitHub download fails DNS resolution in the execution environment. CI result, graphics and physical behavior have not been verified. No claim of passing tests.
 - Next: inspect Actions run, resolve any engine errors, and create a real rendered visual benchmark before larger map expansion.
 
+## 0.0.4 — Surface details and visual capture (2026-11-27)
+
+- Added original world-space procedural shader for surface color variation and roughness, with distance-aware fine detail; shared material cache; smoother tinted glass material. Shader changes trigger smoke checks.
+- Replaced single spherical tree crowns with five clustered meshes, tapered cylindrical trunks and trunk colliders. Models are still simplified; this is not photorealistic foliage.
+- Added manual GitHub Actions visual capture workflow and script for three actual engine-rendered screenshots (third-person, first-person, overview). Uses software OpenGL Compatibility renderer in CI, not Mobile renderer, so lighting and appearance may differ. Output artifact stays within the private repository; no Pages or additional repository.
+- Checked prior workflow commit via available status and workflow endpoints: both returned empty results; the workflow endpoint is limited to pull-request runs, so push-run outcome is unknown. No engine execution or verified screenshots available in this environment.
+- Next: run/inspect visual capture and smoke results, fix runtime/shader issues before expanding the map. Validate Mobile rendering and performance on real devices.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
