@@ -564,7 +564,7 @@ func _process(_delta: float) -> void:
 func refresh_hud() -> void:
 	if is_instance_valid(hud):
 		if touch_mode():
-			hud.size.x = maxf(120.0,get_viewport().get_visible_rect().size.x-(350.0 if player.driving else 160.0)*touch_controls.layout_scale(get_viewport().get_visible_rect().size)-18.0)
+			hud.size.x = maxf(120.0,get_viewport().get_visible_rect().size.x-160.0*touch_controls.layout_scale(get_viewport().get_visible_rect().size)-18.0)
 		var hint := language.label("Left drag: move | Right drag: look") if touch_mode() else language.label("WASD | Shift | Space | V: FPS/TPS | Esc: menu")
 		var mode := "FPS" if player.first_person else "TPS"
 		if player.driving:
@@ -580,8 +580,6 @@ func refresh_hud() -> void:
 			if not nearby_name.is_empty() and not touch_mode():
 				hint += " | "+language.label("F: greet %s") % nearby_name
 		hud.text = "ROADS YET UNKNOWN  |  %s  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [str(ProjectSettings.get_setting("application/config/version")),world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
-		if player.driving:
-			hud.text += "\n"+language.label("Wipers")+": "+language.label(car.WIPER_MODES[car.wiper_mode])+(" | B / N" if not touch_mode() else "")
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		if save_feedback>0.0:
 			hud.text += " | " + language.label(local_save.message)
@@ -602,13 +600,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and player.driving:
-		if event.physical_keycode in [KEY_B,KEY_N]:
-			if event.physical_keycode==KEY_B:
-				car.cycle_wipers()
-			else:
-				car.activate_washer()
-			get_viewport().set_input_as_handled()
-			return
 		if event.physical_keycode in [KEY_Q,KEY_R,KEY_H]:
 			car.toggle_indicator(-1 if event.physical_keycode==KEY_Q else (1 if event.physical_keycode==KEY_R else 2))
 			get_viewport().set_input_as_handled()
