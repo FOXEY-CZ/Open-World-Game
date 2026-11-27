@@ -1066,13 +1066,13 @@ func _run() -> void:
 	var malformed_exploration: Dictionary = exploration_snapshot.duplicate(true)
 	malformed_exploration.exploration.ranger_discovered = false
 	_check(not slot.validate(malformed_exploration,session_world), "Inconsistent exploration progress is rejected")
-	var ridge_ray := PhysicsRayQueryParameters3D.create(Vector3(49,4,91),Vector3(49,-1,91),4)
+	var ridge_ray := PhysicsRayQueryParameters3D.create(Vector3(49,4,83),Vector3(49,-1,83),4)
 	var ridge_hit: Dictionary = country_space.intersect_ray(ridge_ray)
 	_check(country.relay_tower_legs==4 and not ridge_hit.is_empty() and absf(float(ridge_hit.get("position",Vector3.ZERO).y)-1.608)<0.05, "Relay ridge has walkable elevated collision and a four-legged mast")
-	_check(not country.read_relay(Vector3(49,1.66,78),true) and not country.read_relay(Vector3(50,1.66,91),false), "Relay interaction requires nearby pedestrian")
-	country.update_discovery(0.0,Vector3(50,1.66,91),true)
+	_check(not country.read_relay(Vector3(49,1.66,70),true) and not country.read_relay(Vector3(50,1.66,83),false), "Relay interaction requires nearby pedestrian")
+	country.update_discovery(0.0,Vector3(50,1.66,83),true)
 	_check(country.relay_discovered and country.discovery_name=="Old Pine Relay" and country.discovery_remaining==5.0, "Exploring ridge discovers relay")
-	_check(country.read_relay(Vector3(50,1.66,91),true) and country.relay_note_found and country.relay_remaining==12.0, "Relay investigation reveals second story clue")
+	_check(country.read_relay(Vector3(50,1.66,83),true) and country.relay_note_found and country.relay_remaining==12.0, "Relay investigation reveals second story clue")
 	var relay_snapshot: Dictionary = slot.capture(session_world)
 	_check(relay_snapshot.exploration.relay_discovered and relay_snapshot.exploration.relay_note_found and slot.validate(relay_snapshot,session_world), "Relay progress is captured in local save")
 	relay_snapshot.exploration.relay_discovered = false
