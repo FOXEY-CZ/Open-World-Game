@@ -41,9 +41,10 @@ func validate(data: Variant, world) -> bool:
 	var t: Dictionary = data.clock
 	var w: Dictionary = data.weather
 	var low := Vector3(-78.0,-0.1,-48.0)
+	var player_low := Vector3(-78.0,-0.75,-48.0)
 	var high := Vector3(78.0,2.0,138.0)
 	var player_high := Vector3(78.0,2.0,138.0)
-	if not _vector(p.get("position"),low,player_high) or not _vector(c.get("position"),low,high):
+	if not _vector(p.get("position"),player_low,player_high) or not _vector(c.get("position"),low,high):
 		return false
 	if not _number(p.get("yaw"),-PI-0.01,PI+0.01) or not _number(c.get("yaw"),-PI-0.01,PI+0.01) or not _number(p.get("pitch"),-1.25,1.1):
 		return false
@@ -73,7 +74,7 @@ func _read(file_path: String, world) -> Dictionary:
 
 func _player_ground_position(p: Vector3, world) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x,3.0,p.z),Vector3(p.x,-0.5,p.z),4)
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x,3.0,p.z),Vector3(p.x,-1.0,p.z),4)
 	var hit := space.intersect_ray(ray)
 	p.y = 0.05 if hit.is_empty() else float(hit.position.y)+0.05
 	return p
@@ -81,6 +82,9 @@ func _player_ground_position(p: Vector3, world) -> Vector3:
 func _safe_positions(data: Dictionary, world) -> bool:
 	var p := _to_vec(data.player.position)
 	var c := _to_vec(data.car.position)
+	# No saved vehicles inside the reserved pond patch.
+	if world.country.POND_CUTOUT.grow(0.1).has_point(Vector2(c.x,c.z)):
+		return false
 	p = _player_ground_position(p,world)
 	c.y = world.car.sample_terrain_pose(c,float(data.car.yaw)).x+0.02
 	var car_basis := Basis(Vector3.UP,float(data.car.yaw))
@@ -101,7 +105,7 @@ func _safe_positions(data: Dictionary, world) -> bool:
 	var box := BoxShape3D.new()
 	box.size = Vector3(1.82,1.35,4.35)
 	query.shape = box
-	query.collision_mask = 3
+	query.collision_mask = 11
 	query.transform = Transform3D(car_basis,c+Vector3(0,0.70,0))
 	return space.intersect_shape(query,1).is_empty()
 
