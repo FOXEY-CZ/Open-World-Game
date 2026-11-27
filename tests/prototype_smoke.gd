@@ -467,6 +467,18 @@ func _run() -> void:
 	_check(weather.wetness==0.0 and is_equal_approx(clock.sun.light_energy,clear_sun), "Clear weather restores dry surfaces and daylight")
 	weather.set_weather("Fog",true)
 	_check(clock.environment.fog_density>0.05 and not weather.rain.emitting, "Dense fog does not require rainfall")
+	var storm_old_temp: float = weather.air_temperature
+	weather.set_air_temperature(20.0)
+	weather.set_weather("Storm",true)
+	_check(weather.state.is_equal_approx(Vector3(1.0,1.0,0.55)) and weather.rain.emitting, "Storm profile has heavy rain and stronger fog")
+	var lightning_before: int = weather.lightning_count
+	weather.advance(23.0)
+	_check(weather.lightning_count==lightning_before+1 and weather.storm_flash.visible and weather.storm_flash.light_energy<=0.35, "Storm triggers a bounded single lightning flash")
+	var thunder_before: int = weather.thunder_count
+	weather.advance(4.0)
+	_check(weather.thunder_count==thunder_before+1 and not weather.storm_flash.visible and weather.thunder.stream is AudioStreamWAV, "Thunder follows flash with a delay and generated audio")
+	weather.set_air_temperature(storm_old_temp)
+	weather.set_weather("Fog",true)
 	clock.set_hour(0.0)
 	weather.set_weather("Overcast",true)
 	_check(clock.night_visibility<0.2 and not clock.sun.visible, "Overcast night hides most celestial detail without sunlight")
