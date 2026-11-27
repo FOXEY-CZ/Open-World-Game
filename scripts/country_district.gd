@@ -11,6 +11,8 @@ var nature_detail_count := 0
 var farm_track_count := 0
 const PondShader = preload("res://shaders/pond_water.gdshader")
 const POND_CENTER := Vector2(51.0,126.0)
+const POND_LEVEL := 0.09
+const POND_CUTOUT := Rect2(44,119,14,14)
 var pond_bank_segments := 0
 var pond_detail_count := 0
 var pond_material: ShaderMaterial
@@ -19,7 +21,11 @@ var driving_surfaces: Array[Dictionary] = []
 func build(game_world) -> void:
 	world = game_world
 	var box: Callable = world._box
-	box.call(Vector3(0,-0.5,95),Vector3(160,1,90),Color("#59644b"),true)
+	# Preserve the original ground except a small rectangular terrain patch.
+	for region in [Rect2(-80,50,160,69),Rect2(-80,133,160,7),Rect2(-80,119,124,14),Rect2(58,119,22,14)]:
+		var mid: Vector2 = region.get_center()
+		box.call(Vector3(mid.x,-0.5,mid.y),Vector3(region.size.x,1,region.size.y),Color("#59644b"),true)
+	_build_pond_basin()
 	# Seamless extension of the existing southern approach; no new NPC routes yet.
 	world.road_network._segment(box,Vector2(0,49),Vector2(0,137),0.0,0.0)
 	for x in [-79.5,79.5]:
@@ -279,8 +285,66 @@ func _pond_vertex(angle: float,offset: float,height: float) -> Vector3:
 	var p := POND_CENTER+Vector2(cos(angle),sin(angle))*(_pond_radius(angle)+offset)
 	return Vector3(p.x,height,p.y)
 
+func _build_pond_basin() -> void:
+	# Three concentric rings, with a square perimeter matching the cutout.
+	# Shallow wading only. Vehicle-only perimeter keeps the current car
+	# controller out of the basin until water vehicle physics is supported.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world._material(Color("#59644b")))
+	var center := Vector3(POND_CENTER.x,-0.65,POND_CENTER.y)
+	var rings: Array = []
+	for row in range(3):
+		var ring: Array[Vector3] = []
+		for i in range(48):
+			var angle := float(i)*TAU/48.0
+			var dir := Vector2(cos(angle),sin(angle))
+			var radius := _pond_radius(angle)
+			if row==0:
+				ring.append(_pond_vertex(angle,-radius*0.50,-0.65))
+			elif row==1:
+				ring.append(_pond_vertex(angle,0.0,0.0))
+			else:
+				var p := POND_CENTER+dir*(7.0/maxf(absf(dir.x),absf(dir.y)))
+				ring.append(Vector3(p.x,0.0,p.y))
+		rings.append(ring)
+	for i in range(48):
+		var next := (i+1)%48
+		for vertex in [center,rings[0][i],rings[0][next]]:
+			surface.add_vertex(vertex)
+		for row in range(2):
+			for vertex in [rings[row][i],rings[row+1][i],rings[row][next],rings[row][next],rings[row+1][i],rings[row+1][next]]:
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var mesh := surface.commit()
+	var basin := MeshInstance3D.new()
+	basin.name = "PondBasin"
+	basin.mesh = mesh
+	add_child(basin)
+	var body := StaticBody3D.new()
+	body.name = "PondBasinCollider"
+	body.collision_layer = 5
+	var collider := CollisionShape3D.new()
+	collider.shape = mesh.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for side in range(4):
+		var barrier := StaticBody3D.new()
+		barrier.name = "PondVehicleBoundary%d" % side
+		barrier.collision_layer = 8
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(14.2,1.0,0.15) if side<2 else Vector3(0.15,1.0,14.2)
+		barrier.position = Vector3(POND_CENTER.x,0.5,POND_CENTER.y)+Vector3(0,0,(-7.0 if side==0 else 7.0)) if side<2 else Vector3(POND_CENTER.x+(-7.0 if side==2 else 7.0),0.5,POND_CENTER.y)
+		var boundary := CollisionShape3D.new()
+		boundary.shape = shape
+		barrier.add_child(boundary)
+		add_child(barrier)
+
+func pond_depth_at(point: Vector3) -> float:
+	return maxf(0.0,POND_LEVEL-point.y) if pond_contains(Vector2(point.x,point.z)) else 0.0
+
 func _build_pond() -> void:
-	# Shallow decorative water over original flat ground. No swim/depth physics.
+	# Water above a shallow collision-bearing basin; no swim physics yet.
 	pond_material = ShaderMaterial.new()
 	pond_material.shader = PondShader
 	var water := SurfaceTool.new()
