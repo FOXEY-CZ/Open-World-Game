@@ -39,6 +39,8 @@ const CZECH := {
 	"Overcast": "Zataženo",
 	"Rain": "Déšť",
 	"Storm": "Bouřka",
+	"Location discovered": "Objevena nová lokace",
+	"Old Pine Ranger Station": "Lesní stanice Old Pine",
 	"Fog": "Mlha",
 	"Snow": "Sníh",
 	"Sleet": "Déšť se sněhem",
