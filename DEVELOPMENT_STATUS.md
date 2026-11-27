@@ -98,6 +98,13 @@
 - Verification branch commit f143ec0f748fcac14650265195acf7d3fbc661ab changes the 16 roof gable mesh materials from MeshInstance3D material_override to SurfaceTool.set_material before commit; the matching count suggests a possible cause but this is not yet confirmed. Strict error checks unchanged. Branch remains unmerged.
 - Next: verify next run, inspect actual screenshots, merge the verified fixes and use the Windows artifact for a real graphics/input benchmark. No Android export or multiplayer yet.
 
+## 0.0.7 — Exported startup verification refinement (2026-11-27)
+
+- PR #1 run 46013064191 exported the game and rendered screenshots successfully again. Windows launch returned zero but strict log checking failed on one remaining dummy mesh diagnostic, down from 16 after the gable material change.
+- Current private artifacts: Windows 15205326226 and screenshots 15205680870, available until 2026-12-04. Real Windows graphics/input still unverified.
+- Verification branch commits 9709f2f105b967ea124b658844d374924384f7bc and 144181ce50048113075e7747e4093efdbf3a8615 add an explicit opt-in startup verification mode with world readiness and 90 physics frames/player floor-contact checks, followed by controlled exit. Windows CI requires both markers in order, exit code zero and verified checksum. Only a single exact known dummy mesh shutdown diagnostic after the physics marker is separately reported as a warning; all other errors and increased counts fail. This is diagnostic classification, not a fix for the remaining engine message. Normal game startup is unchanged.
+- PR remains unmerged; next run must be reviewed. OpenGL real-render checks remain strict; target Mobile renderer and actual PC/mobile performance remain unverified.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
