@@ -48,6 +48,40 @@ const WIPER_MODES := ["Auto","Off","Slow","Fast"]
 var wiper_mode := 0
 var washer_remaining := 0.0
 var wiper_pivots: Array[Node3D] = []
+const HVAC_MODES := ["Auto","Off","Heat","Cool","Defog"]
+var hvac_mode := 0
+var cabin_temperature := 20.0
+var cabin_moisture := 0.15
+var glass_fog := 0.0
+
+func cycle_hvac() -> void:
+	if occupied:
+		hvac_mode = (hvac_mode+1)%HVAC_MODES.size()
+
+func update_cabin(outside: float, sunshine: float, rain: float, delta: float) -> void:
+	var dt := maxf(delta,0.0)
+	var passive := outside+clampf(sunshine,0.0,1.0)*9.0
+	var target := passive
+	var rate := 0.045
+	if occupied and hvac_mode!=1:
+		match hvac_mode:
+			0: target = 21.0
+			2: target = maxf(passive,27.0)
+			3: target = minf(passive,17.0)
+			4: target = maxf(passive,22.0)
+		rate = 0.28
+	cabin_temperature = move_toward(cabin_temperature,target,dt*rate)
+	var drying := occupied and hvac_mode in [0,3,4]
+	var humidity_target := 0.12 if drying else clampf(0.20+rain*0.40+(0.25 if occupied else 0.0),0.0,1.0)
+	cabin_moisture = move_toward(cabin_moisture,humidity_target,dt*(0.055 if drying else 0.012))
+	var cold_glass := smoothstep(3.0,16.0,cabin_temperature-outside)
+	var fog_target := cold_glass*smoothstep(0.18,0.75,cabin_moisture)
+	if occupied and hvac_mode==4:
+		fog_target = 0.0
+	glass_fog = move_toward(glass_fog,fog_target,dt*(0.12 if drying else 0.035))
+	if is_instance_valid(windshield_material):
+		windshield_material.set_shader_parameter("glass_fog",glass_fog)
+
 
 func set_road_conditions(wetness: float, fog: float, snow: float = 0.0, surface: String = "asphalt") -> void:
 	driving_surface = surface if SURFACE_GRIP.has(surface) else "asphalt"
