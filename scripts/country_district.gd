@@ -17,6 +17,10 @@ var pond_bank_segments := 0
 var pond_detail_count := 0
 var pond_material: ShaderMaterial
 var pond_ripple_count := 0
+var splash_count := 0
+var splash_drops: MultiMeshInstance3D
+var splash_audio: AudioStreamPlayer3D
+var drops_per_step := 12
 var pond_ripples: Array[Vector4] = [Vector4(0,0,10,0),Vector4(0,0,10,0)]
 var pond_step_distance := 0.0
 var pond_last_position := Vector3.ZERO
@@ -47,6 +51,7 @@ func build(game_world) -> void:
 	_build_walkable_mound()
 	_build_pond()
 	_build_pond_shore()
+	_build_pond_splash()
 	_build_nature_details()
 	# Original, non-real-world direction sign.
 	box.call(Vector3(7,1.1,56),Vector3(0.10,2.2,0.10),Color("#727779"),true)
@@ -361,6 +366,9 @@ func update_pond_ripples(delta: float, point: Vector3, wading: bool) -> void:
 			pond_step_distance = 0.0
 			pond_ripples[pond_ripple_count%2] = Vector4(point.x,point.z,0.0,1.0)
 			pond_ripple_count += 1
+			splash_count += 1
+			splash_audio.position = Vector3(point.x,POND_LEVEL,point.z)
+			splash_audio.play()
 		pond_was_wading = true
 	else:
 		pond_was_wading = false
@@ -368,6 +376,75 @@ func update_pond_ripples(delta: float, point: Vector3, wading: bool) -> void:
 	pond_last_position = point
 	pond_material.set_shader_parameter("step_ripple_a",pond_ripples[0])
 	pond_material.set_shader_parameter("step_ripple_b",pond_ripples[1])
+	_update_splash_drops()
+
+func _build_pond_splash() -> void:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#a5c7d2")
+	material.roughness = 0.30
+	var drop := SphereMesh.new()
+	drop.radius = 0.5
+	drop.height = 1.0
+	drop.radial_segments = 6
+	drop.rings = 3
+	drop.material = material
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = drop
+	group.instance_count = 24
+	splash_drops = MultiMeshInstance3D.new()
+	splash_drops.name = "PondSplashDrops"
+	splash_drops.multimesh = group
+	splash_drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	splash_drops.visible = false
+	add_child(splash_drops)
+	splash_audio = AudioStreamPlayer3D.new()
+	splash_audio.name = "PondSplashAudio"
+	splash_audio.stream = _make_splash_sound()
+	splash_audio.unit_size = 1.8
+	splash_audio.max_distance = 15.0
+	splash_audio.volume_db = -15.0
+	add_child(splash_audio)
+
+func _make_splash_sound() -> AudioStreamWAV:
+	# Original short synthesized noise transient, no external audio assets.
+	var random := RandomNumberGenerator.new()
+	random.seed = 41041
+	var samples := PackedByteArray()
+	samples.resize(4410*2)
+	var filtered := 0.0
+	for i in range(4410):
+		var t := float(i)/22050.0
+		var noise := random.randf_range(-1.0,1.0)
+		filtered = lerpf(filtered,noise,0.28)
+		var envelope := minf(1.0,t*220.0)*exp(-t*23.0)
+		var value := clampf((filtered*0.8+noise*0.22)*envelope,-1.0,1.0)
+		samples.encode_s16(i*2,roundi(value*25000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.data = samples
+	return stream
+
+func _update_splash_drops() -> void:
+	var active := false
+	for slot in range(2):
+		var event := pond_ripples[slot]
+		for i in range(12):
+			var age := event.z
+			var speed := 1.3+float(i%4)*0.32
+			var height := age*speed-4.9*age*age
+			var transform := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*0.001),Vector3(0,-10,0))
+			if i<drops_per_step and event.w>0.0 and age<0.50 and height>0.0:
+				var angle := float(i)*TAU/12.0+float(slot)*0.4
+				var distance := 0.07+age*(0.6+float(i%3)*0.25)
+				var position_at := Vector3(event.x+cos(angle)*distance,POND_LEVEL+height,event.y+sin(angle)*distance)
+				var size := 0.038+float(i%3)*0.011
+				transform = Transform3D(Basis.IDENTITY.scaled(Vector3(size,size*1.6,size)),position_at)
+				active = true
+			splash_drops.multimesh.set_instance_transform(slot*12+i,transform)
+	splash_drops.visible = active
 
 func _build_pond() -> void:
 	# Water above a shallow collision-bearing basin; no swim physics yet.
@@ -511,6 +588,7 @@ func _build_nature_details() -> void:
 
 func set_nature_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
+	drops_per_step = [4,8,12][q]
 	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36]]
 	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones"]
 	for i in range(names.size()):
