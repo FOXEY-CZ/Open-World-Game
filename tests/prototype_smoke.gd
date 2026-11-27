@@ -1041,11 +1041,18 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==3 and country.tree_count==24, "Three new country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==4 and country.tree_count==24, "Four country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
 	_check(country.crop_count==240, "Farm crops are constructed in a single 240-instance batch")
+	_check(country.ranger_wall_count==12 and country.driving_surface_at(Vector2(49,72))=="gravel", "Ranger station has segmented walls and gravel access")
+	country.update_discovery(0.0,Vector3(49,0.05,64),false)
+	_check(not country.ranger_discovered, "Driving through site does not discover it")
+	country.update_discovery(0.0,Vector3(49,0.05,64),true)
+	_check(country.ranger_discovered and country.discovery_remaining==5.0, "Exploring station on foot unlocks discovery")
+	country.update_discovery(6.0,Vector3(49,0.05,64),true)
+	_check(country.discovery_remaining==0.0, "Discovery notification expires without repeating")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
 	var soil_material := session_world._material(Color("#655645")) as ShaderMaterial
 	var gravel_material := session_world._material(Color("#8c8370")) as ShaderMaterial
