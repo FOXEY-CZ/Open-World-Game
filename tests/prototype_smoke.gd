@@ -624,7 +624,11 @@ func _run() -> void:
 	_check(weather.snow_cover==0.0 and not weather.snow.emitting, "Warm conditions eventually remove snow cover")
 	weather.wetness = 0.0
 	weather._apply()
+	# Physics and idle processing can run at different rates on software rendering.
+	await process_frame
+	await process_frame
 	await _frames(3)
+	print("Dry thaw diagnostics: grip=",car.grip," wetness=",weather.wetness," snow=",weather.snow_cover," landscape_snow=",landscape.snow_cover)
 	_check(is_equal_approx(car.grip,1.0) and is_equal_approx(landscape.snow_cover,0.0), "Dry thaw restores baseline grip and vegetation")
 	weather.set_weather("Clear",true)
 	clock.day = 1
