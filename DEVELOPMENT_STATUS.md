@@ -148,6 +148,13 @@
 - Inspected actual overview screenshot: hills and mixed conifer/deciduous silhouettes visible, horizon no longer entirely flat; trees are still stylized primitives, terrain and building surfaces overly bright, distant forest sparse. Screenshot reports 5 FPS with CPU software rendering; not a measured improvement on physical GPU.
 - Next: improve material color response and architectural surfaces, use better authored character/vegetation assets, and compare real captures. Physical Windows graphics/input, Android and multiplayer remain unverified/unimplemented.
 
+## 0.0.9 — Surface material refinement (2026-11-27)
+
+- Added six distinct procedural shader profiles (grass, asphalt, concrete, plaster, roofing, road paint) plus generic fallback. World-space grain, irregular staining, lower-wall weathering, staggered roof tile pattern and paint wear; high-frequency detail fades with pixel footprint. Roof pattern is aligned to the current fixed house geometry and is not a universal roofing asset.
+- Material selection maps existing prototype palette colors to profiles. Reduced concrete and facade brightness and specular response; changed environment to explicit ambient color lighting. No changes to gameplay collision, map size or controls. Existing glass remains separate.
+- Added six material assignment assertions to existing 17 gameplay/landscape assertions, total expected 23. Version bumped to 0.0.9 on feature/materials-009. No scanned or imported production textures; actual appearance, shader compatibility and performance remain pending CI/render review.
+- Next: inspect PR checks and compare actual captures against verified 0.0.8; correct observed errors before merge. Main remains at verified 0.0.8.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
