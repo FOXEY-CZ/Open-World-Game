@@ -37,6 +37,13 @@ var shelter_wall_count := 0
 const CELLAR_CUTOUT := Rect2(-16,176,10,18)
 var cellar_floor: MeshInstance3D
 var cellar_ramp: MeshInstance3D
+const CELLAR_DOOR_POSITION := Vector3(-11,-1.7,188.5)
+const TRANSMITTER_POSITION := Vector3(-11,-2.05,192.1)
+const TRANSMITTER_TEXT := "Recovered transmitter: The distress call was scheduled to repeat. The final message contains a set of coordinates."
+var cellar_door: AnimatableBody3D
+var cellar_door_open := false
+var transmitter_found := false
+var transmitter_remaining := 0.0
 var crop_count := 0
 var nature_detail_count := 0
 var farm_track_count := 0
@@ -357,6 +364,9 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	note_remaining = maxf(0.0,note_remaining-delta)
 	relay_remaining = maxf(0.0,relay_remaining-delta)
 	post_remaining = maxf(0.0,post_remaining-delta)
+	transmitter_remaining = maxf(0.0,transmitter_remaining-delta)
+	if cellar_door_open and is_instance_valid(cellar_door):
+		cellar_door.position.x = move_toward(cellar_door.position.x,CELLAR_DOOR_POSITION.x+2.25,delta*2.8)
 	if not post_discovered and on_foot and POST_SITE.has_point(Vector2(point.x,point.z)):
 		post_discovered = true
 		discovery_name = "Southwood Listening Post"
@@ -381,7 +391,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, door_open: bool = false, transmitter_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -392,6 +402,11 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	post_discovered = post_seen
 	post_note_found = post_read
 	post_remaining = 0.0
+	cellar_door_open = door_open
+	transmitter_found = transmitter_read
+	transmitter_remaining = 0.0
+	if is_instance_valid(cellar_door):
+		cellar_door.position.x = CELLAR_DOOR_POSITION.x+(2.25 if door_open else 0.0)
 
 func _rest_details() -> void:
 	# Small picnic shelter beside the existing tables; keep parking clear.
@@ -1039,6 +1054,51 @@ func _build_cellar() -> void:
 	_box(Vector3(-14,-2.5,192),Vector3(1.3,1.0,0.9),"#655645",true)
 	_box(Vector3(-11,1.4,175.6),Vector3(0.10,2.8,0.10),"#676d70")
 	_sign_text("LOWER ACCESS",Vector3(-11,2.5,175.5),PI,0.006)
+	_build_cellar_partition()
+
+func _build_cellar_partition() -> void:
+	# Two static partition sections and a sliding collision-bearing steel door.
+	for x in [-14.0,-8.0]:
+		_box(Vector3(x,-1.65,188.5),Vector3(4.0,2.7,0.28),"#454b4d",true)
+	cellar_door = AnimatableBody3D.new()
+	cellar_door.name = "CellarSecurityDoor"
+	cellar_door.sync_to_physics = false
+	cellar_door.position = CELLAR_DOOR_POSITION
+	var panel := BoxMesh.new()
+	panel.size = Vector3(1.98,2.6,0.18)
+	panel.material = world._material(Color("#676d70"))
+	var visual := MeshInstance3D.new()
+	visual.mesh = panel
+	cellar_door.add_child(visual)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = panel.size
+	collision.shape = shape
+	cellar_door.add_child(collision)
+	add_child(cellar_door)
+	_box(Vector3(-11,-2.53,192.1),Vector3(1.9,0.94,0.8),"#454b4d",true)
+	_box(TRANSMITTER_POSITION,Vector3(0.74,0.14,0.45),"#292e31")
+	_box(TRANSMITTER_POSITION+Vector3(0.18,0.08,-0.05),Vector3(0.22,0.025,0.12),"#36594e")
+	_box(TRANSMITTER_POSITION+Vector3(-0.25,0.25,0.16),Vector3(0.035,0.50,0.035),"#676d70")
+
+func can_open_cellar_door(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and not cellar_door_open and point.y< -2.0 and absf(point.x+11.0)<1.25 and absf(point.z-188.5)<1.8
+
+func open_cellar_door(point: Vector3,on_foot: bool) -> bool:
+	if not can_open_cellar_door(point,on_foot):
+		return false
+	cellar_door_open = true
+	return true
+
+func can_inspect_transmitter(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and cellar_door_open and point.y< -2.0 and point.z>189.0 and point.distance_to(TRANSMITTER_POSITION)<1.9
+
+func inspect_transmitter(point: Vector3,on_foot: bool) -> bool:
+	if not can_inspect_transmitter(point,on_foot):
+		return false
+	transmitter_found = true
+	transmitter_remaining = 12.0
+	return true
 
 func contains_position(p: Vector3) -> bool:
 	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=198.0
