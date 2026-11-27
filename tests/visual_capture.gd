@@ -298,6 +298,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("39-high-quality.png")):
 		quit(1)
 		return
+	session.world.build_touch_overlay()
+	session.world.player._apply_camera()
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("40-mobile-walking.png")):
+		quit(1)
+		return
+	session.world.player.set_driving(true)
+	session.world.car.set_occupied(true)
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("41-mobile-driving.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
