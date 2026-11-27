@@ -19,6 +19,15 @@
 - The prototype is much smaller than the planned 0.25 km² milestone. Geometry and avatar are placeholders, not final realistic assets. No multiplayer, animation, vehicles, streaming, narrative or survival systems yet.
 - Added a manual GitHub Actions smoke workflow pinned to Godot 4.3 for headless import and startup. It has not been run or verified. Local environment lacks Godot and cannot download it; actual rendering, controls, runtime performance, Android and Windows exports remain unverified.
 
+## 0.0.3 — Traversal and regression checks (2026-11-27)
+
+- Lowered road and sidewalk visual surfaces to nearly flush with the solid ground to avoid curb-step blocking in the initial controller. This is a temporary traversal simplification, not a final curb design.
+- Added road edge markings, sidewalk joints, roof gable faces, ridge trim and eave details. Buildings remain graybox models; visual output not verified.
+- Added `tests/prototype_smoke.gd` with assertions for ground contact, both camera modes and avatar visibility, forward movement, jumping/landing and house collision.
+- GitHub Actions smoke workflow now runs on relevant main-branch code changes or manual dispatch; stale runs cancel automatically. Documentation-only commits do not trigger it. No deployment and no new repository.
+- Godot is not installed locally and GitHub download fails DNS resolution in the execution environment. CI result, graphics and physical behavior have not been verified. No claim of passing tests.
+- Next: inspect Actions run, resolve any engine errors, and create a real rendered visual benchmark before larger map expansion.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
@@ -50,7 +59,7 @@
 - No networking or advanced gameplay implemented yet; basic player movement and camera prototype source exists.
 
 ## Next milestone
-1. Run the new headless smoke workflow and fix any failures; confirm the local Godot version.
+1. Inspect automatic headless smoke workflow results and fix any failures; confirm the local Godot version.
 2. Test movement, cameras and actual rendering on Windows and later Android.
 3. Replace placeholder geometry with a small realistic visual benchmark; validate graphics budgets and performance.
 4. Add native build automation and multiplayer-ready architecture before expanding gameplay.
