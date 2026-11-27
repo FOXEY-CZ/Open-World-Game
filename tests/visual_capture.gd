@@ -404,6 +404,20 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("56-pond-splash.png")):
 		quit(1)
 		return
+	var spray_batch := session.world.landscape.get_node("CanopyLeafSprays") as MultiMeshInstance3D
+	var spray_origin := spray_batch.multimesh.get_instance_transform(1).origin
+	quality_camera.global_position = spray_origin+Vector3(-1.0,-0.6,1.3)
+	quality_camera.look_at(spray_origin)
+	if not await _save_frame(folder.path_join("57-canopy-leaves.png")):
+		quit(1)
+		return
+	var pine_batch := session.world.landscape.get_node("pine_near") as MultiMeshInstance3D
+	var pine_origin := pine_batch.multimesh.get_instance_transform(0).origin
+	quality_camera.global_position = pine_origin+Vector3(-4.0,-0.5,5.0)
+	quality_camera.look_at(pine_origin+Vector3.UP*1.1)
+	if not await _save_frame(folder.path_join("58-conifer-crown.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

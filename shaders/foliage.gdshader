@@ -9,6 +9,7 @@ uniform vec3 wind_vector = vec3(0.0);
 uniform float wind_phase = 0.0;
 uniform bool rooted_grass = false;
 uniform bool needle_foliage = false;
+uniform float canopy_daylight : hint_range(0.0,1.0) = 0.0;
 uniform float snow_cover : hint_range(0.0,1.0) = 0.0;
 varying vec3 world_normal;
 varying vec3 foliage_position;
@@ -54,6 +55,11 @@ void fragment() {
 	}
 	float snow = snow_cover * (rooted_grass ? 0.35 : smoothstep(0.1,0.75,normalize(world_normal).y));
 	ALBEDO = mix(mix(foliage_color.rgb,seasonal_color.rgb,seasonal_amount) * seasonal_tint.rgb * shade,vec3(0.86,0.90,0.95),snow);
+	// Cheap backlighting approximation, not physical transmission.
+	if (!rooted_grass) {
+		float underside = 1.0-smoothstep(-0.15,0.65,normalize(world_normal).y);
+		EMISSION = ALBEDO*underside*canopy_daylight*(needle_foliage ? 0.025 : 0.075)*(1.0-snow);
+	}
 	ROUGHNESS = 0.94;
 	SPECULAR = 0.08;
 }

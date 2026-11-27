@@ -11,6 +11,8 @@ var snow_cover := 0.0
 var grass_count := 0
 var horizon_tree_count := 0
 var woodland_detail_count := 0
+var canopy_detail_count := 0
+var canopy_light_level := 0.0
 var foliage_wind := Vector3.ZERO
 var foliage_phase := 0.0
 var seasonal_tint := Color.WHITE
@@ -36,11 +38,14 @@ func _ready() -> void:
 	_build_grass()
 	_build_woodland_floor()
 	_build_woodland_ground_details()
+	_build_canopy_details()
 
 func _hill_height(x: float, z: float) -> float:
 	var outside := Vector2(maxf(absf(x)-85.0,0.0),maxf(maxf(-z-55.0,z-145.0),0.0)).length()
 	var edge := smoothstep(5.0, 55.0, outside)
-	return -0.07 + edge * (13.0 + 6.0 * sin(x * 0.021 + z * 0.014) + 4.0 * cos(z * 0.032 - x * 0.012) + 2.0 * sin(x*0.047-z*0.036))
+	var distant := smoothstep(25.0,95.0,outside)
+	var ridges := 3.2*sin(x*0.052+z*0.019)+2.0*cos(z*0.073-x*0.027)
+	return -0.07 + edge * (13.0 + 6.0 * sin(x * 0.021 + z * 0.014) + 4.0 * cos(z * 0.032 - x * 0.012) + 2.0 * sin(x*0.047-z*0.036)) + distant*ridges
 
 func _make_hills() -> void:
 	var surface := SurfaceTool.new()
@@ -85,7 +90,8 @@ func _build_horizon_forest() -> void:
 			var row := floori(float(i)/4.0)%3
 			var column := (floori(float(i)/12.0)*7)%10
 			var along := -85.0+column*19.0+random.randf_range(-4.0,4.0)+kind*5.0
-			var distance := 19.0+float(row)*17.0+random.randf_range(0.0,9.0)
+			along += 5.0*sin(float(column)*2.1+float(row)*0.8+kind)
+			var distance := 19.0+float(row)*17.0+random.randf_range(0.0,9.0)+5.0*sin(float(column)*1.3+float(side))
 			var p := Vector3.ZERO
 			match side:
 				0: p = Vector3(85.0+distance,0,along+40.0)
@@ -93,7 +99,7 @@ func _build_horizon_forest() -> void:
 				2: p = Vector3(along,0,145.0+distance)
 				3: p = Vector3(along,0,-55.0-distance)
 			p.y = _hill_height(p.x,p.z)
-			var h := random.randf_range(7.0,12.0)
+			var h := random.randf_range(7.0,12.0)*(0.86+0.20*sin(float(column)*1.8+row))
 			var width := h*(0.46 if kind==0 else 0.65)
 			var basis := Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(width,h,width))
 			group.set_instance_transform(i,Transform3D(basis,p+Vector3.UP*h*0.5))
@@ -197,13 +203,14 @@ func _tree(p: Vector3, h: float, style: int, solid: bool) -> void:
 			_part("pine", p + Vector3(0, h * (0.43 + i * 0.15), 0)+offset, Vector3(width, h * 0.40, width*0.86), Basis(Vector3.UP,angle), not solid)
 	else:
 		var narrow := 0.67 if style == 2 else 1.0
-		_part("leaf_light", p + Vector3(0, h * 0.84, 0), Vector3(h * 0.48 * narrow, h * 0.39, h * 0.48 * narrow), Basis.IDENTITY, not solid)
+		var crown_fill := 0.82 if solid else 1.0
+		_part("leaf_light", p + Vector3(0, h * 0.84, 0), Vector3(h * 0.48 * narrow, h * 0.39, h * 0.48 * narrow)*crown_fill, Basis.IDENTITY, not solid)
 		for i in range(6):
 			var angle := i * TAU / 6.0 + rng.randf_range(-0.3, 0.3)
 			var radius := h * rng.randf_range(0.12, 0.23) * narrow
 			var offset := Vector3(cos(angle) * radius, h * rng.randf_range(0.56, 0.77), sin(angle) * radius)
 			var scale := h * rng.randf_range(0.24, 0.38)
-			_part("leaf_dark" if i % 2 == 0 else "leaf_light", p + offset, Vector3(scale, scale * 1.25, scale), Basis(Vector3.UP, angle), not solid)
+			_part("leaf_dark" if i % 2 == 0 else "leaf_light", p + offset, Vector3(scale, scale * 1.25, scale)*crown_fill, Basis(Vector3.UP, angle), not solid)
 			# Visible forked limbs on nearby deciduous trees, reusing bark mesh.
 			# No new collision bodies, RNG calls or far-forest geometry.
 			if solid and i%2==0:
@@ -219,7 +226,7 @@ func _near_crown_mesh(key: String) -> ArrayMesh:
 	# Keep the existing unit bounds and foliage materials.
 	var profile: Array[Vector2]
 	if key=="pine":
-		profile = [Vector2(-0.50,0.06),Vector2(-0.42,0.50),Vector2(-0.25,0.32),Vector2(-0.12,0.31),Vector2(0.10,0.18),Vector2(0.29,0.12),Vector2(0.50,0.0)]
+		profile = [Vector2(-0.50,0.05),Vector2(-0.43,0.38),Vector2(-0.37,0.50),Vector2(-0.22,0.25),Vector2(-0.17,0.37),Vector2(-0.01,0.18),Vector2(0.04,0.27),Vector2(0.19,0.11),Vector2(0.24,0.17),Vector2(0.50,0.0)]
 	else:
 		profile = [Vector2(-0.50,0.0),Vector2(-0.38,0.29),Vector2(-0.22,0.44),Vector2(-0.05,0.50),Vector2(0.13,0.45),Vector2(0.31,0.33),Vector2(0.44,0.17),Vector2(0.50,0.0)]
 	var surface := SurfaceTool.new()
@@ -231,6 +238,8 @@ func _near_crown_mesh(key: String) -> ArrayMesh:
 		for side in range(14):
 			var angle := float(side)*TAU/14.0
 			var variation := 0.87+0.12*sin(angle*5.0+row*1.1)+0.08*cos(angle*3.0-row*0.8)
+			if key=="pine":
+				variation *= 0.86+0.19*cos(angle*7.0+float(row)*0.6)
 			var radius := minf(0.50,profile[row].y*variation)
 			var y := profile[row].x
 			if row>0 and row<profile.size()-1:
@@ -443,14 +452,73 @@ func _build_woodland_ground_details() -> void:
 	_woodland_batch("WoodlandStumps",_mesh("bark"),stumps)
 	_woodland_batch("WoodlandMushrooms",_woodland_mushroom_mesh(),fungi)
 
+func _leaf_spray_mesh() -> ArrayMesh:
+	# A bent midrib and two folded faces per leaf, no alpha textures.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(_mesh("leaf_light").material)
+	for i in range(7):
+		var angle := float(i)*2.39996
+		var forward := Vector3(cos(angle),0,sin(angle))
+		var across := Vector3(-sin(angle),0,cos(angle))
+		var base := forward*(0.035+0.013*float(i))+Vector3.UP*(0.025*float(i%3))
+		var tip := base+forward*0.19+Vector3.UP*0.055
+		var mid := base+forward*0.095+Vector3.UP*0.075
+		var left := base+forward*0.095-across*0.045
+		var right := base+forward*0.095+across*0.045
+		for vertex in [base,left,mid,left,tip,mid,base,mid,right,right,mid,tip]:
+			surface.add_vertex(vertex)
+	surface.generate_normals()
+	return surface.commit()
+
+func _canopy_batch(node_name: String, mesh: Mesh, transforms: Array[Transform3D]) -> void:
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = mesh
+	group.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		group.set_instance_transform(i,transforms[i])
+	var node := MultiMeshInstance3D.new()
+	node.name = node_name
+	node.multimesh = group
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	canopy_detail_count += group.instance_count
+
+func _build_canopy_details() -> void:
+	# Anchor new twigs and leaf sprays to the existing nearby branch ends.
+	var limbs := get_node("limb_near") as MultiMeshInstance3D
+	var twigs: Array[Transform3D] = []
+	var sprays: Array[Transform3D] = []
+	for i in range(limbs.multimesh.instance_count):
+		var limb := limbs.multimesh.get_instance_transform(i)
+		var tip := limb.origin+limb.basis.y*0.5
+		var direction := limb.basis.y.normalized()
+		for j in range(3):
+			var angle := float(i)*2.39996+float(j)*TAU/3.0
+			var offset := Vector3(cos(angle),0.45,sin(angle))
+			var end := tip+(direction*0.90+offset*0.55)*0.95
+			twigs.append(_woodland_segment(tip,end,0.035))
+			var scale := 1.0+0.15*sin(float(i*3+j))
+			sprays.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*scale),end))
+	_canopy_batch("CanopyTwigs",_mesh("bark"),twigs)
+	_canopy_batch("CanopyLeafSprays",_leaf_spray_mesh(),sprays)
+
+func set_canopy_light(daylight: float) -> void:
+	canopy_light_level = clampf(daylight,0.0,1.0)
+	for mat in foliage_materials:
+		mat.set_shader_parameter("canopy_daylight",canopy_light_level)
+
 func set_woodland_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
-	var names := ["WoodlandRoots","WoodlandDeadwood","WoodlandFerns","WoodlandStumps","WoodlandMushrooms"]
-	var budgets := [[48,96,144],[16,32,48],[48,96,144],[8,16,24],[48,96,144]]
+	var names := ["WoodlandRoots","WoodlandDeadwood","WoodlandFerns","WoodlandStumps","WoodlandMushrooms","CanopyTwigs","CanopyLeafSprays"]
+	var budgets := [[48,96,144],[16,32,48],[48,96,144],[8,16,24],[48,96,144],[0,144,288],[0,144,288]]
 	for i in range(names.size()):
 		var node := get_node_or_null(names[i]) as MultiMeshInstance3D
 		if node != null:
 			node.multimesh.visible_instance_count = budgets[i][q]
+			if names[i]=="CanopyLeafSprays":
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q==2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func set_climate_palette(leaf: Color, evergreen: Color, grass: Color) -> void:
 	for mat in foliage_materials:

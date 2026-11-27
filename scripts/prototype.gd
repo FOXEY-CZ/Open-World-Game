@@ -556,6 +556,7 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(landscape) and is_instance_valid(weather):
 		landscape.update_foliage(weather.wind,weather.wind_time)
 		landscape.set_snow_cover(weather.snow_cover)
+		landscape.set_canopy_light(clampf(world_clock.sun.light_energy,0.0,1.0))
 	refresh_hud()
 
 func refresh_hud() -> void:

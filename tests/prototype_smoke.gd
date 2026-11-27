@@ -69,6 +69,14 @@ func _run() -> void:
 			var crown := landscape.get_node_or_null(crown_name) as MultiMeshInstance3D
 			detailed_crowns = detailed_crowns and crown!=null and crown.multimesh.mesh is ArrayMesh
 		_check(detailed_crowns, "Nearby crown batches use irregular custom meshes")
+		var near_pine := landscape.get_node("pine_near") as MultiMeshInstance3D
+		var near_pine_geometry := near_pine.multimesh.mesh as ArrayMesh
+		_check(near_pine_geometry!=null and near_pine_geometry.surface_get_array_index_len(0)==714, "Nearby conifer crown has layered 238-triangle silhouette")
+		var canopy_twigs := landscape.get_node("CanopyTwigs") as MultiMeshInstance3D
+		var canopy_leaves := landscape.get_node("CanopyLeafSprays") as MultiMeshInstance3D
+		_check(landscape.canopy_detail_count==576 and canopy_twigs.multimesh.instance_count==288 and canopy_leaves.multimesh.instance_count==288, "576 canopy detail instances in two batches")
+		var leaf_spray_geometry := canopy_leaves.multimesh.mesh as ArrayMesh
+		_check(leaf_spray_geometry!=null and leaf_spray_geometry.surface_get_array_len(0)==84, "Each spray has seven folded leaf meshes")
 		var limbs := landscape.get_node_or_null("limb_near") as MultiMeshInstance3D
 		_check(limbs!=null and limbs.multimesh.instance_count==96 and limbs.multimesh.mesh==near_trunks.multimesh.mesh, "96 nearby branch forks reuse the trunk mesh in one batch")
 		var far_trunks := landscape.get_node_or_null("bark_far") as MultiMeshInstance3D
@@ -867,6 +875,8 @@ func _run() -> void:
 	var fern_budget_batch := session_world.landscape.get_node("WoodlandFerns") as MultiMeshInstance3D
 	var mushroom_budget_batch := session_world.landscape.get_node("WoodlandMushrooms") as MultiMeshInstance3D
 	_check(fern_budget_batch.multimesh.visible_instance_count==48 and mushroom_budget_batch.multimesh.visible_instance_count==48, "Low quality limits woodland floor density")
+	var canopy_budget_batch := session_world.landscape.get_node("CanopyLeafSprays") as MultiMeshInstance3D
+	_check(canopy_budget_batch.multimesh.visible_instance_count==0 and canopy_budget_batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Low quality disables fine canopy geometry and shadows")
 	var sun: DirectionalLight3D = session_world.get_node("Sun")
 	var grass: MultiMeshInstance3D = session_world.landscape.get_node("VergeGrass")
 	_check(not sun.shadow_enabled and grass.multimesh.visible_instance_count==120 and session_world.weather.rain.amount==100 and session_world.weather.snow.amount==60, "Low quality reduces actual graphics budgets")
@@ -881,6 +891,12 @@ func _run() -> void:
 	_check(sun.shadow_enabled and is_equal_approx(sun.directional_shadow_max_distance,55.0) and grass.multimesh.visible_instance_count==280 and horizon_batch.multimesh.visible_instance_count==80 and Engine.max_fps==60, "Balanced settings apply intermediate budget")
 	session.change_device_options(2,2,1)
 	_check(fern_budget_batch.multimesh.visible_instance_count==144 and mushroom_budget_batch.multimesh.visible_instance_count==144, "High quality restores woodland floor density")
+	_check(canopy_budget_batch.multimesh.visible_instance_count==288 and canopy_budget_batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "High quality restores fine canopy geometry and shadows")
+	session_world.landscape.set_canopy_light(0.65)
+	var canopy_mat := canopy_budget_batch.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+	_check(is_equal_approx(float(canopy_mat.get_shader_parameter("canopy_daylight")),0.65), "Canopy material receives daylight level")
+	session_world.landscape.set_canopy_light(0.0)
+	_check(is_zero_approx(float(canopy_mat.get_shader_parameter("canopy_daylight"))), "Canopy backlighting switches off at night")
 	_check(sun.shadow_enabled and grass.multimesh.visible_instance_count==480 and horizon_batch.multimesh.visible_instance_count==120 and session_world.weather.rain.amount==320 and session_world.weather.snow.amount==180 and Engine.max_fps==0 and is_equal_approx(session_world.player.look_sensitivity,1.0), "Default settings restore original budgets")
 	session.language.set_locale("cs",false)
 	session.show_device_settings()
