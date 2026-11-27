@@ -24,7 +24,7 @@ func _to_vec(value: Array) -> Vector3:
 func capture(world) -> Dictionary:
 	return {
 		"version": VERSION,
-		"exploration": {"ranger_discovered":world.country.ranger_discovered,"ranger_note_found":world.country.ranger_note_found,"relay_discovered":world.country.relay_discovered,"relay_note_found":world.country.relay_note_found,"post_discovered":world.country.post_discovered,"post_note_found":world.country.post_note_found},
+		"exploration": {"ranger_discovered":world.country.ranger_discovered,"ranger_note_found":world.country.ranger_note_found,"relay_discovered":world.country.relay_discovered,"relay_note_found":world.country.relay_note_found,"post_discovered":world.country.post_discovered,"post_note_found":world.country.post_note_found,"cellar_door_open":world.country.cellar_door_open,"transmitter_found":world.country.transmitter_found},
 		"player": {"position":_vec(world.player.global_position),"yaw":wrapf(world.player.rotation.y,-PI,PI),"pitch":world.player.pitch,"first_person":world.player.first_person,"outfit":world.player.thermal.outfit,"exposure":world.player.thermal.exposure},
 		"car": {"position":_vec(world.car.global_position),"yaw":wrapf(world.car.rotation.y,-PI,PI),"lights":world.car.headlights_on},
 		"clock": {"day":world.world_clock.day,"hour":world.world_clock.hour},
@@ -43,6 +43,10 @@ func validate(data: Variant, world) -> bool:
 	if not exploration.get("relay_discovered",false) is bool or not exploration.get("relay_note_found",false) is bool:
 		return false
 	if not exploration.get("post_discovered",false) is bool or not exploration.get("post_note_found",false) is bool:
+		return false
+	if not exploration.get("cellar_door_open",false) is bool or not exploration.get("transmitter_found",false) is bool:
+		return false
+	if exploration.get("transmitter_found",false) and not exploration.get("cellar_door_open",false):
 		return false
 	if exploration.get("post_note_found",false) and not exploration.get("post_discovered",false):
 		return false
@@ -100,6 +104,9 @@ func _safe_positions(data: Dictionary, world) -> bool:
 	var c := _to_vec(data.car.position)
 	# No saved vehicles inside the reserved pond patch.
 	if world.country.POND_CUTOUT.grow(0.1).has_point(Vector2(c.x,c.z)) or world.country.CELLAR_CUTOUT.grow(0.1).has_point(Vector2(c.x,c.z)):
+		return false
+	# Do not save/load inside the moving door threshold. The door state is restored after validation.
+	if p.y< -2.0 and absf(p.x+11.0)<1.4 and absf(p.z-188.5)<0.6:
 		return false
 	var grounded := _player_ground_position(p,world)
 	if world.country.CELLAR_CUTOUT.has_point(Vector2(p.x,p.z)) and absf(grounded.y-p.y)>0.6:
@@ -206,6 +213,6 @@ func load_world(world) -> bool:
 	world.landscape.set_snow_cover(world.weather.snow_cover)
 	world.player.thermal.advance(0.0,world.climate.temperature_c,world.weather.wind.length(),world.weather.rain_intensity(),false)
 	var exploration: Dictionary = data.get("exploration",{})
-	world.country.restore_exploration(exploration.get("ranger_discovered",false),exploration.get("ranger_note_found",false),exploration.get("relay_discovered",false),exploration.get("relay_note_found",false),exploration.get("post_discovered",false),exploration.get("post_note_found",false))
+	world.country.restore_exploration(exploration.get("ranger_discovered",false),exploration.get("ranger_note_found",false),exploration.get("relay_discovered",false),exploration.get("relay_note_found",false),exploration.get("post_discovered",false),exploration.get("post_note_found",false),exploration.get("cellar_door_open",false),exploration.get("transmitter_found",false))
 	message = "Backup restored" if recovered else "Personal world loaded"
 	return true
