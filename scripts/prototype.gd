@@ -10,6 +10,8 @@ const RoadNetworkScript = preload("res://scripts/road_network.gd")
 const JunctionControlScript = preload("res://scripts/junction_control.gd")
 const TrafficSignsScript = preload("res://scripts/traffic_signs.gd")
 const WorldClockScript = preload("res://scripts/world_clock.gd")
+const WeatherScript = preload("res://scripts/weather.gd")
+var weather: WeatherScript
 var world_clock: WorldClockScript
 var junction_control: JunctionControlScript
 var traffic_signs: TrafficSignsScript
@@ -42,6 +44,10 @@ func _ready() -> void:
 	world_clock.configure($Sun,$WorldEnvironment.environment)
 	_build_world()
 	world_clock.set_hour(10.0)
+	weather = WeatherScript.new()
+	weather.name = "Weather"
+	add_child(weather)
+	weather.configure(world_clock,materials)
 	player = PlayerScript.new()
 	player.name = "Player"
 	player.position = Vector3(0, 1, 16)
@@ -498,7 +504,7 @@ func _build_hud() -> void:
 func _physics_process(_delta: float) -> void:
 	junction_control.update_traffic(traffic)
 	for npc_car in traffic:
-		npc_car.update_automatic_lights(world_clock.street_light_level,world_clock.observer_position)
+		npc_car.update_automatic_lights(maxf(world_clock.street_light_level,maxf(weather.state.y,weather.state.z)),world_clock.observer_position)
 	var npc := nearby_pedestrian()
 	nearby_name = npc.display_name if npc != null else ""
 	if greeting_requested:
@@ -532,7 +538,7 @@ func _process(_delta: float) -> void:
 			hint += " | E: enter car"
 			if not nearby_name.is_empty():
 				hint += " | F: greet %s" % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.20  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.21  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), weather.display_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
