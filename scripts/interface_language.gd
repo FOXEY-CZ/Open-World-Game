@@ -85,7 +85,20 @@ const CZECH := {
 	"Personal world loaded": "Osobní svět načten",
 	"Existing save protected; confirm replacement in menu": "Původní svět chráněn; potvrď přepsání v menu",
 	"Stop the car before exiting / Nejdrive zastav": "Před vystoupením zastav vozidlo",
-	"Exit blocked / Vystup blokovan": "Výstup blokován"
+	"Exit blocked / Vystup blokovan": "Výstup blokován",
+	"Graphics and controls": "Grafika a ovládání",
+	"Changes apply immediately. Lower quality reduces visual detail, not world simulation.": "Změny se projeví okamžitě. Nižší kvalita omezuje grafické detaily, nikoli simulaci světa.",
+	"Quality": "Kvalita grafiky",
+	"Low": "Nízká",
+	"Balanced": "Střední",
+	"High": "Vysoká",
+	"FPS limit": "Limit FPS",
+	"Unlimited": "Bez limitu",
+	"Look sensitivity": "Citlivost pohledu",
+	"Slow": "Nízká",
+	"Normal": "Normální",
+	"Fast": "Vysoká",
+	"Restore defaults": "Obnovit výchozí"
 }
 var locale := "en"
 var path := DEFAULT_PATH

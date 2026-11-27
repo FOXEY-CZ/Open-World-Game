@@ -278,6 +278,26 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("36-language-settings.png")):
 		quit(1)
 		return
+	session.show_device_settings()
+	if not await _save_frame(folder.path_join("37-graphics-settings.png")):
+		quit(1)
+		return
+	session.device_settings.set_options(0,2,1,false)
+	session.device_settings.apply(session.world)
+	session.start_new()
+	var quality_camera := Camera3D.new()
+	session.world.add_child(quality_camera)
+	quality_camera.global_position = Vector3(3,3,28)
+	quality_camera.look_at(Vector3(-2,1,-20))
+	quality_camera.make_current()
+	if not await _save_frame(folder.path_join("38-low-quality.png")):
+		quit(1)
+		return
+	session.device_settings.set_options(2,2,1,false)
+	session.device_settings.apply(session.world)
+	if not await _save_frame(folder.path_join("39-high-quality.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

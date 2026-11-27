@@ -102,6 +102,9 @@ jobs:
           test -s visual-capture/34-pause-menu.png
           test -s visual-capture/35-czech-menu.png
           test -s visual-capture/36-language-settings.png
+          test -s visual-capture/37-graphics-settings.png
+          test -s visual-capture/38-low-quality.png
+          test -s visual-capture/39-high-quality.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
