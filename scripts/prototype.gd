@@ -4,6 +4,12 @@ const PlayerScript = preload("res://scripts/player.gd")
 const SurfaceDetail = preload("res://shaders/surface_detail.gdshader")
 const LandscapeScript = preload("res://scripts/landscape.gd")
 const VehicleScript = preload("res://scripts/test_vehicle.gd")
+const PedestrianScript = preload("res://scripts/pedestrian.gd")
+var pedestrians: Array[PedestrianScript] = []
+var greeting_message := ""
+var greeting_remaining := 0.0
+var greeting_requested := false
+var nearby_name := ""
 var car: VehicleScript
 var interaction_message := ""
 var interaction_requested := false
@@ -29,6 +35,7 @@ func _ready() -> void:
 	car.name = "TestCar"
 	car.position = Vector3(2.15, 0.02, 26.0)
 	add_child(car)
+	_spawn_pedestrians()
 	_build_hud()
 	startup_check = "--verify-startup" in OS.get_cmdline_user_args()
 	if startup_check:
@@ -279,6 +286,60 @@ func _gable(p: Vector3, z: float, color: Color) -> void:
 	instance.position = p
 	add_child(instance)
 
+func _spawn_pedestrians() -> void:
+	var population := Node3D.new()
+	population.name = "Pedestrians"
+	add_child(population)
+	var profiles := [
+		["p001","Alex Mercer","Mechanic",Color("#875b42"),Color("#343c49"),Color("#c4a38c"),Color("#41352c"),1.35,-5.15,8.0,38.0],
+		["p002","Jamie Hale","Shopkeeper",Color("#666c83"),Color("#464443"),Color("#926c51"),Color("#272825"),1.20,-5.15,-38.0,-7.0],
+		["p003","Robin Vale","Courier",Color("#936c32"),Color("#384849"),Color("#d0ad90"),Color("#756044"),1.55,5.15,6.0,38.0],
+		["p004","Morgan Reed","Resident",Color("#4e6653"),Color("#4b3b38"),Color("#ad8166"),Color("#332a25"),1.42,5.15,-38.0,-7.0]
+	]
+	for profile in profiles:
+		var npc := PedestrianScript.new()
+		npc.name = profile[0]
+		npc.identity_id = profile[0]
+		npc.display_name = profile[1]
+		npc.occupation = profile[2]
+		npc.jacket_color = profile[3]
+		npc.trouser_color = profile[4]
+		npc.skin_color = profile[5]
+		npc.hair_color = profile[6]
+		npc.walking_speed = profile[7]
+		var x: float = profile[8]
+		var low: float = profile[9]
+		var high: float = profile[10]
+		npc.route = [Vector3(x,0.02,low),Vector3(x,0.02,high)]
+		npc.position = Vector3(x,0.05,lerpf(low,high,0.25))
+		population.add_child(npc)
+		pedestrians.append(npc)
+
+func nearby_pedestrian() -> PedestrianScript:
+	if player.driving:
+		return null
+	var closest: PedestrianScript = null
+	var best := 2.4
+	for npc in pedestrians:
+		var distance := player.global_position.distance_to(npc.global_position)
+		if distance < best:
+			var query := PhysicsRayQueryParameters3D.create(player.global_position+Vector3.UP*1.35,npc.global_position+Vector3.UP*1.35,1,[player.get_rid()])
+			if get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+				closest = npc
+				best = distance
+	return closest
+
+func greet_pedestrian() -> bool:
+	var npc := nearby_pedestrian()
+	if npc == null:
+		return false
+	var response := npc.greet(player.global_position)
+	if response.is_empty():
+		return false
+	greeting_message = response
+	greeting_remaining = 4.0
+	return true
+
 func interact_vehicle() -> bool:
 	if not is_instance_valid(car) or not is_instance_valid(player):
 		return false
@@ -362,8 +423,21 @@ func _build_hud() -> void:
 		lights.position = Vector2(560,70)
 		lights.pressed.connect(func(): car.toggle_headlights())
 		layer.add_child(lights)
+		var talk := Button.new()
+		talk.text = "Talk / Mluvit"
+		talk.position = Vector2(665,70)
+		talk.pressed.connect(func(): greeting_requested = true)
+		layer.add_child(talk)
 
 func _physics_process(_delta: float) -> void:
+	var npc := nearby_pedestrian()
+	nearby_name = npc.display_name if npc != null else ""
+	if greeting_requested:
+		greeting_requested = false
+		greet_pedestrian()
+	greeting_remaining = maxf(0.0,greeting_remaining-_delta)
+	if greeting_remaining <= 0.0:
+		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
 		interact_vehicle()
@@ -387,10 +461,16 @@ func _process(_delta: float) -> void:
 			hint = "WASD: drive | Space: brake | Shift: handbrake | L: lights | V: view | E: exit" if not DisplayServer.is_touchscreen_available() else "Left drag: steer/drive | brake | handbrake | lights | FPS/TPS | Enter/Exit"
 		else:
 			hint += " | E: enter car"
-		hud.text = "ROADS YET UNKNOWN  |  0.0.13  |  %s  |  %d FPS\n%s\n%s" % [mode, Engine.get_frames_per_second(), hint, interaction_message]
+			if not nearby_name.is_empty():
+				hint += " | F: greet %s" % nearby_name
+		hud.text = "ROADS YET UNKNOWN  |  0.0.14  |  %s  |  %d FPS\n%s\n%s" % [mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not player.driving:
+		greeting_requested = true
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_L and player.driving:
 		car.toggle_headlights()

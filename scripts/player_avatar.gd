@@ -12,12 +12,18 @@ var phase: float = 0.0
 var blend: float = 0.0
 var palette: Dictionary = {}
 var idle_time := 0.0
+var jacket_color := Color("#41534e")
+var trouser_color := Color("#343c49")
+var skin_color := Color("#b18b70")
+var hair_color := Color("#3d342d")
+var walk_reference := 4.2
+var lightweight := false
 
 func _ready() -> void:
-	var jeans := Color("#343c49")
-	var jacket := Color("#41534e")
+	var jeans := trouser_color
+	var jacket := jacket_color
 	var dark := Color("#303e3a")
-	var skin := Color("#b18b70")
+	var skin := skin_color
 	var shoes := Color("#303235")
 	pelvis = _joint(self, Vector3(0, 0.91, 0))
 	_profile(pelvis, Vector3.ZERO, [Vector3(-0.15,0.12,0.10), Vector3(-0.08,0.185,0.13), Vector3(0.08,0.19,0.13), Vector3(0.15,0.16,0.12)], jeans)
@@ -30,7 +36,7 @@ func _ready() -> void:
 	_profile(torso, Vector3.ZERO, [Vector3(0.50,0.064,0.065),Vector3(0.62,0.063,0.062)], skin)
 	head = _joint(torso, Vector3(0,0.66,0))
 	_profile(head, Vector3.ZERO, [Vector3(-0.095,0.049,0.065),Vector3(-0.065,0.079,0.085),Vector3(0.015,0.100,0.103),Vector3(0.080,0.095,0.097),Vector3(0.125,0.069,0.075),Vector3(0.145,0.025,0.035)], skin)
-	_profile(head, Vector3(0,0.005,0.012), [Vector3(0.045,0.101,0.097),Vector3(0.095,0.098,0.099),Vector3(0.142,0.072,0.077),Vector3(0.155,0.018,0.025)], Color("#3d342d"))
+	_profile(head, Vector3(0,0.005,0.012), [Vector3(0.045,0.101,0.097),Vector3(0.095,0.098,0.099),Vector3(0.142,0.072,0.077),Vector3(0.155,0.018,0.025)], hair_color)
 	_ellipsoid(head, Vector3(0,-0.008,-0.102), Vector3(0.035,0.055,0.045), skin)
 	_box(head, Vector3(0,-0.053,-0.081), Vector3(0.053,0.008,0.015), Color("#80594d"))
 	for side in [-1.0,1.0]:
@@ -83,7 +89,7 @@ func _profile(parent: Node3D, at: Vector3, rings: Array, color: Color) -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surface.set_material(_material(color))
-	var segments := 16
+	var segments := 8 if lightweight else 16
 	for j in range(rings.size() - 1):
 		var low: Vector3 = rings[j]
 		var high: Vector3 = rings[j + 1]
@@ -113,8 +119,8 @@ func _ellipsoid(parent: Node3D, at: Vector3, dimensions: Vector3, color: Color) 
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.5
 	mesh.height = 1.0
-	mesh.radial_segments = 16
-	mesh.rings = 8
+	mesh.radial_segments = 8 if lightweight else 16
+	mesh.rings = 4 if lightweight else 8
 	mesh.material = _material(color)
 	var instance := _attach(parent, at, mesh)
 	instance.scale = dimensions
@@ -127,13 +133,13 @@ func _box(parent: Node3D, at: Vector3, size: Vector3, color: Color) -> void:
 
 func update_pose(delta: float, local_velocity: Vector3, grounded: bool) -> void:
 	var speed := Vector2(local_velocity.x, local_velocity.z).length()
-	var moving := clampf(speed / 4.2, 0.0, 1.0)
+	var moving := clampf(speed / walk_reference, 0.0, 1.0)
 	var running := clampf((speed - 4.2) / 2.8, 0.0, 1.0)
 	var smoothing := 1.0 - exp(-12.0 * delta)
 	idle_time += delta
 	blend = lerpf(blend, moving, smoothing)
 	var reverse := -1.0 if local_velocity.z > 0.2 else 1.0
-	phase = fposmod(phase + delta * lerpf(8.0, 12.0, running) * moving * reverse, TAU)
+	phase = fposmod(phase + delta * lerpf(8.0 if not lightweight else 5.8, 12.0, running) * moving * reverse, TAU)
 	var bob := absf(sin(phase)) * 0.029 * blend if grounded else -0.035
 	pelvis.position.y = lerpf(pelvis.position.y, 0.91 + bob + sin(idle_time * 2.0) * 0.004 * (1.0 - blend), smoothing)
 	pelvis.rotation.y = lerpf(pelvis.rotation.y, sin(phase) * 0.07 * blend, smoothing)
