@@ -7,6 +7,10 @@ const VehicleScript = preload("res://scripts/test_vehicle.gd")
 const PedestrianScript = preload("res://scripts/pedestrian.gd")
 const TrafficScript = preload("res://scripts/traffic_vehicle.gd")
 const RoadNetworkScript = preload("res://scripts/road_network.gd")
+const JunctionControlScript = preload("res://scripts/junction_control.gd")
+const TrafficSignsScript = preload("res://scripts/traffic_signs.gd")
+var junction_control: JunctionControlScript
+var traffic_signs: TrafficSignsScript
 var road_network: RoadNetworkScript
 var traffic: Array[TrafficScript] = []
 var pedestrians: Array[PedestrianScript] = []
@@ -41,6 +45,13 @@ func _ready() -> void:
 	add_child(car)
 	_spawn_pedestrians()
 	_spawn_traffic()
+	junction_control = JunctionControlScript.new()
+	junction_control.name = "JunctionControl"
+	junction_control.configure(road_network.junctions)
+	add_child(junction_control)
+	traffic_signs = TrafficSignsScript.new()
+	traffic_signs.name = "TrafficSigns"
+	add_child(traffic_signs)
 	_build_hud()
 	startup_check = "--verify-startup" in OS.get_cmdline_user_args()
 	if startup_check:
@@ -455,8 +466,20 @@ func _build_hud() -> void:
 		talk.position = Vector2(665,70)
 		talk.pressed.connect(func(): greeting_requested = true)
 		layer.add_child(talk)
+		var signals := HBoxContainer.new()
+		signals.position = Vector2(20,110)
+		for entry in [["Left",-1],["Right",1],["Hazard",2]]:
+			var signal_button := Button.new()
+			signal_button.text = entry[0]
+			var signal_mode: int = entry[1]
+			signal_button.pressed.connect(func():
+				if player.driving:
+					car.toggle_indicator(signal_mode))
+			signals.add_child(signal_button)
+		layer.add_child(signals)
 
 func _physics_process(_delta: float) -> void:
+	junction_control.update_traffic(traffic)
 	var npc := nearby_pedestrian()
 	nearby_name = npc.display_name if npc != null else ""
 	if greeting_requested:
@@ -485,12 +508,12 @@ func _process(_delta: float) -> void:
 		var mode := "FPS" if player.first_person else "TPS"
 		if player.driving:
 			mode = "%s  |  %d km/h" % ["COCKPIT" if car.cockpit_view else "DRIVE", roundi(absf(car.speed) * 3.6)]
-			hint = "WASD: drive | Space: brake | Shift: handbrake | L: lights | V: view | E: exit" if not DisplayServer.is_touchscreen_available() else "Left drag: steer/drive | brake | handbrake | lights | FPS/TPS | Enter/Exit"
+			hint = "WASD: drive | Space: brake | Shift: handbrake | L: lights | Q/R: indicators | H: hazards | V: view | E: exit" if not DisplayServer.is_touchscreen_available() else "Left drag: steer/drive | brake | handbrake | lights | FPS/TPS | Enter/Exit"
 		else:
 			hint += " | E: enter car"
 			if not nearby_name.is_empty():
 				hint += " | F: greet %s" % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.17  |  %s  |  %d FPS\n%s\n%s" % [mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.18  |  %s  |  %d FPS\n%s\n%s" % [mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
@@ -499,6 +522,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		greeting_requested = true
 		get_viewport().set_input_as_handled()
 		return
+	if event is InputEventKey and event.pressed and not event.echo and player.driving:
+		if event.physical_keycode in [KEY_Q,KEY_R,KEY_H]:
+			car.toggle_indicator(-1 if event.physical_keycode==KEY_Q else (1 if event.physical_keycode==KEY_R else 2))
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_L and player.driving:
 		car.toggle_headlights()
 		get_viewport().set_input_as_handled()

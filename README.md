@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.17
+## Prototype 0.0.18
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -49,3 +49,5 @@ Open Actions → Windows prototype build → select a successful run (or Run wor
 0.0.16 expands the playable rectangle from 120 x 100m to 160 x 100m. A road graph with six junctions and seven bidirectional edges generates two connected loops, sidewalks, lane markings and crossings. Six extra houses bring the total to 14. All eight new road graph and player driving checks and the ninth actual render passed CI. Traffic still uses its verified original straight lane/recycling controller; turning and intersection priority remain future work.
 
 0.0.17 replaces endpoint recycling with two continuous right-hand traffic loops generated from graph junctions, rounded corner paths, corner speed control, swept collision checks and animated steering. Player vehicle starts in a parking bay. The previous recycling assertion becomes a continuous route-seam assertion, plus five extra checks (74 expected total). All 74 assertions and tenth actual render passed CI. No intersection priority, overtaking, lane changes or physically simulated steering yet.
+
+0.0.18 adds four US-inspired YIELD and SPEED LIMIT 30 km/h signs, shared-junction NPC reservations and flashing left/right/hazard indicators. Player controls: Q left, R right, H hazards (press again to cancel); touch buttons included. NPCs signal upcoming turns automatically. Eleven new assertions (85 expected total) and eleventh actual render await CI. US-inspired English signage and future US-style traffic signals are the approved fictional-country design; speed remains metric and the existing yellow center/white edge markings are retained. The 30 km/h signs are visual; player speed enforcement is not implemented. Priority applies only to the two current NPC routes; no player traffic law enforcement, general right-of-way, stop signs, traffic lights or automatic player signal cancellation yet.

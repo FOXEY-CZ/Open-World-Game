@@ -13,6 +13,11 @@ var brake_lights_on := false
 var reverse_lights_on := false
 var impact_count := 0
 var last_impact_speed := 0.0
+var indicator_left: StandardMaterial3D
+var indicator_right: StandardMaterial3D
+var indicator_mode := 0
+var indicator_phase := 0.0
+var indicator_lit := false
 var brake_material: StandardMaterial3D
 var reverse_material: StandardMaterial3D
 var headlamp_material: StandardMaterial3D
@@ -40,6 +45,8 @@ func _ready() -> void:
 	add_child(collider)
 	var paint := body_color
 	var trim := Color("#262b30")
+	indicator_left = _lamp_material(Color("#c77b18"))
+	indicator_right = _lamp_material(Color("#c77b18"))
 	brake_material = _lamp_material(Color("#8f222a"))
 	reverse_material = _lamp_material(Color("#d4d7cf"))
 	headlamp_material = _lamp_material(Color("#e8e5ce"))
@@ -74,6 +81,9 @@ func _ready() -> void:
 		_lamp(Vector3(side*0.62,0.75,-2.085),Vector3(0.33,0.16,0.11),headlamp_material)
 		_lamp(Vector3(side*0.62,0.75,2.085),Vector3(0.33,0.16,0.11),brake_material)
 		_lamp(Vector3(side*0.38,0.75,2.145),Vector3(0.13,0.10,0.04),reverse_material)
+		var indicator: StandardMaterial3D = indicator_left if side < 0.0 else indicator_right
+		_lamp(Vector3(side*0.81,0.75,-1.98),Vector3(0.13,0.12,0.12),indicator)
+		_lamp(Vector3(side*0.81,0.75,1.98),Vector3(0.13,0.12,0.12),indicator)
 		if not traffic_visual:
 			_add_headlamp(side)
 		for z in [-1.30,1.30]:
@@ -250,6 +260,23 @@ func toggle_headlights() -> void:
 	for lamp in headlamps:
 		lamp.visible = headlights_on
 
+# -1 left, 1 right, 2 hazards, 0 off.
+func set_indicator(mode: int) -> void:
+	if mode == indicator_mode:
+		return
+	indicator_mode = clampi(mode,-1,2)
+	indicator_phase = 0.0
+	_update_indicators(0.0)
+
+func toggle_indicator(mode: int) -> void:
+	set_indicator(0 if mode == indicator_mode else mode)
+
+func _update_indicators(delta: float) -> void:
+	indicator_phase = fposmod(indicator_phase+delta,1.0)
+	indicator_lit = indicator_mode != 0 and indicator_phase < 0.5
+	indicator_left.emission_energy_multiplier = 3.0 if indicator_lit and indicator_mode in [-1,2] else 0.0
+	indicator_right.emission_energy_multiplier = 3.0 if indicator_lit and indicator_mode in [1,2] else 0.0
+
 func _update_signals(braking: bool) -> void:
 	brake_lights_on = braking
 	reverse_lights_on = speed < -0.15
@@ -353,3 +380,4 @@ func _physics_process(delta: float) -> void:
 	steering_wheel.rotation.z = lerpf(steering_wheel.rotation.z,-axis.x*1.65,minf(delta*10.0,1.0))
 	speed_display.text = "%d km/h" % roundi(absf(speed)*3.6)
 	_update_signals(occupied and (stopping or parking or (speed * target < 0.0)))
+	_update_indicators(delta)
