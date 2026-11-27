@@ -6,6 +6,7 @@ const LanguageScript = preload("res://scripts/interface_language.gd")
 var language := LanguageScript.new()
 var settings_return := "title"
 var footer: Label
+var title_camera: Camera3D
 var world
 var menu_state := "title"
 var save_authorized := false
@@ -37,6 +38,11 @@ func _make_world() -> void:
 	world.session = self
 	world.language = language
 	add_child(world)
+	title_camera = Camera3D.new()
+	world.add_child(title_camera)
+	title_camera.global_position = Vector3(12,5.5,35)
+	title_camera.look_at(Vector3(0,1.8,-10))
+	title_camera.fov = 68.0
 
 func _build_menu() -> void:
 	var layer := CanvasLayer.new()
@@ -117,6 +123,7 @@ func has_save() -> bool:
 
 func _set_menu(state: String, title: String, description: String) -> void:
 	menu_state = state
+	world.hud_layer.hide()
 	get_tree().paused = true
 	overlay.show()
 	touch_pause.hide()
@@ -126,6 +133,7 @@ func _set_menu(state: String, title: String, description: String) -> void:
 	_clear_buttons()
 
 func show_title(note: String = "") -> void:
+	title_camera.make_current()
 	_set_menu("title","Personal world",note if not note.is_empty() else "Your world. Your choices. Your story.")
 	_button("Continue",request_continue,not has_save())
 	_button("New game",start_new)
@@ -153,6 +161,14 @@ func request_continue() -> void:
 func resume_game() -> void:
 	menu_state = "playing"
 	world.refresh_hud()
+	world.hud_layer.show()
+	if world.player.driving:
+		if world.car.cockpit_view:
+			world.car.driver_camera.make_current()
+		else:
+			world.car.camera.make_current()
+	else:
+		world.player._apply_camera()
 	overlay.hide()
 	get_tree().paused = false
 	touch_pause.visible = DisplayServer.is_touchscreen_available()
