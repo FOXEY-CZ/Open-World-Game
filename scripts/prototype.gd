@@ -37,7 +37,7 @@ func _ready() -> void:
 	add_child(player)
 	car = VehicleScript.new()
 	car.name = "TestCar"
-	car.position = Vector3(2.15, 0.02, 26.0)
+	car.position = Vector3(7.25, 0.02, 18.0)
 	add_child(car)
 	_spawn_pedestrians()
 	_spawn_traffic()
@@ -304,7 +304,8 @@ func _spawn_traffic() -> void:
 		npc_car.direction = -1.0 if index == 0 else 1.0
 		npc_car.cruise_speed = 6.0 if index == 0 else 7.0
 		npc_car.position = Vector3(npc_car.lane_x,0.02,-12.0 if index == 0 else -34.0)
-		npc_car.observer = player
+		var ids: Array[String] = ["north_main","north_east","south_east","south_main"] if index==0 else ["south_main","south_west","north_west","north_main"]
+		npc_car.route = road_network.lane_loop(ids)
 		traffic_root.add_child(npc_car)
 		traffic.append(npc_car)
 
@@ -452,8 +453,6 @@ func _build_hud() -> void:
 		layer.add_child(talk)
 
 func _physics_process(_delta: float) -> void:
-	for npc_car in traffic:
-		npc_car.observer = car if player.driving else player
 	var npc := nearby_pedestrian()
 	nearby_name = npc.display_name if npc != null else ""
 	if greeting_requested:
@@ -487,7 +486,7 @@ func _process(_delta: float) -> void:
 			hint += " | E: enter car"
 			if not nearby_name.is_empty():
 				hint += " | F: greet %s" % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.16  |  %s  |  %d FPS\n%s\n%s" % [mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.17  |  %s  |  %d FPS\n%s\n%s" % [mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
