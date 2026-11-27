@@ -32,6 +32,11 @@ var surface_grip := 1.0
 var grip := 1.0
 var terrain_visual: Node3D
 var terrain_pose := Vector3.ZERO
+var paint_wetness := 0.0
+var spray_strength := 0.0
+var spray_quality := 2
+var wheel_spray: Array[CPUParticles3D] = []
+var spray_material: StandardMaterial3D
 
 func set_road_conditions(wetness: float, fog: float, snow: float = 0.0, surface: String = "asphalt") -> void:
 	driving_surface = surface if SURFACE_GRIP.has(surface) else "asphalt"
@@ -57,6 +62,57 @@ func sample_terrain_pose(at: Vector3,yaw: float) -> Vector3:
 	var left := (samples[0]+samples[2])*0.5
 	var right := (samples[1]+samples[3])*0.5
 	return Vector3((front+rear)*0.5,atan2(front-rear,2.60),atan2(right-left,1.74))
+
+func set_rain_visuals(liquid: float, delta: float) -> void:
+	var target := clampf(liquid,0.0,1.0)
+	paint_wetness = move_toward(paint_wetness,target,maxf(delta,0.0)/(8.0 if target>paint_wetness else 90.0))
+	var paint := _material(body_color)
+	paint.roughness = lerpf(0.66,0.23,paint_wetness)
+	paint.albedo_color = body_color.darkened(paint_wetness*0.12)
+	# Surface wetness survives the rain; snow and unpaved terrain do not
+	# use this paved-road spray approximation.
+	spray_strength = smoothstep(0.15,0.75,road_wetness)*smoothstep(2.0,12.0,absf(speed))*(1.0-road_snow) if driving_surface in ["asphalt","concrete"] else 0.0
+	if traffic_visual:
+		return
+	spray_material.albedo_color = Color(0.74,0.80,0.85,spray_strength*0.50)
+	for emitter in wheel_spray:
+		emitter.emitting = spray_quality>0 and spray_strength>0.02
+		emitter.direction = (global_transform.basis*Vector3(0,0.35,signf(speed))).normalized()
+		emitter.initial_velocity_min = 1.0+spray_strength*1.5
+		emitter.initial_velocity_max = 2.0+spray_strength*3.0
+
+func set_spray_quality(quality: int) -> void:
+	spray_quality = clampi(quality,0,2)
+	for emitter in wheel_spray:
+		emitter.amount = [8,24,48][spray_quality]
+		if spray_quality==0:
+			emitter.emitting = false
+
+func _build_wheel_spray() -> void:
+	spray_material = StandardMaterial3D.new()
+	spray_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	spray_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spray_material.albedo_color = Color(0.74,0.80,0.85,0.0)
+	var droplet := SphereMesh.new()
+	droplet.radius = 0.026
+	droplet.height = 0.052
+	droplet.radial_segments = 5
+	droplet.rings = 2
+	droplet.material = spray_material
+	for side in [-1.0,1.0]:
+		var emitter := CPUParticles3D.new()
+		emitter.name = "RearWheelSprayLeft" if side<0.0 else "RearWheelSprayRight"
+		emitter.position = Vector3(side*0.87,0.12,1.30)
+		emitter.amount = 48
+		emitter.lifetime = 0.55
+		emitter.local_coords = false
+		emitter.emitting = false
+		emitter.spread = 32.0
+		emitter.gravity = Vector3(0,-5,0)
+		emitter.mesh = droplet
+		emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(emitter)
+		wheel_spray.append(emitter)
 
 func braking_acceleration() -> float:
 	return 15.0*grip
@@ -146,6 +202,7 @@ func _ready() -> void:
 	if traffic_visual:
 		return
 	_build_cockpit()
+	_build_wheel_spray()
 	arm = SpringArm3D.new()
 	arm.position = Vector3(0,1.85,0)
 	arm.rotation.x = -0.18
