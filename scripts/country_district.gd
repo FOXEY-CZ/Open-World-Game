@@ -11,14 +11,26 @@ var nature_detail_count := 0
 var farm_track_count := 0
 const PondShader = preload("res://shaders/pond_water.gdshader")
 const POND_CENTER := Vector2(51.0,126.0)
+const POND_LEVEL := 0.09
+const POND_CUTOUT := Rect2(44,119,14,14)
 var pond_bank_segments := 0
+var pond_detail_count := 0
 var pond_material: ShaderMaterial
+var pond_ripple_count := 0
+var pond_ripples: Array[Vector4] = [Vector4(0,0,10,0),Vector4(0,0,10,0)]
+var pond_step_distance := 0.0
+var pond_last_position := Vector3.ZERO
+var pond_was_wading := false
 var driving_surfaces: Array[Dictionary] = []
 
 func build(game_world) -> void:
 	world = game_world
 	var box: Callable = world._box
-	box.call(Vector3(0,-0.5,95),Vector3(160,1,90),Color("#59644b"),true)
+	# Preserve the original ground except a small rectangular terrain patch.
+	for region in [Rect2(-80,50,160,69),Rect2(-80,133,160,7),Rect2(-80,119,124,14),Rect2(58,119,22,14)]:
+		var mid: Vector2 = region.get_center()
+		box.call(Vector3(mid.x,-0.5,mid.y),Vector3(region.size.x,1,region.size.y),Color("#59644b"),true)
+	_build_pond_basin()
 	# Seamless extension of the existing southern approach; no new NPC routes yet.
 	world.road_network._segment(box,Vector2(0,49),Vector2(0,137),0.0,0.0)
 	for x in [-79.5,79.5]:
@@ -34,6 +46,7 @@ func build(game_world) -> void:
 	_rest_details()
 	_build_walkable_mound()
 	_build_pond()
+	_build_pond_shore()
 	_build_nature_details()
 	# Original, non-real-world direction sign.
 	box.call(Vector3(7,1.1,56),Vector3(0.10,2.2,0.10),Color("#727779"),true)
@@ -277,8 +290,87 @@ func _pond_vertex(angle: float,offset: float,height: float) -> Vector3:
 	var p := POND_CENTER+Vector2(cos(angle),sin(angle))*(_pond_radius(angle)+offset)
 	return Vector3(p.x,height,p.y)
 
+func _build_pond_basin() -> void:
+	# Three concentric rings, with a square perimeter matching the cutout.
+	# Shallow wading only. Vehicle-only perimeter keeps the current car
+	# controller out of the basin until water vehicle physics is supported.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world._material(Color("#59644b")))
+	var center := Vector3(POND_CENTER.x,-0.65,POND_CENTER.y)
+	var rings: Array = []
+	for row in range(3):
+		var ring: Array[Vector3] = []
+		for i in range(48):
+			var angle := float(i)*TAU/48.0
+			var dir := Vector2(cos(angle),sin(angle))
+			var radius := _pond_radius(angle)
+			if row==0:
+				ring.append(_pond_vertex(angle,-radius*0.50,-0.65))
+			elif row==1:
+				ring.append(_pond_vertex(angle,0.0,0.0))
+			else:
+				var p := POND_CENTER+dir*(7.0/maxf(absf(dir.x),absf(dir.y)))
+				ring.append(Vector3(p.x,0.0,p.y))
+		rings.append(ring)
+	for i in range(48):
+		var next := (i+1)%48
+		for vertex in [center,rings[0][i],rings[0][next]]:
+			surface.add_vertex(vertex)
+		for row in range(2):
+			for vertex in [rings[row][i],rings[row+1][i],rings[row][next],rings[row][next],rings[row+1][i],rings[row+1][next]]:
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var mesh := surface.commit()
+	var basin := MeshInstance3D.new()
+	basin.name = "PondBasin"
+	basin.mesh = mesh
+	add_child(basin)
+	var body := StaticBody3D.new()
+	body.name = "PondBasinCollider"
+	body.collision_layer = 5
+	var collider := CollisionShape3D.new()
+	collider.shape = mesh.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for side in range(4):
+		var barrier := StaticBody3D.new()
+		barrier.name = "PondVehicleBoundary%d" % side
+		barrier.collision_layer = 8
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(14.2,1.0,0.15) if side<2 else Vector3(0.15,1.0,14.2)
+		barrier.position = Vector3(POND_CENTER.x,0.5,POND_CENTER.y)+Vector3(0,0,(-7.0 if side==0 else 7.0)) if side<2 else Vector3(POND_CENTER.x+(-7.0 if side==2 else 7.0),0.5,POND_CENTER.y)
+		var boundary := CollisionShape3D.new()
+		boundary.shape = shape
+		barrier.add_child(boundary)
+		add_child(barrier)
+
+func pond_depth_at(point: Vector3) -> float:
+	return maxf(0.0,POND_LEVEL-point.y) if pond_contains(Vector2(point.x,point.z)) else 0.0
+
+func update_pond_ripples(delta: float, point: Vector3, wading: bool) -> void:
+	for i in range(2):
+		pond_ripples[i].z = minf(10.0,pond_ripples[i].z+delta)
+	if wading and pond_depth_at(point)>0.03:
+		var distance := Vector2(point.x-pond_last_position.x,point.z-pond_last_position.z).length()
+		if not pond_was_wading:
+			pond_step_distance = 0.6
+		elif distance<1.0:
+			pond_step_distance += distance
+		if pond_step_distance>=0.6:
+			pond_step_distance = 0.0
+			pond_ripples[pond_ripple_count%2] = Vector4(point.x,point.z,0.0,1.0)
+			pond_ripple_count += 1
+		pond_was_wading = true
+	else:
+		pond_was_wading = false
+		pond_step_distance = 0.0
+	pond_last_position = point
+	pond_material.set_shader_parameter("step_ripple_a",pond_ripples[0])
+	pond_material.set_shader_parameter("step_ripple_b",pond_ripples[1])
+
 func _build_pond() -> void:
-	# Shallow decorative water over original flat ground. No swim/depth physics.
+	# Water above a shallow collision-bearing basin; no swim physics yet.
 	pond_material = ShaderMaterial.new()
 	pond_material.shader = PondShader
 	var water := SurfaceTool.new()
@@ -305,6 +397,7 @@ func _build_pond() -> void:
 		for vertex in [edge_a,lip_a,edge_b,edge_b,lip_a,lip_b,lip_a,outer_a,lip_b,lip_b,outer_a,outer_b]:
 			bank.add_vertex(vertex)
 	water.generate_normals()
+	water.generate_tangents()
 	bank.generate_normals()
 	for entry in [[water.commit(),"PondWater"],[bank.commit(),"PondBank"]]:
 		var node := MeshInstance3D.new()
@@ -313,6 +406,66 @@ func _build_pond() -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 	pond_bank_segments = 48
+
+func _reed_mesh() -> ArrayMesh:
+	# Narrow tapered blades in a single mesh, shared seasonal foliage shader.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world.landscape._mesh("leaf_dark").material)
+	for i in range(7):
+		var angle := float(i)*TAU/7.0
+		var forward := Vector3(cos(angle),0,sin(angle))
+		var across := Vector3(-sin(angle),0,cos(angle))
+		var root := forward*0.04
+		var mid := forward*0.10+Vector3.UP*(0.40+0.04*float(i%3))
+		var tip := forward*0.24+Vector3.UP*(0.72+0.07*float(i%3))
+		var a := root-across*0.027
+		var b := root+across*0.027
+		var c := mid-across*0.022
+		var d := mid+across*0.022
+		for vertex in [a,c,b,b,c,d,c,tip,d]:
+			surface.add_vertex(vertex)
+	surface.generate_normals()
+	return surface.commit()
+
+func _pond_detail_batch(node_name: String, mesh: Mesh, transforms: Array[Transform3D]) -> void:
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = mesh
+	batch.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		batch.set_instance_transform(i,transforms[i])
+	var node := MultiMeshInstance3D.new()
+	node.name = node_name
+	node.multimesh = batch
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	pond_detail_count += batch.instance_count
+
+func _build_pond_shore() -> void:
+	var reeds: Array[Transform3D] = []
+	var stones: Array[Transform3D] = []
+	var random := RandomNumberGenerator.new()
+	random.seed = 40040
+	# Interleave sectors to distribute even the Low quality prefix.
+	for i in range(72):
+		var angle := float(i%12)*TAU/12.0+float(floori(float(i)/12.0))*0.075+random.randf_range(-0.09,0.09)
+		var p := _pond_vertex(angle,random.randf_range(0.25,0.7),0.14)
+		var scale := random.randf_range(0.75,1.30)
+		reeds.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*scale),p))
+	for i in range(36):
+		var angle := float(i%12)*TAU/12.0+float(floori(float(i)/12.0))*0.16+random.randf_range(-0.08,0.08)
+		var p := _pond_vertex(angle,random.randf_range(0.13,0.60),0.15)
+		var scale := random.randf_range(0.22,0.45)
+		stones.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3(scale,scale*0.55,scale*0.85)),p))
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 7
+	rock.rings = 4
+	rock.material = world._material(Color("#77766d"))
+	_pond_detail_batch("PondReeds",_reed_mesh(),reeds)
+	_pond_detail_batch("PondStones",rock,stones)
 
 func _build_nature_details() -> void:
 	# Decorative ground cover in two unused meadow strips, outside roads,
@@ -358,9 +511,9 @@ func _build_nature_details() -> void:
 
 func set_nature_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
-	var limits := [[90,210,360],[16,32,48],[12,24,36]]
-	var names := ["MeadowGrass","MeadowShrubs","MeadowStones"]
-	for i in range(3):
+	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36]]
+	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones"]
+	for i in range(names.size()):
 		var node := get_node_or_null(names[i]) as MultiMeshInstance3D
 		if node != null:
 			node.multimesh.visible_instance_count = limits[i][q]

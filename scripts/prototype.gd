@@ -522,6 +522,8 @@ func _physics_process(_delta: float) -> void:
 	else:
 		save_feedback = maxf(0.0,save_feedback-_delta)
 	junction_control.update_traffic(traffic)
+	player.water_depth = 0.0 if player.driving else country.pond_depth_at(player.global_position)
+	country.update_pond_ripples(_delta,player.global_position,not player.driving and player.is_on_floor())
 	player.thermal.advance(_delta,climate.temperature_c,weather.wind.length(),weather.rain_intensity(),player.driving)
 	var car_point := Vector2(car.global_position.x,car.global_position.z)
 	car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,country.driving_surface_at(car_point))
@@ -574,7 +576,7 @@ func refresh_hud() -> void:
 				hint += " | "+language.label("E: enter car")
 			if not nearby_name.is_empty() and not touch_mode():
 				hint += " | "+language.label("F: greet %s") % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.33  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
+		hud.text = "ROADS YET UNKNOWN  |  %s  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [str(ProjectSettings.get_setting("application/config/version")),world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		if save_feedback>0.0:
 			hud.text += " | " + language.label(local_save.message)

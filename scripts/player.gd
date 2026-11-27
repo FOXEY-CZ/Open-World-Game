@@ -20,6 +20,7 @@ var third_camera: Camera3D
 var avatar: AvatarScript
 var jump_held := false
 var driving := false
+var water_depth := 0.0
 var saved_collision_layer := 1
 var saved_collision_mask := 1
 
@@ -119,7 +120,7 @@ func _physics_process(delta: float) -> void:
 	axis = axis.limit_length()
 	var direction := global_transform.basis * Vector3(axis.x, 0, axis.y)
 	var speed := RUN if Input.is_physical_key_pressed(KEY_SHIFT) or touch_sprint else WALK
-	speed *= thermal.movement_factor
+	speed *= thermal.movement_factor*lerpf(1.0,0.50,smoothstep(0.04,0.65,water_depth))
 	velocity.x = move_toward(velocity.x, direction.x * speed, delta * 24.0)
 	velocity.z = move_toward(velocity.z, direction.z * speed, delta * 24.0)
 	var space_down := Input.is_physical_key_pressed(KEY_SPACE)

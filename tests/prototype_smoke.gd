@@ -1077,6 +1077,13 @@ func _run() -> void:
 	var pond_water_mesh := country.get_node("PondWater") as MeshInstance3D
 	var pond_bank_mesh := country.get_node("PondBank") as MeshInstance3D
 	_check(country.pond_bank_segments==48 and pond_water_mesh.mesh!=null and pond_bank_mesh.mesh!=null and country.pond_contains(Vector2(51,126)) and not country.pond_contains(Vector2(40,126)), "Irregular pond mesh and footprint constructed")
+	var reeds_batch := country.get_node("PondReeds") as MultiMeshInstance3D
+	var shore_stones_batch := country.get_node("PondStones") as MultiMeshInstance3D
+	_check(country.pond_detail_count==108 and reeds_batch.multimesh.instance_count==72 and shore_stones_batch.multimesh.instance_count==36, "Pond shoreline has 108 decorative instances")
+	country.set_nature_quality(0)
+	_check(reeds_batch.multimesh.visible_instance_count==24 and shore_stones_batch.multimesh.visible_instance_count==12, "Low quality limits shoreline details")
+	country.set_nature_quality(2)
+	_check(reeds_batch.multimesh.visible_instance_count==72 and shore_stones_batch.multimesh.visible_instance_count==36, "High quality restores shoreline details")
 	# Actual vehicle ascent and descent at the dedicated terrain benchmark.
 	touch_player.global_position = Vector3(40,0.05,94)
 	touch_car.global_position = Vector3(50,0.02,92)
@@ -1114,6 +1121,26 @@ func _run() -> void:
 	var slope_saved: bool = slot.save_world(session_world)
 	touch_car.global_position = Vector3(18,0.02,120)
 	_check(parked_height>0.8 and slope_saved and slot.load_world(session_world) and absf(touch_car.global_position.y-parked_height)<0.06, "Local save restores parked vehicle terrain height")
+	# Step into the actual shallow basin, then save and restore its ground height.
+	touch_car.global_position = Vector3(18,0.02,120)
+	touch_car.speed = 0.0
+	touch_player.global_position = Vector3(51,0.25,126)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(65)
+	_check(touch_player.is_on_floor() and absf(touch_player.global_position.y+0.65)<0.10 and touch_player.water_depth>0.60, "Player stands on actual pond bottom and detects water depth")
+	_check(country.pond_ripple_count>0, "Entering shallow water triggers surface ripple")
+	var before_water_steps: int = country.pond_ripple_count
+	touch_player.rotation.y = 0.0
+	touch_player.touch_move = Vector2(0,-1)
+	await _frames(55)
+	touch_player.touch_move = Vector2.ZERO
+	_check(country.pond_ripple_count>before_water_steps, "Actual wading movement generates additional ripples")
+	var pond_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(40,0.05,126)
+	_check(pond_saved and slot.load_world(session_world) and touch_player.global_position.y<-0.50, "Local save restores shallow pond bottom position")
+	var blocked_pond_car: Dictionary = slot.capture(session_world)
+	blocked_pond_car.car.position = [51.0,0.02,126.0]
+	_check(not slot._safe_positions(blocked_pond_car,session_world), "Vehicle saves inside the pond patch are rejected")
 	var beyond_country: Dictionary = slot.capture(session_world)
 	beyond_country.player.position = [0.0,0.05,150.0]
 	_check(not slot.validate(beyond_country,session_world), "Out-of-bounds country position rejected")

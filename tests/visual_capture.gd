@@ -384,6 +384,19 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("53-meadow-pond.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(45.0,0.95,123.0)
+	quality_camera.look_at(Vector3(51.0,0.35,126.0))
+	if not await _save_frame(folder.path_join("54-pond-shore.png")):
+		quit(1)
+		return
+	# Actual shallow-water scene with a player and active surface ring.
+	session.world.player.global_position = Vector3(51,-0.60,126)
+	session.world.country.update_pond_ripples(0.0,session.world.player.global_position,true)
+	quality_camera.global_position = Vector3(46,2.4,122)
+	quality_camera.look_at(Vector3(51,0.3,126))
+	if not await _save_frame(folder.path_join("55-pond-wading.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

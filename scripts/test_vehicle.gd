@@ -78,6 +78,7 @@ var wheel_spin := 0.0
 var palette: Dictionary = {}
 
 func _ready() -> void:
+	collision_mask |= 8
 	var collider := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(1.82,1.35,4.35)
