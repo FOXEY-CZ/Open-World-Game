@@ -14,12 +14,12 @@ WASD movement, mouse look, Shift sprint, Space jump, V toggles FPS/TPS, Escape r
 Left drag moves, right drag looks. On-screen buttons for jumping, sprinting and switching view.
 
 ### Validation
-Actions → Godot smoke test. Runs on relevant main-branch changes and can be dispatched manually. Includes headless import/startup and basic movement, sprint, avatar animation, camera and collision assertions. Not a visual or physical-device input test. The PR Windows build workflow passed all 23 gameplay, landscape and material assertions using software OpenGL Compatibility, generated screenshots and successfully exported and launched a Windows executable headlessly. One known dummy renderer teardown diagnostic is explicitly reported as a warning; physical-device rendering/input remain unverified. The separate legacy headless smoke workflow may still report that renderer issue.
+Actions → Godot smoke test. Runs on relevant main-branch changes and can be dispatched manually. Includes headless import/startup and basic movement, sprint, avatar animation, camera and collision assertions. Not a visual or physical-device input test. The PR Windows build workflow passed all 25 gameplay, landscape, material and character assertions using software OpenGL Compatibility, generated screenshots and successfully exported and launched a Windows executable headlessly. One known dummy renderer teardown diagnostic is explicitly reported as a warning; physical-device rendering/input remain unverified. The separate legacy headless smoke workflow may still report that renderer issue.
 
 See DEVELOPMENT_STATUS.md for the design and actual implementation status.
 
 ### Rendered screenshots
-Actions → Godot visual capture → Run workflow. Downloads three actual engine-rendered PNGs as an artifact when successful. Software OpenGL Compatibility rendering is used in CI; this is not the target Mobile renderer. Screenshot generation verified via Windows build workflow.
+Actions → Godot visual capture → Run workflow. Downloads actual engine-rendered PNGs as an artifact when successful. Software OpenGL Compatibility rendering is used in CI; this is not the target Mobile renderer. Screenshot generation verified via Windows build workflow.
 
 The procedural articulated avatar is temporary, not a finished realistic character. Jump uses a fresh key press rather than repeated hopping on a held key.
 
@@ -28,10 +28,10 @@ The test street now contains three related house styles with detailed exterior t
 Street furnishings include ten marked parking bays, eight front gardens, four benches, six bins and one pedestrian crossing. Parking spaces are visual only; there are no vehicles or parking rules yet.
 
 ### Windows standalone build (no Godot editor required to play)
-Open Actions → Windows prototype build → select a successful run (or Run workflow on main). Download the RoadsYetUnknown-Windows-x64 artifact, extract the archive and launch RoadsYetUnknown.exe. The build is unsigned and private; the included SHA256SUMS.txt and SOURCE_COMMIT.txt identify the binary and source revision. It uses the Mobile renderer and requires compatible graphics drivers. Builds run automatically on changes to the preset/build workflow, and otherwise only on manual request to limit CI usage. The workflow must pass the smoke tests before export. Verified build: https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46026378511 (artifacts expire 2026-12-04). The Windows launch test is headless, not a graphics benchmark.
+Open Actions → Windows prototype build → select a successful run (or Run workflow on main). Download the RoadsYetUnknown-Windows-x64 artifact, extract the archive and launch RoadsYetUnknown.exe. The build is unsigned and private; the included SHA256SUMS.txt and SOURCE_COMMIT.txt identify the binary and source revision. It uses the Mobile renderer and requires compatible graphics drivers. Builds run automatically on changes to the preset/build workflow, and otherwise only on manual request to limit CI usage. The workflow must pass the smoke tests before export. Verified build: https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46028823114 (artifacts expire 2026-12-04). The Windows launch test is headless, not a graphics benchmark.
 
 0.0.8 landscape: three procedural tree silhouettes, batched near/far vegetation, and a non-playable rolling terrain backdrop. Automated rendering and landscape assertions passed; actual screenshots inspected. Real GPU performance remains unverified, and the assets are still prototype quality.
 
 0.0.9 material pass: separate procedural profiles for grass, asphalt, concrete, plaster, roofing and road paint; reduced concrete/plaster brightness, distinct weathering, and distance-filtered roof tile detail. Automated validation passed and actual rendered captures inspected. Physical GPU performance remains unverified. These are procedural materials, not scanned textures.
 
-0.0.10: original procedural ring-mesh character, clothed proportions, face and clothing details, ankle joints and improved locomotion. A fourth character close-up capture and two additional assertions are pending validation. This is not a continuous skinned production model.
+0.0.10: original procedural ring-mesh character, clothed proportions, face and clothing details, ankle joints and improved locomotion. The fourth character close-up capture and both additional assertions passed in the Windows build workflow. This is not a continuous skinned production model.
