@@ -8,6 +8,7 @@ var foliage_materials: Array[ShaderMaterial] = []
 var foliage_kinds: Dictionary = {}
 var snow_cover := 0.0
 var grass_count := 0
+var horizon_tree_count := 0
 var foliage_wind := Vector3.ZERO
 var foliage_phase := 0.0
 var seasonal_tint := Color.WHITE
@@ -29,12 +30,13 @@ func _ready() -> void:
 		p.y = _hill_height(p.x, p.z)
 		_tree(p, rng.randf_range(5.5, 10.0), i % 3, false)
 	_flush()
+	_build_horizon_forest()
 	_build_grass()
 
 func _hill_height(x: float, z: float) -> float:
 	var outside := Vector2(maxf(absf(x)-85.0,0.0),maxf(maxf(-z-55.0,z-145.0),0.0)).length()
 	var edge := smoothstep(5.0, 55.0, outside)
-	return -0.07 + edge * (10.0 + 5.0 * sin(x * 0.021 + z * 0.014) + 4.0 * cos(z * 0.032 - x * 0.012))
+	return -0.07 + edge * (13.0 + 6.0 * sin(x * 0.021 + z * 0.014) + 4.0 * cos(z * 0.032 - x * 0.012) + 2.0 * sin(x*0.047-z*0.036))
 
 func _make_hills() -> void:
 	var surface := SurfaceTool.new()
@@ -42,6 +44,7 @@ func _make_hills() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color("#56684a")
 	mat.roughness = 1.0
+	mat.vertex_color_use_as_albedo = true
 	surface.set_material(mat)
 	for x in range(-340, 340, 10):
 		for z in range(-340, 340, 10):
@@ -50,6 +53,8 @@ func _make_hills() -> void:
 			var c := Vector3(x, _hill_height(x, z + 10), z + 10)
 			var d := Vector3(x + 10, _hill_height(x + 10, z + 10), z + 10)
 			for vertex in [a, b, c, b, d, c]:
+				var tint := 0.81 + 0.10*sin(vertex.x*0.043+vertex.z*0.028) + 0.09*cos(vertex.z*0.069-vertex.x*0.032)
+				surface.set_color(Color(tint,tint,tint))
 				surface.add_vertex(vertex)
 	surface.generate_normals()
 	var hills := MeshInstance3D.new()
@@ -57,6 +62,46 @@ func _make_hills() -> void:
 	hills.mesh = surface.commit()
 	hills.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(hills)
+
+func _build_horizon_forest() -> void:
+	# Two inexpensive silhouette batches, outside all playable areas.
+	# Each quality prefix samples all four edges and all three forest rows.
+	var random := RandomNumberGenerator.new()
+	random.seed = 35035
+	for kind in range(2):
+		var group := MultiMesh.new()
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.mesh = _mesh("pine" if kind==0 else "leaf_dark")
+		group.instance_count = 120
+		for i in range(120):
+			var side := i%4
+			var row := floori(float(i)/4.0)%3
+			var column := (floori(float(i)/12.0)*7)%10
+			var along := -85.0+column*19.0+random.randf_range(-4.0,4.0)+kind*5.0
+			var distance := 19.0+float(row)*17.0+random.randf_range(0.0,9.0)
+			var p := Vector3.ZERO
+			match side:
+				0: p = Vector3(85.0+distance,0,along+40.0)
+				1: p = Vector3(-85.0-distance,0,along+40.0)
+				2: p = Vector3(along,0,145.0+distance)
+				3: p = Vector3(along,0,-55.0-distance)
+			p.y = _hill_height(p.x,p.z)
+			var h := random.randf_range(7.0,12.0)
+			var width := h*(0.46 if kind==0 else 0.65)
+			var basis := Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(width,h,width))
+			group.set_instance_transform(i,Transform3D(basis,p+Vector3.UP*h*0.5))
+		var node := MultiMeshInstance3D.new()
+		node.name = "HorizonPines" if kind==0 else "HorizonBroadleaf"
+		node.multimesh = group
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		horizon_tree_count += group.instance_count
+
+func set_horizon_quality(quality: int) -> void:
+	for node_name in ["HorizonPines","HorizonBroadleaf"]:
+		var node := get_node_or_null(node_name) as MultiMeshInstance3D
+		if node != null:
+			node.multimesh.visible_instance_count = [40,80,120][clampi(quality,0,2)]
 
 func _mesh(key: String) -> PrimitiveMesh:
 	if not meshes.has(key):
