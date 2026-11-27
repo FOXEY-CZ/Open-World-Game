@@ -333,6 +333,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("44-alder-farm.png")):
 		quit(1)
 		return
+	# Fixed viewpoint and clock for comparable low/high forest density renders.
+	quality_camera.global_position = Vector3(12,5,131)
+	quality_camera.look_at(Vector3(0,8,198))
+	session.world.world_clock.set_hour(11.0)
+	session.world.landscape.set_horizon_quality(0)
+	if not await _save_frame(folder.path_join("45-horizon-low.png")):
+		quit(1)
+		return
+	session.world.landscape.set_horizon_quality(2)
+	if not await _save_frame(folder.path_join("46-horizon-high.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
