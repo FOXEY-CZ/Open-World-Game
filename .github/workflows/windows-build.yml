@@ -82,6 +82,10 @@ jobs:
           test -s visual-capture/14-sunrise.png
           test -s visual-capture/15-night-windows.png
           test -s visual-capture/16-night-traffic.png
+          test -s visual-capture/17-overcast.png
+          test -s visual-capture/18-rain.png
+          test -s visual-capture/19-fog.png
+          test -s visual-capture/20-after-rain.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

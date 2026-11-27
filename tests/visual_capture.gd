@@ -137,6 +137,23 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("16-night-traffic.png")):
 		quit(1)
 		return
+	world.weather.running = false
+	world.weather.automatic = false
+	world.world_clock.set_hour(12.0)
+	camera.global_position = Vector3(3,3,28)
+	camera.look_at(Vector3(-2,1,-20))
+	camera.fov = 70.0
+	camera.make_current()
+	for sample in [["Overcast","17-overcast.png"],["Rain","18-rain.png"],["Fog","19-fog.png"],["Clear","20-after-rain.png"]]:
+		world.weather.set_weather(str(sample[0]),true)
+		if sample[0]=="Rain":
+			world.weather.advance(40.0)
+			world.weather._apply()
+		for i in range(65):
+			await physics_frame
+		if not await _save_frame(folder.path_join(str(sample[1]))):
+			quit(1)
+			return
 	quit(0)
 
 func _save_frame(path: String) -> bool:

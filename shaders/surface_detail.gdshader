@@ -6,6 +6,7 @@ uniform float detail_strength : hint_range(0.0, 0.5) = 0.18;
 uniform float detail_frequency = 16.0;
 // 0 generic, 1 grass, 2 asphalt, 3 concrete, 4 plaster, 5 roof, 6 painted marking.
 uniform int surface_kind = 0;
+uniform float weather_wetness : hint_range(0.0, 1.0) = 0.0;
 varying vec3 world_position;
 varying vec3 world_normal;
 
@@ -74,7 +75,18 @@ void fragment() {
 		shade *= 1.0 - fine_weight * smoothstep(0.55, 0.82, fine) * 0.22;
 		rough = 0.88;
 	}
-	ALBEDO = base_color.rgb * clamp(shade, 0.45, 1.15);
-	SPECULAR = 0.16;
+	// Wetness persists through clearing weather. Broad damp patches
+	// reduce roughness without requiring screen-space reflections.
+	float wet = weather_wetness;
+	if (surface_kind == 2 || surface_kind == 3 || surface_kind == 6) {
+		float patch = smoothstep(0.18, 0.72, coarse);
+		shade *= mix(1.0, 0.64 - patch * 0.13, wet);
+		rough = mix(rough, 0.32 - patch * 0.14, wet);
+	} else if (surface_kind == 1 || surface_kind == 5 || surface_kind == 4) {
+		shade *= mix(1.0, 0.82, wet);
+		rough = mix(rough, 0.65, wet);
+	}
+	ALBEDO = base_color.rgb * clamp(shade, 0.3, 1.15);
+	SPECULAR = mix(0.16, 0.42, wet);
 	ROUGHNESS = clamp(rough + (coarse - 0.5) * 0.06, 0.05, 1.0);
 }

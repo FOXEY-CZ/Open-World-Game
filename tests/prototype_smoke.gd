@@ -349,5 +349,45 @@ func _run() -> void:
 	_check(not north.headlights_on and not north.headlamps[0].visible and not car.headlights_on, "NPC daylight shuts off headlights without changing player lights")
 	clock.set_hour(10.0)
 	clock.running = true
+	var weather = world.weather
+	weather.running = false
+	weather.automatic = false
+	clock.running = false
+	clock.set_hour(12.0)
+	weather.set_weather("Clear",true)
+	var clear_sun: float = clock.sun.light_energy
+	var clear_fog: float = clock.environment.fog_density
+	_check(weather.state==Vector3.ZERO and not weather.rain.emitting, "Clear weather has no precipitation")
+	_check(not weather.set_weather("Invalid") and weather.target_name=="Clear", "Invalid weather profile rejected")
+	weather.set_weather("Rain")
+	weather.advance(5.0)
+	weather._apply()
+	_check(weather.state.y>0.0 and weather.state.y<0.9 and weather.wetness>0.0, "Rain and wetness transition gradually")
+	weather.advance(40.0)
+	weather._apply()
+	_check(weather.state.is_equal_approx(Vector3(1.0,0.9,0.35)) and weather.rain.emitting and weather.rain.amount==320, "Rain reaches target within bounded particle budget")
+	_check(clock.sun.light_energy<clear_sun*0.5 and clock.environment.fog_density>clear_fog, "Rain reduces sunlight and visibility")
+	var asphalt = world.materials[Color("#414348")]
+	_check(absf(float(asphalt.get_shader_parameter("weather_wetness"))-weather.wetness)<0.001 and weather.wetness>0.7, "Weather updates shared asphalt wetness shader")
+	weather.set_weather("Clear",true)
+	var wet_before: float = weather.wetness
+	weather.advance(10.0)
+	weather._apply()
+	_check(not weather.rain.emitting and weather.wetness>0.0 and weather.wetness<wet_before, "Wet roads dry gradually after rain ends")
+	weather.advance(150.0)
+	weather._apply()
+	_check(weather.wetness==0.0 and is_equal_approx(clock.sun.light_energy,clear_sun), "Clear weather restores dry surfaces and daylight")
+	weather.set_weather("Fog",true)
+	_check(clock.environment.fog_density>0.05 and not weather.rain.emitting, "Dense fog does not require rainfall")
+	clock.set_hour(0.0)
+	weather.set_weather("Overcast",true)
+	_check(clock.night_visibility<0.2 and not clock.sun.visible, "Overcast night hides most celestial detail without sunlight")
+	weather.set_weather("Clear",true)
+	weather.automatic = true
+	weather.remaining = 0.0
+	weather.advance(0.1)
+	_check(weather.target_name!="Clear" and weather.remaining>=180.0 and weather.remaining<=360.0, "Seeded weather scheduler chooses a new profile")
+	weather.set_weather("Clear",true)
+	clock.set_hour(10.0)
 	print("Prototype smoke: ", failures.size(), " failures")
 	quit(0 if failures.is_empty() else 1)
