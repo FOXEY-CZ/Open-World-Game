@@ -13,9 +13,9 @@ sky_material = SubResource("SkyMaterial")
 [sub_resource type="Environment" id="Environment"]
 background_mode = 2
 sky = SubResource("Sky")
-ambient_light_source = 3
+ambient_light_source = 2
 ambient_light_color = Color(0.84, 0.87, 0.92, 1)
-ambient_light_energy = 0.30
+ambient_light_energy = 0.40
 ambient_light_sky_contribution = 0.0
 tonemap_mode = 2
 fog_enabled = true
