@@ -576,6 +576,20 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("82-cellar-interior.png")):
 		quit(1)
 		return
+	shelter_player.global_position = Vector3(-11,-2.95,186.8)
+	shelter_player.rotation.y = PI
+	shelter_player._apply_camera()
+	if not await _save_frame(folder.path_join("83-cellar-security-door.png")):
+		quit(1)
+		return
+	session.world.country.open_cellar_door(shelter_player.global_position,true)
+	session.world.country.update_discovery(1.0,shelter_player.global_position,true)
+	shelter_player.global_position = Vector3(-11,-2.95,190.5)
+	shelter_player.pitch = -0.22
+	shelter_player._apply_camera()
+	if not await _save_frame(folder.path_join("84-recovered-transmitter.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
