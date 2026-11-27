@@ -1,0 +1,17 @@
+; FOXEY Games - provisional engine bootstrap
+config_version=5
+
+[application]
+config/name="Open World Game"
+config/version="0.0.1"
+run/main_scene="res://scenes/bootstrap.tscn"
+config/features=PackedStringArray("4.3", "Mobile")
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
