@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.6
+## Prototype 0.0.7
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; runtime compatibility not yet verified.
 
 ### Run locally
@@ -24,3 +24,5 @@ Actions → Godot visual capture → Run workflow. Downloads three actual engine
 The procedural articulated avatar is temporary, not a finished realistic character. Jump uses a fresh key press rather than repeated hopping on a held key.
 
 The test street now contains three related house styles with detailed exterior trim. Interiors and production-quality meshes are not implemented.
+
+Street furnishings include ten marked parking bays, eight front gardens, four benches, six bins and one pedestrian crossing. Parking spaces are visual only; there are no vehicles or parking rules yet.
