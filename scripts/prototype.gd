@@ -605,7 +605,7 @@ func refresh_hud() -> void:
 			hint += " | "+language.label("E: enter car")
 			if not nearby_name.is_empty():
 				hint += " | "+language.label("F: greet %s") % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.29  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.30  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if DisplayServer.is_touchscreen_available() else "O: outfit | F5: save | F9: load")
 		if save_feedback>0.0:
 			hud.text += " | " + language.label(local_save.message)
