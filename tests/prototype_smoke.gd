@@ -51,6 +51,21 @@ func _run() -> void:
 				routes_valid = false
 	_check(identities.size() == 4, "Pedestrians have unique identities")
 	_check(routes_valid, "Pedestrian waypoints stay on sidewalks")
+	_check(world.traffic.size() == 2, "Two traffic vehicles spawned")
+	var north = world.traffic[0]
+	var south = world.traffic[1]
+	var north_start: float = north.global_position.z
+	var south_start: float = south.global_position.z
+	_check(north.direction == -1.0 and south.direction == 1.0 and north.lane_x > 0.0 and south.lane_x < 0.0, "Opposing right-hand traffic lanes")
+	await _frames(90)
+	_check(north.global_position.z < north_start - 0.5 and south.global_position.z > south_start + 0.5, "Autonomous cars drive in opposite directions")
+	_check(absf(north.global_position.x-north.lane_x) < 0.01 and absf(south.global_position.x-south.lane_x) < 0.01, "Traffic stays in assigned lanes")
+	# Isolate the original deterministic walking and driving checks from ambient traffic.
+	for npc_car in world.traffic:
+		npc_car.traffic_active = false
+		npc_car.collision_layer = 0
+		npc_car.collision_mask = 0
+		npc_car.hide()
 	var walker = world.pedestrians[0]
 	var walk_start: Vector3 = walker.global_position
 	await _frames(90)
@@ -158,5 +173,27 @@ func _run() -> void:
 	_check(not world.greet_pedestrian() and walker.greeting_count == 1, "Greeting cooldown prevents repeat")
 	await _frames(230)
 	_check(not walker.greeting_active and walker.pause_remaining <= 0.0 and walker.avatar.blend > 0.2, "Pedestrian resumes route after greeting")
+	# Real player collider is the obstruction for the autonomous driving check.
+	south.global_position = Vector3(-2,0.02,-20)
+	south.speed = 0.0
+	south.collision_layer = 1
+	south.collision_mask = 3
+	south.traffic_active = true
+	south.show()
+	player.global_position = Vector3(-2,0.05,-15)
+	player.velocity = Vector3.ZERO
+	await _frames(110)
+	_check(south.blocked and absf(south.speed) < 0.2 and south.global_position.z < -17.3, "Traffic brakes before the player")
+	_check(south.brake_lights_on, "Traffic braking illuminates rear lamps")
+	player.global_position = Vector3(0,0.05,0)
+	player.velocity = Vector3.ZERO
+	var stopped_z: float = south.global_position.z
+	await _frames(100)
+	_check(not south.blocked and south.speed > 1.0 and south.global_position.z > stopped_z + 0.5, "Traffic resumes after obstacle clears")
+	south.global_position = Vector3(-2,0.02,40.9)
+	south.speed = 0.0
+	var trips: int = south.completed_trips
+	await _frames(8)
+	_check(south.completed_trips > trips and south.global_position.z < -39.0, "Distant endpoint safely recycles traffic")
 	print("Prototype smoke: ", failures.size(), " failures")
 	quit(0 if failures.is_empty() else 1)
