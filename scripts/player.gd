@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+const AvatarScript = preload("res://scripts/player_avatar.gd")
+
 const WALK := 4.2
 const RUN := 7.0
 const JUMP := 4.6
@@ -12,7 +14,8 @@ var pivot: Node3D
 var arm: SpringArm3D
 var first_camera: Camera3D
 var third_camera: Camera3D
-var avatar: Node3D
+var avatar: AvatarScript
+var jump_held := false
 
 func _ready() -> void:
 	var collider := CollisionShape3D.new()
@@ -22,20 +25,18 @@ func _ready() -> void:
 	collider.shape = shape
 	collider.position.y = 0.9
 	add_child(collider)
-	avatar = Node3D.new()
+	avatar = AvatarScript.new()
+	avatar.name = "Avatar"
 	add_child(avatar)
-	_part(Vector3(0, 1.17, 0), Vector3(0.52, 0.65, 0.30), Color("#324953"))
-	_part(Vector3(0, 1.65, 0), Vector3(0.27, 0.29, 0.27), Color("#b9987d"))
-	_part(Vector3(-0.15, 0.42, 0), Vector3(0.21, 0.83, 0.24), Color("#353a40"))
-	_part(Vector3(0.15, 0.42, 0), Vector3(0.21, 0.83, 0.24), Color("#353a40"))
-	_part(Vector3(-0.35, 1.13, 0), Vector3(0.15, 0.62, 0.19), Color("#324953"))
-	_part(Vector3(0.35, 1.13, 0), Vector3(0.15, 0.62, 0.19), Color("#324953"))
 	pivot = Node3D.new()
 	pivot.position.y = 1.63
 	add_child(pivot)
 	arm = SpringArm3D.new()
 	arm.spring_length = 4.1
 	arm.margin = 0.15
+	var camera_shape := SphereShape3D.new()
+	camera_shape.radius = 0.20
+	arm.shape = camera_shape
 	arm.add_excluded_object(get_rid())
 	pivot.add_child(arm)
 	third_camera = Camera3D.new()
@@ -48,17 +49,6 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless" and not DisplayServer.is_touchscreen_available():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-func _part(p: Vector3, size: Vector3, color: Color) -> void:
-	var instance := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	mesh.material = material
-	instance.mesh = mesh
-	instance.position = p
-	avatar.add_child(instance)
-
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		look(event.relative)
@@ -67,7 +57,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_camera()
 		elif event.physical_keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not DisplayServer.is_touchscreen_available():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func look(delta: Vector2) -> void:
@@ -98,12 +88,16 @@ func _physics_process(delta: float) -> void:
 	var speed := RUN if Input.is_physical_key_pressed(KEY_SHIFT) or touch_sprint else WALK
 	velocity.x = move_toward(velocity.x, direction.x * speed, delta * 24.0)
 	velocity.z = move_toward(velocity.z, direction.z * speed, delta * 24.0)
+	var space_down := Input.is_physical_key_pressed(KEY_SPACE)
+	var wants_jump := jump_requested or (space_down and not jump_held)
+	jump_held = space_down
 	if not is_on_floor():
 		velocity.y -= 9.8 * delta
-	elif jump_requested or Input.is_physical_key_pressed(KEY_SPACE):
+	elif wants_jump:
 		velocity.y = JUMP
 	jump_requested = false
 	move_and_slide()
+	avatar.update_pose(delta, global_transform.basis.inverse() * get_real_velocity(), is_on_floor())
 	if position.y < -10.0:
 		position = Vector3(0, 1, 16)
 		velocity = Vector3.ZERO
