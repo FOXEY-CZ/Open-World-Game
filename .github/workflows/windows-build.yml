@@ -151,6 +151,7 @@ jobs:
           test -s visual-capture/83-cellar-security-door.png
           test -s visual-capture/84-recovered-transmitter.png
           test -s visual-capture/85-investigation-journal.png
+          test -s visual-capture/86-world-map.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
