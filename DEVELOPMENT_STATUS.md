@@ -293,6 +293,13 @@
 - Commit 3e40df09c0b7ec05c72cabc3ee7a1f58a41fbdf2 explicitly initializes the typed array and uses assign() in each branch. Commit 670b9263b440445eacd31a46ea9654572e77d32d makes the smoke test exit cleanly if the traffic population is missing.
 - New CI run required; curve traversal, 74 assertions, tenth screenshot and Windows export/startup are not yet verified. Main remains 0.0.16.
 
+## 0.0.17 — Verified continuous traffic and merge (2026-11-27)
+
+- PR #11 run 46037387008 passed all 74 assertions, ten actual OpenGL Compatibility captures, Windows x64 export, checksum and Windows headless startup. One known dummy renderer teardown warning remains after readiness markers.
+- Merged PR #11 into main at 58cad55d62f1fb8da192fd5f79e1f587559817fd. Windows artifact 15219545822 and screenshot artifact 15219475774 expire after seven days.
+- Verified closed lane curves, asphalt coverage, obstacle braking/resumption, turning onto east-west street, corner speed control and continuous loop seam. Full simultaneous traffic interaction and real-device performance remain unverified. Detailed visual inspection of tenth capture pending.
+- Next: traffic signs, intersection priority and turn indicators. Android, production assets and multiplayer outstanding.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
