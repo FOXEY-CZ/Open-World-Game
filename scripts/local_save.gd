@@ -41,7 +41,7 @@ func validate(data: Variant, world) -> bool:
 	var t: Dictionary = data.clock
 	var w: Dictionary = data.weather
 	var low := Vector3(-78.0,-0.1,-48.0)
-	var high := Vector3(78.0,0.5,48.0)
+	var high := Vector3(78.0,0.5,138.0)
 	if not _vector(p.get("position"),low,high) or not _vector(c.get("position"),low,high):
 		return false
 	if not _number(p.get("yaw"),-PI-0.01,PI+0.01) or not _number(c.get("yaw"),-PI-0.01,PI+0.01) or not _number(p.get("pitch"),-1.25,1.1):
