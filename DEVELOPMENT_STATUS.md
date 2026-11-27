@@ -455,8 +455,8 @@
 
 - Added interface_language.gd with English presentation keys and Czech dictionary; independent ConfigFile user://interface.cfg stores selected language, default English, unsupported values rejected, fallback to source string. No save-schema or gameplay state changes.
 - Settings reachable from title and pause; immediate switching, returns to originating menu, selection persists between launches. Main/pause/confirmation/loading menus, HUD season/weather/temperature, comfort/outfit labels, input hints, touch controls and save/interaction feedback localized. Existing bilingual greetings, names and in-world English signage unchanged. No full dialogue/subtitle/voice localization yet.
-- Seven new checks (192 expected total) cover English title, live Czech settings/title/HUD, independent preference reload, invalid-language rejection/fallback and return to pause. Two actual renders 35-czech-menu.png and 36-language-settings.png required. Tests use isolated preference file; actual device layout and Czech text clipping not yet visually verified.
-- Branch feature/localization-029 based on 0.0.28 feature head a60504132fc7233cc230a8187f032c7ce04bb41a while menu CI was running. Do not merge until both builds verified. Default English selected provisionally.
+- Eight new checks (194 expected total, including corrected 186 baseline) cover English title, live Czech settings/title/HUD, independent preference reload, invalid-language rejection/fallback and return to pause. Two actual renders 35-czech-menu.png and 36-language-settings.png required. Tests use isolated preference file; actual device layout and Czech text clipping not yet visually verified.
+- Branch feature/localization-029 based on 0.0.28 feature head a60504132fc7233cc230a8187f032c7ce04bb41a while menu CI was running. Do not merge until both builds verified. Default English selected provisionally. First CI run 46052846674 failed one HUD localization check; explicit HUD refresh now occurs on language change and resume, with immediate and rendered-frame assertions. Retest required.
 
 ## Approved creative direction
 
