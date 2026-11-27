@@ -62,6 +62,14 @@
 - Local executable check returned no Godot binary or GDScript linter. The available GitHub connector cannot enumerate arbitrary push-triggered workflow runs or dispatch visual capture; no new run ID or screenshot was obtained. Geometry, collision and performance remain unverified in-engine.
 - Next: prioritize obtaining a real engine run and rendered output; fix any runtime or layout issues before expanding scene density.
 
+## 0.0.7 — Windows build infrastructure (2026-11-27)
+
+- Added `export_presets.cfg` with Windows Desktop x86_64 release export, embedded PCK, no code signing or resource modification; tests and local build/capture files excluded.
+- Added private Windows prototype build workflow using pinned Godot 4.3 engine and release export template. Imports project, requires successful smoke assertions, exports the executable, checks nonempty PE32+ x86-64 output and writes source revision, checksum and launch notes. Successful build artifacts are retained for seven days.
+- Initial push of workflow is configured to trigger a build; future builds are manual unless the workflow or export preset changes. Existing path-filtered smoke workflow remains separate. No Pages deployment, new repository, paid infrastructure or public release.
+- Kept game version 0.0.7 because gameplay is unchanged; added build instructions and ignored generated output. Windows executable is unsigned and actual export/startup is unverified. Local executable search again found no Godot; connector lacks arbitrary push run listing/dispatch. No verified EXE or screenshots yet.
+- Next: inspect Windows build result and any import/smoke/export failures; run successful artifact on Windows before additional gameplay work. Android export is still pending.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
