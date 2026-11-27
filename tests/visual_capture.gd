@@ -252,6 +252,24 @@ func _capture() -> void:
 		if not await _save_frame(folder.path_join(str(sample[1]))):
 			quit(1)
 			return
+	world.queue_free()
+	await process_frame
+	var session_scene := load("res://scenes/session.tscn") as PackedScene
+	var session = session_scene.instantiate()
+	root.add_child(session)
+	session.world.local_save.path = "user://ryu_capture_unused_%d.json" % Time.get_ticks_usec()
+	session.show_title()
+	if not await _save_frame(folder.path_join("33-main-menu.png")):
+		quit(1)
+		return
+	session.start_new()
+	for i in range(30):
+		await physics_frame
+	session.pause_game()
+	if not await _save_frame(folder.path_join("34-pause-menu.png")):
+		quit(1)
+		return
+	paused = false
 	quit(0)
 
 func _save_frame(path: String) -> bool:
