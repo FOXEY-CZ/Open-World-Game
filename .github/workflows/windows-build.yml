@@ -161,6 +161,8 @@ jobs:
           test -s visual-capture/93-ridge-trail.png
           test -s visual-capture/94-southwood-lookout.png
           test -s visual-capture/95-lookout-interior.png
+          test -s visual-capture/96-ridge-mixed-forest.png
+          test -s visual-capture/97-ridge-understory.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

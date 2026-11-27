@@ -31,6 +31,10 @@ const LOOKOUT_LEVEL := 1.65
 var lookout_discovered := false
 var lookout_wall_count := 0
 var ridge_detail_count := 0
+var ridge_understory_count := 0
+var ridge_bird_audio: AudioStreamPlayer3D
+var ridge_bird_timer := 4.0
+var ridge_bird_random := RandomNumberGenerator.new()
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -116,6 +120,7 @@ func build(game_world) -> void:
 	_build_southwood()
 	_build_ridge_forest()
 	_build_ridge_lookout()
+	_build_ridge_understory()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -390,6 +395,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	cellar_remaining = maxf(0.0,cellar_remaining-delta)
 	advance_cellar_door(delta)
 	archive_remaining = maxf(0.0,archive_remaining-delta)
+	_update_ridge_audio(delta,point,on_foot)
 	if not lookout_discovered and on_foot and LOOKOUT_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-LOOKOUT_LEVEL)<1.0:
 		lookout_discovered = true
 		discovery_name = "Southwood Lookout"
@@ -418,7 +424,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -435,6 +441,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	archive_note_found = archive_read
 	archive_remaining = 0.0
 	set_archive_panel_open(panel_open)
+	lookout_discovered = lookout_seen
 
 func _rest_details() -> void:
 	# Small picnic shelter beside the existing tables; keep parking clear.
@@ -834,8 +841,8 @@ func _build_nature_details() -> void:
 func set_nature_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
 	drops_per_step = [4,8,12][q]
-	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36]]
-	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones"]
+	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36],[80,160,240],[32,64,96],[16,32,48]]
+	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones","RidgeGrass","RidgeShrubs","RidgeFungi"]
 	for i in range(names.size()):
 		var node := get_node_or_null(names[i]) as MultiMeshInstance3D
 		if node != null:
@@ -1008,38 +1015,132 @@ func _build_ridge_forest() -> void:
 	random.seed = 53053
 	var trunks := MultiMesh.new()
 	var crowns := MultiMesh.new()
+	var broadleaf := MultiMesh.new()
 	trunks.transform_format = MultiMesh.TRANSFORM_3D
 	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	broadleaf.transform_format = MultiMesh.TRANSFORM_3D
 	trunks.mesh = world.landscape._mesh("bark")
 	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	broadleaf.mesh = world.landscape._horizon_tree_mesh(1)
 	trunks.instance_count = 72
-	crowns.instance_count = 72
+	crowns.instance_count = 48
+	broadleaf.instance_count = 24
+	var pine_index := 0
+	var leaf_index := 0
 	for i in range(72):
-		var x := -69.0+float(i%12)*12.0+random.randf_range(-2.0,2.0)
-		var z := 205.0+float(floori(float(i)/12.0))*9.5+random.randf_range(-1.5,1.5)
-		if absf(x-14.0)<7.0:
-			x = 25.0+random.randf_range(-1.0,1.0)
-		if LOOKOUT_SITE.grow(5.0).has_point(Vector2(x,z)) or (x>=13.0 and x<=28.0 and absf(z-244.0)<3.5):
-			z = 228.0+float(i%3)*3.0
+		var x := -69.0+float(i%12)*12.0+random.randf_range(-4.2,4.2)
+		var z := 205.0+float(floori(float(i)/12.0))*9.5+random.randf_range(-3.6,3.6)
+		if absf(x-14.0)<6.0:
+			x = 6.0 if x<14.0 else 22.0
+		if LOOKOUT_SITE.grow(4.0).has_point(Vector2(x,z)) or (x>=13.0 and x<=28.0 and absf(z-245.0)<3.0):
+			z = 225.0+random.randf_range(-4.0,4.0)
 		var at := Vector3(x,ridge_forest_height(x,z),z)
-		var h := random.randf_range(5.5,10.0)
-		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(h*0.07,h*0.85,h*0.07)),at+Vector3.UP*h*0.425))
-		crowns.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(h*0.55,h*0.8,h*0.55)),at+Vector3.UP*h*0.64))
+		var leafy := i%3==0
+		var h := random.randf_range(4.5,8.5) if leafy else random.randf_range(5.5,11.0)
+		var width := h*(0.095 if leafy else 0.07)
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(width,h*0.85,width)),at+Vector3.UP*h*0.425))
+		var crown_width := h*(0.76 if leafy else 0.55)
+		var pose := Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(crown_width,h*0.8,crown_width)),at+Vector3.UP*h*0.64)
+		if leafy:
+			broadleaf.set_instance_transform(leaf_index,pose)
+			leaf_index += 1
+		else:
+			crowns.set_instance_transform(pine_index,pose)
+			pine_index += 1
 		var trunk_body := StaticBody3D.new()
 		trunk_body.position = at+Vector3.UP*h*0.425
 		var shape := CylinderShape3D.new()
-		shape.radius = h*0.035
+		shape.radius = width*0.5
 		shape.height = h*0.85
 		var trunk_collision := CollisionShape3D.new()
 		trunk_collision.shape = shape
 		trunk_body.add_child(trunk_collision)
 		add_child(trunk_body)
-	for group in [trunks,crowns]:
+	for group in [trunks,crowns,broadleaf]:
 		var batch := MultiMeshInstance3D.new()
-		batch.name = "RidgeForestTrunks" if group==trunks else "RidgeForestCrowns"
+		batch.name = "RidgeForestTrunks" if group==trunks else ("RidgeForestCrowns" if group==crowns else "RidgeBroadleafCrowns")
 		batch.multimesh = group
 		add_child(batch)
 	ridge_forest_tree_count = 72
+
+func _ridge_detail_allowed(point: Vector2) -> bool:
+	return absf(point.x-14.0)>3.5 and not LOOKOUT_SITE.grow(2.0).has_point(point) and not Rect2(12,242,17,6).has_point(point)
+
+func _build_ridge_understory() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 55055
+	var grass := world.landscape.get_node("VergeGrass") as MultiMeshInstance3D
+	var sources: Array[Mesh] = [grass.multimesh.mesh,world.landscape._mesh("leaf_dark"),world.landscape._woodland_mushroom_mesh()]
+	var names := ["RidgeGrass","RidgeShrubs","RidgeFungi"]
+	var counts := [240,96,48]
+	for kind in range(3):
+		var group := MultiMesh.new()
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.mesh = sources[kind]
+		group.instance_count = counts[kind]
+		for i in range(group.instance_count):
+			var x := random.randf_range(-75.0,75.0)
+			var z := random.randf_range(202.0,256.0)
+			# Keep every quality prefix distributed over the region.
+			if not _ridge_detail_allowed(Vector2(x,z)):
+				x = random.randf_range(-70.0,-8.0)
+			var scale := random.randf_range(0.65,1.30)
+			var size := Vector3.ONE*scale
+			var offset := 0.02
+			if kind==1:
+				size = Vector3(1.0,0.65,0.85)*scale
+				offset = size.y*0.38
+			var at := Vector3(x,ridge_forest_height(x,z)+offset,z)
+			group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
+		var batch := MultiMeshInstance3D.new()
+		batch.name = names[kind]
+		batch.multimesh = group
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+		ridge_understory_count += group.instance_count
+	ridge_bird_random.seed = 55056
+	ridge_bird_audio = AudioStreamPlayer3D.new()
+	ridge_bird_audio.name = "RidgeBirdAudio"
+	ridge_bird_audio.stream = _make_ridge_bird_sound()
+	ridge_bird_audio.unit_size = 3.0
+	ridge_bird_audio.max_distance = 23.0
+	ridge_bird_audio.volume_db = -20.0
+	add_child(ridge_bird_audio)
+
+func _update_ridge_audio(delta: float, point: Vector3, on_foot: bool) -> void:
+	if not is_instance_valid(ridge_bird_audio):
+		return
+	if not on_foot or point.z<202.0 or point.y<0.0:
+		ridge_bird_audio.stop()
+		ridge_bird_timer = 4.0
+		return
+	ridge_bird_timer -= maxf(delta,0.0)
+	if ridge_bird_timer<=0.0:
+		var side := -1.0 if ridge_bird_random.randf()<0.5 else 1.0
+		ridge_bird_audio.position = Vector3(clampf(point.x+side*9.0,-75.0,75.0),point.y+4.0,clampf(point.z+5.0,202.0,256.0))
+		ridge_bird_audio.play()
+		ridge_bird_timer = ridge_bird_random.randf_range(8.0,19.0)
+
+func _make_ridge_bird_sound() -> AudioStreamWAV:
+	# Original synthesized two-note chirp, not a sampled bird recording.
+	var samples := PackedByteArray()
+	samples.resize(22050*2)
+	for i in range(22050):
+		var t := float(i)/22050.0
+		var value := 0.0
+		for start in [0.08,0.43]:
+			var u: float = t-start
+			if u>=0.0 and u<0.18:
+				var envelope := sin(PI*u/0.18)
+				var phase := TAU*(1650.0*u+1450.0*u*u)
+				value += sin(phase)*envelope*0.55
+		samples.encode_s16(i*2,roundi(clampf(value,-1.0,1.0)*24000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.data = samples
+	return stream
 
 func _lookout_wall(p: Vector3,s: Vector3) -> void:
 	_box(p,s,"#655645",true)

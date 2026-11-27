@@ -1103,6 +1103,26 @@ func _run() -> void:
 	_check(not country.lookout_discovered, "Lookout discovery requires on-foot arrival")
 	country.update_discovery(0.0,Vector3(32,1.70,246),true)
 	_check(country.lookout_discovered and country.discovery_name=="Southwood Lookout", "Lookout discovery notification registers")
+	var ridge_pines := country.get_node("RidgeForestCrowns") as MultiMeshInstance3D
+	var ridge_leaves := country.get_node("RidgeBroadleafCrowns") as MultiMeshInstance3D
+	_check(ridge_pines.multimesh.instance_count==48 and ridge_leaves.multimesh.instance_count==24, "Ridge mixes conifer and broadleaf crowns")
+	var ridge_grass := country.get_node("RidgeGrass") as MultiMeshInstance3D
+	var ridge_shrubs := country.get_node("RidgeShrubs") as MultiMeshInstance3D
+	var ridge_fungi := country.get_node("RidgeFungi") as MultiMeshInstance3D
+	_check(country.ridge_understory_count==384 and ridge_grass.multimesh.instance_count==240, "Ridge adds batched understory")
+	var ridge_clear := true
+	for batch in [ridge_grass,ridge_shrubs,ridge_fungi]:
+		for i in range(batch.multimesh.instance_count):
+			var at: Vector3 = batch.multimesh.get_instance_transform(i).origin
+			if not country._ridge_detail_allowed(Vector2(at.x,at.z)):
+				ridge_clear = false
+	_check(ridge_clear, "Ridge vegetation avoids paths and lookout")
+	country.set_nature_quality(0)
+	_check(ridge_grass.multimesh.visible_instance_count==80 and ridge_shrubs.multimesh.visible_instance_count==32 and ridge_fungi.multimesh.visible_instance_count==16, "Low graphics reduces ridge understory")
+	country.set_nature_quality(2)
+	_check(ridge_grass.multimesh.visible_instance_count==240 and ridge_fungi.multimesh.visible_instance_count==48, "High graphics restores ridge understory")
+	_check(country.ridge_bird_audio.stream is AudioStreamWAV and country.ridge_bird_audio.max_distance==23.0, "Ridge has bounded synthesized spatial bird audio")
+	_check(slot.capture(session_world).exploration.lookout_discovered, "Lookout discovery is captured by local save")
 	var shelter_door := PhysicsRayQueryParameters3D.create(Vector3(-24,1,171),Vector3(-24,1,175),1)
 	var shelter_baffle := PhysicsRayQueryParameters3D.create(Vector3(-24,1,176),Vector3(-24,1,180),1)
 	_check(country.shelter_wall_count==9 and country_space.intersect_ray(shelter_door).is_empty() and not country_space.intersect_ray(shelter_baffle).is_empty(), "Shelter entrance is open and internal baffle is solid")
