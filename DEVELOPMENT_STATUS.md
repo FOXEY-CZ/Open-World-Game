@@ -502,7 +502,8 @@
 
 - Verified previous 0.0.33 Android and Windows PR runs 46057383424 and 46057383696 both succeeded; main merge 219bdf3a5a5f9fa1b6499c825a1a703ed684a7eb.
 - 0.0.34 adds roadside service signage, canopy and facade details, protective pump bollards, a solid farm equipment shed, 240 decorative crops in one MultiMesh, a picnic shelter and rest-area parking markings. World size unchanged. Two new assertions (231 expected total) for crop count and shed collision; existing countryside captures reused. New solid props may invalidate older saves at their precise locations; existing roads and schema unchanged. No refueling, farming, interiors or measured device performance. CI and visual review pending.
-- Next: inspect CI and actual countryside frames, then address appearance and terrain/asset pipeline.
+- Reviewed real 0.0.33 captures 42–44 from artifact 15226784466: road/landmarks visible, but distant terrain is overbright and sparse, roofs and trees remain primitive. 0.0.34 Android run 46058585078 exported APK with versionName 0.0.34 and versionCode 34 but failed manifest verification because workflow hard-coded 0.0.33. Replace hard-coded version with project/preset-derived version and code checks; retest pending. Windows run 46058585162 was still in progress at review.
+- Next: inspect fresh CI and actual countryside frames, then improve appearance and terrain/asset pipeline.
 
 ## Approved creative direction
 
