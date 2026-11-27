@@ -102,7 +102,7 @@ func _horizon_tree_mesh(kind: int) -> ArrayMesh:
 	# and asymmetric broadleaf outlines. Reuse seasonal foliage materials.
 	var profile: Array[Vector2]
 	if kind==0:
-		profile = [Vector2(-0.50,0.04),Vector2(-0.36,0.06),Vector2(-0.33,0.47),Vector2(-0.11,0.23),Vector2(-0.12,0.36),Vector2(0.13,0.12),Vector2(0.11,0.25),Vector2(0.33,0.10),Vector2(0.32,0.14),Vector2(0.50,0.004)]
+		profile = [Vector2(-0.50,0.04),Vector2(-0.36,0.06),Vector2(-0.33,0.47),Vector2(-0.14,0.23),Vector2(-0.12,0.36),Vector2(0.09,0.12),Vector2(0.11,0.25),Vector2(0.30,0.10),Vector2(0.32,0.14),Vector2(0.50,0.004)]
 	else:
 		profile = [Vector2(-0.50,0.055),Vector2(-0.22,0.07),Vector2(-0.17,0.29),Vector2(-0.02,0.46),Vector2(0.16,0.50),Vector2(0.30,0.38),Vector2(0.43,0.23),Vector2(0.50,0.004)]
 	var surface := SurfaceTool.new()
@@ -119,7 +119,7 @@ func _horizon_tree_mesh(kind: int) -> ArrayMesh:
 	for row in range(rings.size()-1):
 		for side in range(10):
 			var next := (side+1)%10
-			for vertex in [rings[row][side],rings[row+1][side],rings[row][next],rings[row][next],rings[row+1][side],rings[row+1][next]]:
+			for vertex in [rings[row][side],rings[row][next],rings[row+1][side],rings[row][next],rings[row+1][next],rings[row+1][side]]:
 				surface.add_vertex(vertex)
 	surface.generate_normals()
 	surface.index()
