@@ -148,6 +148,8 @@ jobs:
           test -s visual-capture/80-shelter-flashlight.png
           test -s visual-capture/81-cellar-entrance.png
           test -s visual-capture/82-cellar-interior.png
+          test -s visual-capture/83-cellar-security-door.png
+          test -s visual-capture/84-recovered-transmitter.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
