@@ -24,7 +24,7 @@ func _to_vec(value: Array) -> Vector3:
 func capture(world) -> Dictionary:
 	return {
 		"version": VERSION,
-		"exploration": {"ranger_discovered":world.country.ranger_discovered,"ranger_note_found":world.country.ranger_note_found,"relay_discovered":world.country.relay_discovered,"relay_note_found":world.country.relay_note_found,"post_discovered":world.country.post_discovered,"post_note_found":world.country.post_note_found,"cellar_note_found":world.country.cellar_note_found,"cellar_door_open":world.country.cellar_door_open,"archive_note_found":world.country.archive_note_found,"archive_panel_open":world.country.archive_panel_open,"lookout_discovered":world.country.lookout_discovered,"cave_note_found":world.country.cave_note_found,"quarry_discovered":world.country.quarry_discovered,"quarry_report_found":world.country.quarry_report_found,"pump_station_seen":world.country.pump_station_seen,"pump_receiver_found":world.country.pump_receiver_found,"mine_report_found":world.country.mine_report_found,"signal_door_open":world.country.signal_door_open,"signal_record_found":world.country.signal_record_found,"signal_event_done":world.country.signal_event_done},
+		"exploration": {"ranger_discovered":world.country.ranger_discovered,"ranger_note_found":world.country.ranger_note_found,"relay_discovered":world.country.relay_discovered,"relay_note_found":world.country.relay_note_found,"post_discovered":world.country.post_discovered,"post_note_found":world.country.post_note_found,"cellar_note_found":world.country.cellar_note_found,"cellar_door_open":world.country.cellar_door_open,"archive_note_found":world.country.archive_note_found,"archive_panel_open":world.country.archive_panel_open,"lookout_discovered":world.country.lookout_discovered,"cave_note_found":world.country.cave_note_found,"quarry_discovered":world.country.quarry_discovered,"quarry_report_found":world.country.quarry_report_found,"pump_station_seen":world.country.pump_station_seen,"pump_receiver_found":world.country.pump_receiver_found,"mine_report_found":world.country.mine_report_found,"signal_door_open":world.country.signal_door_open,"signal_record_found":world.country.signal_record_found,"signal_event_done":world.country.signal_event_done,"highland_seen":world.country.highland_seen},
 		"player": {"position":_vec(world.player.global_position),"yaw":wrapf(world.player.rotation.y,-PI,PI),"pitch":world.player.pitch,"first_person":world.player.first_person,"outfit":world.player.thermal.outfit,"exposure":world.player.thermal.exposure},
 		"car": {"position":_vec(world.car.global_position),"yaw":wrapf(world.car.rotation.y,-PI,PI),"lights":world.car.headlights_on},
 		"clock": {"day":world.world_clock.day,"hour":world.world_clock.hour},
@@ -44,7 +44,7 @@ func validate(data: Variant, world) -> bool:
 		return false
 	if not exploration.get("post_discovered",false) is bool or not exploration.get("post_note_found",false) is bool:
 		return false
-	if not exploration.get("cellar_note_found",false) is bool or not exploration.get("cellar_door_open",false) is bool or not exploration.get("archive_note_found",false) is bool or not exploration.get("archive_panel_open",false) is bool or not exploration.get("lookout_discovered",false) is bool or not exploration.get("cave_note_found",false) is bool or not exploration.get("quarry_discovered",false) is bool or not exploration.get("quarry_report_found",false) is bool or not exploration.get("pump_station_seen",false) is bool or not exploration.get("pump_receiver_found",false) is bool or not exploration.get("mine_report_found",false) is bool or not exploration.get("signal_door_open",false) is bool or not exploration.get("signal_record_found",false) is bool or not exploration.get("signal_event_done",false) is bool:
+	if not exploration.get("cellar_note_found",false) is bool or not exploration.get("cellar_door_open",false) is bool or not exploration.get("archive_note_found",false) is bool or not exploration.get("archive_panel_open",false) is bool or not exploration.get("lookout_discovered",false) is bool or not exploration.get("cave_note_found",false) is bool or not exploration.get("quarry_discovered",false) is bool or not exploration.get("quarry_report_found",false) is bool or not exploration.get("pump_station_seen",false) is bool or not exploration.get("pump_receiver_found",false) is bool or not exploration.get("mine_report_found",false) is bool or not exploration.get("signal_door_open",false) is bool or not exploration.get("signal_record_found",false) is bool or not exploration.get("signal_event_done",false) is bool or not exploration.get("highland_seen",false) is bool:
 		return false
 	if exploration.get("signal_event_done",false) and not exploration.get("signal_record_found",false):
 		return false
@@ -64,9 +64,11 @@ func validate(data: Variant, world) -> bool:
 	var w: Dictionary = data.weather
 	var low := Vector3(-78.0,-0.1,-48.0)
 	var player_low := Vector3(-78.0,-3.15,-48.0)
-	var high := Vector3(78.0,4.0,318.0)
-	var player_high := Vector3(78.0,4.0,318.0)
+	var high := Vector3(78.0,20.0,398.0)
+	var player_high := Vector3(78.0,20.0,398.0)
 	if not _vector(p.get("position"),player_low,player_high) or not _vector(c.get("position"),low,high):
+		return false
+	if (float(p.position[2])<320.0 and float(p.position[1])>4.0) or (float(c.position[2])<320.0 and float(c.position[1])>4.0):
 		return false
 	if float(p.position[1])< -0.75 and not world.country.underground_contains(Vector2(float(p.position[0]),float(p.position[2]))):
 		return false
@@ -98,7 +100,7 @@ func _read(file_path: String, world) -> Dictionary:
 
 func _player_ground_position(p: Vector3, world) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x,5.0,p.z),Vector3(p.x,-4.0 if world.country.underground_contains(Vector2(p.x,p.z)) else -1.0,p.z),4)
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x,24.0 if p.z>=320.0 else 5.0,p.z),Vector3(p.x,-4.0 if world.country.underground_contains(Vector2(p.x,p.z)) else -1.0,p.z),4)
 	var hit := space.intersect_ray(ray)
 	p.y = 0.05 if hit.is_empty() else float(hit.position.y)+0.05
 	return p
@@ -236,6 +238,6 @@ func load_world(world) -> bool:
 	world.landscape.set_snow_cover(world.weather.snow_cover)
 	world.player.thermal.advance(0.0,world.climate.temperature_c,world.weather.wind.length(),world.weather.rain_intensity(),false)
 	var exploration: Dictionary = data.get("exploration",{})
-	world.country.restore_exploration(exploration.get("ranger_discovered",false),exploration.get("ranger_note_found",false),exploration.get("relay_discovered",false),exploration.get("relay_note_found",false),exploration.get("post_discovered",false),exploration.get("post_note_found",false),exploration.get("cellar_note_found",false),exploration.get("cellar_door_open",false),exploration.get("archive_note_found",false),exploration.get("archive_panel_open",exploration.get("archive_note_found",false)),exploration.get("lookout_discovered",false),exploration.get("cave_note_found",false),exploration.get("quarry_discovered",false),exploration.get("quarry_report_found",false),exploration.get("pump_station_seen",false),exploration.get("pump_receiver_found",false),exploration.get("mine_report_found",false),exploration.get("signal_door_open",false),exploration.get("signal_record_found",false),exploration.get("signal_event_done",false))
+	world.country.restore_exploration(exploration.get("ranger_discovered",false),exploration.get("ranger_note_found",false),exploration.get("relay_discovered",false),exploration.get("relay_note_found",false),exploration.get("post_discovered",false),exploration.get("post_note_found",false),exploration.get("cellar_note_found",false),exploration.get("cellar_door_open",false),exploration.get("archive_note_found",false),exploration.get("archive_panel_open",exploration.get("archive_note_found",false)),exploration.get("lookout_discovered",false),exploration.get("cave_note_found",false),exploration.get("quarry_discovered",false),exploration.get("quarry_report_found",false),exploration.get("pump_station_seen",false),exploration.get("pump_receiver_found",false),exploration.get("mine_report_found",false),exploration.get("signal_door_open",false),exploration.get("signal_record_found",false),exploration.get("signal_event_done",false),exploration.get("highland_seen",false))
 	message = "Backup restored" if recovered else "Personal world loaded"
 	return true

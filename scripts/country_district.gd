@@ -1,10 +1,10 @@
 extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
-const SOUTH_END := 320.0
+const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 43200.0
+const AREA := 56000.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -126,6 +126,12 @@ var signal_event_running := false
 var signal_event_remaining := 0.0
 var signal_glow: StandardMaterial3D
 var signal_event_audio: AudioStreamPlayer3D
+const HIGHLAND_START := 320.0
+const OBSERVATORY_SITE := Rect2(20,382,16,14)
+const OBSERVATORY_LEVEL := 8.4
+var highland_terrain: MeshInstance3D
+var highland_rock_count := 0
+var highland_seen := false
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -192,7 +198,6 @@ func build(game_world) -> void:
 	world.road_network._segment(box,Vector2(0,49),Vector2(0,164),0.0,0.0)
 	for x in [-79.5,79.5]:
 		box.call(Vector3(x,1.8,185),Vector3(0.25,3.8,271),Color("#70746a"),true)
-	box.call(Vector3(0,1.8,319.5),Vector3(160,3.8,0.25),Color("#70746a"),true)
 	_service_stop()
 	_farm()
 	_rest_area()
@@ -223,6 +228,7 @@ func build(game_world) -> void:
 	_build_quarry_tunnel()
 	_build_mine_gallery()
 	_build_signal_chamber()
+	_build_highlands()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -249,6 +255,8 @@ func driving_surface_at(point: Vector2) -> String:
 	# Latest overlays take precedence; road network remains authoritative.
 	if world.road_network.is_road(point):
 		return "asphalt"
+	if point.y>=HIGHLAND_START and point.y<=SOUTH_END and absf(point.x-highland_road_x(point.y))<=4.0:
+		return "gravel"
 	for i in range(driving_surfaces.size()-1,-1,-1):
 		if driving_surfaces[i].rect.has_point(point):
 			return driving_surfaces[i].kind
@@ -504,6 +512,10 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	signal_record_remaining = maxf(0.0,signal_record_remaining-delta)
 	advance_signal_door(delta)
 	advance_signal_event(delta)
+	if not highland_seen and on_foot and point.z>=326.0 and point.z<=398.0 and absf(point.x)<78.0:
+		highland_seen = true
+		discovery_name = "Northstar Highlands"
+		discovery_remaining = 5.0
 	_update_signal_chamber(delta,point,on_foot)
 	if not pump_station_seen and on_foot and PUMP_STATION_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-PUMP_STATION_LEVEL)<0.6:
 		pump_station_seen = true
@@ -543,7 +555,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -570,6 +582,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	set_signal_door_open(signal_open)
 	signal_record_found = signal_read
 	_restore_signal_event(event_done)
+	highland_seen = highland_discovered
 	signal_record_remaining = 0.0
 	mine_report_remaining = 0.0
 	pump_receiver_remaining = 0.0
@@ -1108,7 +1121,7 @@ func ridge_forest_height(x: float,z: float) -> float:
 	return lerpf(ROCK_CAVE_LEVEL,base,smoothstep(0.0,6.0,cave_distance))
 
 func _ridge_height_at(x: float,z: float) -> float:
-	return southwood_height(x,z) if z<=200.0 else (ridge_forest_height(x,z) if z<=260.0 else quarry_height(x,z))
+	return southwood_height(x,z) if z<=200.0 else (ridge_forest_height(x,z) if z<=260.0 else (quarry_height(x,z) if z<=320.0 else highland_height(x,z)))
 
 func _build_ridge_forest() -> void:
 	var surface := SurfaceTool.new()
@@ -1769,7 +1782,7 @@ func _build_quarry() -> void:
 	road.begin(Mesh.PRIMITIVE_TRIANGLES)
 	road.set_material(world._material(Color("#8c8370")))
 	for x in range(10,18,2):
-		for z in range(260,312,2):
+		for z in range(260,320,2):
 			var a := Vector3(x,quarry_height(x,z)+0.04,z)
 			var b := Vector3(x+2,quarry_height(x+2,z)+0.04,z)
 			var c := Vector3(x,quarry_height(x,z+2)+0.04,z+2)
@@ -1781,7 +1794,7 @@ func _build_quarry() -> void:
 	road_node.name = "QuarryHaulRoad"
 	road_node.mesh = road.commit()
 	add_child(road_node)
-	driving_surfaces.append({"rect":Rect2(10,260,8,52),"kind":"gravel"})
+	driving_surfaces.append({"rect":Rect2(10,260,8,60),"kind":"gravel"})
 	# Low industrial retaining walls and the shell of an abandoned weigh station.
 	var y := quarry_height(24,286)
 	_box(Vector3(24,y+0.08,286),Vector3(8,0.16,6),"#a5a29a")
@@ -2577,6 +2590,102 @@ func _restore_signal_event(done: bool) -> void:
 	if is_instance_valid(signal_glow):
 		signal_glow.emission_energy_multiplier = 0.8
 
+func highland_road_x(z: float) -> float:
+	return 14.0+14.0*sin((z-HIGHLAND_START)*0.085)
+
+func highland_height(x: float,z: float) -> float:
+	# Sinuous graded road through rocky hills. Blend exactly to quarry edge.
+	var rise := 0.20+8.20*smoothstep(320.0,388.0,z)
+	var offset := absf(x-highland_road_x(z))
+	var relief := (2.5+3.0*(0.5+0.5*sin(x*0.095+z*0.064))+1.9*cos(x*0.07-z*0.11))*smoothstep(5.0,24.0,offset)
+	var base := rise+relief
+	var platform_distance := Vector2(maxf(absf(x-28.0)-8.0,0.0),maxf(absf(z-389.0)-7.0,0.0)).length()
+	base = lerpf(OBSERVATORY_LEVEL,base,smoothstep(0.0,8.0,platform_distance))
+	return lerpf(quarry_height(x,320.0),base,smoothstep(320.0,334.0,z))
+
+func _build_highlands() -> void:
+	# Shared terrain triangles provide seamless, non-floating gravel road color.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color.WHITE
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-80,80,2):
+		for z in range(320,400,2):
+			var a := Vector3(x,highland_height(x,z),z)
+			var b := Vector3(x+2,highland_height(x+2,z),z)
+			var c := Vector3(x,highland_height(x,z+2),z+2)
+			var d := Vector3(x+2,highland_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var road_distance := absf(vertex.x-highland_road_x(vertex.z))
+				var mottled := 0.5+0.5*sin(vertex.x*0.22+vertex.z*0.17)
+				var ground := Color("#65705b").lerp(Color("#89847a"),mottled)
+				var tint := Color("#9b907d").lerp(ground,smoothstep(3.0,5.5,road_distance))
+				if OBSERVATORY_SITE.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#89867d")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	highland_terrain = MeshInstance3D.new()
+	highland_terrain.name = "NorthstarHighlandTerrain"
+	highland_terrain.mesh = terrain
+	add_child(highland_terrain)
+	var body := StaticBody3D.new()
+	body.name = "NorthstarTerrainCollider"
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	# Follow the elevated perimeter rather than leaving the former quarry wall.
+	for x in [-79.5,79.5]:
+		for z in range(324,400,8):
+			var y := highland_height(x,z)
+			_box(Vector3(x,y+0.2,z),Vector3(0.25,8.0,8.0),"#70746a",true)
+	for x in range(-76,80,8):
+		var y := highland_height(x,399.5)
+		_box(Vector3(x,y+0.2,399.5),Vector3(8.0,8.0,0.25),"#70746a",true)
+	# Batched angular rock formations, avoiding road and future building pad.
+	var random := RandomNumberGenerator.new()
+	random.seed = 68068
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 7
+	rock.rings = 4
+	rock.material = world._material(Color("#77766d"))
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = rock
+	group.instance_count = 96
+	for i in range(96):
+		var z := random.randf_range(334.0,395.0)
+		var x := highland_road_x(z)+(-1.0 if i%2==0 else 1.0)*random.randf_range(13.0,38.0)
+		if OBSERVATORY_SITE.grow(5.0).has_point(Vector2(x,z)):
+			x = -45.0-random.randf_range(0.0,12.0)
+		var size := Vector3(random.randf_range(1.0,4.8),random.randf_range(0.8,3.0),random.randf_range(1.0,3.8))
+		var at := Vector3(x,highland_height(x,z)+size.y*0.22,z)
+		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "NorthstarRockFormations"
+	batch.multimesh = group
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	highland_rock_count = group.instance_count
+	# Landmark sign and a level survey foundation for the future observatory.
+	var sx := highland_road_x(330.0)+6.0
+	var sy := highland_height(sx,330.0)
+	_box(Vector3(sx,sy+1.15,330),Vector3(0.12,2.3,0.12),"#676d70")
+	_box(Vector3(sx,sy+2.10,330),Vector3(4.0,0.76,0.12),"#36594e")
+	_sign_text("NORTHSTAR  ↑",Vector3(sx,sy+2.10,329.92),PI,0.008)
+	_box(Vector3(28,OBSERVATORY_LEVEL+0.025,389),Vector3(12,0.05,10),"#a5a29a")
+	driving_surfaces.append({"rect":Rect2(22,384,12,10),"kind":"concrete"})
+	# Short survey access route colored on the physical terrain in a later pass.
+	# No actual observatory structure or NPC routes are added in this revision.
+
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.
 	var random := RandomNumberGenerator.new()
@@ -2952,4 +3061,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=318.0
+	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0

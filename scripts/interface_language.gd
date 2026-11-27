@@ -64,6 +64,7 @@ const CZECH := {
 	"Decoding signal...": "Dekódování signálu...",
 	"Wait for signal decoding to finish": "Počkej na dokončení dekódování signálu",
 	"Decoded signal: Northstar Observatory. The repeated pulse contains a location identifier, not a distress message.": "Dekódovaný signál: Observatoř Northstar. Opakující se impulz obsahuje identifikaci místa, nikoli tísňovou zprávu.",
+	"Northstar Highlands": "Vysočina Northstar",
 	"Sealed Signal Chamber": "Zapečetěná signální komora",
 	"Open signal chamber": "Otevřít signální komoru",
 	"E: open signal chamber": "E: otevřít signální komoru",

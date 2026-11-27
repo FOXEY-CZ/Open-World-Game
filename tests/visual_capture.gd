@@ -831,6 +831,22 @@ func _capture() -> void:
 		quit(1)
 		return
 	session.world.country.advance_signal_event(3.0)
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(14,10,321)
+	quality_camera.look_at(Vector3(10,7,376))
+	if not await _save_frame(folder.path_join("128-northstar-highlands.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(28,8.2,344)
+	quality_camera.look_at(Vector3(12,6,368))
+	if not await _save_frame(folder.path_join("129-mountain-road.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(35,12.8,393)
+	quality_camera.look_at(Vector3(14,3,325))
+	if not await _save_frame(folder.path_join("130-northstar-view.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
