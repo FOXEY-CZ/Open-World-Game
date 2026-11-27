@@ -586,6 +586,9 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(landscape) and is_instance_valid(weather):
 		landscape.update_foliage(weather.wind,weather.wind_time)
 		landscape.set_snow_cover(weather.snow_cover)
+	refresh_hud()
+
+func refresh_hud() -> void:
 	if is_instance_valid(hud):
 		var hint := language.label("Left drag: move | Right drag: look") if DisplayServer.is_touchscreen_available() else language.label("WASD | Shift | Space | V: FPS/TPS | Esc: menu")
 		var mode := "FPS" if player.first_person else "TPS"
