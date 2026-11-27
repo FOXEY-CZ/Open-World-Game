@@ -41,6 +41,10 @@ var car: VehicleScript
 var interaction_message := ""
 var interaction_requested := false
 var refuel_requested := false
+const EconomyScript = preload("res://scripts/personal_economy.gd")
+var economy := EconomyScript.new()
+var delivery_requested := false
+var economy_feedback := ""
 var player: PlayerScript
 var hud: Label
 var hud_layer: CanvasLayer
@@ -527,6 +531,9 @@ func _physics_process(_delta: float) -> void:
 	greeting_remaining = maxf(0.0,greeting_remaining-_delta)
 	if greeting_remaining <= 0.0:
 		greeting_message = ""
+	if delivery_requested:
+		delivery_requested = false
+		delivery_action()
 	if refuel_requested:
 		refuel_requested = false
 		refuel_vehicle()
@@ -566,14 +573,19 @@ func refresh_hud() -> void:
 			if car.fuel_liters<=0.0:
 				hint += " | "+language.label("Tank empty")
 			if country.at_fuel_pump(car.global_position):
-				hint += " | "+language.label("Refuel" if touch_mode() else "T: refuel")
+				hint += " | "+language.label("Refuel" if touch_mode() else "T: refuel")+" (WM 1.60/L)"
 		else:
 			if not touch_mode():
 				hint += " | "+language.label("E: enter car")
 			if not nearby_name.is_empty() and not touch_mode():
 				hint += " | "+language.label("F: greet %s") % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.34  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
+			if economy.near_pickup(player.global_position) or economy.near_dropoff(player.global_position):
+				hint += " | "+language.label("Delivery" if touch_mode() else "G: delivery")
+		hud.text = "ROADS YET UNKNOWN  |  0.0.35  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
+		hud.text += "\n"+economy.money_text()+" | "+language.label("Parcel: Alder Farm" if economy.delivery_active else "Delivery: Pineway Service")
+		if not economy_feedback.is_empty():
+			hud.text += " | "+economy_feedback
 		if save_feedback>0.0:
 			hud.text += " | " + language.label(local_save.message)
 
@@ -605,6 +617,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		car.toggle_view()
 		get_viewport().set_input_as_handled()
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_G:
+		delivery_requested = true
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_T:
 		refuel_requested = true
 		get_viewport().set_input_as_handled()
@@ -628,6 +644,16 @@ func refuel_vehicle() -> bool:
 	if car.fuel_liters>=car.TANK_CAPACITY:
 		interaction_message = "Tank already full"
 		return false
-	car.fill_tank()
-	interaction_message = "Tank refilled"
+	var purchase := economy.buy_fuel(car)
+	if int(purchase.cost)<=0:
+		interaction_message = "Not enough money for fuel"
+		return false
+	interaction_message = "Fuel purchased"
+	economy_feedback = "+%.2f L | -WM %.2f" % [float(purchase.liters),float(purchase.cost)/100.0]
 	return true
+
+func delivery_action() -> bool:
+	var result := economy.delivery_action(player.global_position,player.driving,world_clock.day)
+	interaction_message = result
+	economy_feedback = "+WM %.2f" % (float(economy.DELIVERY_PAY)/100.0) if result=="Delivery completed" else ""
+	return result in ["Parcel collected","Delivery completed"]
