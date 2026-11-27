@@ -514,6 +514,7 @@ func _build_hud() -> void:
 
 func _physics_process(_delta: float) -> void:
 	junction_control.update_traffic(traffic)
+	player.thermal.advance(_delta,climate.temperature_c,weather.wind.length(),weather.rain_intensity(),player.driving)
 	car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover)
 	for npc_car in traffic:
 		npc_car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover)
@@ -558,7 +559,8 @@ func _process(_delta: float) -> void:
 			hint += " | E: enter car"
 			if not nearby_name.is_empty():
 				hint += " | F: greet %s" % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.25  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), climate.summary_text(), weather.display_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.26  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), climate.summary_text(), weather.display_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
+		hud.text += "\n" + player.thermal.summary_text() + " | O: outfit"
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
