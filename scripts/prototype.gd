@@ -37,17 +37,34 @@ func _material(color: Color) -> Material:
 		else:
 			var mat := ShaderMaterial.new()
 			mat.shader = SurfaceDetail
-			mat.set_shader_parameter("base_color", color)
-			var strength := 0.18
-			var frequency := 16.0
+			var strength := 0.16
+			var frequency := 18.0
+			var kind := 0
+			var tint := color
 			if color == Color("#59644b"):
-				strength = 0.42
+				kind = 1
+				strength = 0.36
 				frequency = 10.0
-			elif color == Color("#414348"):
+			elif color == Color("#414348") or color == Color("#626360"):
+				kind = 2
 				strength = 0.26
 				frequency = 32.0
-			elif color == Color("#e5d7a4") or color == Color("#c2c1b6"):
+			elif color == Color("#a5a29a") or color == Color("#77746d") or color == Color("#87877a") or color == Color("#70746a"):
+				kind = 3
+				strength = 0.20
+				tint = color.darkened(0.13)
+			elif color in [Color("#b4b2a1"), Color("#a18b78"), Color("#d0c8b7"), Color("#779090")]:
+				kind = 4
+				tint = color.darkened(0.15)
+				strength = 0.12
+			elif color == Color("#3d4247") or color == Color("#56514e"):
+				kind = 5
+				strength = 0.12
+			elif color in [Color("#e5d7a4"), Color("#c2c1b6"), Color("#e0ded1")]:
+				kind = 6
 				strength = 0.06
+			mat.set_shader_parameter("base_color", tint)
+			mat.set_shader_parameter("surface_kind", kind)
 			mat.set_shader_parameter("detail_strength", strength)
 			mat.set_shader_parameter("detail_frequency", frequency)
 			materials[color] = mat
@@ -295,7 +312,7 @@ func _physics_process(_delta: float) -> void:
 func _process(_delta: float) -> void:
 	if is_instance_valid(hud):
 		var hint := "Left drag: move | Right drag: look" if DisplayServer.is_touchscreen_available() else "WASD | Shift | Space | V: FPS/TPS | Esc: mouse"
-		hud.text = "ROADS YET UNKNOWN  |  0.0.8  |  %s  |  %d FPS\n%s" % ["FPS" if player.first_person else "TPS", Engine.get_frames_per_second(), hint]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.9  |  %s  |  %d FPS\n%s" % ["FPS" if player.first_person else "TPS", Engine.get_frames_per_second(), hint]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
