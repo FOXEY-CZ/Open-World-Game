@@ -45,7 +45,7 @@ func _ready() -> void:
 	first_camera.fov = 80.0
 	pivot.add_child(first_camera)
 	_apply_camera()
-	if not DisplayServer.is_touchscreen_available():
+	if DisplayServer.get_name() != "headless" and not DisplayServer.is_touchscreen_available():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _part(p: Vector3, size: Vector3, color: Color) -> void:
