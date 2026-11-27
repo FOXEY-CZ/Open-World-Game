@@ -234,8 +234,8 @@ func _build_walkable_mound() -> void:
 	add_child(hill)
 	var body := StaticBody3D.new()
 	body.name = "MeadowTerrainCollider"
-	# Layer 1 for normal traversal; layer 4 specifically for save-height queries.
-	body.collision_layer = 5
+	# Dedicated terrain layer: pedestrian collision and vehicle height sampling.
+	body.collision_layer = 4
 	var collider := CollisionShape3D.new()
 	collider.shape = terrain_mesh.create_trimesh_shape()
 	body.add_child(collider)
