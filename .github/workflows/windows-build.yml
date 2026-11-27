@@ -86,6 +86,7 @@ jobs:
           test -s visual-capture/18-rain.png
           test -s visual-capture/19-fog.png
           test -s visual-capture/20-after-rain.png
+          test -s visual-capture/21-windy-rain.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

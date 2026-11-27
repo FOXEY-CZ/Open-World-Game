@@ -373,6 +373,14 @@
 - Known single dummy renderer shutdown diagnostic remains. Physical GPU and mobile performance unverified.
 - Next: weather-dependent vehicle handling and NPC speed, wind and improved rain presentation; then seasonal calendar, temperature and snow. Production assets remain a major outstanding task.
 
+## 0.0.22 — Wet driving and wind (2026-11-27)
+
+- Player and NPC car receive wetness/visibility from weather each physics frame. Grip interpolates 1.0 to 0.58 across dry/full wetness; player braking, handbrake, reverse braking, acceleration and steering response reduced while dry baseline unchanged. No lateral slip, ABS, hydroplaning, tire or suspension physics; global wetness applies equally on/off paved surfaces.
+- NPC target speed scales by wetness and visibility loss (full wet 0.75; full fog 0.55), including corner speed; braking acceleration scales with grip and forward stopping-look distance extends on wet roads. Existing swept collision and junction controller retained.
+- Weather wind varies smoothly with elapsed time, gusts, precipitation and cloud cover; rain direction follows wind plus downward velocity, streaks align to motion, emitter narrowed to 18x18m and drop mesh thinner/longer. Existing 320-particle budget retained. No wind vegetation, splash or sound yet.
+- Eight additional checks (121 expected total), actual dry/wet stop distance at 10m/s, grip, NPC look distance, live dry/fog speed comparison, gusts and return to dry baseline; capture 21-windy-rain.png. CI and actual visual review pending.
+- Version 0.0.22 in feature/wet-driving-022; main remains 0.0.21. Physical device performance, production assets, Android and multiplayer outstanding.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)
