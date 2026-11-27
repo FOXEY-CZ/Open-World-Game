@@ -5,6 +5,16 @@ const REVERSE_SPEED := 5.0
 var occupied := false
 var drive_axis := Vector2.ZERO
 var brake := false
+var handbrake := false
+var headlights_on := false
+var brake_lights_on := false
+var reverse_lights_on := false
+var impact_count := 0
+var last_impact_speed := 0.0
+var brake_material: StandardMaterial3D
+var reverse_material: StandardMaterial3D
+var headlamp_material: StandardMaterial3D
+var headlamps: Array[SpotLight3D] = []
 var speed := 0.0
 var camera: Camera3D
 var driver_camera: Camera3D
@@ -28,6 +38,9 @@ func _ready() -> void:
 	add_child(collider)
 	var paint := Color("#315b68")
 	var trim := Color("#262b30")
+	brake_material = _lamp_material(Color("#8f222a"))
+	reverse_material = _lamp_material(Color("#d4d7cf"))
+	headlamp_material = _lamp_material(Color("#e8e5ce"))
 	# Cross sections along Z: z, half width, lower edge, upper edge.
 	_body_shell([Vector4(-2.16,0.70,0.42,0.74),Vector4(-1.95,0.84,0.33,0.88),Vector4(-1.35,0.89,0.34,0.93),Vector4(-0.65,0.89,0.36,0.95),Vector4(0.65,0.89,0.36,0.95),Vector4(1.40,0.88,0.34,0.94),Vector4(1.95,0.82,0.38,0.85),Vector4(2.15,0.72,0.45,0.74)],paint)
 	# Cabin shell: separate transparent panels, not an opaque block.
@@ -56,8 +69,20 @@ func _ready() -> void:
 		_beam(Vector3(side*0.64,1.44,-0.29),Vector3(side*0.65,1.44,0.87),0.055,paint)
 		_box(self,Vector3(side*0.895,0.87,0.47),Vector3(0.035,0.045,0.17),trim)
 		_box(self,Vector3(side*0.96,1.03,-0.61),Vector3(0.23,0.12,0.23),paint)
-		_box(self,Vector3(side*0.62,0.75,-2.085),Vector3(0.33,0.16,0.11),Color("#e8e5ce"))
-		_box(self,Vector3(side*0.62,0.75,2.085),Vector3(0.33,0.16,0.11),Color("#a92b32"))
+		_lamp(Vector3(side*0.62,0.75,-2.085),Vector3(0.33,0.16,0.11),headlamp_material)
+		_lamp(Vector3(side*0.62,0.75,2.085),Vector3(0.33,0.16,0.11),brake_material)
+		_lamp(Vector3(side*0.38,0.75,2.145),Vector3(0.13,0.10,0.04),reverse_material)
+		var beam := SpotLight3D.new()
+		beam.position = Vector3(side*0.62,0.75,-2.18)
+		beam.rotation.x = -0.07
+		beam.spot_range = 30.0
+		beam.spot_angle = 33.0
+		beam.light_color = Color("#fff1d4")
+		beam.light_energy = 2.0
+		beam.shadow_enabled = false
+		beam.visible = false
+		add_child(beam)
+		headlamps.append(beam)
 		for z in [-1.30,1.30]:
 			var hub := Node3D.new()
 			hub.position = Vector3(side*0.87,0.34,z)
@@ -88,9 +113,9 @@ func _ready() -> void:
 	camera.fov = 73.0
 	arm.add_child(camera)
 	driver_camera = Camera3D.new()
-	driver_camera.position = Vector3(-0.37,1.32,0.18)
-	driver_camera.rotation.x = -0.065
-	driver_camera.fov = 83.0
+	driver_camera.position = Vector3(-0.37,1.27,-0.01)
+	driver_camera.rotation.x = -0.10
+	driver_camera.fov = 76.0
 	driver_camera.near = 0.035
 	add_child(driver_camera)
 
@@ -144,6 +169,17 @@ func _build_cockpit() -> void:
 	var dark := Color("#292d31")
 	var fabric := Color("#44484b")
 	_box(self,Vector3(0,1.00,-0.62),Vector3(1.37,0.20,0.36),dark)
+	_box(self,Vector3(0,1.085,-0.61),Vector3(1.40,0.035,0.37),Color("#383c40"))
+	_box(self,Vector3(0,0.966,0.20),Vector3(1.46,0.035,1.53),dark)
+	_box(self,Vector3(0,1.413,0.29),Vector3(1.30,0.018,1.18),Color("#55575a"))
+	for x in [-0.62,-0.15,0.15,0.62]:
+		_box(self,Vector3(x,1.103,-0.51),Vector3(0.13,0.012,0.08),Color("#181b1e"))
+		for j in range(3):
+			_box(self,Vector3(x,1.111,-0.54+float(j)*0.024),Vector3(0.11,0.006,0.008),fabric)
+	for side in [-1.0,1.0]:
+		_box(self,Vector3(side*0.685,1.035,0.23),Vector3(0.06,0.22,1.03),dark)
+		_box(self,Vector3(side*0.64,1.065,0.30),Vector3(0.11,0.055,0.44),fabric)
+		_box(self,Vector3(side*0.645,1.13,-0.12),Vector3(0.035,0.025,0.12),Color("#92979a"))
 	_box(self,Vector3(0,0.99,-0.18),Vector3(0.24,0.17,0.48),dark)
 	for side in [-1.0,1.0]:
 		_box(self,Vector3(side*0.37,0.99,0.20),Vector3(0.45,0.09,0.43),fabric)
@@ -180,6 +216,38 @@ func _build_cockpit() -> void:
 	_box(self,Vector3(0.0,1.08,-0.45),Vector3(0.21,0.09,0.025),Color("#172526"))
 	_box(self,Vector3(0.0,1.41,-0.52),Vector3(0.24,0.07,0.035),dark)
 
+func _lamp_material(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.32
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 0.0
+	return mat
+
+func _lamp(at: Vector3, dimensions: Vector3, mat: StandardMaterial3D) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	mesh.material = mat
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position = at
+	add_child(instance)
+
+func toggle_headlights() -> void:
+	if not occupied:
+		return
+	headlights_on = not headlights_on
+	headlamp_material.emission_energy_multiplier = 2.0 if headlights_on else 0.0
+	for lamp in headlamps:
+		lamp.visible = headlights_on
+
+func _update_signals(braking: bool) -> void:
+	brake_lights_on = braking
+	reverse_lights_on = speed < -0.15
+	brake_material.emission_energy_multiplier = 3.0 if braking else (0.45 if headlights_on else 0.0)
+	reverse_material.emission_energy_multiplier = 2.0 if reverse_lights_on else 0.0
+
 func _material(color: Color) -> StandardMaterial3D:
 	if not palette.has(color):
 		var mat := StandardMaterial3D.new()
@@ -215,6 +283,7 @@ func set_occupied(active: bool) -> void:
 	occupied = active
 	drive_axis = Vector2.ZERO
 	brake = false
+	handbrake = false
 	if active:
 		cockpit_view = false
 		camera.make_current()
@@ -231,29 +300,41 @@ func toggle_view() -> void:
 func _physics_process(delta: float) -> void:
 	var axis := drive_axis if occupied else Vector2.ZERO
 	var stopping := brake if occupied else true
+	var parking := handbrake and occupied
 	if occupied:
 		if Input.is_physical_key_pressed(KEY_W): axis.y -= 1.0
 		if Input.is_physical_key_pressed(KEY_S): axis.y += 1.0
 		if Input.is_physical_key_pressed(KEY_A): axis.x -= 1.0
 		if Input.is_physical_key_pressed(KEY_D): axis.x += 1.0
 		stopping = stopping or Input.is_physical_key_pressed(KEY_SPACE)
+		parking = parking or Input.is_physical_key_pressed(KEY_SHIFT)
 	axis = axis.limit_length()
 	var throttle := -axis.y
 	var target := throttle * (MAX_SPEED if throttle >= 0.0 else REVERSE_SPEED)
 	var accel := 5.0 if absf(throttle) > 0.01 else 3.2
-	if stopping:
+	if parking:
+		target = 0.0
+		accel = 22.0
+	elif stopping:
 		target = 0.0
 		accel = 15.0
 	elif speed * target < 0.0:
 		accel = 9.0
 	speed = move_toward(speed,target,accel*delta)
 	var steering := axis.x * clampf(absf(speed)/2.0,0.0,1.0) * lerpf(1.4,0.63,absf(speed)/MAX_SPEED)
+	var old_rotation := rotation.y
 	rotate_y(-steering*signf(speed)*delta)
+	# Do not rotate the body into an obstacle; translation remains swept.
+	if test_move(global_transform, Vector3.ZERO):
+		rotation.y = old_rotation
 	var forward := -global_transform.basis.z
 	velocity = forward*speed
 	# Ground is flat in this prototype; horizontal swept collision avoids tunneling.
 	var hit := move_and_collide(velocity*delta)
 	if hit != null:
+		if absf(speed) > 0.5:
+			impact_count += 1
+			last_impact_speed = absf(speed)
 		speed = 0.0
 		velocity = Vector3.ZERO
 	wheel_spin = fposmod(wheel_spin-speed*delta/0.34,TAU)
@@ -263,3 +344,4 @@ func _physics_process(delta: float) -> void:
 		wheel.rotation.y = -axis.x*0.40
 	steering_wheel.rotation.z = lerpf(steering_wheel.rotation.z,-axis.x*1.65,minf(delta*10.0,1.0))
 	speed_display.text = "%d km/h" % roundi(absf(speed)*3.6)
+	_update_signals(occupied and (stopping or parking or (speed * target < 0.0)))
