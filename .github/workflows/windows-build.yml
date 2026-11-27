@@ -179,6 +179,9 @@ jobs:
           test -s visual-capture/111-quarry-crew-room.png
           test -s visual-capture/112-quarry-office.png
           test -s visual-capture/113-quarry-supervisor-log.png
+          test -s visual-capture/114-old-pumping-station.png
+          test -s visual-capture/115-pump-flooded-bay.png
+          test -s visual-capture/116-pump-receiver.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

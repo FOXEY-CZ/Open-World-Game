@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==10 and country.tree_count==24, "Ten country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==11 and country.tree_count==24, "Eleven country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1486,7 +1486,7 @@ func _run() -> void:
 	_check(not slot.validate(archive_invalid,session_world), "Malformed archive clue flag rejected")
 	_check(country.archive_panel_open and slot.capture(session_world).exploration.archive_panel_open, "Secret panel state persists")
 	var journal_entries: Array[String] = country.journal_entries()
-	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=7, "Journal includes found clues without duplicates")
+	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=8, "Journal includes found clues without duplicates")
 	country.restore_exploration(false,false)
 	_check(country.journal_entries().is_empty() and not country.archive_panel_open, "Fresh exploration hides all undiscovered clues")
 	_check(country.open_archive_panel(Vector3(-4.8,-2.95,191),true), "Concealed panel can open from archive side")
@@ -1549,6 +1549,21 @@ func _run() -> void:
 	var invalid_office: Dictionary = slot.capture(session_world)
 	invalid_office.exploration.quarry_report_found = 1
 	_check(not slot.validate(invalid_office,session_world), "Malformed quarry report flag rejected")
+	var pump_entry_ray := PhysicsRayQueryParameters3D.create(Vector3(-5,1.4,268),Vector3(-10,1.4,268),1)
+	var pump_wall_ray := PhysicsRayQueryParameters3D.create(Vector3(-12,1.4,263),Vector3(-12,1.4,265),1)
+	_check(country.pump_wall_count==6 and country_space.intersect_ray(pump_entry_ray).is_empty() and not country_space.intersect_ray(pump_wall_ray).is_empty(), "Pumping station has clear doorway and solid walls")
+	_check(country.pump_machine_count==2 and country.driving_surface_at(Vector2(0,267))=="gravel", "Pumping equipment and access track constructed")
+	_check(absf(country.pump_depth_at(Vector3(-14,0.18,268))-0.32)<0.01 and country.pump_depth_at(Vector3(-10,0.18,268))==0.0, "Pumping station has shallow wet bay and dry aisle")
+	var pump_near := Vector3(-9,0.23,266.4)
+	_check(not country.read_pump_receiver(pump_near,false) and not country.read_pump_receiver(Vector3(-9,3.7,266.4),true), "Pump receiver requires nearby pedestrian on floor")
+	_check(country.read_pump_receiver(pump_near,true) and country.pump_station_seen and country.journal_entries().has(country.PUMP_RECEIVER_TEXT), "Pumping receiver adds eighth story clue")
+	touch_player.global_position = pump_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var pump_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	touch_player.global_position = Vector3(14,0.1,270)
+	_check(pump_saved and slot.load_world(session_world) and country.pump_station_seen and country.pump_receiver_found and country.pump_receiver_remaining==0.0, "Station discovery and receiver clue restore silently")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

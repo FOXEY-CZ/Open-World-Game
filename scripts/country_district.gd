@@ -4,7 +4,7 @@ const SOUTH_END := 320.0
 const WIDTH := 160.0
 const AREA := 43200.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -76,6 +76,17 @@ const QUARRY_REPORT_TEXT := "Quarry supervisor log: The equipment was shut down 
 var quarry_report_found := false
 var quarry_report_remaining := 0.0
 var quarry_office_wall_count := 0
+const PUMP_STATION_SITE := Rect2(-18,264,12,8)
+const PUMP_STATION_LEVEL := 0.18
+const PUMP_FLOODED_BAY := Rect2(-17.8,264.2,4.8,7.6)
+const PUMP_WATER_LEVEL := 0.50
+const PUMP_RECEIVER := Vector3(-9,1.10,265.25)
+const PUMP_RECEIVER_TEXT := "Receiver log: The pulses repeat from beneath the quarry. The survey team sealed the lower access after the last inspection."
+var pump_station_seen := false
+var pump_receiver_found := false
+var pump_receiver_remaining := 0.0
+var pump_wall_count := 0
+var pump_machine_count := 0
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -169,6 +180,7 @@ func build(game_world) -> void:
 	_build_processing_hall()
 	_build_quarry_yard()
 	_build_quarry_office()
+	_build_pump_station()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -445,6 +457,11 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	archive_remaining = maxf(0.0,archive_remaining-delta)
 	cave_remaining = maxf(0.0,cave_remaining-delta)
 	quarry_report_remaining = maxf(0.0,quarry_report_remaining-delta)
+	pump_receiver_remaining = maxf(0.0,pump_receiver_remaining-delta)
+	if not pump_station_seen and on_foot and PUMP_STATION_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-PUMP_STATION_LEVEL)<0.6:
+		pump_station_seen = true
+		discovery_name = "Old Pumping Station"
+		discovery_remaining = 5.0
 	_update_ridge_audio(delta,point,on_foot)
 	_update_creek_audio(point,on_foot)
 	if not quarry_discovered and on_foot and QUARRY_SITE.has_point(Vector2(point.x,point.z)):
@@ -479,7 +496,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -500,6 +517,9 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	cave_note_found = cave_read
 	quarry_discovered = quarry_seen
 	quarry_report_found = quarry_report_read
+	pump_station_seen = pump_seen
+	pump_receiver_found = pump_read
+	pump_receiver_remaining = 0.0
 	quarry_report_remaining = 0.0
 	cave_remaining = 0.0
 
@@ -1653,7 +1673,9 @@ func quarry_height(x: float,z: float) -> float:
 	var truck_distance := Vector2(maxf(absf(x-25.0)-5.0,0.0),maxf(absf(z-274.0)-5.0,0.0)).length()
 	base = lerpf(QUARRY_YARD_LEVEL,base,smoothstep(0.0,3.0,truck_distance))
 	var office_distance := Vector2(maxf(absf(x-3.0)-5.0,0.0),maxf(absf(z-281.0)-5.0,0.0)).length()
-	return lerpf(QUARRY_OFFICE_LEVEL,base,smoothstep(0.0,2.0,office_distance))
+	base = lerpf(QUARRY_OFFICE_LEVEL,base,smoothstep(0.0,2.0,office_distance))
+	var pump_distance := Vector2(maxf(absf(x+12.0)-8.0,0.0),maxf(absf(z-268.0)-4.0,0.0)).length()
+	return lerpf(PUMP_STATION_LEVEL,base,smoothstep(0.0,3.0,pump_distance))
 
 func _build_quarry() -> void:
 	var surface := SurfaceTool.new()
@@ -2003,6 +2025,99 @@ func read_quarry_report(point: Vector3,on_foot: bool) -> bool:
 	quarry_report_remaining = 12.0
 	return true
 
+func _build_pump_station() -> void:
+	var y := PUMP_STATION_LEVEL
+	# Ground-level technical building. Dry east side and flooded west bay.
+	_box(Vector3(-12,y+0.012,268),Vector3(12,0.024,8),"#a5a29a")
+	for spec in [[Vector3(-18,y+1.6,268),Vector3(0.22,3.2,8)],[Vector3(-12,y+1.6,264),Vector3(12,3.2,0.22)],[Vector3(-12,y+1.6,272),Vector3(12,3.2,0.22)],[Vector3(-6,y+1.6,265.5),Vector3(0.22,3.2,3)],[Vector3(-6,y+1.6,270.5),Vector3(0.22,3.2,3)],[Vector3(-6,y+2.9,268),Vector3(0.22,0.6,2)]]:
+		_box(spec[0],spec[1],"#77766d",true)
+		pump_wall_count += 1
+	_box(Vector3(-12,y+3.35,268),Vector3(12.5,0.30,8.5),"#454b4d",true)
+	_sign_text("PUMP STATION 03",Vector3(-5.86,y+2.84,268),PI/2.0,0.006)
+	# Shallow static water surface above existing terrain collision.
+	var mat := ShaderMaterial.new()
+	mat.shader = CreekShader
+	var water := SurfaceTool.new()
+	water.begin(Mesh.PRIMITIVE_TRIANGLES)
+	water.set_material(mat)
+	var a := Vector3(-17.8,PUMP_WATER_LEVEL,264.2)
+	var b := Vector3(-13.0,PUMP_WATER_LEVEL,264.2)
+	var c := Vector3(-17.8,PUMP_WATER_LEVEL,271.8)
+	var d := Vector3(-13.0,PUMP_WATER_LEVEL,271.8)
+	for vertex in [a,b,c,b,d,c]:
+		water.set_uv(Vector2((vertex.x+17.8)/4.8,(vertex.z-264.2)/4.0))
+		water.add_vertex(vertex)
+	water.generate_normals()
+	var water_node := MeshInstance3D.new()
+	water_node.name = "PumpStationFloodwater"
+	water_node.mesh = water.commit()
+	water_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water_node)
+	# Two static pump units, original geometry, pipe elbows and motor housings.
+	for z in [266.0,270.0]:
+		_box(Vector3(-16,y+0.28,z),Vector3(1.7,0.56,1.65),"#454b4d",true)
+		_yard_cylinder(Vector3(-16,y+0.92,z),0.50,1.10,"#875c45",true)
+		_box(Vector3(-15.27,y+0.90,z),Vector3(0.60,0.65,0.80),"#676d70",true)
+		_yard_bar(Vector3(-16.4,y+0.92,z),Vector3(-17.45,y+0.92,z),0.30,"#875c45")
+		_yard_bar(Vector3(-17.45,y+0.92,z),Vector3(-17.45,y+2.40,z),0.30,"#875c45")
+		_yard_bar(Vector3(-17.45,y+2.40,z),Vector3(-15.0,y+2.40,z),0.30,"#875c45")
+		_yard_cylinder(Vector3(-16.2,y+2.4,z),0.26,0.10,"#676d70",true)
+		pump_machine_count += 1
+	_yard_bar(Vector3(-15,y+2.4,265),Vector3(-15,y+2.4,271),0.30,"#875c45")
+	# Dry inspection desk and receiver, leaving an uninterrupted center aisle.
+	_box(Vector3(-9,y+0.43,265.25),Vector3(2.2,0.14,0.85),"#655645")
+	for x in [-9.9,-8.1]:
+		_box(Vector3(x,y+0.18,265.25),Vector3(0.14,0.36,0.70),"#676d70")
+	_box(Vector3(-9,y+0.72,265.25),Vector3(0.95,0.44,0.62),"#454b4d",true)
+	_box(Vector3(-9,y+0.78,265.58),Vector3(0.55,0.18,0.04),"#43555f")
+	for x in [-9.37,-8.63]:
+		_yard_cylinder(Vector3(x,y+0.73,265.60),0.075,0.07,"#676d70")
+	_yard_bar(Vector3(-9.36,y+0.92,265.15),Vector3(-9.48,y+1.55,265.08),0.04,"#676d70")
+	_box(Vector3(-8.1,y+0.51,265.25),Vector3(0.32,0.025,0.44),"#e0d6b7")
+	_box(Vector3(-9.0,y+1.0,271.45),Vector3(2.1,2.0,0.65),"#676d70",true)
+	for x in [-9.5,-8.5]:
+		_box(Vector3(x,y+1.44,271.09),Vector3(0.10,0.14,0.05),"#b36d39")
+	# Short access track follows the terrain mesh rather than floating.
+	var path := SurfaceTool.new()
+	path.begin(Mesh.PRIMITIVE_TRIANGLES)
+	path.set_material(world._material(Color("#8c8370")))
+	for x in range(-6,10,2):
+		var p0 := Vector3(x,quarry_height(x,266)+0.04,266)
+		var p1 := Vector3(x+2,quarry_height(x+2,266)+0.04,266)
+		var p2 := Vector3(x,quarry_height(x,268)+0.04,268)
+		var p3 := Vector3(x+2,quarry_height(x+2,268)+0.04,268)
+		for vertex in [p0,p1,p2,p1,p3,p2]:
+			path.add_vertex(vertex)
+	path.generate_normals()
+	var track := MeshInstance3D.new()
+	track.name = "PumpStationAccess"
+	track.mesh = path.commit()
+	add_child(track)
+	driving_surfaces.append({"rect":Rect2(-6,266,16,2),"kind":"gravel"})
+	driving_surfaces.append({"rect":PUMP_STATION_SITE,"kind":"concrete"})
+	var lamp := OmniLight3D.new()
+	lamp.name = "PumpStationFill"
+	lamp.position = Vector3(-11,y+2.75,268)
+	lamp.light_color = Color("#d4c6a9")
+	lamp.light_energy = 0.20
+	lamp.omni_range = 6.0
+	lamp.shadow_enabled = false
+	add_child(lamp)
+
+func pump_depth_at(point: Vector3) -> float:
+	return maxf(0.0,PUMP_WATER_LEVEL-point.y) if PUMP_FLOODED_BAY.has_point(Vector2(point.x,point.z)) else 0.0
+
+func can_read_pump_receiver(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and PUMP_STATION_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-PUMP_STATION_LEVEL)<0.6 and point.distance_to(PUMP_RECEIVER)<1.9
+
+func read_pump_receiver(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_pump_receiver(point,on_foot):
+		return false
+	pump_station_seen = true
+	pump_receiver_found = true
+	pump_receiver_remaining = 12.0
+	return true
+
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.
 	var random := RandomNumberGenerator.new()
@@ -2292,6 +2407,8 @@ func journal_entries() -> Array[String]:
 		entries.append(ROCK_CAVE_TEXT)
 	if quarry_report_found:
 		entries.append(QUARRY_REPORT_TEXT)
+	if pump_receiver_found:
+		entries.append(PUMP_RECEIVER_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:

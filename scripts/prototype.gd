@@ -522,7 +522,7 @@ func _physics_process(_delta: float) -> void:
 	else:
 		save_feedback = maxf(0.0,save_feedback-_delta)
 	junction_control.update_traffic(traffic)
-	player.water_depth = 0.0 if player.driving else maxf(country.pond_depth_at(player.global_position),country.creek_depth_at(player.global_position))
+	player.water_depth = 0.0 if player.driving else maxf(maxf(country.pond_depth_at(player.global_position),country.creek_depth_at(player.global_position)),country.pump_depth_at(player.global_position))
 	country.update_pond_ripples(_delta,player.global_position,not player.driving and player.is_on_floor())
 	country.update_discovery(_delta,player.global_position,not player.driving)
 	player.thermal.advance(_delta,climate.temperature_c,weather.wind.length(),weather.rain_intensity(),player.driving)
@@ -543,7 +543,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving):
+		if not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving):
 			interact_vehicle()
 	if not startup_check:
 		return
@@ -603,6 +603,10 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label("Read field report" if touch_mode() else "E: read field report")
 		if country.can_read_quarry_report(player.global_position,not player.driving):
 			hud.text += "\n"+language.label("Read supervisor log" if touch_mode() else "E: read supervisor log")
+		if country.can_read_pump_receiver(player.global_position,not player.driving):
+			hud.text += "\n"+language.label("Inspect station receiver" if touch_mode() else "E: inspect station receiver")
+		if country.pump_receiver_remaining>0.0:
+			hud.text += "\n"+language.label(country.PUMP_RECEIVER_TEXT)
 		if country.quarry_report_remaining>0.0:
 			hud.text += "\n"+language.label(country.QUARRY_REPORT_TEXT)
 		if country.cave_remaining>0.0:
