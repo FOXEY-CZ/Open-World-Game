@@ -6,6 +6,7 @@ on:
     paths:
       - 'project.godot'
       - 'scripts/**'
+      - 'shaders/**'
       - 'scenes/**'
       - 'tests/**'
       - '.github/workflows/godot-smoke.yml'
