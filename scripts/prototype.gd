@@ -522,6 +522,7 @@ func _physics_process(_delta: float) -> void:
 	else:
 		save_feedback = maxf(0.0,save_feedback-_delta)
 	junction_control.update_traffic(traffic)
+	player.water_depth = 0.0 if player.driving else country.pond_depth_at(player.global_position)
 	player.thermal.advance(_delta,climate.temperature_c,weather.wind.length(),weather.rain_intensity(),player.driving)
 	var car_point := Vector2(car.global_position.x,car.global_position.z)
 	car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,country.driving_surface_at(car_point))
