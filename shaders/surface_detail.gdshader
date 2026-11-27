@@ -124,6 +124,16 @@ void fragment() {
 		float moving_shadow = smoothstep(0.37,0.65,value_noise(vec3(patch.x,0.5,patch.y)));
 		ALBEDO *= 1.0-cloud_shadow_strength*moving_shadow;
 	}
-	SPECULAR = mix(mix(0.16, 0.42, wet),0.18,snow);
-	ROUGHNESS = clamp(mix(rough + (coarse - 0.5) * 0.06,0.88,snow), 0.05, 1.0);
+	// Shallow puddle appearance on horizontal paved surfaces. No physical water layer.
+	float puddle = 0.0;
+	if (surface_kind == 2 || surface_kind == 3) {
+		float low_spot = value_noise(vec3(p.x*0.52,0.0,p.z*0.34));
+		float threshold = mix(0.94,0.64,smoothstep(0.35,0.95,wet));
+		puddle = smoothstep(threshold,threshold+0.07,low_spot)*smoothstep(0.35,0.75,wet)*upward*(1.0-snow);
+		float ring_phase = length(fract(p.xz*1.7)-0.5);
+		float ripple = sin(ring_phase*38.0-TIME*5.0)*fine_weight*0.025;
+		ALBEDO = mix(ALBEDO,ALBEDO*0.64+vec3(0.025,0.035,0.045)+ripple,puddle*0.85);
+	}
+	SPECULAR = mix(mix(mix(0.16, 0.42, wet),0.18,snow),0.72,puddle);
+	ROUGHNESS = clamp(mix(mix(rough + (coarse - 0.5) * 0.06,0.88,snow),0.10,puddle), 0.05, 1.0);
 }
