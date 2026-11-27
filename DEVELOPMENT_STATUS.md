@@ -185,6 +185,12 @@
 - Added nine vehicle assertions (34 expected total) and fifth actual screenshot 05-driving.png; Windows CI requires it. No traffic, door/seat animations, cockpit, ownership, fuel or multiplayer. Version 0.0.11 on feature/vehicle-011 pending validation; main remains 0.0.10.
 - Next: inspect rendered smoke tests, driving capture and Windows startup before merge. Improve car geometry/vehicle physics and interaction later; production character assets remain outstanding.
 
+## 0.0.11 — Vehicle input compatibility fix (2026-11-27)
+
+- PR #5 initial run 46030225594 failed import in job 140611844109: GDScript could not infer the type of touch drag axis in prototype.gd. Rendered gameplay tests, screenshots and export were skipped; no 0.0.11 executable yet.
+- Branch commit 3dad50a1ad6df1ad81afca0cd368e66887305272 casts the drag event to InputEventScreenDrag and declares Vector2 explicitly. Desktop and touch interaction requests now execute at the next physics tick, rather than querying exit clearance directly from input callbacks.
+- Nine vehicle assertions and the fifth driving screenshot remain pending. Main remains verified 0.0.10. Review the new run before merge.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
