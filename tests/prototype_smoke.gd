@@ -1382,9 +1382,23 @@ func _run() -> void:
 	_check(session.menu_state=="playing" and not paused, "J closes journal and resumes gameplay")
 	country.restore_exploration(false,false)
 	_check(session.journal_clues().is_empty() and session.journal_objective()=="Explore the Old Pine ranger station near Pineway Service", "Fresh journal hides undiscovered clues")
+	session.world_map.refresh()
+	_check(session.world_map.markers.size()==3 and not session.world_map.select_waypoint("relay"), "Map hides undiscovered story landmarks")
+	_check(session.world_map.select_waypoint("service") and session.world_map.waypoint().point==Vector2(21,80), "Map selects known landmark using world coordinates")
+	session.world_map.clear_waypoint()
+	_check(session.world_map.waypoint().is_empty(), "Map clears waypoint")
+	var map_key := InputEventKey.new()
+	map_key.physical_keycode = KEY_M
+	map_key.pressed = true
+	session._input(map_key)
+	_check(session.menu_state=="map" and paused and session.world_map.visible, "M opens paused world map")
+	session._input(map_key)
+	_check(session.menu_state=="playing" and not paused and not session.world_map.visible, "M closes map and resumes gameplay")
 	country.restore_exploration(true,true)
 	_check(session.journal_clues().size()==1 and session.journal_objective()=="Investigate Old Pine Relay south of the ranger station", "Journal updates objective after first clue")
 	country.restore_exploration(true,true,true,true,true,true,true,true)
+	session.world_map.refresh()
+	_check(session.world_map.markers.size()==7 and session.world_map.select_waypoint("shelter"), "Map reveals discovered landmarks and shelter after clue progress")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
