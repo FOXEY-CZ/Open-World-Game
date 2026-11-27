@@ -23,9 +23,9 @@ func _ready() -> void:
 	_flush()
 
 func _hill_height(x: float, z: float) -> float:
-	var d := Vector2(x, z).length()
-	var edge := smoothstep(67.0, 115.0, d)
-	return -0.07 + edge * (6.0 + 5.0 * sin(x * 0.021 + z * 0.014) + 4.0 * cos(z * 0.032 - x * 0.012))
+	var outside := Vector2(maxf(absf(x) - 65.0, 0.0), maxf(absf(z) - 55.0, 0.0)).length()
+	var edge := smoothstep(5.0, 55.0, outside)
+	return -0.07 + edge * (10.0 + 5.0 * sin(x * 0.021 + z * 0.014) + 4.0 * cos(z * 0.032 - x * 0.012))
 
 func _make_hills() -> void:
 	var surface := SurfaceTool.new()
@@ -80,7 +80,7 @@ func _part(key: String, p: Vector3, size: Vector3, rotation: Basis = Basis.IDENT
 	var batch_key := key + ("_far" if distant else "_near")
 	if not batches.has(batch_key):
 		batches[batch_key] = []
-	batches[batch_key].append(Transform3D(rotation.scaled_local(size), p))
+	batches[batch_key].append(Transform3D(Basis(rotation.x * size.x, rotation.y * size.y, rotation.z * size.z), p))
 
 func _tree(p: Vector3, h: float, style: int, solid: bool) -> void:
 	var trunk_h := h * 0.85
