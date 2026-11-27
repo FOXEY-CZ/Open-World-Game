@@ -24,7 +24,7 @@ func _to_vec(value: Array) -> Vector3:
 func capture(world) -> Dictionary:
 	return {
 		"version": VERSION,
-		"exploration": {"ranger_discovered":world.country.ranger_discovered,"ranger_note_found":world.country.ranger_note_found},
+		"exploration": {"ranger_discovered":world.country.ranger_discovered,"ranger_note_found":world.country.ranger_note_found,"relay_discovered":world.country.relay_discovered,"relay_note_found":world.country.relay_note_found},
 		"player": {"position":_vec(world.player.global_position),"yaw":wrapf(world.player.rotation.y,-PI,PI),"pitch":world.player.pitch,"first_person":world.player.first_person,"outfit":world.player.thermal.outfit,"exposure":world.player.thermal.exposure},
 		"car": {"position":_vec(world.car.global_position),"yaw":wrapf(world.car.rotation.y,-PI,PI),"lights":world.car.headlights_on},
 		"clock": {"day":world.world_clock.day,"hour":world.world_clock.hour},
@@ -39,6 +39,10 @@ func validate(data: Variant, world) -> bool:
 			return false
 	var exploration: Variant = data.get("exploration",{})
 	if not exploration is Dictionary or not exploration.get("ranger_discovered",false) is bool or not exploration.get("ranger_note_found",false) is bool:
+		return false
+	if not exploration.get("relay_discovered",false) is bool or not exploration.get("relay_note_found",false) is bool:
+		return false
+	if exploration.get("relay_note_found",false) and not exploration.get("relay_discovered",false):
 		return false
 	if exploration.get("ranger_note_found",false) and not exploration.get("ranger_discovered",false):
 		return false
@@ -193,6 +197,6 @@ func load_world(world) -> bool:
 	world.landscape.set_snow_cover(world.weather.snow_cover)
 	world.player.thermal.advance(0.0,world.climate.temperature_c,world.weather.wind.length(),world.weather.rain_intensity(),false)
 	var exploration: Dictionary = data.get("exploration",{})
-	world.country.restore_exploration(exploration.get("ranger_discovered",false),exploration.get("ranger_note_found",false))
+	world.country.restore_exploration(exploration.get("ranger_discovered",false),exploration.get("ranger_note_found",false),exploration.get("relay_discovered",false),exploration.get("relay_note_found",false))
 	message = "Backup restored" if recovered else "Personal world loaded"
 	return true
