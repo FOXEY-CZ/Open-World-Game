@@ -4,7 +4,7 @@ const SOUTH_END := 200.0
 const WIDTH := 160.0
 const AREA := 24000.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -25,6 +25,13 @@ var relay_tower_legs := 0
 var tree_count := 0
 var southwood_tree_count := 0
 var southwood_rock_count := 0
+const POST_SITE := Rect2(25,175,10,10)
+const POST_PANEL := Vector3(30,0.95,182.1)
+const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
+var post_discovered := false
+var post_note_found := false
+var post_remaining := 0.0
+var post_wall_count := 0
 var crop_count := 0
 var nature_detail_count := 0
 var farm_track_count := 0
@@ -75,6 +82,7 @@ func build(game_world) -> void:
 	_build_pond_splash()
 	_build_nature_details()
 	_build_southwood()
+	_build_listening_post()
 	# Original, non-real-world direction sign.
 	box.call(Vector3(7,1.1,56),Vector3(0.10,2.2,0.10),Color("#727779"),true)
 	box.call(Vector3(7,2.25,56),Vector3(3.0,0.9,0.10),Color("#36594e"))
@@ -341,6 +349,11 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	discovery_remaining = maxf(0.0,discovery_remaining-delta)
 	note_remaining = maxf(0.0,note_remaining-delta)
 	relay_remaining = maxf(0.0,relay_remaining-delta)
+	post_remaining = maxf(0.0,post_remaining-delta)
+	if not post_discovered and on_foot and POST_SITE.has_point(Vector2(point.x,point.z)):
+		post_discovered = true
+		discovery_name = "Southwood Listening Post"
+		discovery_remaining = 5.0
 	if not relay_discovered and on_foot and RELAY_SITE.has_point(Vector2(point.x,point.z)):
 		relay_discovered = true
 		discovery_name = "Old Pine Relay"
@@ -361,7 +374,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -369,6 +382,9 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	relay_discovered = relay_seen
 	relay_note_found = relay_read
 	relay_remaining = 0.0
+	post_discovered = post_seen
+	post_note_found = post_read
+	post_remaining = 0.0
 
 func _rest_details() -> void:
 	# Small picnic shelter beside the existing tables; keep parking clear.
@@ -780,7 +796,7 @@ func southwood_height(x: float,z: float) -> float:
 		return 0.0
 	var edge := smoothstep(140.0,151.0,z)
 	var hills := smoothstep(8.0,24.0,absf(x))
-	var clearing := 1.0-smoothstep(0.0,12.0,Vector2(x-30.0,z-180.0).length())
+	var clearing := 1.0-smoothstep(6.0,12.0,Vector2(x-30.0,z-180.0).length())
 	var access := 1.0-smoothstep(3.0,8.0,absf(z-164.0))
 	return edge*hills*(1.0-clearing)*(1.0-access)* (1.3+0.8*sin(x*0.12+z*0.08)+0.6*cos(z*0.18))
 
@@ -816,7 +832,7 @@ func _build_southwood() -> void:
 	var trail := SurfaceTool.new()
 	trail.begin(Mesh.PRIMITIVE_TRIANGLES)
 	trail.set_material(world._material(Color("#8c8370")))
-	for z in range(165,187):
+	for z in range(165,177):
 		var x0 := 30.0+2.0*sin(float(z-165)*0.18)
 		var x1 := 30.0+2.0*sin(float(z-164)*0.18)
 		var a := Vector3(x0-1.0,southwood_height(x0-1.0,z)+0.035,z)
@@ -899,6 +915,43 @@ func _build_southwood_rocks() -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	southwood_rock_count = group.instance_count
+
+func _post_wall(p: Vector3,s: Vector3) -> void:
+	_box(p,s,"#77766d",true)
+	post_wall_count += 1
+
+func _build_listening_post() -> void:
+	# A compact concrete monitoring station with a genuine entrance.
+	_box(Vector3(30,0.025,180),Vector3(8,0.05,6),"#a5a29a")
+	_post_wall(Vector3(30,1.35,183),Vector3(8,2.7,0.24))
+	for x in [26.0,34.0]:
+		_post_wall(Vector3(x,1.35,180),Vector3(0.24,2.7,6))
+	for x in [27.5,32.5]:
+		_post_wall(Vector3(x,1.35,177),Vector3(3.0,2.7,0.24))
+	_post_wall(Vector3(30,2.55,177),Vector3(2,0.3,0.24))
+	_box(Vector3(30,2.83,180),Vector3(8.5,0.26,6.5),"#454b4d")
+	_box(Vector3(30,0.47,182.1),Vector3(2.4,0.94,0.70),"#454b4d",true)
+	_box(Vector3(30,0.96,182.1),Vector3(2.35,0.08,0.78),"#292e31")
+	_box(Vector3(29.5,1.17,182.34),Vector3(0.85,0.38,0.12),"#292e31")
+	_box(Vector3(29.5,1.17,182.26),Vector3(0.70,0.27,0.04),"#36594e")
+	for i in range(5):
+		_box(Vector3(30.2+i*0.17,1.02,182.0),Vector3(0.08,0.05,0.10),"#b36d39")
+	_box(Vector3(32.8,0.45,181.5),Vector3(0.75,0.9,0.75),"#655645",true)
+	_box(Vector3(33,3.8,182),Vector3(0.09,2.0,0.09),"#676d70")
+	_box(Vector3(33,4.55,182),Vector3(1.7,0.09,0.09),"#676d70")
+	_box(Vector3(30,2.5,176.86),Vector3(3.1,0.34,0.08),"#454b4d")
+	_sign_text("SOUTHWOOD LISTENING POST",Vector3(30,2.5,176.80),PI,0.006)
+
+func can_read_post(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and Rect2(26.3,177.3,7.4,5.4).has_point(Vector2(point.x,point.z)) and point.distance_to(POST_PANEL)<1.9
+
+func read_post(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_post(point,on_foot):
+		return false
+	post_discovered = true
+	post_note_found = true
+	post_remaining = 12.0
+	return true
 
 func contains_position(p: Vector3) -> bool:
 	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=198.0
