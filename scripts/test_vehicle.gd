@@ -24,19 +24,21 @@ var headlamp_material: StandardMaterial3D
 var headlamps: Array[SpotLight3D] = []
 var speed := 0.0
 var road_wetness := 0.0
+var road_snow := 0.0
 var visibility_loss := 0.0
 var grip := 1.0
 
-func set_road_conditions(wetness: float, fog: float) -> void:
+func set_road_conditions(wetness: float, fog: float, snow: float = 0.0) -> void:
 	road_wetness = clampf(wetness,0.0,1.0)
 	visibility_loss = clampf(fog,0.0,1.0)
-	grip = lerpf(1.0,0.58,road_wetness)
+	road_snow = clampf(snow,0.0,1.0)
+	grip = minf(lerpf(1.0,0.58,road_wetness),lerpf(1.0,0.36,road_snow))
 
 func braking_acceleration() -> float:
 	return 15.0*grip
 
 func steering_grip() -> float:
-	return lerpf(1.0,0.72,road_wetness)
+	return minf(lerpf(1.0,0.72,road_wetness),lerpf(1.0,0.52,road_snow))
 
 var camera: Camera3D
 var driver_camera: Camera3D
