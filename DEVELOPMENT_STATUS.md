@@ -508,7 +508,8 @@
 ## 0.0.35 — Horizon landscape (2026-11-27)
 
 - 0.0.35 adds 240 distant tree silhouettes in two shadow-free MultiMesh batches with deterministic placement beyond the playable rectangle; Low/Balanced/High render 80/160/240 additional trees. Refined rolling backdrop heights and vertex color variation, while retaining flat playable ground and existing collisions. Three additional assertions (234 expected total); existing countryside renders cover the horizon. No new playable land, no authored final vegetation assets, and no measured device performance. Branch depends on unmerged 0.0.34 and is not yet validated.
-- Next: verify 0.0.34 first, then open a PR for 0.0.35 and review rendered frames and performance.
+- Android 0.0.34 retest 46058761416 succeeded, signed development APK artifact 15227044162. Windows run 46058761287 still pending at review.
+- Added required captures 45–46 from the same southern viewpoint for low/high horizon density comparison. CI will require both PNGs. Open a separate PR for 0.0.35 against main so CI can run without interrupting 0.0.34; merge only after its prerequisite and checks are verified.
 
 ## Approved creative direction
 
