@@ -12,6 +12,10 @@ const TrafficSignsScript = preload("res://scripts/traffic_signs.gd")
 const WorldClockScript = preload("res://scripts/world_clock.gd")
 const WeatherScript = preload("res://scripts/weather.gd")
 const ClimateScript = preload("res://scripts/climate.gd")
+const LocalSaveScript = preload("res://scripts/local_save.gd")
+var local_save := LocalSaveScript.new()
+var save_request := 0
+var save_feedback := 0.0
 var climate: ClimateScript
 var weather: WeatherScript
 var landscape: LandscapeScript
@@ -515,8 +519,23 @@ func _build_hud() -> void:
 		outfit.text = "Outfit"
 		outfit.pressed.connect(func(): player.thermal.cycle_outfit())
 		signals.add_child(outfit)
+		for action in [["Save",1],["Load",2]]:
+			var save_button := Button.new()
+			save_button.text = action[0]
+			var request: int = action[1]
+			save_button.pressed.connect(func(): save_request = request)
+			signals.add_child(save_button)
 
 func _physics_process(_delta: float) -> void:
+	if save_request!=0:
+		if save_request==1:
+			local_save.save_world(self)
+		else:
+			local_save.load_world(self)
+		save_request = 0
+		save_feedback = 5.0
+	else:
+		save_feedback = maxf(0.0,save_feedback-_delta)
 	junction_control.update_traffic(traffic)
 	player.thermal.advance(_delta,climate.temperature_c,weather.wind.length(),weather.rain_intensity(),player.driving)
 	car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover)
@@ -563,11 +582,17 @@ func _process(_delta: float) -> void:
 			hint += " | E: enter car"
 			if not nearby_name.is_empty():
 				hint += " | F: greet %s" % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.26  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), climate.summary_text(), weather.display_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
-		hud.text += "\n" + player.thermal.summary_text() + (" | Outfit" if DisplayServer.is_touchscreen_available() else " | O: outfit")
+		hud.text = "ROADS YET UNKNOWN  |  0.0.27  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), climate.summary_text(), weather.display_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
+		hud.text += "\n" + player.thermal.summary_text() + (" | Outfit" if DisplayServer.is_touchscreen_available() else " | O: outfit | F5: save | F9: load")
+		if save_feedback>0.0:
+			hud.text += " | " + local_save.message
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_F5,KEY_F9]:
+		save_request = 1 if event.physical_keycode==KEY_F5 else 2
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_O:
 		player.thermal.cycle_outfit()

@@ -656,5 +656,73 @@ func _run() -> void:
 	player.touch_move = Vector2.ZERO
 	thermal.advance(120.0,20.0,0.0,0.0,true)
 	_check(absf(thermal.exposure)<0.01 and is_equal_approx(thermal.movement_factor,1.0), "Comfort recovery removes movement penalty")
+	# Exercise real file I/O using an isolated temporary slot, never the player's save.
+	var save = world.local_save
+	save.path = "user://ryu_smoke_%d.json" % Time.get_ticks_usec()
+	player.set_driving(false)
+	car.set_occupied(false)
+	car.speed = 0.0
+	car.global_position = Vector3(7.25,0.02,18)
+	car.rotation.y = 0.0
+	player.global_position = Vector3(0,0.05,16)
+	player.rotation.y = 0.2
+	player.pitch = -0.3
+	player.first_person = true
+	player._apply_camera()
+	player.velocity = Vector3.ZERO
+	player.touch_move = Vector2.ZERO
+	clock.day = 181
+	clock.set_hour(9.5)
+	weather.set_weather("Overcast",true)
+	weather.wetness = 0.4
+	weather.snow_cover = 0.35
+	weather.remaining = 215.0
+	weather.wind_time = 123.0
+	climate.refresh()
+	weather._apply()
+	thermal.set_outfit(2)
+	thermal.exposure = -0.4
+	await _frames(20)
+	var original: Dictionary = save.capture(world)
+	_check(save.save_world(world) and FileAccess.file_exists(save.path), "Personal world writes a validated local save")
+	var saved: Dictionary = save._read(save.path,world)
+	_check(not saved.is_empty() and saved.weather.random_state==original.weather.random_state and saved.version==1, "Save preserves schema and exact random state")
+	player.global_position = Vector3(0,0.05,-10)
+	player.first_person = false
+	player._apply_camera()
+	car.global_position = Vector3(0,0.02,30)
+	car.set_headlights(not bool(original.car.lights))
+	clock.day = 1
+	clock.set_hour(15.0)
+	weather.set_weather("Clear",true)
+	weather.wetness = 0.0
+	weather.snow_cover = 0.0
+	weather.remaining = 40.0
+	weather.random.randi()
+	thermal.set_outfit(0)
+	thermal.exposure = 0.0
+	_check(save.load_world(world), "Local snapshot loads successfully")
+	_check(player.global_position.distance_to(Vector3(0,0.05,16))<0.1 and player.first_person and player.first_camera.current and absf(player.pitch+0.3)<0.001 and thermal.outfit==2, "Load restores player position view and outfit")
+	_check(car.global_position.distance_to(Vector3(7.25,0.02,18))<0.1 and car.speed==0.0 and car.headlights_on==bool(original.car.lights), "Load restores parked car and headlights without motion")
+	_check(clock.day==181 and absf(clock.hour-9.5)<0.001 and weather.target_name=="Overcast" and absf(weather.snow_cover-0.35)<0.001 and absf(weather.wetness-0.4)<0.001 and str(weather.random.state)==original.weather.random_state, "Load restores calendar weather snow moisture and random state")
+	await _frames(15)
+	clock.set_hour(11.0)
+	_check(save.save_world(world) and FileAccess.file_exists(save.path+".bak"), "Second save retains previous valid backup")
+	var broken := FileAccess.open(save.path,FileAccess.WRITE)
+	broken.store_string("invalid json")
+	broken.close()
+	_check(save.load_world(world) and save.message=="Backup restored" and absf(clock.hour-9.5)<0.001, "Malformed primary recovers previous backup")
+	var invalid: Dictionary = original.duplicate(true)
+	invalid.version = 99
+	_check(not save.validate(invalid,world), "Unsupported save version rejected")
+	invalid = original.duplicate(true)
+	invalid.player.position = [15.0,0.05,-31.0]
+	_check(save.validate(invalid,world) and not save._safe_positions(invalid,world), "Saved location inside building rejected before mutation")
+	for suffix in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(save.path+suffix):
+			DirAccess.remove_absolute(save.path+suffix)
+	var before_missing: Vector3 = player.global_position
+	_check(not save.load_world(world) and player.global_position==before_missing, "Missing save does not alter live world")
+	save.path = save.DEFAULT_PATH
 	print("Prototype smoke: ", failures.size(), " failures")
 	quit(0 if failures.is_empty() else 1)
