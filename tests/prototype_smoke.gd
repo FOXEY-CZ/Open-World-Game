@@ -1077,6 +1077,13 @@ func _run() -> void:
 	var pond_water_mesh := country.get_node("PondWater") as MeshInstance3D
 	var pond_bank_mesh := country.get_node("PondBank") as MeshInstance3D
 	_check(country.pond_bank_segments==48 and pond_water_mesh.mesh!=null and pond_bank_mesh.mesh!=null and country.pond_contains(Vector2(51,126)) and not country.pond_contains(Vector2(40,126)), "Irregular pond mesh and footprint constructed")
+	var reeds_batch := country.get_node("PondReeds") as MultiMeshInstance3D
+	var shore_stones_batch := country.get_node("PondStones") as MultiMeshInstance3D
+	_check(country.pond_detail_count==108 and reeds_batch.multimesh.instance_count==72 and shore_stones_batch.multimesh.instance_count==36, "Pond shoreline has 108 decorative instances")
+	country.set_nature_quality(0)
+	_check(reeds_batch.multimesh.visible_instance_count==24 and shore_stones_batch.multimesh.visible_instance_count==12, "Low quality limits shoreline details")
+	country.set_nature_quality(2)
+	_check(reeds_batch.multimesh.visible_instance_count==72 and shore_stones_batch.multimesh.visible_instance_count==36, "High quality restores shoreline details")
 	# Actual vehicle ascent and descent at the dedicated terrain benchmark.
 	touch_player.global_position = Vector3(40,0.05,94)
 	touch_car.global_position = Vector3(50,0.02,92)
