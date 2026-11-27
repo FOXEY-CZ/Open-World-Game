@@ -344,6 +344,22 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("45-fuel-station.png")):
 		quit(1)
 		return
+	session.world.car.set_occupied(false)
+	session.world.player.set_driving(false)
+	session.world.player.global_position = session.world.economy.PICKUP+Vector3(0,0,2.0)
+	session.world.player.rotation.y = 0.0
+	session.world.player._apply_camera()
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("46-delivery-pickup.png")):
+		quit(1)
+		return
+	session.world.delivery_action()
+	session.world.player.global_position = session.world.economy.DROPOFF+Vector3(0,0,2.0)
+	session.world.delivery_action()
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("47-delivery-reward.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
