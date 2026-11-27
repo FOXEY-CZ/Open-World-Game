@@ -304,7 +304,11 @@ func _spawn_traffic() -> void:
 		npc_car.direction = -1.0 if index == 0 else 1.0
 		npc_car.cruise_speed = 6.0 if index == 0 else 7.0
 		npc_car.position = Vector3(npc_car.lane_x,0.02,-12.0 if index == 0 else -34.0)
-		var ids: Array[String] = ["north_main","north_east","south_east","south_main"] if index==0 else ["south_main","south_west","north_west","north_main"]
+		var ids: Array[String] = []
+		if index == 0:
+			ids.assign(["north_main","north_east","south_east","south_main"])
+		else:
+			ids.assign(["south_main","south_west","north_west","north_main"])
 		npc_car.route = road_network.lane_loop(ids)
 		traffic_root.add_child(npc_car)
 		traffic.append(npc_car)
