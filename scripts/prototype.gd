@@ -349,10 +349,19 @@ func _build_hud() -> void:
 				player.toggle_camera())
 		layer.add_child(view)
 		var run := CheckButton.new()
-		run.text = "Run / Běh"
+		run.text = "Run / Handbrake"
 		run.position = Vector2(280, 70)
-		run.toggled.connect(func(on: bool): player.touch_sprint = on)
+		run.toggled.connect(func(on: bool):
+			if player.driving:
+				car.handbrake = on
+			else:
+				player.touch_sprint = on)
 		layer.add_child(run)
+		var lights := Button.new()
+		lights.text = "Lights"
+		lights.position = Vector2(560,70)
+		lights.pressed.connect(func(): car.toggle_headlights())
+		layer.add_child(lights)
 
 func _physics_process(_delta: float) -> void:
 	if interaction_requested:
@@ -375,13 +384,17 @@ func _process(_delta: float) -> void:
 		var mode := "FPS" if player.first_person else "TPS"
 		if player.driving:
 			mode = "%s  |  %d km/h" % ["COCKPIT" if car.cockpit_view else "DRIVE", roundi(absf(car.speed) * 3.6)]
-			hint = "WASD: drive | Space: brake | V: view | E: exit" if not DisplayServer.is_touchscreen_available() else "Left drag: steer/drive | brake | FPS/TPS | Enter/Exit"
+			hint = "WASD: drive | Space: brake | Shift: handbrake | L: lights | V: view | E: exit" if not DisplayServer.is_touchscreen_available() else "Left drag: steer/drive | brake | handbrake | lights | FPS/TPS | Enter/Exit"
 		else:
 			hint += " | E: enter car"
-		hud.text = "ROADS YET UNKNOWN  |  0.0.12  |  %s  |  %d FPS\n%s\n%s" % [mode, Engine.get_frames_per_second(), hint, interaction_message]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.13  |  %s  |  %d FPS\n%s\n%s" % [mode, Engine.get_frames_per_second(), hint, interaction_message]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_L and player.driving:
+		car.toggle_headlights()
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_V and player.driving:
 		car.toggle_view()

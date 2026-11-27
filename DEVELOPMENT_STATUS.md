@@ -213,6 +213,13 @@
 - Inspected actual 05-driving.png and 06-cockpit.png. Tapered exterior and visible transparent cabin, steering wheel, road view and digital speed display confirmed at rest. Roof occupies too much of cockpit frame; exposed painted body surface and simplistic dashboard/door trim need work. Rear seat visible through glazing; body still primitive. Capture reports 4–5 FPS in software renderer, not a physical GPU benchmark.
 - Next: adjust driver viewpoint and cabin lining/dashboard, improve vehicle exterior details and add collision/handling tests. Consider expanding actual gameplay instead of indefinite visual tweaks. No physical Windows graphics/input, Android build or multiplayer verification yet.
 
+## 0.0.13 — Cockpit refinement and driving signals (2026-11-27)
+
+- Driver camera moved forward/lower, narrowed FOV and adjusted downward pitch to reduce roof obstruction. Added dashboard cap, vents, floor/roof lining and door armrests/handles; actual visual result pending review.
+- Added switchable headlights (L), two non-shadowed spotlights, emissive brake/reverse lamps, tail glow with headlights, stronger held handbrake (Shift). Touch run toggle doubles as handbrake when driving; separate lights button. No drift/suspension simulation.
+- Added attempted rotation overlap guard with test_move, collision count and last impact speed telemetry. Existing swept translation retained. No actual damage system.
+- Six new assertions (45 expected total) for headlights on/off, braking/reversing lamps, handbrake, boundary collision. Six existing actual screenshots retained for comparison. Version 0.0.13 on feature/handling-013 pending CI; main remains verified 0.0.12. Physical mobile/Windows input and rendering untested.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
