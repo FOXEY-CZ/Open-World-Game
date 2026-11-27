@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_front, depth_draw_never, fog_disabled, shadows_disabled;
 uniform float coverage : hint_range(0.0,1.0) = 0.1;
 uniform float daylight : hint_range(0.0,1.0) = 1.0;
+uniform float solar_glow : hint_range(0.0,1.0) = 0.0;
 uniform float twilight : hint_range(0.0,1.0) = 0.0;
 uniform vec3 sun_direction = vec3(0.0,1.0,0.0);
 uniform vec2 drift = vec2(0.0);
@@ -38,6 +39,8 @@ void fragment() {
 	lit=mix(lit,vec3(0.98,0.49,0.26),twilight*(0.25+0.65*sun_glow));
 	vec3 col=mix(lit,shade,smoothstep(threshold+0.08,threshold+0.36,n)*0.7);
 	col=mix(col,shade,coverage*0.35);
-	ALBEDO=col;
-	ALPHA=cloud*horizon_fade*mix(0.60,0.96,coverage);
+	float halo=pow(max(dot(d,normalize(sun_direction)),0.0),64.0)*solar_glow*horizon_fade*(1.0-cloud*0.8);
+	float cloud_alpha=cloud*horizon_fade*mix(0.60,0.96,coverage);
+	ALBEDO=mix(col,vec3(1.0,0.76,0.46),halo*(0.6+twilight*0.4));
+	ALPHA=clamp(cloud_alpha+halo*0.32,0.0,0.98);
 }
