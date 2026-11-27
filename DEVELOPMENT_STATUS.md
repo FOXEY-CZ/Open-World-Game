@@ -557,3 +557,8 @@
 
 ## Workflow
 Read this file and relevant source files before each development change. Update this file after each completed milestone. Distinguish implemented features from plans and verified test results from assumptions.
+
+## 0.0.34 verified / 0.0.35 regression follow-up (2026-11-27)
+
+- 0.0.34 Android run 46058761416 and Windows run 46058761287 completed successfully; merged PR #30 at 1db30fa58586dd33079b5527000b5ecee49afc9b. Windows artifact 15227717390, Android artifact 15227044162. Physical device rendering and input remain unverified.
+- 0.0.35 Android run 46059040694 succeeded; Windows run 46059040612 failed exactly one dry-thaw assertion. Horizon geometry and density checks passed. Suspected idle/physics frame synchronization under software rendering. Test now awaits two idle frames and three physics frames, logs grip/wetness/snow values and retains original assertion. Applied to 0.0.35 and 0.0.36. Retest pending; do not merge 0.0.35 yet.
