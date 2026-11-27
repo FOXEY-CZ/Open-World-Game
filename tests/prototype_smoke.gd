@@ -988,6 +988,10 @@ func _run() -> void:
 	touch_player.global_position = Vector3(0,0.05,16)
 	touch_car.global_position = Vector3(7.25,0.02,18)
 	_check(slot.load_world(session_world) and touch_player.global_position.z>109.9 and touch_car.global_position.z>119.9, "Local save restores both positions in the extension")
+	var flat_pose: Vector3 = touch_car.sample_terrain_pose(Vector3(0,0,100),0.0)
+	_check(flat_pose.is_equal_approx(Vector3.ZERO), "Four-wheel terrain sampling preserves flat-road baseline")
+	var uphill_pose: Vector3 = touch_car.sample_terrain_pose(Vector3(50,0,99),PI)
+	_check(uphill_pose.x>0.3 and uphill_pose.y>0.1 and absf(uphill_pose.z)<0.05, "Four-wheel terrain sampling detects uphill pitch")
 	# Walk up and down the actual mesh, not just teleport to its summit.
 	touch_player.global_position = Vector3(50,0.05,94)
 	touch_player.rotation.y = PI
