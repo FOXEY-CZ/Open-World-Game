@@ -5,6 +5,7 @@ var batches: Dictionary = {}
 var meshes: Dictionary = {}
 const FoliageShader = preload("res://shaders/foliage.gdshader")
 var foliage_materials: Array[ShaderMaterial] = []
+var foliage_kinds: Dictionary = {}
 var grass_count := 0
 var foliage_wind := Vector3.ZERO
 var foliage_phase := 0.0
@@ -79,7 +80,7 @@ func _mesh(key: String) -> PrimitiveMesh:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
 		mat.roughness = 1.0
-		mesh.material = mat if key=="bark" else foliage_material(color)
+		mesh.material = mat if key=="bark" else foliage_material(color,false,"evergreen" if key=="pine" else "leaf")
 		meshes[key] = mesh
 	return meshes[key]
 
@@ -132,7 +133,7 @@ func _flush() -> void:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 
-func foliage_material(color: Color, grass: bool = false) -> ShaderMaterial:
+func foliage_material(color: Color, grass: bool = false, kind: String = "leaf") -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = FoliageShader
 	mat.set_shader_parameter("foliage_color",color)
@@ -141,6 +142,7 @@ func foliage_material(color: Color, grass: bool = false) -> ShaderMaterial:
 	mat.set_shader_parameter("wind_vector",foliage_wind)
 	mat.set_shader_parameter("wind_phase",foliage_phase)
 	foliage_materials.append(mat)
+	foliage_kinds[mat] = "grass" if grass else kind
 	return mat
 
 func update_foliage(wind: Vector3, phase: float) -> void:
@@ -184,3 +186,10 @@ func _build_grass() -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	grass_count = group.instance_count
+
+func set_climate_palette(leaf: Color, evergreen: Color, grass: Color) -> void:
+	for mat in foliage_materials:
+		var kind: String = foliage_kinds[mat]
+		var color := evergreen if kind=="evergreen" else (grass if kind=="grass" else leaf)
+		mat.set_shader_parameter("seasonal_color",color)
+		mat.set_shader_parameter("seasonal_amount",0.30 if kind=="evergreen" else 0.72)
