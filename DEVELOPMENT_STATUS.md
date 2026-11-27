@@ -575,6 +575,8 @@
 
 - Extended 0.0.43 with a stylized 29.53-game-day lunar cycle derived from saved day/hour, shader-based lunar terminator and procedural surface coloration, slow star-field rotation and weak phase/weather-dependent shadow-free moonlight. Three additional assertions (292 expected total), mandatory captures 62–63. Lunar orbit and star field are artistic approximations, not astronomical ephemerides; no real lunar imagery or measured performance. Visual appearance still unverified.
 
+- Verified 0.0.42 Android 46067170104 and Windows 46067170099; merged PR #38 at 9e721d9bcf5a9abfd262de91e2cee0ffb8811cf9. 0.0.43 ready for CI.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)
