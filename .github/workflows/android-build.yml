@@ -33,11 +33,27 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install Android SDK packages
+      - name: Bootstrap Android command-line tools and SDK
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "build-tools;34.0.0" "platforms;android-34"
+          SDK="$RUNNER_TEMP/ryu-android-sdk"
+          mkdir -p "$SDK/cmdline-tools"
+          curl --fail --location --retry 3 https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o "$RUNNER_TEMP/android-tools.zip"
+          unzip -q "$RUNNER_TEMP/android-tools.zip" -d "$RUNNER_TEMP/ryu-tools"
+          mv "$RUNNER_TEMP/ryu-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
+          export ANDROID_HOME="$SDK"
+          export ANDROID_SDK_ROOT="$SDK"
+          MANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$MANAGER"
+          set +o pipefail
+          yes | "$MANAGER" --sdk_root="$SDK" --licenses > /tmp/android-sdk-licenses.log
+          set -o pipefail
+          "$MANAGER" --sdk_root="$SDK" "platform-tools" "build-tools;34.0.0" "platforms;android-34" 2>&1 | tee /tmp/android-sdk-install.log
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
           test -x "$ANDROID_HOME/build-tools/34.0.0/apksigner"
           test -x "$ANDROID_HOME/build-tools/34.0.0/aapt"
       - name: Install pinned Godot and Android template
@@ -108,6 +124,8 @@ jobs:
         with:
           name: android-build-diagnostics
           path: |
+            /tmp/android-sdk-licenses.log
+            /tmp/android-sdk-install.log
             /tmp/android-import.log
             /tmp/android-export.log
             /tmp/apk-entries.txt
