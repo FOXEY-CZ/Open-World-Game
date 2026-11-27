@@ -55,7 +55,7 @@ func build(game_world) -> void:
 		box.call(Vector3(mid.x,-0.5,mid.y),Vector3(region.size.x,1,region.size.y),Color("#59644b"),true)
 	_build_pond_basin()
 	# Seamless extension of the existing southern approach; no new NPC routes yet.
-	world.road_network._segment(box,Vector2(0,49),Vector2(0,161),0.0,0.0)
+	world.road_network._segment(box,Vector2(0,49),Vector2(0,164),0.0,0.0)
 	for x in [-79.5,79.5]:
 		box.call(Vector3(x,0.8,125),Vector3(0.25,1.7,151),Color("#70746a"),true)
 	box.call(Vector3(0,0.8,199.5),Vector3(160,1.7,0.25),Color("#70746a"),true)
@@ -830,6 +830,7 @@ func _build_southwood() -> void:
 	trail_node.name = "SouthwoodTrail"
 	trail_node.mesh = trail.commit()
 	add_child(trail_node)
+	_build_southwood_rocks()
 	var random := RandomNumberGenerator.new()
 	random.seed = 47047
 	var trunks := MultiMesh.new()
@@ -867,6 +868,37 @@ func _build_southwood() -> void:
 		batch.multimesh = group
 		add_child(batch)
 	southwood_tree_count = 48
+
+func _build_southwood_rocks() -> void:
+	# Hand-authored rock clusters frame an open clearing, never the trail.
+	var random := RandomNumberGenerator.new()
+	random.seed = 47048
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 7
+	rock.rings = 4
+	rock.material = world._material(Color("#77766d"))
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = rock
+	group.instance_count = 36
+	for i in range(36):
+		var angle := float(i)*TAU/36.0
+		var distance := 9.0+random.randf_range(0.0,5.0)
+		var x := 30.0+cos(angle)*distance
+		var z := 180.0+sin(angle)*distance
+		if absf(x-30.0)<3.0:
+			x += 5.0 if x>=30.0 else -5.0
+		var size := Vector3(random.randf_range(0.8,2.4),random.randf_range(0.5,1.8),random.randf_range(0.8,2.2))
+		var p := Vector3(x,southwood_height(x,z)+size.y*0.25,z)
+		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),p))
+	var node := MultiMeshInstance3D.new()
+	node.name = "SouthwoodRocks"
+	node.multimesh = group
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	southwood_rock_count = group.instance_count
 
 func contains_position(p: Vector3) -> bool:
 	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=198.0
