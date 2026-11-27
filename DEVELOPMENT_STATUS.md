@@ -20,6 +20,7 @@
 - Approved gameplay direction: combine life simulation and career progression (jobs, business, crime, property, vehicles, reputation), a substantial story (main and side missions, relationships, choices and possible endings), survival (hunger, thirst, fatigue, health, crafting and building), action, and freeform sandbox play. These are design goals, not implemented systems; exact rules, difficulty and priorities remain open.
 - Approved visual direction: realistic 3D, natural proportions, physically based materials, believable lighting, detailed environments and vegetation; scalable PC/mobile quality settings. Visual fidelity is a goal, not a verified result. Actual renderer and device budgets must be validated with a playable prototype.
 - Approved world direction: an original fictional country with varied regions, architecture, cultures and climates, designed for gradual expansion. Proposed first milestone: one dense, detailed region rather than a full country at launch. Map dimensions, geography, names and expansion schedule remain undecided.
+- Approved protagonist: a customizable player character with a selectable personal background/lifepath influencing the opening, relationships and opportunities. Shared character design for solo and multiplayer; exact lifepaths, customization options, dialogue and progression rules remain undecided.
 - Story premise, exact scope and game title remain open.
 - No gameplay or networking implemented yet.
 
