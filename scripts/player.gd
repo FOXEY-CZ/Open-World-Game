@@ -24,6 +24,7 @@ var saved_collision_layer := 1
 var saved_collision_mask := 1
 
 func _ready() -> void:
+	collision_mask |= 4
 	var collider := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.32
@@ -43,6 +44,7 @@ func _ready() -> void:
 	var camera_shape := SphereShape3D.new()
 	camera_shape.radius = 0.20
 	arm.shape = camera_shape
+	arm.collision_mask |= 4
 	arm.add_excluded_object(get_rid())
 	pivot.add_child(arm)
 	third_camera = Camera3D.new()
