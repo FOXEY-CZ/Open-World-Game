@@ -524,6 +524,58 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("73-relay-panel.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(6,5.0,143)
+	quality_camera.look_at(Vector3(24,2.0,180))
+	if not await _save_frame(folder.path_join("74-southwood-overview.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(30,1.8,165)
+	quality_camera.look_at(Vector3(31,1.2,182))
+	if not await _save_frame(folder.path_join("75-southwood-trail.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(27,2.1,171)
+	quality_camera.look_at(Vector3(30,1.7,180))
+	if not await _save_frame(folder.path_join("76-listening-post.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(30,1.65,178.5)
+	quality_camera.look_at(Vector3(30,1.1,182.1))
+	if not await _save_frame(folder.path_join("77-receiver-interior.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-21,2.4,166)
+	quality_camera.look_at(Vector3(-24,1.4,174))
+	if not await _save_frame(folder.path_join("78-southwood-shelter.png")):
+		quit(1)
+		return
+	var shelter_player = session.world.player
+	shelter_player.global_position = Vector3(-22,0.05,180)
+	shelter_player.rotation.y = PI
+	shelter_player.pitch = -0.12
+	shelter_player.first_person = true
+	shelter_player._apply_camera()
+	if shelter_player.flashlight_on:
+		shelter_player.toggle_flashlight()
+	if not await _save_frame(folder.path_join("79-shelter-dark.png")):
+		quit(1)
+		return
+	shelter_player.toggle_flashlight()
+	if not await _save_frame(folder.path_join("80-shelter-flashlight.png")):
+		quit(1)
+		return
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(-11,2.1,173)
+	quality_camera.look_at(Vector3(-11,-1.0,182))
+	if not await _save_frame(folder.path_join("81-cellar-entrance.png")):
+		quit(1)
+		return
+	shelter_player.global_position = Vector3(-11,-2.95,186)
+	shelter_player.rotation.y = PI
+	shelter_player._apply_camera()
+	if not await _save_frame(folder.path_join("82-cellar-interior.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

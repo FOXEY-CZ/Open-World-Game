@@ -139,6 +139,15 @@ jobs:
           test -s visual-capture/71-ranger-log.png
           test -s visual-capture/72-old-pine-relay.png
           test -s visual-capture/73-relay-panel.png
+          test -s visual-capture/74-southwood-overview.png
+          test -s visual-capture/75-southwood-trail.png
+          test -s visual-capture/76-listening-post.png
+          test -s visual-capture/77-receiver-interior.png
+          test -s visual-capture/78-southwood-shelter.png
+          test -s visual-capture/79-shelter-dark.png
+          test -s visual-capture/80-shelter-flashlight.png
+          test -s visual-capture/81-cellar-entrance.png
+          test -s visual-capture/82-cellar-interior.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

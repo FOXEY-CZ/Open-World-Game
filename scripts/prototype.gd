@@ -543,7 +543,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving):
+		if not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving):
 			interact_vehicle()
 	if not startup_check:
 		return
@@ -578,7 +578,7 @@ func refresh_hud() -> void:
 			hint = language.label("WASD: drive | Space: brake | Shift: handbrake | L: lights | Q/R: indicators | H: hazards | V: view | E: exit") if not touch_mode() else language.label("Left drag: steer/drive")
 		else:
 			if not touch_mode():
-				hint += " | "+language.label("E: enter car")
+				hint += " | "+language.label("E: enter car")+" | "+language.label("L: flashlight")
 			if not nearby_name.is_empty() and not touch_mode():
 				hint += " | "+language.label("F: greet %s") % nearby_name
 		hud.text = "ROADS YET UNKNOWN  |  %s  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [str(ProjectSettings.get_setting("application/config/version")),world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
@@ -589,6 +589,10 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label("Read ranger log" if touch_mode() else "E: read ranger log")
 		if country.can_read_relay(player.global_position,not player.driving):
 			hud.text += "\n"+language.label("Inspect relay" if touch_mode() else "E: inspect relay")
+		if country.can_read_post(player.global_position,not player.driving):
+			hud.text += "\n"+language.label("Inspect receiver" if touch_mode() else "E: inspect receiver")
+		if country.post_remaining>0.0:
+			hud.text += "\n"+language.label(country.POST_TEXT)
 		if country.relay_remaining>0.0:
 			hud.text += "\n"+language.label(country.RELAY_TEXT)
 		if country.note_remaining>0.0:
@@ -601,6 +605,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_F5,KEY_F9]:
 		save_request = 1 if event.physical_keycode==KEY_F5 else 2
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_L and not player.driving:
+		player.toggle_flashlight()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_O:

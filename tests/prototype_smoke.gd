@@ -88,7 +88,7 @@ func _run() -> void:
 		for batch in [horizon_pines,horizon_broadleaf]:
 			for i in range(batch.multimesh.instance_count):
 				var p: Vector3 = batch.multimesh.get_instance_transform(i).origin
-				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=145.0:
+				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=205.0:
 					outside = false
 		_check(outside, "Horizon woodland stays outside playable rectangle")
 		var woodland_roots := landscape.get_node("WoodlandRoots") as MultiMeshInstance3D
@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==5 and country.tree_count==24, "Five country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==7 and country.tree_count==24, "Seven country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1078,6 +1078,36 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
+	_check(country.SOUTH_END==200.0 and country.AREA==24000.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
+	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
+	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
+	_check(session_world.road_network.is_road(Vector2(0,150)) and country.contains_position(Vector3(30,0,180)) and session_world.landscape._hill_height(0,190)<0.0, "Road crosses former boundary and backdrop stays below Southwood")
+	var southwood_snapshot: Dictionary = slot.capture(session_world)
+	southwood_snapshot.player.position = [30.0,0.05,180.0]
+	_check(slot.validate(southwood_snapshot,session_world), "New southern coordinates accepted by local save validation")
+	var shelter_door := PhysicsRayQueryParameters3D.create(Vector3(-24,1,171),Vector3(-24,1,175),1)
+	var shelter_baffle := PhysicsRayQueryParameters3D.create(Vector3(-24,1,176),Vector3(-24,1,180),1)
+	_check(country.shelter_wall_count==9 and country_space.intersect_ray(shelter_door).is_empty() and not country_space.intersect_ray(shelter_baffle).is_empty(), "Shelter entrance is open and internal baffle is solid")
+	touch_player.toggle_flashlight()
+	_check(touch_player.flashlight_on and touch_player.flashlight.visible and touch_player.flashlight.get_parent()==touch_player.pivot, "Flashlight illuminates in player look direction")
+	touch_player.set_driving(true)
+	_check(not touch_player.flashlight.visible, "Flashlight is hidden in vehicle")
+	touch_player.set_driving(false)
+	_check(touch_player.flashlight.visible, "Flashlight resumes on foot")
+	touch_player.toggle_flashlight()
+	_check(not touch_player.flashlight_on and not touch_player.flashlight.visible, "Flashlight toggles off without resource chores")
+	var post_door := PhysicsRayQueryParameters3D.create(Vector3(30,1,175),Vector3(30,1,179),1)
+	var post_wall := PhysicsRayQueryParameters3D.create(Vector3(27.5,1,175),Vector3(27.5,1,179),1)
+	_check(country.post_wall_count==6 and country_space.intersect_ray(post_door).is_empty() and not country_space.intersect_ray(post_wall).is_empty(), "Listening post entrance is clear and wall has collision")
+	_check(not country.read_post(Vector3(30,0.05,184),true) and not country.read_post(Vector3(30,0.05,181),false), "Receiver requires nearby on-foot interaction inside")
+	country.update_discovery(0.0,Vector3(30,0.05,181),true)
+	_check(country.post_discovered and country.discovery_name=="Southwood Listening Post", "Southwood post discovery registers")
+	_check(country.read_post(Vector3(30,0.05,181),true) and country.post_note_found, "Receiver reveals third story clue")
+	var post_snapshot: Dictionary = slot.capture(session_world)
+	_check(post_snapshot.exploration.post_discovered and post_snapshot.exploration.post_note_found and slot.validate(post_snapshot,session_world), "Receiver clue is saved")
+	post_snapshot.exploration.post_discovered = false
+	_check(not slot.validate(post_snapshot,session_world), "Inconsistent receiver progress rejected")
 	var soil_material := session_world._material(Color("#655645")) as ShaderMaterial
 	var gravel_material := session_world._material(Color("#8c8370")) as ShaderMaterial
 	_check(soil_material!=null and gravel_material!=null and int(soil_material.get_shader_parameter("surface_kind"))==7 and int(gravel_material.get_shader_parameter("surface_kind"))==8, "Farm soil and gravel use separate material profiles")
@@ -1132,6 +1162,7 @@ func _run() -> void:
 	_check(slot.load_world(session_world) and touch_player.global_position.z>109.9 and touch_car.global_position.z>119.9, "Local save restores both positions in the extension")
 	_check(country.ranger_discovered and country.ranger_note_found and country.note_remaining==0.0, "Save restores exploration without replaying notifications")
 	_check(country.relay_discovered and country.relay_note_found and country.relay_remaining==0.0, "Save restores relay discovery and clue without replay")
+	_check(country.post_discovered and country.post_note_found and country.post_remaining==0.0, "Save restores listening post progress")
 	var flat_pose: Vector3 = touch_car.sample_terrain_pose(Vector3(0,0,100),0.0)
 	_check(flat_pose.is_equal_approx(Vector3.ZERO), "Four-wheel terrain sampling preserves flat-road baseline")
 	var uphill_pose: Vector3 = touch_car.sample_terrain_pose(Vector3(50,0,99),PI)
@@ -1272,8 +1303,42 @@ func _run() -> void:
 	blocked_pond_car.car.position = [51.0,0.02,126.0]
 	_check(not slot._safe_positions(blocked_pond_car,session_world), "Vehicle saves inside the pond patch are rejected")
 	var beyond_country: Dictionary = slot.capture(session_world)
-	beyond_country.player.position = [0.0,0.05,150.0]
+	beyond_country.player.position = [0.0,0.05,210.0]
 	_check(not slot.validate(beyond_country,session_world), "Out-of-bounds country position rejected")
+	touch_player.global_position = Vector3(-11,0.12,174)
+	touch_player.rotation.y = PI
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	touch_player.touch_move = Vector2(0,-1)
+	var cellar_entered := false
+	for i in range(360):
+		await physics_frame
+		if touch_player.global_position.z>185.0 and touch_player.global_position.y< -2.8 and touch_player.is_on_floor():
+			cellar_entered = true
+			break
+	touch_player.touch_move = Vector2.ZERO
+	await _frames(12)
+	_check(cellar_entered, "Player walks down physical ramp into underground cellar")
+	var cellar_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(-11,0.1,174)
+	_check(cellar_saved and slot.load_world(session_world) and touch_player.global_position.y< -2.8, "Save restores underground floor instead of surface")
+	var invalid_depth: Dictionary = slot.capture(session_world)
+	invalid_depth.player.position = [0.0,-3.0,170.0]
+	_check(not slot.validate(invalid_depth,session_world), "Underground save depth is restricted to cellar")
+	var cellar_car: Dictionary = slot.capture(session_world)
+	cellar_car.car.position = [-11.0,0.02,180.0]
+	_check(not slot._safe_positions(cellar_car,session_world), "Cellar excludes saved vehicles")
+	touch_player.rotation.y = 0.0
+	touch_player.touch_move = Vector2(0,-1)
+	var cellar_exited := false
+	for i in range(360):
+		await physics_frame
+		if touch_player.global_position.z<175.5 and touch_player.global_position.y> -0.15 and touch_player.is_on_floor():
+			cellar_exited = true
+			break
+	touch_player.touch_move = Vector2.ZERO
+	print("Cellar ascent diagnostic: position=",touch_player.global_position," velocity=",touch_player.velocity," floor=",touch_player.is_on_floor()," terrain_lip=",country.southwood_height(-11.0,176.0))
+	_check(cellar_exited, "Player walks back up ramp to surface")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
