@@ -84,6 +84,13 @@
 - Verification branch commit 83bfc5761917c6c4418ef395896fd0d43a40452b switches the gameplay smoke test to actual Mesa software OpenGL rendering under Xvfb, retains strict error checks and adds three actual game screenshots as an artifact before export. This is a proposed workaround, not a confirmed fix. No changes to gameplay or target Mobile renderer.
 - PR remains unmerged. Next: inspect the new run, fix any observed rendering/export/startup errors, then obtain a verified Windows artifact. Compatibility-rendered screenshots are not representative of all Mobile renderer features.
 
+## 0.0.7 — Rendered smoke test and CI audio workaround (2026-11-27)
+
+- PR #1 run 46011236400, job 140546981678: Godot 4.3 imported and initialized actual Mesa llvmpipe OpenGL 4.5 Compatibility rendering under Xvfb. All 13 gameplay assertions passed again. Previous dummy mesh shutdown errors did not recur in this log.
+- Overall run failed because ALSA audio device initialization returned ERR_CANT_OPEN on the runner; screenshots, export and Windows launch were skipped. No successful build yet.
+- Verification branch commit ab64f28a81a639659775e81cdb92877f254cfba1 explicitly selects the Dummy audio driver for the virtual graphics smoke test and screenshot capture. Strict error checks retained; target game graphics/audio configuration unchanged. Fix pending verification.
+- Next: inspect new PR run, obtain screenshot artifact and Windows executable if successful, investigate any remaining export/launch errors. PR stays unmerged until validation is reviewed.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
