@@ -321,6 +321,12 @@
 - Replaced both European priority diamonds with rectangular black/white SPEED LIMIT 30 km/h signs and added English YIELD lettering to red/white triangles. Four original geometric signs remain at the existing locations; signs are visual and non-colliding. Existing junction reservation policy unchanged. Existing yellow centerline and white edge markings retained. No physical player speed-limit enforcement.
 - Added two assertions for sign type counts and actual Label3D English/metric lettering, 85 expected total. Existing tests retained, including bounded pedestrian motion verification. New CI run required. Main remains verified 0.0.17.
 
+## 0.0.18 — Verified traffic rules and merge (2026-11-27)
+
+- PR #12 run 46044961206 passed all 85 assertions, eleven actual rendered captures, Windows x64 export and headless startup. Known dummy renderer teardown warning remains. Merged at 6e82c519883991572d9484bf099d931d8f7e4d83.
+- Bounded pedestrian resume check, US-inspired metric sign text, indicators and live shared-junction yielding passed. Actual visual inspection and physical-device performance remain unverified.
+- Next: 0.0.19 day/night cycle, sunlight, sky, ambient lighting and automatic street lights. Approved 120 real minutes per game day.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)
