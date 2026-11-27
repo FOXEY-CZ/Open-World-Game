@@ -34,6 +34,9 @@ var storm_elapsed := 0.0
 var storm_flash_remaining := 0.0
 var thunder_remaining := -1.0
 var lightning_count := 0
+var lightning_bolt: MeshInstance3D
+var bolt_material: StandardMaterial3D
+var bolt_segments := 0
 var thunder_count := 0
 
 func snow_fraction() -> float:
@@ -96,6 +99,16 @@ func _build_storm() -> void:
 	storm_flash.shadow_enabled = false
 	storm_flash.visible = false
 	add_child(storm_flash)
+	bolt_material = StandardMaterial3D.new()
+	bolt_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bolt_material.disable_fog = true
+	bolt_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bolt_material.albedo_color = Color(0.75,0.84,1.0,0.0)
+	lightning_bolt = MeshInstance3D.new()
+	lightning_bolt.name = "DistantLightningBolt"
+	lightning_bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lightning_bolt.visible = false
+	add_child(lightning_bolt)
 	thunder = AudioStreamPlayer3D.new()
 	thunder.name = "DistantThunder"
 	thunder.max_distance = 250.0
@@ -124,6 +137,37 @@ func _thunder_sound() -> AudioStreamWAV:
 	stream.data = data
 	return stream
 
+func _bolt_segment(surface: SurfaceTool,a: Vector3,b: Vector3,width: float) -> void:
+	var direction := (b-a).normalized()
+	var side := direction.cross(Vector3.FORWARD).normalized()*width
+	var cross := direction.cross(Vector3.RIGHT).normalized()*width
+	for edge in [side,cross]:
+		for vertex in [a-edge,b-edge,a+edge,a+edge,b-edge,b+edge]:
+			surface.add_vertex(vertex)
+	bolt_segments += 1
+
+func _make_bolt(origin: Vector3) -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(bolt_material)
+	bolt_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bolt_segments = 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 44045+lightning_count
+	var previous := Vector3(0,85,0)
+	for i in range(10):
+		var next := Vector3(rng.randf_range(-6,6),85.0-float(i+1)*6.5,rng.randf_range(-4,4))
+		_bolt_segment(surface,previous,next,0.16)
+		if i in [2,5,7]:
+			var fork := next
+			for j in range(3):
+				var end := fork+Vector3((4.0 if i%2==0 else -4.0)+rng.randf_range(-1,1),-4.0,rng.randf_range(-2,2))
+				_bolt_segment(surface,fork,end,0.075)
+				fork = end
+		previous = next
+	lightning_bolt.mesh = surface.commit()
+	lightning_bolt.global_position = origin
+
 func _advance_storm(dt: float) -> void:
 	# No rapid strobing: one subdued, decaying flash every 14–22 seconds.
 	storm_flash_remaining = maxf(0.0,storm_flash_remaining-dt)
@@ -143,11 +187,19 @@ func _advance_storm(dt: float) -> void:
 			thunder_remaining = 2.0+float(lightning_count%3)*0.7
 			var camera := get_viewport().get_camera_3d()
 			var origin := camera.global_position if camera!=null else Vector3.ZERO
-			thunder.global_position = origin+Vector3(45,28,-65)
+			var direction := -camera.global_transform.basis.z if camera!=null else Vector3.FORWARD
+			direction.y = 0.0
+			if direction.length()<0.01:
+				direction = Vector3.FORWARD
+			var strike := origin+direction.normalized()*125.0
+			_make_bolt(strike)
+			thunder.global_position = strike+Vector3.UP*30.0
 	else:
 		storm_elapsed = 0.0
 	storm_flash.light_energy = 0.35*pow(storm_flash_remaining/0.65,2.0)
 	storm_flash.visible = storm_flash_remaining>0.0
+	lightning_bolt.visible = storm_flash_remaining>0.0
+	bolt_material.albedo_color.a = 0.80*pow(storm_flash_remaining/0.65,2.0)
 
 func _build_rain() -> void:
 	rain_material = StandardMaterial3D.new()
