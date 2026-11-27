@@ -1366,6 +1366,25 @@ func _run() -> void:
 	country.restore_exploration(true,true,true,true,true,true)
 	await _frames(2)
 	_check(transmitter_saved and slot.load_world(session_world) and country.cellar_door_open and country.transmitter_found and country.transmitter_remaining==0.0, "Save restores opened door and transmitter discovery")
+	_check(session.journal_clues().size()==4 and session.journal_objective()=="Investigate the coordinates (future chapter)", "Journal reads all four persisted clues and next objective")
+	session.pause_game()
+	session.show_journal("pause",3)
+	_check(paused and session.menu_state=="journal" and session.journal_page==3 and session.detail.text.contains(session.language.label(country.TRANSMITTER_TEXT)), "Journal displays last discovered clue while paused")
+	session._go_back()
+	_check(session.menu_state=="pause" and paused, "Journal back returns to pause menu")
+	session.resume_game()
+	var journal_key := InputEventKey.new()
+	journal_key.physical_keycode = KEY_J
+	journal_key.pressed = true
+	session._input(journal_key)
+	_check(session.menu_state=="journal" and paused, "J opens journal from gameplay")
+	session._input(journal_key)
+	_check(session.menu_state=="playing" and not paused, "J closes journal and resumes gameplay")
+	country.restore_exploration(false,false)
+	_check(session.journal_clues().is_empty() and session.journal_objective()=="Explore the Old Pine ranger station near Pineway Service", "Fresh journal hides undiscovered clues")
+	country.restore_exploration(true,true)
+	_check(session.journal_clues().size()==1 and session.journal_objective()=="Investigate Old Pine Relay south of the ranger station", "Journal updates objective after first clue")
+	country.restore_exploration(true,true,true,true,true,true,true,true)
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
