@@ -37,6 +37,9 @@ func _run() -> void:
 		var far_trunks := landscape.get_node_or_null("bark_far") as MultiMeshInstance3D
 		_check(far_trunks != null and far_trunks.multimesh != null and far_trunks.multimesh.instance_count > 0, "Distant forest batched")
 		_check(landscape._hill_height(60.0, 50.0) < 0.0 and landscape._hill_height(-60.0, -50.0) < 0.0, "Backdrop stays below playable corners")
+	for profile in [[Color("#59644b"), 1], [Color("#414348"), 2], [Color("#a5a29a"), 3], [Color("#b4b2a1"), 4], [Color("#56514e"), 5], [Color("#e5d7a4"), 6]]:
+		var material := world._material(profile[0]) as ShaderMaterial
+		_check(material != null and int(material.get_shader_parameter("surface_kind")) == profile[1], "Surface profile %s assigned" % profile[1])
 	await _frames(90)
 	_check(player.is_on_floor(), "Player lands on ground")
 	_check(absf(player.position.y) < 0.15, "Ground contact height")
