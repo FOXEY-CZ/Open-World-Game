@@ -1343,8 +1343,12 @@ func _run() -> void:
 	_check(not country.cellar_door_open and not country_space.intersect_ray(radio_door_ray).is_empty(), "Closed security door physically blocks radio room")
 	_check(not country.open_cellar_door(Vector3(-11,0,188),true) and not country.open_cellar_door(Vector3(-11,-2.95,188),false) and not country.open_cellar_door(Vector3(-11,-2.95,185),true), "Door interaction requires nearby underground pedestrian")
 	_check(country.open_cellar_door(Vector3(-11,-2.95,188),true) and country.cellar_door_open, "Security door opens from access corridor")
-	await _frames(3)
-	_check(country_space.intersect_ray(radio_door_ray).is_empty(), "Opened door clears physical passage")
+	_check(country.cellar_door_progress<1.0 and country.cellar_door_audio.stream is AudioStreamWAV, "Opening begins with synthesized spatial audio and unfinished movement")
+	await _frames(30)
+	_check(country.cellar_door_progress>0.0 and country.cellar_door_progress<1.0 and country.cellar_door.position.x>country.CELLAR_DOOR_CENTER.x, "Security door slides progressively")
+	await _frames(55)
+	_check(country.cellar_door_progress==1.0 and country_space.intersect_ray(radio_door_ray).is_empty(), "Opened door clears physical passage")
+	_check(country.cellar_emergency_lights.size()==2 and not country.cellar_emergency_lights[0].shadow_enabled and country.cellar_emergency_lights[0].light_energy>0.0, "Cellar has two bounded shadow-free emergency lights")
 	var door_snapshot: Dictionary = slot.capture(session_world)
 	_check(door_snapshot.exploration.cellar_door_open and slot.validate(door_snapshot,session_world), "Save stores opened security door")
 	var invalid_door: Dictionary = door_snapshot.duplicate(true)
@@ -1362,7 +1366,7 @@ func _run() -> void:
 	var transmitter_saved: bool = slot.save_world(session_world)
 	country.restore_exploration(false,false)
 	_check(transmitter_saved and slot.load_world(session_world) and country.cellar_note_found and country.cellar_remaining==0.0, "Transmitter clue restores without repeating notification")
-	_check(country.cellar_door_open, "Opened door restores from save")
+	_check(country.cellar_door_open and country.cellar_door_progress==1.0 and is_equal_approx(country.cellar_door.position.x,country.CELLAR_DOOR_CENTER.x+2.0), "Opened door restores from save")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

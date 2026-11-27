@@ -117,7 +117,7 @@ func _safe_positions(data: Dictionary, world) -> bool:
 	# Validate against the saved door state, not the current scene state.
 	var saved_door_open: bool = data.get("exploration",{}).get("cellar_door_open",false)
 	var excluded: Array[RID] = [world.player.get_rid(),world.car.get_rid()]
-	if saved_door_open and is_instance_valid(world.country.cellar_door_body):
+	if is_instance_valid(world.country.cellar_door_body):
 		excluded.append(world.country.cellar_door_body.get_rid())
 	if not saved_door_open and p.y < -2.5 and absf(p.x+11.0)<1.22 and absf(p.z-189.0)<0.42:
 		return false

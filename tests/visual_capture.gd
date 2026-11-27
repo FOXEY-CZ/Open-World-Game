@@ -584,6 +584,12 @@ func _capture() -> void:
 		quit(1)
 		return
 	session.world.country.open_cellar_door(Vector3(-11,-2.95,188),true)
+	# Capture script pauses gameplay: advance the actual animation explicitly.
+	session.world.country.advance_cellar_door(0.50)
+	if not await _save_frame(folder.path_join("86-radio-room-opening.png")):
+		quit(1)
+		return
+	session.world.country.advance_cellar_door(1.0)
 	if not await _save_frame(folder.path_join("85-radio-room-open.png")):
 		quit(1)
 		return
@@ -593,6 +599,11 @@ func _capture() -> void:
 	shelter_player._apply_camera()
 	session.world.country.read_cellar(shelter_player.global_position,true)
 	if not await _save_frame(folder.path_join("83-cellar-transmitter.png")):
+		quit(1)
+		return
+	if shelter_player.flashlight_on:
+		shelter_player.toggle_flashlight()
+	if not await _save_frame(folder.path_join("87-cellar-emergency-light.png")):
 		quit(1)
 		return
 	paused = false
