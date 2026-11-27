@@ -88,7 +88,7 @@ func _run() -> void:
 		for batch in [horizon_pines,horizon_broadleaf]:
 			for i in range(batch.multimesh.instance_count):
 				var p: Vector3 = batch.multimesh.get_instance_transform(i).origin
-				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=205.0:
+				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=265.0:
 					outside = false
 		_check(outside, "Horizon woodland stays outside playable rectangle")
 		var woodland_roots := landscape.get_node("WoodlandRoots") as MultiMeshInstance3D
@@ -1078,7 +1078,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==200.0 and country.AREA==24000.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==260.0 and country.AREA==33600.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1086,6 +1086,15 @@ func _run() -> void:
 	var southwood_snapshot: Dictionary = slot.capture(session_world)
 	southwood_snapshot.player.position = [30.0,0.05,180.0]
 	_check(slot.validate(southwood_snapshot,session_world), "New southern coordinates accepted by local save validation")
+	_check(country.ridge_forest_tree_count==72 and country.contains_position(Vector3(14,0,245)), "Ridge forest expands southern playable area")
+	_check(is_equal_approx(country.ridge_forest_height(28,200),country.southwood_height(28,200)), "Ridge terrain matches old boundary height")
+	var ridge_ray := PhysicsRayQueryParameters3D.create(Vector3(14,5,230),Vector3(14,-2,230),4)
+	var ridge_hit: Dictionary = country_space.intersect_ray(ridge_ray)
+	_check(not ridge_hit.is_empty() and absf(ridge_hit.position.y-country.ridge_forest_height(14,230))<0.03, "Ridge terrain has physical collision")
+	_check(country.driving_surface_at(Vector2(14,230))=="gravel" and session_world.landscape._hill_height(0,250)<0.0, "Ridge trail surface and backdrop follow new boundary")
+	var ridge_snapshot: Dictionary = slot.capture(session_world)
+	ridge_snapshot.player.position = [14.0,0.05,230.0]
+	_check(slot.validate(ridge_snapshot,session_world), "Ridge coordinates accepted by save validation")
 	var shelter_door := PhysicsRayQueryParameters3D.create(Vector3(-24,1,171),Vector3(-24,1,175),1)
 	var shelter_baffle := PhysicsRayQueryParameters3D.create(Vector3(-24,1,176),Vector3(-24,1,180),1)
 	_check(country.shelter_wall_count==9 and country_space.intersect_ray(shelter_door).is_empty() and not country_space.intersect_ray(shelter_baffle).is_empty(), "Shelter entrance is open and internal baffle is solid")
@@ -1303,7 +1312,7 @@ func _run() -> void:
 	blocked_pond_car.car.position = [51.0,0.02,126.0]
 	_check(not slot._safe_positions(blocked_pond_car,session_world), "Vehicle saves inside the pond patch are rejected")
 	var beyond_country: Dictionary = slot.capture(session_world)
-	beyond_country.player.position = [0.0,0.05,210.0]
+	beyond_country.player.position = [0.0,0.05,270.0]
 	_check(not slot.validate(beyond_country,session_world), "Out-of-bounds country position rejected")
 	touch_player.global_position = Vector3(-11,0.12,174)
 	touch_player.rotation.y = PI

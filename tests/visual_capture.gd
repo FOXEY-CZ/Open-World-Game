@@ -631,6 +631,19 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("91-story-journal.png")):
 		quit(1)
 		return
+	session.resume_game()
+	paused = true
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(14,9,204)
+	quality_camera.look_at(Vector3(14,1.5,240))
+	if not await _save_frame(folder.path_join("92-southwood-ridge.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(14,1.8,225)
+	quality_camera.look_at(Vector3(14,1.4,245))
+	if not await _save_frame(folder.path_join("93-ridge-trail.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

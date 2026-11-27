@@ -157,6 +157,8 @@ jobs:
           test -s visual-capture/89-underground-archive.png
           test -s visual-capture/90-secret-panel.png
           test -s visual-capture/91-story-journal.png
+          test -s visual-capture/92-southwood-ridge.png
+          test -s visual-capture/93-ridge-trail.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

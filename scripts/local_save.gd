@@ -58,8 +58,8 @@ func validate(data: Variant, world) -> bool:
 	var w: Dictionary = data.weather
 	var low := Vector3(-78.0,-0.1,-48.0)
 	var player_low := Vector3(-78.0,-3.15,-48.0)
-	var high := Vector3(78.0,4.0,198.0)
-	var player_high := Vector3(78.0,4.0,198.0)
+	var high := Vector3(78.0,4.0,258.0)
+	var player_high := Vector3(78.0,4.0,258.0)
 	if not _vector(p.get("position"),player_low,player_high) or not _vector(c.get("position"),low,high):
 		return false
 	if float(p.position[1])< -0.75 and not world.country.underground_contains(Vector2(float(p.position[0]),float(p.position[2]))):

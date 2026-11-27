@@ -1,8 +1,8 @@
 extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
-const SOUTH_END := 200.0
+const SOUTH_END := 260.0
 const WIDTH := 160.0
-const AREA := 24000.0
+const AREA := 33600.0
 var world
 var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter"]
 const RANGER_SITE := Rect2(43,58,13,12)
@@ -25,6 +25,7 @@ var relay_tower_legs := 0
 var tree_count := 0
 var southwood_tree_count := 0
 var southwood_rock_count := 0
+var ridge_forest_tree_count := 0
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -90,8 +91,8 @@ func build(game_world) -> void:
 	# Seamless extension of the existing southern approach; no new NPC routes yet.
 	world.road_network._segment(box,Vector2(0,49),Vector2(0,164),0.0,0.0)
 	for x in [-79.5,79.5]:
-		box.call(Vector3(x,0.8,125),Vector3(0.25,1.7,151),Color("#70746a"),true)
-	box.call(Vector3(0,0.8,199.5),Vector3(160,1.7,0.25),Color("#70746a"),true)
+		box.call(Vector3(x,1.8,155),Vector3(0.25,3.8,211),Color("#70746a"),true)
+	box.call(Vector3(0,1.8,259.5),Vector3(160,3.8,0.25),Color("#70746a"),true)
 	_service_stop()
 	_farm()
 	_rest_area()
@@ -108,6 +109,7 @@ func build(game_world) -> void:
 	_build_pond_splash()
 	_build_nature_details()
 	_build_southwood()
+	_build_ridge_forest()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -913,6 +915,8 @@ func _build_southwood() -> void:
 			x = -42.0-float(i%3)*3.0
 		if CELLAR_CUTOUT.grow(3.0).has_point(Vector2(x,z)) or ARCHIVE_CUTOUT.grow(3.0).has_point(Vector2(x,z)):
 			x = -38.0-float(i%3)*3.0
+		if z>=162.0 and absf(x-14.0)<4.0:
+			x = 21.0
 		var p := Vector3(x,southwood_height(x,z),z)
 		var h := random.randf_range(5.5,9.0)
 		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(h*0.07,h*0.85,h*0.07)),p+Vector3.UP*h*0.425))
@@ -932,6 +936,96 @@ func _build_southwood() -> void:
 		batch.multimesh = group
 		add_child(batch)
 	southwood_tree_count = 48
+
+func ridge_forest_height(x: float,z: float) -> float:
+	# Continuous height at the former southern boundary; keep the trail gentle.
+	var start_height := southwood_height(x,200.0)
+	var hill := 0.45+2.55*(0.5+0.5*sin(x*0.095+z*0.065))*(0.5+0.5*cos(z*0.12-x*0.05))
+	hill *= smoothstep(3.0,12.0,absf(x-14.0))
+	return lerpf(start_height,hill,smoothstep(200.0,216.0,z))
+
+func _ridge_height_at(x: float,z: float) -> float:
+	return southwood_height(x,z) if z<=200.0 else ridge_forest_height(x,z)
+
+func _build_ridge_forest() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world._material(Color("#59644b")))
+	for x in range(-80,80,2):
+		for z in range(200,260,2):
+			var a := Vector3(x,ridge_forest_height(x,z),z)
+			var b := Vector3(x+2,ridge_forest_height(x+2,z),z)
+			var c := Vector3(x,ridge_forest_height(x,z+2),z+2)
+			var d := Vector3(x+2,ridge_forest_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var mesh_node := MeshInstance3D.new()
+	mesh_node.name = "SouthwoodRidgeTerrain"
+	mesh_node.mesh = terrain
+	add_child(mesh_node)
+	var body := StaticBody3D.new()
+	body.name = "SouthwoodRidgeCollider"
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	# The four-meter gravel trail follows exactly the existing two-meter grid,
+	# bypassing the archive roof and connecting to the service track at z=164.
+	var trail := SurfaceTool.new()
+	trail.begin(Mesh.PRIMITIVE_TRIANGLES)
+	trail.set_material(world._material(Color("#8c8370")))
+	for x in range(12,16,2):
+		for z in range(164,246,2):
+			var a := Vector3(x,_ridge_height_at(x,z)+0.035,z)
+			var b := Vector3(x+2,_ridge_height_at(x+2,z)+0.035,z)
+			var c := Vector3(x,_ridge_height_at(x,z+2)+0.035,z+2)
+			var d := Vector3(x+2,_ridge_height_at(x+2,z+2)+0.035,z+2)
+			for vertex in [a,b,c,b,d,c]:
+				trail.add_vertex(vertex)
+	trail.generate_normals()
+	var trail_node := MeshInstance3D.new()
+	trail_node.name = "SouthwoodRidgeTrail"
+	trail_node.mesh = trail.commit()
+	add_child(trail_node)
+	driving_surfaces.append({"rect":Rect2(12,164,4,82),"kind":"gravel"})
+	# Deterministic forest rows, with a clear trail and future landmark clearing.
+	var random := RandomNumberGenerator.new()
+	random.seed = 53053
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	trunks.instance_count = 72
+	crowns.instance_count = 72
+	for i in range(72):
+		var x := -69.0+float(i%12)*12.0+random.randf_range(-2.0,2.0)
+		var z := 205.0+float(floori(float(i)/12.0))*9.5+random.randf_range(-1.5,1.5)
+		if absf(x-14.0)<7.0:
+			x = 25.0+random.randf_range(-1.0,1.0)
+		var at := Vector3(x,ridge_forest_height(x,z),z)
+		var h := random.randf_range(5.5,10.0)
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(h*0.07,h*0.85,h*0.07)),at+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(h*0.55,h*0.8,h*0.55)),at+Vector3.UP*h*0.64))
+		var trunk_body := StaticBody3D.new()
+		trunk_body.position = at+Vector3.UP*h*0.425
+		var shape := CylinderShape3D.new()
+		shape.radius = h*0.035
+		shape.height = h*0.85
+		var trunk_collision := CollisionShape3D.new()
+		trunk_collision.shape = shape
+		trunk_body.add_child(trunk_collision)
+		add_child(trunk_body)
+	for group in [trunks,crowns]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = "RidgeForestTrunks" if group==trunks else "RidgeForestCrowns"
+		batch.multimesh = group
+		add_child(batch)
+	ridge_forest_tree_count = 72
 
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.
@@ -1296,4 +1390,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=198.0
+	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=258.0
