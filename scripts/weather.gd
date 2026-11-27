@@ -4,6 +4,7 @@ const PROFILES := {
 	"Clear": Vector3(0.0,0.0,0.0),
 	"Overcast": Vector3(0.85,0.0,0.18),
 	"Rain": Vector3(1.0,0.9,0.35),
+	"Storm": Vector3(1.0,1.0,0.55),
 	"Fog": Vector3(0.55,0.0,1.0)
 }
 const TRANSITION_SECONDS := 20.0
@@ -27,6 +28,16 @@ var air_temperature := 20.0
 var snow_cover := 0.0
 var snow: CPUParticles3D
 var snow_material: StandardMaterial3D
+var storm_flash: DirectionalLight3D
+var thunder: AudioStreamPlayer3D
+var storm_elapsed := 0.0
+var storm_flash_remaining := 0.0
+var thunder_remaining := -1.0
+var lightning_count := 0
+var lightning_bolt: MeshInstance3D
+var bolt_material: StandardMaterial3D
+var bolt_segments := 0
+var thunder_count := 0
 
 func snow_fraction() -> float:
 	return 1.0-smoothstep(-1.0,2.0,air_temperature)
@@ -76,7 +87,119 @@ func configure(world_clock, materials: Dictionary) -> void:
 	random.seed = 21021
 	_build_rain()
 	_build_snow()
+	_build_storm()
 	_apply()
+
+func _build_storm() -> void:
+	storm_flash = DirectionalLight3D.new()
+	storm_flash.name = "StormFlash"
+	storm_flash.rotation_degrees = Vector3(-38,65,0)
+	storm_flash.light_color = Color("#c5d5ff")
+	storm_flash.light_energy = 0.0
+	storm_flash.shadow_enabled = false
+	storm_flash.visible = false
+	add_child(storm_flash)
+	bolt_material = StandardMaterial3D.new()
+	bolt_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bolt_material.disable_fog = true
+	bolt_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bolt_material.albedo_color = Color(0.75,0.84,1.0,0.0)
+	lightning_bolt = MeshInstance3D.new()
+	lightning_bolt.name = "DistantLightningBolt"
+	lightning_bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lightning_bolt.visible = false
+	add_child(lightning_bolt)
+	thunder = AudioStreamPlayer3D.new()
+	thunder.name = "DistantThunder"
+	thunder.max_distance = 250.0
+	thunder.unit_size = 30.0
+	thunder.volume_db = -12.0
+	thunder.stream = _thunder_sound()
+	add_child(thunder)
+
+func _thunder_sound() -> AudioStreamWAV:
+	# Original low-pass noise rumble; no recorded or licensed assets.
+	var noise_rng := RandomNumberGenerator.new()
+	noise_rng.seed = 44044
+	var data := PackedByteArray()
+	data.resize(22050*3*2)
+	var low := 0.0
+	var bass := 0.0
+	for i in range(22050*3):
+		var t := float(i)/22050.0
+		low = lerpf(low,noise_rng.randf_range(-1.0,1.0),0.065)
+		bass = lerpf(bass,low,0.018)
+		var envelope := minf(1.0,t*12.0)*exp(-t*1.5)*(0.72+0.28*sin(t*16.0))
+		data.encode_s16(i*2,roundi(clampf((low*0.9+bass*2.7)*envelope,-1.0,1.0)*29000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.data = data
+	return stream
+
+func _bolt_segment(surface: SurfaceTool,a: Vector3,b: Vector3,width: float) -> void:
+	var direction := (b-a).normalized()
+	var side := direction.cross(Vector3.FORWARD).normalized()*width
+	var cross := direction.cross(Vector3.RIGHT).normalized()*width
+	for edge in [side,cross]:
+		for vertex in [a-edge,b-edge,a+edge,a+edge,b-edge,b+edge]:
+			surface.add_vertex(vertex)
+	bolt_segments += 1
+
+func _make_bolt(origin: Vector3) -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(bolt_material)
+	bolt_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bolt_segments = 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 44045+lightning_count
+	var previous := Vector3(0,85,0)
+	for i in range(10):
+		var next := Vector3(rng.randf_range(-6,6),85.0-float(i+1)*6.5,rng.randf_range(-4,4))
+		_bolt_segment(surface,previous,next,0.16)
+		if i in [2,5,7]:
+			var fork := next
+			for j in range(3):
+				var end := fork+Vector3((4.0 if i%2==0 else -4.0)+rng.randf_range(-1,1),-4.0,rng.randf_range(-2,2))
+				_bolt_segment(surface,fork,end,0.075)
+				fork = end
+		previous = next
+	lightning_bolt.mesh = surface.commit()
+	lightning_bolt.global_position = origin
+
+func _advance_storm(dt: float) -> void:
+	# No rapid strobing: one subdued, decaying flash every 14–22 seconds.
+	storm_flash_remaining = maxf(0.0,storm_flash_remaining-dt)
+	if thunder_remaining>=0.0:
+		thunder_remaining -= dt
+		if thunder_remaining<=0.0:
+			thunder.play()
+			thunder_count += 1
+			thunder_remaining = -1.0
+	if target_name=="Storm" and rain_intensity()>0.85 and state.x>0.85:
+		storm_elapsed += dt
+		var interval := 18.0+4.0*sin(float(lightning_count)*2.39996)
+		if storm_elapsed>=interval:
+			storm_elapsed = 0.0
+			lightning_count += 1
+			storm_flash_remaining = 0.65
+			thunder_remaining = 2.0+float(lightning_count%3)*0.7
+			var camera := get_viewport().get_camera_3d()
+			var origin := camera.global_position if camera!=null else Vector3.ZERO
+			var direction := -camera.global_transform.basis.z if camera!=null else Vector3.FORWARD
+			direction.y = 0.0
+			if direction.length()<0.01:
+				direction = Vector3.FORWARD
+			var strike := origin+direction.normalized()*125.0
+			_make_bolt(strike)
+			thunder.global_position = strike+Vector3.UP*30.0
+	else:
+		storm_elapsed = 0.0
+	storm_flash.light_energy = 0.35*pow(storm_flash_remaining/0.65,2.0)
+	storm_flash.visible = storm_flash_remaining>0.0
+	lightning_bolt.visible = storm_flash_remaining>0.0
+	bolt_material.albedo_color.a = 0.80*pow(storm_flash_remaining/0.65,2.0)
 
 func _build_rain() -> void:
 	rain_material = StandardMaterial3D.new()
@@ -119,7 +242,7 @@ func advance(seconds: float) -> void:
 	if automatic:
 		remaining -= dt
 		if remaining <= 0.0:
-			var options := ["Clear","Overcast","Rain","Fog"]
+			var options := ["Clear","Overcast","Rain","Fog","Storm"]
 			options.erase(target_name)
 			set_weather(options[random.randi_range(0,options.size()-1)])
 			remaining = random.randf_range(180.0,360.0)
@@ -137,6 +260,7 @@ func advance(seconds: float) -> void:
 		snow_cover = maxf(0.0,snow_cover-dt*clampf(air_temperature/8.0,0.0,2.0)/240.0)
 		wetness = minf(1.0,wetness+(old_cover-snow_cover)*0.8)
 	_update_wind()
+	_advance_storm(dt)
 
 func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
@@ -172,8 +296,12 @@ func _apply() -> void:
 
 func _update_wind() -> void:
 	var strength := lerpf(0.6,6.0,state.y)+state.x*0.8
+	if target_name=="Storm":
+		strength += 4.0*smoothstep(0.6,1.0,state.y)
 	var angle := 0.7+sin(wind_time*0.045)*0.45
 	var gust := 1.0+0.24*sin(wind_time*0.7)
+	if target_name=="Storm":
+		gust += 0.18*sin(wind_time*1.13)
 	wind = Vector3(cos(angle),0,sin(angle))*strength*gust
 
 func display_text() -> String:

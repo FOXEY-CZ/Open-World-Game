@@ -577,6 +577,14 @@
 
 - Verified 0.0.42 Android 46067170104 and Windows 46067170099; merged PR #38 at 9e721d9bcf5a9abfd262de91e2cee0ffb8811cf9. 0.0.43 ready for CI.
 
+## 0.0.44 — Storm weather (2026-11-27)
+
+- 0.0.44 adds Storm to weather profiles and automatic selection (full rain, fog 0.55), higher wind strength and gusts. Warm storms trigger a single subdued shadow-free directional flash every 14–22 active simulation seconds, decaying over 0.65 s; synthesized spatial thunder follows after 2–3.4 s. No actual bolt mesh, impact/damage, strobe, real recordings or measured visual/audio quality yet. Existing rain particle budgets retained. Storm profile saved by existing save format; transient flash and thunder state not saved. Three new assertions (295 expected total), mandatory capture 64. Separate branch from exact 0.0.43 PR #39 head, pending prerequisite CI.
+
+- Extended 0.0.44 with a single fading 19-segment branching lightning mesh (10 main and 9 fork segments, crossed ribbons) placed in the horizontal viewing direction, no physical impact, and synchronized with the existing subdued flash. Wet asphalt and concrete use world-space procedural puddle masks driven by wetness and snow cover, darkened tint, reduced roughness and subtle animated ripple approximation. Not real pooled water, reflections, rain impact particles or collision. Two new assertions (297 expected total), mandatory captures 65–66. Visual and audio quality and GPU cost unverified.
+
+- Verified 0.0.43 Windows 46067737263 and Android 46067737190; merged PR #39 at 76f09c6ca39088431dbb2933ea2b5aa96ede1cb7. 0.0.44 ready for CI.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)

@@ -454,6 +454,27 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("63-quarter-moon.png")):
 		quit(1)
 		return
+	quality_camera.look_at(Vector3(0,8,198))
+	night_clock.set_hour(16.0)
+	session.world.weather.automatic = false
+	session.world.weather.set_air_temperature(20.0)
+	session.world.weather.set_weather("Storm",true)
+	session.world.weather.advance(23.0)
+	if not await _save_frame(folder.path_join("64-storm-flash.png")):
+		quit(1)
+		return
+	quality_camera.look_at(session.world.weather.lightning_bolt.global_position+Vector3.UP*55.0)
+	if not await _save_frame(folder.path_join("65-branching-lightning.png")):
+		quit(1)
+		return
+	session.world.weather.wetness = 1.0
+	session.world.weather.set_weather("Overcast",true)
+	night_clock.set_hour(12.0)
+	quality_camera.global_position = Vector3(2.4,1.1,83)
+	quality_camera.look_at(Vector3(1.2,0.01,95))
+	if not await _save_frame(folder.path_join("66-wet-road-puddles.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
