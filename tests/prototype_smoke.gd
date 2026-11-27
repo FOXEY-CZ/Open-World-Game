@@ -69,6 +69,9 @@ func _run() -> void:
 			var crown := landscape.get_node_or_null(crown_name) as MultiMeshInstance3D
 			detailed_crowns = detailed_crowns and crown!=null and crown.multimesh.mesh is ArrayMesh
 		_check(detailed_crowns, "Nearby crown batches use irregular custom meshes")
+		var near_pine := landscape.get_node("pine_near") as MultiMeshInstance3D
+		var near_pine_geometry := near_pine.multimesh.mesh as ArrayMesh
+		_check(near_pine_geometry!=null and near_pine_geometry.surface_get_array_index_len(0)==714, "Nearby conifer crown has layered 238-triangle silhouette")
 		var canopy_twigs := landscape.get_node("CanopyTwigs") as MultiMeshInstance3D
 		var canopy_leaves := landscape.get_node("CanopyLeafSprays") as MultiMeshInstance3D
 		_check(landscape.canopy_detail_count==576 and canopy_twigs.multimesh.instance_count==288 and canopy_leaves.multimesh.instance_count==288, "576 canopy detail instances in two batches")
