@@ -55,6 +55,25 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("06-cockpit.png")):
 		quit(1)
 		return
+	if not world.interact_vehicle():
+		push_error("Pedestrian capture exit failed")
+		quit(1)
+		return
+	var npc = world.pedestrians[0]
+	player.global_position = npc.global_position + Vector3(1.3,0.04,0)
+	player.velocity = Vector3.ZERO
+	for i in range(3):
+		await physics_frame
+	if not world.greet_pedestrian():
+		push_error("Pedestrian capture greeting failed")
+		quit(1)
+		return
+	camera.global_position = npc.global_position + Vector3(3.0,1.8,-3.0)
+	camera.look_at(npc.global_position+Vector3(0.5,0.9,0))
+	camera.make_current()
+	if not await _save_frame(folder.path_join("07-pedestrians.png")):
+		quit(1)
+		return
 	quit(0)
 
 func _save_frame(path: String) -> bool:
