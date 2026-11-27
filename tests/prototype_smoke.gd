@@ -29,7 +29,14 @@ func _run() -> void:
 		push_error("Player missing")
 		quit(1)
 		return
-	_check(world.traffic_signs.sign_count == 4, "Four priority and yield signs constructed")
+	_check(world.traffic_signs.sign_count == 4, "Four US-inspired road signs constructed")
+	_check(world.traffic_signs.yield_count==2 and world.traffic_signs.speed_limit_count==2 and world.traffic_signs.DISTRICT_SPEED_LIMIT_KMH==30, "Two yield and two metric speed limit signs")
+	var sign_texts: Array[String] = []
+	for sign_node in world.traffic_signs.get_children():
+		for part in sign_node.get_children():
+			if part is Label3D:
+				sign_texts.append(part.text)
+	_check(sign_texts.count("YIELD")==2 and sign_texts.count("SPEED")==2 and sign_texts.count("LIMIT")==2 and sign_texts.count("30")==2 and sign_texts.count("km/h")==2, "English road sign lettering and metric units present")
 	var roads = world.get_node_or_null("RoadNetwork")
 	_check(roads != null, "Connected road network exists")
 	if roads != null:
