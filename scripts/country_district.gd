@@ -4,7 +4,7 @@ const SOUTH_END := 140.0
 const WIDTH := 160.0
 const AREA := 14400.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -14,6 +14,14 @@ const RANGER_NOTE_TEXT := "Ranger log: The radio went silent last night. Check t
 var ranger_note_found := false
 var ranger_note_mesh: MeshInstance3D
 var note_remaining := 0.0
+const RELAY_SITE := Rect2(46,86,8,8)
+const RELAY_PANEL := Vector3(50,2.52,90)
+const RELAY_TEXT := "Relay log: Signal received at 02:17. Origin unknown. Someone was here before us."
+var relay_discovered := false
+var relay_note_found := false
+var relay_remaining := 0.0
+var discovery_name := "Old Pine Ranger Station"
+var relay_tower_legs := 0
 var tree_count := 0
 var crop_count := 0
 var nature_detail_count := 0
@@ -58,6 +66,7 @@ func build(game_world) -> void:
 	_build_farm_tracks()
 	_rest_details()
 	_build_ranger_station()
+	_build_relay()
 	_build_walkable_mound()
 	_build_pond()
 	_build_pond_shore()
@@ -265,11 +274,77 @@ func _build_ranger_station() -> void:
 	_box(Vector3(49,2.55,68.15),Vector3(3.1,0.38,0.08),"#36594e")
 	_sign_text("OLD PINE RANGER STATION",Vector3(49,2.55,68.20),0.0,0.0065)
 
+func ridge_height(x: float,z: float) -> float:
+	if x<40.0 or x>60.0 or z<82.0 or z>96.0:
+		return 0.0
+	return 0.008+1.6*smoothstep(40.0,47.0,x)*(1.0-smoothstep(53.0,60.0,x))*smoothstep(82.0,86.0,z)*(1.0-smoothstep(92.0,96.0,z))
+
+func _build_relay() -> void:
+	# Walkable ridge connected to the existing ranger approach, without moving world bounds.
+	_box(Vector3(49,0.015,78),Vector3(2.4,0.03,8),"#8c8370")
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world._material(Color("#59644b")))
+	for x in range(40,60):
+		for z in range(82,96):
+			var a := Vector3(x,ridge_height(x,z),z)
+			var b := Vector3(x+1,ridge_height(x+1,z),z)
+			var c := Vector3(x,ridge_height(x,z+1),z+1)
+			var d := Vector3(x+1,ridge_height(x+1,z+1),z+1)
+			for vertex in [a,b,c,b,d,c]:
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var hill := MeshInstance3D.new()
+	hill.name = "RelayRidge"
+	hill.mesh = terrain
+	add_child(hill)
+	var body := StaticBody3D.new()
+	body.name = "RelayRidgeCollider"
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	# Small steel relay mast, service enclosure and accessible control panel.
+	for x in [48.5,51.5]:
+		for z in [87.5,89.0]:
+			_box(Vector3(x,4.608,z),Vector3(0.16,6.0,0.16),"#676d70",true)
+			relay_tower_legs += 1
+	for y in [2.4,4.2,6.1,7.5]:
+		for z in [87.5,89.0]:
+			_box(Vector3(50,y,z),Vector3(3.2,0.10,0.10),"#676d70")
+		for x in [48.5,51.5]:
+			_box(Vector3(x,y,88.25),Vector3(0.10,0.10,1.65),"#676d70")
+	_box(Vector3(50,8.0,88.25),Vector3(0.10,1.0,0.10),"#a5a29a")
+	_box(Vector3(50,7.9,88.25),Vector3(2.8,0.12,0.15),"#a5a29a")
+	_box(Vector3(50,2.08,90),Vector3(1.0,0.92,0.55),"#454b4d",true)
+	_box(Vector3(50,2.52,90.01),Vector3(0.72,0.06,0.40),"#292e31")
+	_box(Vector3(50.23,2.56,90.01),Vector3(0.12,0.025,0.12),"#b36d39")
+	_sign_text("OLD PINE RELAY",Vector3(50,2.24,90.29),0.0,0.0045)
+
+func can_read_relay(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and RELAY_SITE.has_point(Vector2(point.x,point.z)) and point.distance_to(RELAY_PANEL)<1.9
+
+func read_relay(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_relay(point,on_foot):
+		return false
+	relay_discovered = true
+	relay_note_found = true
+	relay_remaining = 12.0
+	return true
+
 func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	discovery_remaining = maxf(0.0,discovery_remaining-delta)
 	note_remaining = maxf(0.0,note_remaining-delta)
+	relay_remaining = maxf(0.0,relay_remaining-delta)
+	if not relay_discovered and on_foot and RELAY_SITE.has_point(Vector2(point.x,point.z)):
+		relay_discovered = true
+		discovery_name = "Old Pine Relay"
+		discovery_remaining = 5.0
 	if not ranger_discovered and on_foot and RANGER_SITE.has_point(Vector2(point.x,point.z)):
 		ranger_discovered = true
+		discovery_name = "Old Pine Ranger Station"
 		discovery_remaining = 5.0
 
 func can_read_ranger_note(point: Vector3, on_foot: bool) -> bool:
@@ -283,11 +358,14 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
 	note_remaining = 0.0
+	relay_discovered = relay_seen
+	relay_note_found = relay_read
+	relay_remaining = 0.0
 
 func _rest_details() -> void:
 	# Small picnic shelter beside the existing tables; keep parking clear.
@@ -673,6 +751,8 @@ func _build_nature_details() -> void:
 				p.z = 117.0-(133.0-p.z)*0.25
 			if Rect2(42,57,15,19).has_point(Vector2(p.x,p.z)):
 				p.z += 22.0
+			if Rect2(40,82,20,14).has_point(Vector2(p.x,p.z)):
+				p.z = 109.0 + fposmod(p.z,8.0)
 			p.y += meadow_height(p.x,p.z)
 			batch.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),p))
 		var node := MultiMeshInstance3D.new()
