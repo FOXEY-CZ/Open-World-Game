@@ -278,6 +278,15 @@
 - New road graph, asphalt coverage, wider backdrop and actual player driving across the new east-west street verified. Ninth rendered screenshot generated; detailed visual inspection remains pending.
 - Next: use connected road graph for continuous AI traffic routes and turns rather than endpoint recycling, preserving swept obstacle detection and verified player controls. Intersection priority, actual device performance, Android, production assets and multiplayer remain outstanding.
 
+## 0.0.17 — Continuous autonomous district loops (2026-11-27)
+
+- Added lane_loop(ids) to road_network.gd: validates connected graph edges, builds closed right-hand lane curves with quadratic rounded corners. Both AI cars now drive independent east/west loops on the expanded map, rather than teleporting between straight-road endpoints.
+- Traffic controller samples distance along each baked curve, slows to 2.8 m/s approaching corners, predicts obstacles with a swept body test, checks rotation clearance, advances by collision-aware motion, animates wheels and front steering. Loop progress wraps continuously; initial/test placement only uses reset_route_position. Existing player vehicle controller untouched.
+- Moved parked player car to x7.25 z18 to clear main traffic lane; existing isolated vehicle regression test retains its original driving fixture.
+- Replaced old recycling assertion with route seam continuity test; added five checks (74 expected total) for closed curves, asphalt coverage, parking clearance, turn speed and actual turn onto cross street. Tenth actual screenshot 10-traffic-turn.png uses a deterministic initial placement and live physics. CI and visual review pending.
+- No intersection priority, lane changes, dynamic route choice, general steering physics, exhaustive traffic interaction tests or real device benchmark yet. Curves currently support the approved rectangular right-turn loops; not a general lane-routing algorithm.
+- Version 0.0.17 on feature/traffic-loops-017; main remains verified 0.0.16. Android, production assets and multiplayer outstanding.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
