@@ -18,6 +18,8 @@ func build(game_world) -> void:
 	box.call(Vector3(0,0.8,139.5),Vector3(160,1.7,0.25),Color("#70746a"),true)
 	_service_stop()
 	_farm()
+	_delivery_marker(Vector3(27,0.05,75),"PARCEL PICKUP")
+	_delivery_marker(Vector3(-29,0.05,76),"DELIVERY DROP")
 	_rest_area()
 	_build_trees()
 	# Original, non-real-world direction sign.
@@ -146,3 +148,17 @@ func at_fuel_pump(position: Vector3) -> bool:
 		if absf(position.x-center.x)<=0.95 and absf(position.z-center.y)<=2.0 and absf(position.y)<=0.5:
 			return true
 	return false
+
+func _delivery_marker(p: Vector3,title: String) -> void:
+	_box(p+Vector3(0,0.025,0),Vector3(1.7,0.035,1.7),"#e5d7a4")
+	_box(p+Vector3(0,0.31,0),Vector3(0.65,0.55,0.52),"#87715a")
+	_box(p+Vector3(0,0.59,0),Vector3(0.68,0.06,0.55),"#d0c8b7")
+	var label := Label3D.new()
+	label.text = title
+	label.position = p+Vector3.UP*1.6
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.font_size = 40
+	label.pixel_size = 0.008
+	label.modulate = Color("#f3eee1")
+	label.outline_size = 6
+	add_child(label)
