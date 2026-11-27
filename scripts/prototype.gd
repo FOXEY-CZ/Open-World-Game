@@ -448,11 +448,12 @@ func interact_vehicle() -> bool:
 		shape.radius = 0.32
 		shape.height = 1.8
 		for side in [-1.0, 1.0]:
-			var candidate := car.to_global(Vector3(side * 1.65, 0.04, 0.0))
+			var candidate := local_save._player_ground_position(car.to_global(Vector3(side * 1.65, 0.04, 0.0)),self)
 			var query := PhysicsShapeQueryParameters3D.new()
 			query.shape = shape
 			query.transform = Transform3D(Basis.IDENTITY, candidate + Vector3(0, 0.93, 0))
 			query.exclude = [player.get_rid()]
+			query.collision_mask = 7
 			if get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
 				car.set_occupied(false)
 				player.global_position = candidate
@@ -522,7 +523,8 @@ func _physics_process(_delta: float) -> void:
 		save_feedback = maxf(0.0,save_feedback-_delta)
 	junction_control.update_traffic(traffic)
 	player.thermal.advance(_delta,climate.temperature_c,weather.wind.length(),weather.rain_intensity(),player.driving)
-	car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover)
+	var car_point := Vector2(car.global_position.x,car.global_position.z)
+	car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,country.driving_surface_at(car_point))
 	for npc_car in traffic:
 		npc_car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover)
 		npc_car.update_automatic_lights(maxf(world_clock.street_light_level,maxf(weather.state.y,weather.state.z)),world_clock.observer_position)

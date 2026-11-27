@@ -9,6 +9,7 @@ var tree_count := 0
 var crop_count := 0
 var nature_detail_count := 0
 var farm_track_count := 0
+var driving_surfaces: Array[Dictionary] = []
 
 func build(game_world) -> void:
 	world = game_world
@@ -35,7 +36,26 @@ func build(game_world) -> void:
 	_sign_text("PINEWAY  ↑",Vector3(7,2.25,55.94),PI,0.009)
 
 func _box(p: Vector3,s: Vector3,c: String,solid: bool=false) -> MeshInstance3D:
+	# Register only actual horizontal ground overlays, not walls or furniture.
+	if s.y<=0.10:
+		var surface := ""
+		match c:
+			"#626360": surface = "asphalt"
+			"#a5a29a": surface = "concrete"
+			"#8c8370", "#a49a85": surface = "gravel"
+			"#655645", "#87715a": surface = "soil"
+		if not surface.is_empty():
+			driving_surfaces.append({"rect":Rect2(Vector2(p.x-s.x*0.5,p.z-s.z*0.5),Vector2(s.x,s.z)),"kind":surface})
 	return world._box(p,s,Color(c),solid)
+
+func driving_surface_at(point: Vector2) -> String:
+	# Latest overlays take precedence; road network remains authoritative.
+	if world.road_network.is_road(point):
+		return "asphalt"
+	for i in range(driving_surfaces.size()-1,-1,-1):
+		if driving_surfaces[i].rect.has_point(point):
+			return driving_surfaces[i].kind
+	return "grass" if point.y>=49.0 else "asphalt"
 
 func _sign_text(value: String,p: Vector3,yaw: float,pixel: float=0.012) -> void:
 	var label := Label3D.new()
@@ -234,8 +254,8 @@ func _build_walkable_mound() -> void:
 	add_child(hill)
 	var body := StaticBody3D.new()
 	body.name = "MeadowTerrainCollider"
-	# Layer 1 for normal traversal; layer 4 specifically for save-height queries.
-	body.collision_layer = 5
+	# Dedicated terrain layer: pedestrian collision and vehicle height sampling.
+	body.collision_layer = 4
 	var collider := CollisionShape3D.new()
 	collider.shape = terrain_mesh.create_trimesh_shape()
 	body.add_child(collider)
