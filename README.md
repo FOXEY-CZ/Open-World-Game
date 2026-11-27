@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.2
+## Prototype 0.0.3
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; runtime compatibility not yet verified.
 
 ### Run locally
@@ -14,6 +14,6 @@ WASD movement, mouse look, Shift sprint, Space jump, V toggles FPS/TPS, Escape r
 Left drag moves, right drag looks. On-screen buttons for jumping, sprinting and switching view.
 
 ### Validation
-Actions → Godot smoke test → Run workflow (manual). Headless import/startup is not a graphics or input test. No executable exports yet.
+Actions → Godot smoke test. Runs on relevant main-branch changes and can be dispatched manually. Includes headless import/startup and basic movement, camera and collision assertions. Not a visual or physical-device input test. Results are not yet verified. No executable exports yet.
 
 See DEVELOPMENT_STATUS.md for the design and actual implementation status.
