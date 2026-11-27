@@ -31,6 +31,10 @@ func button_rects(view: Vector2, driving: bool) -> Dictionary:
 	return result
 
 func _label(id: String) -> String:
+	if id=="interact" and world.country.can_read_relay(world.player.global_position,not world.player.driving):
+		return world.language.label("Inspect")
+	if id=="interact" and world.country.can_read_ranger_note(world.player.global_position,not world.player.driving):
+		return world.language.label("Read log")
 	var keys := {"jump":"Brake" if world.player.driving else "Jump","run":"Handbrake" if world.player.driving else "Run","view":"FPS / TPS","interact":"Exit car" if world.player.driving else "Enter car","lights":"Lights","left":"Left","right":"Right","hazard":"Hazard","talk":"Talk / Mluvit","outfit":"Outfit","menu":"Menu"}
 	return world.language.label(str(keys.get(id,id)))
 

@@ -495,6 +495,35 @@ func _capture() -> void:
 		return
 	rain_car.set_rain_visuals(0.0,90.0)
 	rain_car.set_rain_visuals(0.0,0.1)
+	quality_camera.make_current()
+	session.world.weather.wetness = 0.0
+	session.world.weather.set_weather("Clear",true)
+	night_clock.set_hour(11.0)
+	quality_camera.global_position = Vector3(40,2.4,79)
+	quality_camera.look_at(Vector3(49,1.9,64))
+	if not await _save_frame(folder.path_join("69-ranger-station.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(49,1.65,66.8)
+	quality_camera.look_at(Vector3(48,1.0,61))
+	if not await _save_frame(folder.path_join("70-ranger-interior.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(46.4,1.48,62.2)
+	quality_camera.look_at(Vector3(46,0.86,61.1))
+	if not await _save_frame(folder.path_join("71-ranger-log.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(43,3.8,71)
+	quality_camera.look_at(Vector3(50,4.2,81))
+	if not await _save_frame(folder.path_join("72-old-pine-relay.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(51.5,3.25,84)
+	quality_camera.look_at(Vector3(50,2.52,82))
+	if not await _save_frame(folder.path_join("73-relay-panel.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

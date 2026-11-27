@@ -524,6 +524,7 @@ func _physics_process(_delta: float) -> void:
 	junction_control.update_traffic(traffic)
 	player.water_depth = 0.0 if player.driving else country.pond_depth_at(player.global_position)
 	country.update_pond_ripples(_delta,player.global_position,not player.driving and player.is_on_floor())
+	country.update_discovery(_delta,player.global_position,not player.driving)
 	player.thermal.advance(_delta,climate.temperature_c,weather.wind.length(),weather.rain_intensity(),player.driving)
 	var car_point := Vector2(car.global_position.x,car.global_position.z)
 	car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,country.driving_surface_at(car_point))
@@ -542,7 +543,8 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		interact_vehicle()
+		if not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving):
+			interact_vehicle()
 	if not startup_check:
 		return
 	headless_physics_frames += 1
@@ -583,6 +585,16 @@ func refresh_hud() -> void:
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		if save_feedback>0.0:
 			hud.text += " | " + language.label(local_save.message)
+		if country.can_read_ranger_note(player.global_position,not player.driving):
+			hud.text += "\n"+language.label("Read ranger log" if touch_mode() else "E: read ranger log")
+		if country.can_read_relay(player.global_position,not player.driving):
+			hud.text += "\n"+language.label("Inspect relay" if touch_mode() else "E: inspect relay")
+		if country.relay_remaining>0.0:
+			hud.text += "\n"+language.label(country.RELAY_TEXT)
+		if country.note_remaining>0.0:
+			hud.text += "\n"+language.label(country.RANGER_NOTE_TEXT)
+		if country.discovery_remaining>0.0:
+			hud.text += "\n"+language.label("Location discovered")+": "+language.label(country.discovery_name)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):

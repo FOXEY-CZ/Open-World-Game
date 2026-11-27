@@ -134,6 +134,11 @@ jobs:
           test -s visual-capture/66-wet-road-puddles.png
           test -s visual-capture/67-wet-vehicle.png
           test -s visual-capture/68-rainy-windshield.png
+          test -s visual-capture/69-ranger-station.png
+          test -s visual-capture/70-ranger-interior.png
+          test -s visual-capture/71-ranger-log.png
+          test -s visual-capture/72-old-pine-relay.png
+          test -s visual-capture/73-relay-panel.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
