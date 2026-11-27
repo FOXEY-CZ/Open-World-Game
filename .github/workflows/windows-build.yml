@@ -4,6 +4,11 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'project.godot'
+      - 'scripts/**'
+      - 'scenes/**'
+      - 'shaders/**'
+      - 'tests/**'
       - 'export_presets.cfg'
       - '.github/workflows/windows-build.yml'
   push:
@@ -133,28 +138,12 @@ jobs:
           $dummyShutdownCount = 0
           for ($i = 0; $i -lt $lines.Count; $i++) {
             if ($lines[$i] -notmatch 'SCRIPT ERROR|Parse Error|ERROR:') { continue }
-            # Known Godot 4.3 dummy renderer teardown diagnostic only.
-            if ($i -gt $physics -and $lines[$i] -match '^(USER )?ERROR: Parameter "m" is null\.
-      - name: Upload Windows launch log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-launch-diagnostics
-          path: windows-launch.log
-          if-no-files-found: ignore
-          retention-days: 7
- -and ($i + 1) -lt $lines.Count -and $lines[$i + 1] -match '^\s*at: mesh_get_surface_count \(servers/rendering/dummy/storage/mesh_storage\.h:120\)
-      - name: Upload Windows launch log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-launch-diagnostics
-          path: windows-launch.log
-          if-no-files-found: ignore
-          retention-days: 7
-) {
-              $dummyShutdownCount++
-              continue
+            $knownMessage = $lines[$i].Trim() -in @('USER ERROR: Parameter "m" is null.', 'ERROR: Parameter "m" is null.')
+            if ($i -gt $physics -and $knownMessage -and ($i + 1) -lt $lines.Count) {
+              if ($lines[$i + 1].Trim() -eq 'at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)') {
+                $dummyShutdownCount++
+                continue
+              }
             }
             throw "Unexpected engine error: $($lines[$i])"
           }
