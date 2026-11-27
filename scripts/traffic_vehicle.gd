@@ -10,6 +10,8 @@ var blocked := false
 var completed_trips := 0
 var traffic_active := true
 var turning := false
+var yielding := false
+var junction_owner := ""
 
 func _ready() -> void:
 	traffic_visual = true
@@ -42,11 +44,14 @@ func _physics_process(delta: float) -> void:
 	var length := route.get_baked_length()
 	var forward := _tangent(route_distance)
 	turning = forward.dot(_tangent(route_distance+4.0)) < 0.96 or forward.dot(_tangent(route_distance-1.0)) < 0.96
+	var ahead := _tangent(route_distance+7.0)
+	var bend := forward.cross(ahead).y
+	set_indicator(1 if bend < -0.07 else (-1 if bend > 0.07 else 0))
 	var limit := minf(cruise_speed,2.8) if turning else cruise_speed
 	var look_distance := maxf(2.0,speed*0.45+speed*speed/12.0+1.0)
 	var look_motion := _sample(route_distance+look_distance)-global_position
 	blocked = test_move(global_transform,look_motion)
-	var target := 0.0 if blocked else limit
+	var target := 0.0 if blocked or yielding else limit
 	var slowing := target < speed-0.05
 	speed = move_toward(speed,target,delta*(7.0 if slowing else 2.6))
 	var next_distance := route_distance+speed*delta
@@ -77,4 +82,5 @@ func _physics_process(delta: float) -> void:
 		rotor.rotation.x = wheel_spin
 	for wheel in front_wheels:
 		wheel.rotation.y = clampf(angle_difference(rotation.y,_heading(route_distance+1.2)),-0.45,0.45)
-	_update_signals(blocked or slowing)
+	_update_signals(blocked or slowing or yielding)
+	_update_indicators(delta)
