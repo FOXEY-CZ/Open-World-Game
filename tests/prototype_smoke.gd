@@ -1133,6 +1133,12 @@ func _run() -> void:
 	_check(country.creek_depth_at(Vector3(-26,country.creek_level(230)+0.25,230))==0.0, "Bridge stays dry above creek")
 	_check(country.creek_bank_rock_count==64 and country.driving_surface_at(Vector2(-10,230))=="gravel", "Creek banks and connected path constructed")
 	_check(country.creek_audio.stream is AudioStreamWAV and country.creek_audio.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD, "Creek uses bounded looping spatial audio")
+	_check(country.creek_level(238)-country.creek_level(240)>0.48, "Creek drops through physical cascade")
+	_check(country.creek_water_radius(246)>3.0 and country.creek_bed_depth(246)>0.5, "Downstream pool is wider and deeper")
+	var pool_ray := PhysicsRayQueryParameters3D.create(Vector3(-26,5,246),Vector3(-26,-1,246),4)
+	var pool_hit: Dictionary = country_space.intersect_ray(pool_ray)
+	_check(not pool_hit.is_empty() and absf(pool_hit.position.y-country.ridge_forest_height(-26,246))<0.03 and country.creek_depth_at(pool_hit.position)>0.5, "Pool has physical wadeable floor")
+	_check(country.cascade_rock_count==24 and country.cascade_moss_count==24 and country.driving_surface_at(Vector2(-33,244))=="gravel", "Mossy stones and connected shore path constructed")
 	var shelter_door := PhysicsRayQueryParameters3D.create(Vector3(-24,1,171),Vector3(-24,1,175),1)
 	var shelter_baffle := PhysicsRayQueryParameters3D.create(Vector3(-24,1,176),Vector3(-24,1,180),1)
 	_check(country.shelter_wall_count==9 and country_space.intersect_ray(shelter_door).is_empty() and not country_space.intersect_ray(shelter_baffle).is_empty(), "Shelter entrance is open and internal baffle is solid")
@@ -1451,6 +1457,19 @@ func _run() -> void:
 	_check(country.journal_entries().is_empty() and not country.archive_panel_open, "Fresh exploration hides all undiscovered clues")
 	_check(country.open_archive_panel(Vector3(-4.8,-2.95,191),true), "Concealed panel can open from archive side")
 	_check(slot.load_world(session_world) and country.journal_entries()==journal_entries, "Journal restores from saved discovery flags")
+	touch_player.global_position = Vector3(-21,country.ridge_forest_height(-21,230)+0.10,230)
+	touch_player.rotation.y = PI/2.0
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	touch_player.touch_move = Vector2(0,-1)
+	var bridge_crossed := false
+	for i in range(360):
+		await physics_frame
+		if touch_player.global_position.x< -30.5 and touch_player.is_on_floor():
+			bridge_crossed = true
+			break
+	touch_player.touch_move = Vector2.ZERO
+	_check(bridge_crossed, "Player physically walks across creek bridge")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

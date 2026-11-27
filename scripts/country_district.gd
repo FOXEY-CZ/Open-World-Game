@@ -42,6 +42,11 @@ const CREEK_END := 252.0
 var creek_audio: AudioStreamPlayer3D
 var creek_bridge: MeshInstance3D
 var creek_bank_rock_count := 0
+const CASCADE_Z := 238.0
+const CASCADE_DROP := 0.48
+var cascade_rock_count := 0
+var cascade_moss_count := 0
+var creek_pool_mesh: MeshInstance3D
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -129,6 +134,7 @@ func build(game_world) -> void:
 	_build_ridge_lookout()
 	_build_ridge_understory()
 	_build_creek()
+	_build_cascade_details()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -974,11 +980,12 @@ func ridge_forest_height(x: float,z: float) -> float:
 	# Channel and banks share the existing physical two-meter terrain grid.
 	var distance := absf(x-CREEK_X)
 	var level := creek_level(z)
-	var channel := lerpf(level-0.42,level+0.12,clampf(distance/2.0,0.0,1.0))
-	if distance>2.0:
-		channel = lerpf(level+0.12,level+0.24,clampf((distance-2.0)/2.0,0.0,1.0))
+	var bank := creek_bank_radius(z)
+	var channel := lerpf(level-creek_bed_depth(z),level+0.12,clampf(distance/bank,0.0,1.0))
+	if distance>bank:
+		channel = lerpf(level+0.12,level+0.24,clampf((distance-bank)/2.0,0.0,1.0))
 	var length_blend := smoothstep(200.0,CREEK_START,z)*(1.0-smoothstep(CREEK_END,260.0,z))
-	return lerpf(base,channel,length_blend*(1.0-smoothstep(4.0,8.0,distance)))
+	return lerpf(base,channel,length_blend*(1.0-smoothstep(bank+2.0,bank+6.0,distance)))
 
 func _ridge_height_at(x: float,z: float) -> float:
 	return southwood_height(x,z) if z<=200.0 else ridge_forest_height(x,z)
@@ -1051,8 +1058,10 @@ func _build_ridge_forest() -> void:
 			x = 6.0 if x<14.0 else 22.0
 		if LOOKOUT_SITE.grow(4.0).has_point(Vector2(x,z)) or (x>=13.0 and x<=28.0 and absf(z-245.0)<3.0):
 			z = 225.0+random.randf_range(-4.0,4.0)
-		if absf(x-CREEK_X)<5.0:
-			x = -36.0 if x<CREEK_X else -17.0
+		if absf(x-CREEK_X)<creek_bank_radius(z)+4.0:
+			x = -38.0 if x<CREEK_X else -16.0
+		if x>=-35.0 and x<=-29.0 and z>=227.0:
+			x = -40.0
 		if x>=-23.0 and x<=16.0 and absf(z-230.0)<3.5:
 			z = 235.0 if z>=230.0 else 224.0
 		var at := Vector3(x,ridge_forest_height(x,z),z)
@@ -1085,7 +1094,7 @@ func _build_ridge_forest() -> void:
 	ridge_forest_tree_count = 72
 
 func _ridge_detail_allowed(point: Vector2) -> bool:
-	return absf(point.x-14.0)>3.5 and not LOOKOUT_SITE.grow(2.0).has_point(point) and not Rect2(12,242,17,6).has_point(point) and absf(point.x-CREEK_X)>4.5 and not Rect2(-31,226,48,8).has_point(point)
+	return absf(point.x-14.0)>3.5 and not LOOKOUT_SITE.grow(2.0).has_point(point) and not Rect2(12,242,17,6).has_point(point) and absf(point.x-CREEK_X)>creek_bank_radius(point.y)+2.5 and not Rect2(-34,227,5,25).has_point(point) and not Rect2(-31,226,48,8).has_point(point)
 
 func _build_ridge_understory() -> void:
 	var random := RandomNumberGenerator.new()
@@ -1164,10 +1173,23 @@ func _make_ridge_bird_sound() -> AudioStreamWAV:
 	return stream
 
 func creek_level(z: float) -> float:
-	return 0.88-0.36*clampf((z-CREEK_START)/(CREEK_END-CREEK_START),0.0,1.0)
+	return 0.88-0.36*clampf((z-CREEK_START)/(CREEK_END-CREEK_START),0.0,1.0)-CASCADE_DROP*clampf((z-CASCADE_Z)/2.0,0.0,1.0)
+
+func creek_pool_factor(z: float) -> float:
+	return smoothstep(240.0,244.0,z)*(1.0-smoothstep(248.0,252.0,z))
+
+func creek_bank_radius(z: float) -> float:
+	return 2.0+2.0*creek_pool_factor(z)
+
+func creek_bed_depth(z: float) -> float:
+	return 0.42+0.13*creek_pool_factor(z)
+
+func creek_water_radius(z: float) -> float:
+	var depth := creek_bed_depth(z)
+	return creek_bank_radius(z)*depth/(depth+0.12)
 
 func creek_depth_at(point: Vector3) -> float:
-	if point.z<CREEK_START or point.z>CREEK_END or absf(point.x-CREEK_X)>1.56:
+	if point.z<CREEK_START or point.z>CREEK_END or absf(point.x-CREEK_X)>creek_water_radius(point.z):
 		return 0.0
 	return maxf(0.0,creek_level(point.z)-point.y)
 
@@ -1178,17 +1200,21 @@ func _build_creek() -> void:
 	water.begin(Mesh.PRIMITIVE_TRIANGLES)
 	water.set_material(material)
 	for z in range(208,252,2):
-		var a := Vector3(CREEK_X-1.56,creek_level(z),z)
-		var b := Vector3(CREEK_X+1.56,creek_level(z),z)
-		var c := Vector3(CREEK_X-1.56,creek_level(z+2),z+2)
-		var d := Vector3(CREEK_X+1.56,creek_level(z+2),z+2)
+		var radius_a := creek_water_radius(z)
+		var radius_b := creek_water_radius(z+2)
+		var a := Vector3(CREEK_X-radius_a,creek_level(z),z)
+		var b := Vector3(CREEK_X+radius_a,creek_level(z),z)
+		var c := Vector3(CREEK_X-radius_b,creek_level(z+2),z+2)
+		var d := Vector3(CREEK_X+radius_b,creek_level(z+2),z+2)
 		for vertex in [a,b,c,b,d,c]:
-			water.set_uv(Vector2((vertex.x-CREEK_X+1.56)/3.12,(vertex.z-CREEK_START)/4.0))
+			var radius := creek_water_radius(vertex.z)
+			water.set_uv(Vector2((vertex.x-CREEK_X+radius)/(radius*2.0),(vertex.z-CREEK_START)/4.0))
 			water.add_vertex(vertex)
 	water.generate_normals()
 	var water_node := MeshInstance3D.new()
 	water_node.name = "RidgeCreekWater"
 	water_node.mesh = water.commit()
+	creek_pool_mesh = water_node
 	water_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water_node)
 	# Deck height matches the two banks, with collision on the terrain layer
@@ -1238,7 +1264,7 @@ func _build_creek() -> void:
 		var z := 208.0+float(floori(float(i)/2.0))*1.38+random.randf_range(-0.4,0.4)
 		if absf(z-230.0)<3.0:
 			z += 7.0
-		var x := CREEK_X+side*random.randf_range(1.7,2.7)
+		var x := CREEK_X+side*(creek_bank_radius(z)+random.randf_range(-0.3,0.7))
 		var size := Vector3(random.randf_range(0.4,0.9),random.randf_range(0.22,0.52),random.randf_range(0.4,0.9))
 		var at := Vector3(x,ridge_forest_height(x,z)+size.y*0.2,z)
 		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
@@ -1256,6 +1282,77 @@ func _build_creek() -> void:
 	creek_audio.volume_db = -23.0
 	add_child(creek_audio)
 
+func _build_cascade_details() -> void:
+	# Shore path from western bridge landing, following exact terrain grid.
+	var path := SurfaceTool.new()
+	path.begin(Mesh.PRIMITIVE_TRIANGLES)
+	path.set_material(world._material(Color("#8c8370")))
+	for z in range(230,250,2):
+		var a := Vector3(-34,ridge_forest_height(-34,z)+0.035,z)
+		var b := Vector3(-32,ridge_forest_height(-32,z)+0.035,z)
+		var c := Vector3(-34,ridge_forest_height(-34,z+2)+0.035,z+2)
+		var d := Vector3(-32,ridge_forest_height(-32,z+2)+0.035,z+2)
+		for vertex in [a,b,c,b,d,c]:
+			path.add_vertex(vertex)
+	for x in range(-34,-30,2):
+		var a := Vector3(x,ridge_forest_height(x,228)+0.035,228)
+		var b := Vector3(x+2,ridge_forest_height(x+2,228)+0.035,228)
+		var c := Vector3(x,ridge_forest_height(x,230)+0.035,230)
+		var d := Vector3(x+2,ridge_forest_height(x+2,230)+0.035,230)
+		var e := Vector3(x,ridge_forest_height(x,232)+0.035,232)
+		var g := Vector3(x+2,ridge_forest_height(x+2,232)+0.035,232)
+		for vertex in [a,b,c,b,d,c,c,d,e,d,g,e]:
+			path.add_vertex(vertex)
+	path.generate_normals()
+	var path_node := MeshInstance3D.new()
+	path_node.name = "CascadeShorePath"
+	path_node.mesh = path.commit()
+	add_child(path_node)
+	driving_surfaces.append({"rect":Rect2(-34,230,2,20),"kind":"gravel"})
+	driving_surfaces.append({"rect":Rect2(-34,228,4,4),"kind":"gravel"})
+	# Mossy rock formations frame the drop and pool; noncolliding so wading
+	# and the narrow bank trail remain accessible.
+	var random := RandomNumberGenerator.new()
+	random.seed = 57057
+	var stone := SphereMesh.new()
+	stone.radius = 0.5
+	stone.height = 1.0
+	stone.radial_segments = 8
+	stone.rings = 5
+	stone.material = world._material(Color("#77766d"))
+	var moss := SphereMesh.new()
+	moss.radius = 0.5
+	moss.height = 1.0
+	moss.radial_segments = 8
+	moss.rings = 4
+	var moss_material := StandardMaterial3D.new()
+	moss_material.albedo_color = Color("#52633d")
+	moss_material.roughness = 1.0
+	moss.material = moss_material
+	var stones := MultiMesh.new()
+	var mosses := MultiMesh.new()
+	for group in [stones,mosses]:
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.mesh = stone if group==stones else moss
+		group.instance_count = 24
+	for i in range(24):
+		var side := -1.0 if i%2==0 else 1.0
+		var z := 236.0+float(floori(float(i)/2.0))*1.28+random.randf_range(-0.3,0.3)
+		var x := CREEK_X+side*(creek_bank_radius(z)+random.randf_range(0.35,1.05))
+		var size := Vector3(random.randf_range(0.85,1.65),random.randf_range(0.50,1.0),random.randf_range(0.9,1.7))
+		var at := Vector3(x,ridge_forest_height(x,z)+size.y*0.16,z)
+		var yaw := random.randf_range(0.0,TAU)
+		stones.set_instance_transform(i,Transform3D(Basis(Vector3.UP,yaw).scaled(size),at))
+		mosses.set_instance_transform(i,Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3(size.x*0.62,size.y*0.16,size.z*0.64)),at+Vector3.UP*size.y*0.46))
+	for group in [stones,mosses]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = "CascadeRocks" if group==stones else "CascadeMoss"
+		batch.multimesh = group
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	cascade_rock_count = stones.instance_count
+	cascade_moss_count = mosses.instance_count
+
 func _update_creek_audio(point: Vector3,on_foot: bool) -> void:
 	if not is_instance_valid(creek_audio):
 		return
@@ -1266,6 +1363,7 @@ func _update_creek_audio(point: Vector3,on_foot: bool) -> void:
 			creek_audio.stop()
 		return
 	creek_audio.position = at
+	creek_audio.volume_db = -23.0+5.0*(1.0-smoothstep(0.0,7.0,absf(z-CASCADE_Z)))
 	if not creek_audio.playing:
 		creek_audio.play()
 
