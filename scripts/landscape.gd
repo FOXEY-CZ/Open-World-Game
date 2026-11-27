@@ -9,21 +9,21 @@ func _ready() -> void:
 	_make_hills()
 	for i in range(48):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var p := Vector3(side * rng.randf_range(24, 55), 0, rng.randf_range(-45, 45))
+		var p := Vector3(side * rng.randf_range(63, 75), 0, rng.randf_range(-45, 45))
 		_tree(p, rng.randf_range(4.5, 8.0), i % 3, true)
 	for i in range(112):
 		var a := rng.randf_range(0, TAU)
 		var d := rng.randf_range(78, 155)
 		var p := Vector3(cos(a) * d, 0, sin(a) * d)
 		# Keep distant trees outside the playable boundary.
-		if absf(p.x) < 64.0 and absf(p.z) < 54.0:
+		if absf(p.x) < 84.0 and absf(p.z) < 54.0:
 			continue
 		p.y = _hill_height(p.x, p.z)
 		_tree(p, rng.randf_range(5.5, 10.0), i % 3, false)
 	_flush()
 
 func _hill_height(x: float, z: float) -> float:
-	var outside := Vector2(maxf(absf(x) - 65.0, 0.0), maxf(absf(z) - 55.0, 0.0)).length()
+	var outside := Vector2(maxf(absf(x) - 85.0, 0.0), maxf(absf(z) - 55.0, 0.0)).length()
 	var edge := smoothstep(5.0, 55.0, outside)
 	return -0.07 + edge * (10.0 + 5.0 * sin(x * 0.021 + z * 0.014) + 4.0 * cos(z * 0.032 - x * 0.012))
 
