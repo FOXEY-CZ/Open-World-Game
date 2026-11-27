@@ -250,6 +250,13 @@
 - Added eight assertions (61 expected total), including opposing movement, lane adherence, braking before actual player collider, brake lamps, resumption and endpoint recycling. Ambient traffic is explicitly disabled during previous deterministic movement checks and enabled for traffic checks. Eighth real screenshot required. Full integrated traffic/player driving is not yet exhaustively tested.
 - Version 0.0.15 in feature/traffic-015 pending CI and render review; main remains 0.0.14. Physical-device performance, Android and multiplayer remain outstanding.
 
+## 0.0.15 — Verified road traffic and merge (2026-11-27)
+
+- PR #9 run 46033971909 passed all 61 assertions, eight actual OpenGL Compatibility captures, Windows x64 export, checksum and Windows headless startup. One known dummy renderer teardown warning remains after readiness markers.
+- Merged PR #9 into main at f7e1482ef894e5a4d3e3f9bc4f0ecd7d59ec0439. Windows artifact 15215587836 and screenshot artifact 15215607719 expire after seven days.
+- Inspected actual extracted 08-traffic.png: both autonomous cars, player car and pedestrians visible; cars remain in their lanes. Primitive geometry, exposed vehicle trim, abrupt boundary wall and single straight road remain conspicuous. Capture reports 7 FPS with CPU software graphics, not actual GPU performance.
+- Next: extend playable road network with connected streets, intersections and additional blocks. Replace endpoint recycling with connected route traversal incrementally while preserving existing player/NPC regression coverage. No Android export, production assets, multiplayer or physical-device performance verification yet.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
