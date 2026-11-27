@@ -789,8 +789,11 @@ func _run() -> void:
 	_check(reopened.locale=="cs" and reopened.label("Snow")=="Sníh", "Language preference survives recreation")
 	_check(not reopened.set_locale("xx") and reopened.locale=="cs" and reopened.label("unknown_key")=="unknown_key", "Unsupported language rejected and unknown strings fall back")
 	session.start_new()
-	await _frames(3)
-	_check(session_world.hud.text.contains("Léto") and session_world.hud.text.contains("O: oblečení"), "Live HUD reflects Czech localization")
+	_check(session_world.hud.text.contains("Léto") and session_world.hud.text.contains("O: oblečení"), "HUD updates immediately when resuming in Czech")
+	await process_frame
+	await process_frame
+	print("Localized HUD: ",session_world.hud.text)
+	_check(session_world.language==session.language and session_world.hud.text.contains("Léto") and session_world.hud.text.contains("O: oblečení"), "Live HUD reflects Czech localization after rendered frames")
 	session.pause_game()
 	session.show_settings("pause")
 	session.change_language("en")
