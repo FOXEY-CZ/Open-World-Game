@@ -511,6 +511,11 @@
 - Android 0.0.34 retest 46058761416 succeeded, signed development APK artifact 15227044162. Windows run 46058761287 still pending at review.
 - Added required captures 45–46 from the same southern viewpoint for low/high horizon density comparison. CI will require both PNGs. Open a separate PR for 0.0.35 against main so CI can run without interrupting 0.0.34; merge only after its prerequisite and checks are verified.
 
+## 0.0.36 — Tree silhouettes (2026-11-27)
+
+- 0.0.36 adds 96 visible branch forks to 32 nearby deciduous trees in one MultiMesh using the existing trunk mesh; conifer tier crowns have deterministic slight offsets, rotations and oval widths. Existing tree locations, trunk collision, random sequence, material count and distant tree density retained. One new assertion (235 expected total). No final authored art or measured GPU performance; unverified branch depends on 0.0.35. No PR until prerequisite checks are reviewed.
+- Next: verify preceding PRs and compare actual near-tree renders before integrating.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)
