@@ -451,6 +451,13 @@
 - Menu uses original Godot UI controls and dimmed live 3D world, not a generated image. Eleven new checks (185 expected total), 33-main-menu.png and 34-pause-menu.png required; smoke/capture timeout raised to 240/300s. UI is provisional English only; actual touch layout and rendering on devices unverified.
 - Feature/session-menu-028 pending CI; main remains verified 0.0.27. Actual menu appearance, input focus, hardware performance, production assets, Android and multiplayer remain outstanding.
 
+## 0.0.29 — Czech and English interface foundation (2026-11-27)
+
+- Added interface_language.gd with English presentation keys and Czech dictionary; independent ConfigFile user://interface.cfg stores selected language, default English, unsupported values rejected, fallback to source string. No save-schema or gameplay state changes.
+- Settings reachable from title and pause; immediate switching, returns to originating menu, selection persists between launches. Main/pause/confirmation/loading menus, HUD season/weather/temperature, comfort/outfit labels, input hints, touch controls and save/interaction feedback localized. Existing bilingual greetings, names and in-world English signage unchanged. No full dialogue/subtitle/voice localization yet.
+- Seven new checks (192 expected total) cover English title, live Czech settings/title/HUD, independent preference reload, invalid-language rejection/fallback and return to pause. Two actual renders 35-czech-menu.png and 36-language-settings.png required. Tests use isolated preference file; actual device layout and Czech text clipping not yet visually verified.
+- Branch feature/localization-029 based on 0.0.28 feature head a60504132fc7233cc230a8187f032c7ce04bb41a while menu CI was running. Do not merge until both builds verified. Default English selected provisionally.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)
