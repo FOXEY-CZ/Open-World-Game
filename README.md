@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.14
+## Prototype 0.0.15
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -43,3 +43,5 @@ Open Actions → Windows prototype build → select a successful run (or Run wor
 0.0.13 adds adjusted driver camera, dashboard and door/roof lining, headlights (L), automatic braking/reversing lamps, stronger handbrake (Shift), rotation clearance guard and impact telemetry. All six new assertions passed CI; revised cockpit capture reviewed. Handling is still kinematic, not a drift or suspension simulation; touch controls remain untested on devices.
 
 0.0.14 adds four named pedestrians with differing outfits, speeds and identity metadata, sidewalk patrol routes, obstacle yielding and a short greeting. Approach a pedestrian and press F (or Talk on touch); proximity and line of sight are checked. NPCs pause and turn toward the player before resuming patrol. All eight extra assertions and the seventh actual render passed CI; NPC screenshot inspected. NPCs currently yield to the player/car but do not physically block them. Jobs are identity metadata only; no traffic crossing, schedule, persistent relationship, voice, or general navigation mesh yet.
+
+0.0.15 adds two autonomous traffic cars with opposite right-hand lanes, speed control, swept obstacle detection, braking lights and guarded endpoint recycling. Eight new checks and an eighth rendered screenshot await CI. Traffic models reuse simplified exterior geometry without cockpit/cameras. The prototype road has no intersections; vehicles stop at obstructions rather than overtake. Original movement tests isolate ambient traffic, followed by dedicated player-collider traffic tests.

@@ -2,6 +2,8 @@ extends CharacterBody3D
 ## Flat-road kinematic prototype, not a wheel/suspension simulation.
 const MAX_SPEED := 15.0
 const REVERSE_SPEED := 5.0
+var body_color := Color("#315b68")
+var traffic_visual := false
 var occupied := false
 var drive_axis := Vector2.ZERO
 var brake := false
@@ -36,7 +38,7 @@ func _ready() -> void:
 	collider.shape = shape
 	collider.position.y = 0.70
 	add_child(collider)
-	var paint := Color("#315b68")
+	var paint := body_color
 	var trim := Color("#262b30")
 	brake_material = _lamp_material(Color("#8f222a"))
 	reverse_material = _lamp_material(Color("#d4d7cf"))
@@ -53,8 +55,8 @@ func _ready() -> void:
 	var rl := Vector3(-0.65,1.44,0.87)
 	var rr := Vector3(0.65,1.44,0.87)
 	glass_material = StandardMaterial3D.new()
-	glass_material.albedo_color = Color(0.38,0.53,0.61,0.13)
-	glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_material.albedo_color = Color(0.22,0.30,0.34,1.0) if traffic_visual else Color(0.38,0.53,0.61,0.13)
+	glass_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED if traffic_visual else BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	glass_material.roughness = 0.18
 	_panel(fl,fr,tr,tl,glass_material)
@@ -72,17 +74,8 @@ func _ready() -> void:
 		_lamp(Vector3(side*0.62,0.75,-2.085),Vector3(0.33,0.16,0.11),headlamp_material)
 		_lamp(Vector3(side*0.62,0.75,2.085),Vector3(0.33,0.16,0.11),brake_material)
 		_lamp(Vector3(side*0.38,0.75,2.145),Vector3(0.13,0.10,0.04),reverse_material)
-		var beam := SpotLight3D.new()
-		beam.position = Vector3(side*0.62,0.75,-2.18)
-		beam.rotation.x = -0.07
-		beam.spot_range = 30.0
-		beam.spot_angle = 33.0
-		beam.light_color = Color("#fff1d4")
-		beam.light_energy = 2.0
-		beam.shadow_enabled = false
-		beam.visible = false
-		add_child(beam)
-		headlamps.append(beam)
+		if not traffic_visual:
+			_add_headlamp(side)
 		for z in [-1.30,1.30]:
 			var hub := Node3D.new()
 			hub.position = Vector3(side*0.87,0.34,z)
@@ -98,6 +91,8 @@ func _ready() -> void:
 	_box(self,Vector3(0,0.52,2.12),Vector3(1.48,0.17,0.15),trim)
 	_box(self,Vector3(0,0.71,-2.17),Vector3(0.65,0.17,0.035),trim)
 	_box(self,Vector3(0,0.70,2.18),Vector3(0.49,0.14,0.025),Color("#d4d7cf"))
+	if traffic_visual:
+		return
 	_build_cockpit()
 	arm = SpringArm3D.new()
 	arm.position = Vector3(0,1.85,0)
@@ -118,6 +113,19 @@ func _ready() -> void:
 	driver_camera.fov = 76.0
 	driver_camera.near = 0.035
 	add_child(driver_camera)
+
+func _add_headlamp(side: float) -> void:
+	var beam := SpotLight3D.new()
+	beam.position = Vector3(side*0.62,0.75,-2.18)
+	beam.rotation.x = -0.07
+	beam.spot_range = 30.0
+	beam.spot_angle = 33.0
+	beam.light_color = Color("#fff1d4")
+	beam.light_energy = 2.0
+	beam.shadow_enabled = false
+	beam.visible = false
+	add_child(beam)
+	headlamps.append(beam)
 
 func _body_shell(sections: Array, color: Color) -> void:
 	var surface := SurfaceTool.new()

@@ -5,6 +5,8 @@ const SurfaceDetail = preload("res://shaders/surface_detail.gdshader")
 const LandscapeScript = preload("res://scripts/landscape.gd")
 const VehicleScript = preload("res://scripts/test_vehicle.gd")
 const PedestrianScript = preload("res://scripts/pedestrian.gd")
+const TrafficScript = preload("res://scripts/traffic_vehicle.gd")
+var traffic: Array[TrafficScript] = []
 var pedestrians: Array[PedestrianScript] = []
 var greeting_message := ""
 var greeting_remaining := 0.0
@@ -36,6 +38,7 @@ func _ready() -> void:
 	car.position = Vector3(2.15, 0.02, 26.0)
 	add_child(car)
 	_spawn_pedestrians()
+	_spawn_traffic()
 	_build_hud()
 	startup_check = "--verify-startup" in OS.get_cmdline_user_args()
 	if startup_check:
@@ -286,6 +289,23 @@ func _gable(p: Vector3, z: float, color: Color) -> void:
 	instance.position = p
 	add_child(instance)
 
+func _spawn_traffic() -> void:
+	var traffic_root := Node3D.new()
+	traffic_root.name = "Traffic"
+	add_child(traffic_root)
+	for index in range(2):
+		var npc_car := TrafficScript.new()
+		npc_car.name = "Traffic_%d" % index
+		npc_car.traffic_id = "t%03d" % (index+1)
+		npc_car.body_color = Color("#805344") if index == 0 else Color("#777d85")
+		npc_car.lane_x = 2.0 if index == 0 else -2.0
+		npc_car.direction = -1.0 if index == 0 else 1.0
+		npc_car.cruise_speed = 6.0 if index == 0 else 7.0
+		npc_car.position = Vector3(npc_car.lane_x,0.02,-12.0 if index == 0 else -34.0)
+		npc_car.observer = player
+		traffic_root.add_child(npc_car)
+		traffic.append(npc_car)
+
 func _spawn_pedestrians() -> void:
 	var population := Node3D.new()
 	population.name = "Pedestrians"
@@ -430,6 +450,8 @@ func _build_hud() -> void:
 		layer.add_child(talk)
 
 func _physics_process(_delta: float) -> void:
+	for npc_car in traffic:
+		npc_car.observer = car if player.driving else player
 	var npc := nearby_pedestrian()
 	nearby_name = npc.display_name if npc != null else ""
 	if greeting_requested:
@@ -463,7 +485,7 @@ func _process(_delta: float) -> void:
 			hint += " | E: enter car"
 			if not nearby_name.is_empty():
 				hint += " | F: greet %s" % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.14  |  %s  |  %d FPS\n%s\n%s" % [mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.15  |  %s  |  %d FPS\n%s\n%s" % [mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
