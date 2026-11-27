@@ -1121,6 +1121,19 @@ func _run() -> void:
 	var slope_saved: bool = slot.save_world(session_world)
 	touch_car.global_position = Vector3(18,0.02,120)
 	_check(parked_height>0.8 and slope_saved and slot.load_world(session_world) and absf(touch_car.global_position.y-parked_height)<0.06, "Local save restores parked vehicle terrain height")
+	# Step into the actual shallow basin, then save and restore its ground height.
+	touch_car.global_position = Vector3(18,0.02,120)
+	touch_car.speed = 0.0
+	touch_player.global_position = Vector3(51,0.25,126)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(65)
+	_check(touch_player.is_on_floor() and absf(touch_player.global_position.y+0.65)<0.10 and touch_player.water_depth>0.60, "Player stands on actual pond bottom and detects water depth")
+	var pond_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(40,0.05,126)
+	_check(pond_saved and slot.load_world(session_world) and touch_player.global_position.y<-0.50, "Local save restores shallow pond bottom position")
+	var blocked_pond_car: Dictionary = slot.capture(session_world)
+	blocked_pond_car.car.position = [51.0,0.02,126.0]
+	_check(not slot._safe_positions(blocked_pond_car,session_world), "Vehicle saves inside the pond patch are rejected")
 	var beyond_country: Dictionary = slot.capture(session_world)
 	beyond_country.player.position = [0.0,0.05,150.0]
 	_check(not slot.validate(beyond_country,session_world), "Out-of-bounds country position rejected")
