@@ -357,6 +357,15 @@
 - Known single dummy renderer shutdown diagnostic remains. Physical GPU/mobile and Android unverified.
 - Next: dynamic weather foundation (clear/overcast/fog/rain, smooth transitions, shared surface wetness, weather-dependent lighting and bounded rain rendering). Seasons, snow, temperature and traction remain future milestones. Production asset quality still a major outstanding task.
 
+## 0.0.21 — Dynamic weather foundation (2026-11-27)
+
+- Added weather.gd with seeded automatic Clear/Overcast/Rain/Fog profiles, 180–360 active-second intervals and continuous component transitions at one unit per 20 seconds. HUD shows requested profile, not an instantaneous physical classification.
+- Weather modifies existing clock sun intensity, ambient light, sky colors, fog density, night sky visibility and NPC headlight conditions. Overcast is a color/lighting effect, not volumetric or moving cloud geometry.
+- Camera-following CPUParticles3D rain emitter with 320 maximum drops and short lifetime, no shadows or collision/splashes. No real-device budget validated.
+- Wetness rises toward rain intensity at 1/35 per second and decays at 1/120 per second. Shared surface shader darkens wet asphalt/concrete/markings with irregular patches, reduces roughness and increases specular; grass/plaster/roof have milder effect. Wet appearance persists after clearing. No real standing puddles, reflections, traction or water simulation.
+- Eleven new checks (113 expected total), four actual render captures (17 overcast, 18 rain, 19 fog, 20 after rain), new version 0.0.21 in feature/weather-021. CI pending. Main remains verified 0.0.20.
+- Next: verify all tests and inspect weather captures before merge. Weather audio, wind, seasonal climate, temperature, snow accumulation, actual puddles and traction remain open; Android and multiplayer unimplemented.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)
