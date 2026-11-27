@@ -22,12 +22,59 @@ var rain_material: StandardMaterial3D
 var refresh_timer := 0.0
 var wind := Vector3.ZERO
 var wind_time := 0.0
+const SNOW_BUDGET := 180
+var air_temperature := 20.0
+var snow_cover := 0.0
+var snow: CPUParticles3D
+var snow_material: StandardMaterial3D
+
+func snow_fraction() -> float:
+	return 1.0-smoothstep(-1.0,2.0,air_temperature)
+
+func snow_intensity() -> float:
+	return state.y*snow_fraction()
+
+func rain_intensity() -> float:
+	return state.y*(1.0-snow_fraction())
+
+func set_air_temperature(value: float) -> void:
+	air_temperature = value
+
+func _build_snow() -> void:
+	snow_material = StandardMaterial3D.new()
+	snow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	snow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	snow_material.albedo_color = Color(0.94,0.97,1.0,0.0)
+	var flake := SphereMesh.new()
+	flake.radius = 0.035
+	flake.height = 0.07
+	flake.radial_segments = 5
+	flake.rings = 2
+	flake.material = snow_material
+	snow = CPUParticles3D.new()
+	snow.name = "LocalSnow"
+	snow.amount = SNOW_BUDGET
+	snow.lifetime = 4.0
+	snow.emitting = false
+	snow.local_coords = false
+	snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	snow.emission_box_extents = Vector3(9,0.25,9)
+	snow.direction = Vector3.DOWN
+	snow.spread = 22.0
+	snow.gravity = Vector3(0,-0.25,0)
+	snow.initial_velocity_min = 1.8
+	snow.initial_velocity_max = 3.2
+	snow.mesh = flake
+	snow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(snow)
+
 
 func configure(world_clock, materials: Dictionary) -> void:
 	clock = world_clock
 	surface_materials = materials
 	random.seed = 21021
 	_build_rain()
+	_build_snow()
 	_apply()
 
 func _build_rain() -> void:
@@ -78,13 +125,23 @@ func advance(seconds: float) -> void:
 	var target: Vector3 = PROFILES[target_name]
 	state = Vector3(move_toward(state.x,target.x,dt/TRANSITION_SECONDS),move_toward(state.y,target.y,dt/TRANSITION_SECONDS),move_toward(state.z,target.z,dt/TRANSITION_SECONDS))
 	# Rain wets surfaces faster than clear weather dries them.
-	wetness = move_toward(wetness,state.y,dt/(35.0 if state.y>wetness else 120.0))
+	var liquid := rain_intensity()
+	wetness = move_toward(wetness,liquid,dt/(35.0 if liquid>wetness else 120.0))
+	# Cover is a normalized surface coverage value, not physical depth.
+	var snowfall := snow_intensity()
+	if air_temperature<0.5 and snowfall>0.01:
+		snow_cover = minf(1.0,snow_cover+dt*snowfall/160.0)
+	elif air_temperature>0.5:
+		var old_cover := snow_cover
+		snow_cover = maxf(0.0,snow_cover-dt*clampf(air_temperature/8.0,0.0,2.0)/240.0)
+		wetness = minf(1.0,wetness+(old_cover-snow_cover)*0.8)
 	_update_wind()
 
 func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera != null:
 		rain.global_position = camera.global_position+Vector3(0,10,0)
+		snow.global_position = camera.global_position+Vector3(0,7,0)
 	if not running:
 		return
 	advance(delta)
@@ -102,8 +159,14 @@ func _apply() -> void:
 	for material in surface_materials.values():
 		if material is ShaderMaterial:
 			material.set_shader_parameter("weather_wetness",wetness)
-	rain.emitting = state.y>0.02
-	rain_material.albedo_color = Color(0.65,0.76,0.86,0.58*state.y)
+			material.set_shader_parameter("snow_cover",snow_cover)
+	var liquid := rain_intensity()
+	var frozen := snow_intensity()
+	rain.emitting = liquid>0.02
+	rain_material.albedo_color = Color(0.65,0.76,0.86,0.58*liquid)
+	snow.direction = (Vector3(0,-3.0,0)+wind*0.25).normalized()
+	snow.emitting = frozen>0.02
+	snow_material.albedo_color = Color(0.94,0.97,1.0,0.9*frozen)
 
 func _update_wind() -> void:
 	var strength := lerpf(0.6,6.0,state.y)+state.x*0.8
@@ -112,4 +175,8 @@ func _update_wind() -> void:
 	wind = Vector3(cos(angle),0,sin(angle))*strength*gust
 
 func display_text() -> String:
+	if state.y>0.02 and snow_fraction()>0.9:
+		return "Snow"
+	if state.y>0.02 and snow_fraction()>0.1:
+		return "Sleet"
 	return target_name

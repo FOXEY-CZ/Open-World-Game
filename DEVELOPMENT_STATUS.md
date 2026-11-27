@@ -404,6 +404,15 @@
 - Known single dummy renderer shutdown diagnostic remains. Physical GPU/mobile, Android, production assets and multiplayer outstanding.
 - Next: temperature-dependent snow/rain conversion, accumulating/melting surface snow, season-aware appearance and winter driving grip. Avoid claiming actual snow depth or realistic graphics until implemented and tested.
 
+## 0.0.25 — Winter precipitation and snow cover (2026-11-27)
+
+- Temperature propagated from regional climate into weather. Precipitation smoothly changes between snow below -1 C, mixed sleet near freezing, and rain above 2 C. Bounded separate 180-flake local emitter with wind drift; 320-drop rain budget retained.
+- Global normalized surface snow cover accumulates below 0.5 C during snowfall and persists when freezing and clear. Warmer temperatures melt cover gradually, contributing to wetness. This is coverage (0..1), not physical depth, spatial snowpack or an ice simulation.
+- Shared surface shader snow masks upward-facing roofs, roads, ground and horizontal trim; vertical plaster excluded, asphalt/markings partially retained. Foliage shader coats upward faces, grass receives limited whitening, distant hills receive simple snow tint. No actual mesh snow, bare branches, tracks or plowing.
+- Snow reduces kinematic vehicle grip to minimum 0.36, steering to 0.52, NPC speed factor to 0.50 at full cover. Wetness and snow use the more restrictive factor; no physical tire slip/ice model. HUD shows snow/sleet and snowy road indicator.
+- Thirteen new assertions (149 expected total) for snow/rain conversion, bounds, accumulation, material propagation, persistence, winter handling, actual braking, sleet and thaw. Three additional real renders 28-snowfall.png through 30-thaw.png. Smoke/capture subprocess timeouts extended to 180/240s because growing suite is nearing existing limits; job timeout unchanged. CI pending.
+- Version 0.0.25 in feature/snow-025; main remains 0.0.24. Physical GPU/mobile, production assets, Android and multiplayer outstanding.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)

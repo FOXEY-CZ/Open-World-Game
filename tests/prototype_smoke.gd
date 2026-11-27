@@ -528,5 +528,76 @@ func _run() -> void:
 	clock.day = 1
 	clock.set_hour(10.0)
 	climate.refresh()
+	weather.automatic = false
+	weather.wetness = 0.0
+	weather.snow_cover = 0.0
+	clock.day = 181
+	clock.set_hour(3.0)
+	weather.set_weather("Rain",true)
+	climate.refresh()
+	weather._apply()
+	_check(weather.air_temperature< -1.0 and weather.snow_fraction()>0.99 and weather.snow.emitting and not weather.rain.emitting and weather.display_text()=="Snow", "Cold winter precipitation becomes snow")
+	_check(weather.snow.amount==weather.SNOW_BUDGET and weather.snow.amount==180, "Snowfall particle count is bounded")
+	weather.advance(60.0)
+	weather._apply()
+	var first_snow: float = weather.snow_cover
+	_check(first_snow>0.2 and first_snow<0.5 and weather.wetness<0.01, "Snow builds gradually without liquid rain")
+	weather.advance(180.0)
+	weather._apply()
+	await process_frame
+	await process_frame
+	_check(weather.snow_cover>0.99 and is_equal_approx(landscape.snow_cover,weather.snow_cover), "Accumulated snow reaches landscape")
+	var roof_material = world.materials[Color("#56514e")]
+	_check(float(roof_material.get_shader_parameter("snow_cover"))>0.99 and float(asphalt.get_shader_parameter("snow_cover"))>0.99, "Road and roof shaders receive snow cover")
+	var foliage_snow_ok := true
+	for material in landscape.foliage_materials:
+		if float(material.get_shader_parameter("snow_cover"))<0.99:
+			foliage_snow_ok = false
+	_check(foliage_snow_ok, "All foliage materials receive snow cover")
+	weather.set_weather("Clear",true)
+	weather.advance(30.0)
+	weather._apply()
+	_check(weather.snow_cover>0.99 and not weather.snow.emitting, "Snow persists after snowfall stops in freezing conditions")
+	await _frames(3)
+	_check(car.grip<0.37 and car.steering_grip()<0.53 and north.weather_speed_factor()<=0.51, "Snow reduces player grip and NPC target speed")
+	# Measure actual braking on full snow, using the same speed and clear lane as the wet test.
+	for npc_car in [north,south]:
+		npc_car.traffic_active = false
+		npc_car.collision_layer = 0
+		npc_car.collision_mask = 0
+		npc_car.hide()
+	player.global_position = Vector3(0,0.05,-15)
+	player.velocity = Vector3.ZERO
+	car.set_occupied(true)
+	car.global_position = Vector3(0,0.02,20)
+	car.rotation.y = 0.0
+	car.speed = 0.0
+	await _frames(3)
+	car.speed = 10.0
+	car.brake = true
+	var snow_origin: Vector3 = car.global_position
+	var snow_impacts: int = car.impact_count
+	await _frames(150)
+	var snow_stop: float = car.global_position.distance_to(snow_origin)
+	_check(absf(car.speed)<0.05 and car.impact_count==snow_impacts and snow_stop>stopping_distances[1]*1.4 and snow_stop<11.0, "Snow braking distance exceeds wet braking distance without collision")
+	print("Stopping distance snow at 36 km/h: ",snow_stop)
+	car.set_occupied(false)
+	weather.set_air_temperature(0.5)
+	weather.set_weather("Rain",true)
+	_check(weather.snow.emitting and weather.rain.emitting and weather.display_text()=="Sleet", "Near-freezing precipitation mixes rain and snow")
+	clock.day = 1
+	clock.set_hour(15.0)
+	weather.set_weather("Clear",true)
+	climate.refresh()
+	weather.advance(60.0)
+	weather._apply()
+	_check(weather.snow_cover>0.0 and weather.snow_cover<0.8 and weather.wetness>0.1, "Warming melts snow gradually into surface wetness")
+	weather.advance(300.0)
+	weather._apply()
+	_check(weather.snow_cover==0.0 and not weather.snow.emitting, "Warm conditions eventually remove snow cover")
+	weather.wetness = 0.0
+	weather._apply()
+	await _frames(3)
+	_check(is_equal_approx(car.grip,1.0) and is_equal_approx(landscape.snow_cover,0.0), "Dry thaw restores baseline grip and vegetation")
 	print("Prototype smoke: ", failures.size(), " failures")
 	quit(0 if failures.is_empty() else 1)

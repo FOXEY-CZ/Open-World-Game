@@ -6,6 +6,7 @@ var meshes: Dictionary = {}
 const FoliageShader = preload("res://shaders/foliage.gdshader")
 var foliage_materials: Array[ShaderMaterial] = []
 var foliage_kinds: Dictionary = {}
+var snow_cover := 0.0
 var grass_count := 0
 var foliage_wind := Vector3.ZERO
 var foliage_phase := 0.0
@@ -193,3 +194,15 @@ func set_climate_palette(leaf: Color, evergreen: Color, grass: Color) -> void:
 		var color := evergreen if kind=="evergreen" else (grass if kind=="grass" else leaf)
 		mat.set_shader_parameter("seasonal_color",color)
 		mat.set_shader_parameter("seasonal_amount",0.30 if kind=="evergreen" else 0.72)
+
+func set_snow_cover(value: float) -> void:
+	if is_equal_approx(snow_cover,value):
+		return
+	snow_cover = value
+	for mat in foliage_materials:
+		mat.set_shader_parameter("snow_cover",value)
+	var hills := get_node_or_null("DistantHills") as MeshInstance3D
+	if hills != null:
+		var mat := hills.mesh.surface_get_material(0) as StandardMaterial3D
+		if mat != null:
+			mat.albedo_color = Color("#56684a").lerp(Color("#d4dfe8"),value*0.85)

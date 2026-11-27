@@ -42,7 +42,7 @@ func _heading(distance: float) -> float:
 	return atan2(-forward.x,-forward.z)
 
 func weather_speed_factor() -> float:
-	return minf(lerpf(1.0,0.75,road_wetness),lerpf(1.0,0.55,visibility_loss))
+	return minf(minf(lerpf(1.0,0.75,road_wetness),lerpf(1.0,0.55,visibility_loss)),lerpf(1.0,0.50,road_snow))
 
 func stopping_look_distance() -> float:
 	return maxf(2.0,speed*0.45+speed*speed/(12.0*grip)+1.0)

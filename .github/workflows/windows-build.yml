@@ -55,7 +55,7 @@ jobs:
           set -euo pipefail
           "$GODOT" --headless --path . --editor --import 2>&1 | tee /tmp/import.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log; then exit 1; fi
-          timeout 120s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 960x540 --script res://tests/prototype_smoke.gd 2>&1 | tee /tmp/smoke.log
+          timeout 180s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 960x540 --script res://tests/prototype_smoke.gd 2>&1 | tee /tmp/smoke.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/smoke.log; then exit 1; fi
           grep -F 'Prototype smoke: 0 failures' /tmp/smoke.log
       - name: Capture actual game frames
@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          timeout 150s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --script res://tests/visual_capture.gd 2>&1 | tee /tmp/capture.log
+          timeout 240s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --script res://tests/visual_capture.gd 2>&1 | tee /tmp/capture.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/capture.log; then exit 1; fi
           test -s visual-capture/01-third-person.png
           test -s visual-capture/02-first-person.png
@@ -93,6 +93,9 @@ jobs:
           test -s visual-capture/25-summer.png
           test -s visual-capture/26-autumn.png
           test -s visual-capture/27-winter.png
+          test -s visual-capture/28-snowfall.png
+          test -s visual-capture/29-snowy-woodland.png
+          test -s visual-capture/30-thaw.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
