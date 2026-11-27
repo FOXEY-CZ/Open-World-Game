@@ -527,6 +527,11 @@ func _run() -> void:
 	car.set_road_conditions(1.0,0.0,0.0,"asphalt")
 	car.set_rain_visuals(1.0,8.0)
 	_check(car.paint_wetness>0.99 and car.palette[car.body_color].roughness<0.25, "Rain wets vehicle paint and reduces roughness")
+	_check(car.windshield_water>0.99 and car.wipers_active and car.wiper_pivots.size()==2, "Rain accumulates on windshield and activates two wipers")
+	var old_wiper_angle: float = car.wiper_angle
+	car.set_rain_visuals(1.0,0.2)
+	_check(not is_equal_approx(car.wiper_angle,old_wiper_angle) and is_equal_approx(car.wiper_pivots[0].rotation.z,car.wiper_angle), "Wipers animate along windshield")
+	_check(is_equal_approx(float(car.windshield_material.get_shader_parameter("wiper_angle")),car.wiper_angle), "Windshield clearing follows wiper motion")
 	_check(car.wheel_spray.size()==2 and car.wheel_spray[0].emitting and car.spray_strength>0.9, "Wet road and speed activate two bounded wheel spray emitters")
 	car.set_spray_quality(0)
 	_check(not car.wheel_spray[0].emitting and car.wheel_spray[0].amount==8, "Low graphics disables tire spray")
@@ -534,6 +539,8 @@ func _run() -> void:
 	car.speed = 0.0
 	car.set_rain_visuals(0.0,90.0)
 	_check(not car.wheel_spray[0].emitting and is_zero_approx(car.paint_wetness), "Stationary dry vehicle has no spray and restores dry paint")
+	car.set_rain_visuals(0.0,0.1)
+	_check(is_zero_approx(car.windshield_water) and not car.wipers_active, "Windshield dries and wipers park")
 	car.speed = spray_old_speed
 	car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover)
 	car.set_occupied(false)
