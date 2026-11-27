@@ -16,11 +16,12 @@
 - PC/mobile crossplay is a target.
 - Proposed modes: offline solo, invited co-op, and public/private online sessions. Exact hosting, persistence, player counts and progression rules remain undecided.
 - Suggested environments: towns, rural settlements, forests, mountains, lakes and mysterious locations. Specific map layout and mechanics are not approved yet.
-- Camera perspective, core gameplay loop, story premise, visual direction, scope and game title remain open.
+- Approved camera perspective: switchable first-person and third-person views in the same game, in both singleplayer and multiplayer. Camera controls, animations and mobile UI remain to be designed.
+- Core gameplay loop, story premise, visual direction, scope and game title remain open.
 - No gameplay or networking implemented yet.
 
 ## Next milestone
-1. Define player perspective, core gameplay loop and scope together.
+1. Define core gameplay loop and scope together.
 2. Choose a shared stable Godot 4 version and run the bootstrap locally.
 3. Set up headless import/smoke checks and native build automation.
 4. Create a playable visual-quality prototype and measure performance on real devices.
