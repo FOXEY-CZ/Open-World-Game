@@ -182,7 +182,7 @@ func _run() -> void:
 		car.drive_axis = Vector2(0, -1)
 		await _frames(60)
 		_check(car.speed > 3.0 and car.global_position.distance_to(car_start) > 1.0, "Vehicle accelerates and moves")
-		_check(car.speed_display.text == "%d km/h" % roundi(absf(car.speed) * 3.6), "Cockpit speed display follows speed")
+		_check(car.speed_display.text == "%d km/h | %d%%" % [roundi(absf(car.speed)*3.6),roundi(car.fuel_fraction()*100.0)], "Cockpit speed display follows speed")
 		_check(not world.interact_vehicle() and player.driving, "Moving vehicle blocks exit")
 		var heading: float = car.rotation.y
 		car.drive_axis = Vector2(0.7, -0.5)
@@ -957,6 +957,124 @@ func _run() -> void:
 	var beyond_country: Dictionary = slot.capture(session_world)
 	beyond_country.player.position = [0.0,0.05,150.0]
 	_check(not slot.validate(beyond_country,session_world), "Out-of-bounds country position rejected")
+	for suffix in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(slot.path+suffix):
+			DirAccess.remove_absolute(slot.path+suffix)
+	# Fuel use and service stop checks.
+	touch_car.fuel_liters = 35.0
+	touch_car.consume_distance(1000.0)
+	_check(is_equal_approx(touch_car.fuel_liters,34.92), "Fuel consumption is eight liters per 100 km")
+	touch_car.consume_distance(-100.0)
+	_check(is_equal_approx(touch_car.fuel_liters,34.92), "Negative distance cannot add fuel")
+	touch_car.global_position = Vector3(0,0.02,110)
+	touch_car.rotation.y = 0.0
+	touch_player.set_driving(true)
+	touch_car.set_occupied(true)
+	mobile._check_mode()
+	touch_car.speed = 0.0
+	touch_car.fuel_liters = 1.0
+	touch_car.drive_axis = Vector2(0,-1)
+	await _frames(60)
+	_check(touch_car.fuel_liters<1.0 and touch_car.speed>1.0, "Actual driving consumes fuel")
+	touch_car.fuel_liters = 0.0
+	await _frames(160)
+	_check(absf(touch_car.speed)<0.1 and touch_car.fuel_liters==0.0, "Empty tank coasts to stop despite throttle")
+	_check(not session_world.refuel_vehicle() and touch_car.fuel_liters==0.0, "Refueling away from station rejected")
+	touch_car.drive_axis = Vector2.ZERO
+	touch_car.global_position = Vector3(10.3,0.02,77)
+	touch_car.rotation.y = 0.0
+	touch_car.speed = 1.0
+	_check(not session_world.refuel_vehicle() and touch_car.fuel_liters==0.0, "Moving vehicle cannot refuel")
+	touch_car.speed = 0.0
+	_check(mobile.button_rects(touch_view,true).has("refuel"), "Refuel touch action appears at a fuel bay")
+	var fuel_buttons: Dictionary = mobile.button_rects(touch_view,true)
+	_screen_touch(mobile,31,fuel_buttons.refuel.get_center(),true)
+	_screen_touch(mobile,31,fuel_buttons.refuel.get_center(),false)
+	await _frames(2)
+	_check(is_equal_approx(touch_car.fuel_liters,touch_car.TANK_CAPACITY), "Touch refuel fills tank at stopped service bay")
+	_check(not session_world.refuel_vehicle() and touch_car.fuel_liters==touch_car.TANK_CAPACITY, "Full tank cannot be overfilled")
+	touch_car.set_occupied(false)
+	touch_player.set_driving(false)
+	mobile._check_mode()
+	touch_player.global_position = Vector3(0,0.05,110)
+	touch_player.velocity = Vector3.ZERO
+	touch_car.global_position = Vector3(18,0.02,120)
+	touch_car.speed = 0.0
+	touch_car.fuel_liters = 17.25
+	await _frames(15)
+	_check(slot.save_world(session_world), "Fuel level saved to disk")
+	touch_car.fuel_liters = 2.0
+	_check(slot.load_world(session_world) and is_equal_approx(touch_car.fuel_liters,17.25), "Saved fuel level restored")
+	var old_fuel_save: Dictionary = slot.capture(session_world)
+	old_fuel_save.car.erase("fuel")
+	_check(slot.validate(old_fuel_save,session_world), "Older saves without fuel remain valid")
+	var bad_fuel_save: Dictionary = slot.capture(session_world)
+	bad_fuel_save.car.fuel = 46.0
+	_check(not slot.validate(bad_fuel_save,session_world), "Out of range saved fuel rejected")
+	for suffix in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(slot.path+suffix):
+			DirAccess.remove_absolute(slot.path+suffix)
+	# Economy and deliveries: integer minor units, actual world interaction, persistence.
+	var wallet = session_world.economy
+	wallet.cash = 25000
+	var quote: Dictionary = wallet.fuel_quote(35.0,45.0)
+	_check(is_equal_approx(float(quote.liters),10.0) and quote.cost==1600, "Ten liters cost exactly 16 Waymarks")
+	touch_player.set_driving(true)
+	touch_car.set_occupied(true)
+	mobile._check_mode()
+	touch_car.global_position = Vector3(10.3,0.02,77)
+	touch_car.speed = 0.0
+	touch_car.fuel_liters = 35.0
+	_check(session_world.refuel_vehicle() and wallet.cash==23400 and is_equal_approx(touch_car.fuel_liters,45.0), "Fuel purchase atomically charges wallet and fills tank")
+	wallet.cash = 400
+	touch_car.fuel_liters = 20.0
+	_check(session_world.refuel_vehicle() and wallet.cash==0 and is_equal_approx(touch_car.fuel_liters,22.5), "Limited money buys affordable partial fuel")
+	_check(not session_world.refuel_vehicle() and wallet.cash==0 and is_equal_approx(touch_car.fuel_liters,22.5), "Empty wallet prevents fuel purchase")
+	_check(not session_world.delivery_action(), "Delivery cannot be handled while driving")
+	touch_car.set_occupied(false)
+	touch_player.set_driving(false)
+	mobile._check_mode()
+	touch_car.global_position = Vector3(18,0.02,120)
+	touch_car.rotation.y = 0.0
+	touch_player.global_position = Vector3(0,0.05,110)
+	touch_player.velocity = Vector3.ZERO
+	wallet.delivery_active = false
+	wallet.last_delivery_day = 0
+	_check(not session_world.delivery_action() and not wallet.delivery_active, "Cannot collect a parcel away from pickup")
+	touch_player.global_position = wallet.PICKUP
+	await _frames(3)
+	_check(mobile.button_rects(touch_view,false).has("delivery"), "Parcel pickup shows contextual touch action")
+	var delivery_buttons: Dictionary = mobile.button_rects(touch_view,false)
+	_screen_touch(mobile,41,delivery_buttons.delivery.get_center(),true)
+	_screen_touch(mobile,41,delivery_buttons.delivery.get_center(),false)
+	await _frames(2)
+	_check(wallet.delivery_active and wallet.cash==0, "Touch pickup starts delivery without premature payout")
+	_check(not session_world.delivery_action() and wallet.cash==0, "Cannot claim reward at pickup")
+	touch_player.global_position = wallet.DROPOFF
+	await _frames(4)
+	_check(session_world.delivery_action() and not wallet.delivery_active and wallet.cash==3500 and wallet.last_delivery_day==session_world.world_clock.day, "Delivery pays 35 Waymarks at the farm")
+	touch_player.global_position = wallet.PICKUP
+	await _frames(3)
+	_check(not session_world.delivery_action() and wallet.cash==3500, "Daily delivery cannot be repeated immediately")
+	session_world.world_clock.day += 1
+	_check(session_world.delivery_action() and wallet.delivery_active, "Delivery available on following world day")
+	touch_player.global_position = Vector3(0,0.05,110)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(15)
+	_check(slot.save_world(session_world), "Wallet and active job saved")
+	wallet.cash = 0
+	wallet.delivery_active = false
+	wallet.last_delivery_day = 0
+	_check(slot.load_world(session_world) and wallet.cash==3500 and wallet.delivery_active and wallet.last_delivery_day==session_world.world_clock.day-1, "Wallet and active job restored")
+	var old_economy_save: Dictionary = slot.capture(session_world)
+	old_economy_save.erase("economy")
+	_check(slot.validate(old_economy_save,session_world), "Earlier snapshots without economy remain valid")
+	var bad_economy_save: Dictionary = slot.capture(session_world)
+	bad_economy_save.economy.cash = -1
+	_check(not slot.validate(bad_economy_save,session_world), "Negative saved wallet rejected")
+	bad_economy_save = slot.capture(session_world)
+	bad_economy_save.economy.last_delivery_day = session_world.world_clock.day+1
+	_check(not slot.validate(bad_economy_save,session_world), "Future delivery completion day rejected")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

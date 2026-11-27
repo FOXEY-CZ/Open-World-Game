@@ -110,6 +110,9 @@ jobs:
           test -s visual-capture/42-country-road.png
           test -s visual-capture/43-service-stop.png
           test -s visual-capture/44-alder-farm.png
+          test -s visual-capture/45-fuel-station.png
+          test -s visual-capture/46-delivery-pickup.png
+          test -s visual-capture/47-delivery-reward.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

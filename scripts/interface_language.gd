@@ -105,7 +105,28 @@ const CZECH := {
 	"Handbrake": "Ruční brzda",
 	"Enter car": "Nastoupit",
 	"Exit car": "Vystoupit",
-	"Left drag: steer/drive": "Vlevo: řízení a jízda"
+	"Left drag: steer/drive": "Vlevo: řízení a jízda",
+	"Fuel": "Palivo",
+	"Tank empty": "Prázdná nádrž",
+	"Refuel": "Tankovat",
+	"T: refuel": "T: tankovat",
+	"Park beside a Pineway fuel pump": "Zastav u stojanu Pineway",
+	"Stop before refueling": "Před tankováním zastav",
+	"Tank already full": "Nádrž je plná",
+	"Tank refilled": "Natankováno",
+	"Not enough money for fuel": "Nemáš dost peněz na palivo",
+	"Fuel purchased": "Palivo zakoupeno",
+	"Delivery": "Zásilka",
+	"G: delivery": "G: zásilka",
+	"Parcel: Alder Farm": "Zásilka: Alder Farm",
+	"Delivery: Pineway Service": "Rozvoz: Pineway Service",
+	"Leave the vehicle to handle the delivery": "Pro manipulaci se zásilkou vystup",
+	"Deliver the parcel to Alder Farm": "Doruč zásilku na Alder Farm",
+	"Delivery already completed today": "Dnešní zásilka už byla doručena",
+	"Wallet is full": "Peněženka je plná",
+	"Delivery completed": "Zásilka doručena",
+	"Collect a parcel at Pineway Service": "Vyzvedni zásilku na Pineway Service",
+	"Parcel collected": "Zásilka vyzvednuta"
 }
 var locale := "en"
 var path := DEFAULT_PATH

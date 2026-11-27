@@ -96,7 +96,7 @@ func _build_menu() -> void:
 	buttons.add_theme_constant_override("separation",8)
 	content.add_child(buttons)
 	footer = Label.new()
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.33"
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.35"
 	footer.add_theme_font_size_override("font_size",12)
 	footer.add_theme_color_override("font_color",Color("#91a3aa"))
 	content.add_child(footer)
@@ -131,7 +131,7 @@ func _set_menu(state: String, title: String, description: String) -> void:
 	_clear_buttons()
 
 func show_title(note: String = "") -> void:
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.33"
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.35"
 	title_camera.make_current()
 	_set_menu("title","Personal world",note if not note.is_empty() else "Your world. Your choices. Your story.")
 	_button("Continue",request_continue,not has_save())
@@ -285,7 +285,7 @@ func change_language(value: String) -> void:
 	if not language.set_locale(value):
 		show_settings(settings_return,"Settings could not be saved.")
 		return
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.33"
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.35"
 	world.refresh_touch_labels()
 	world.refresh_hud()
 	show_settings(settings_return)
