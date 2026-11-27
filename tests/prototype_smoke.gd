@@ -307,5 +307,31 @@ func _run() -> void:
 			released = true
 			break
 	_check(released, "Waiting vehicle resumes after junction owner clears")
+	var clock = world.world_clock
+	clock.running = false
+	_check(clock.street_lights.size()==5, "Five street lamps registered")
+	clock.set_hour(12.0)
+	_check(clock.sun.visible and clock.sun.light_energy>0.7 and clock.daylight>0.95 and not clock.street_lights[0].visible, "Noon sun and unlit street lamps")
+	var noon_ambient: float = clock.environment.ambient_light_energy
+	var noon_sky: Color = clock.sky_material.sky_top_color
+	clock.set_hour(0.0)
+	_check(not clock.sun.visible and clock.sun.light_energy<0.01 and clock.daylight<0.01, "Midnight sunlight disabled")
+	_check(clock.environment.ambient_light_energy<noon_ambient and clock.sky_material.sky_top_color.get_luminance()<noon_sky.get_luminance(), "Night sky and ambient darken")
+	_check(clock.street_lights[0].visible and clock.street_lights[0].light_energy>1.5 and clock.lamp_material.emission_energy_multiplier>2.0, "Street lamps emit light at midnight")
+	clock.set_hour(18.0)
+	_check(clock.daylight>0.0 and clock.daylight<1.0 and clock.street_light_level>0.0 and clock.street_light_level<1.0, "Twilight blends lighting continuously")
+	clock.set_hour(10.0)
+	clock.advance(300.0)
+	_check(absf(clock.hour-11.0)<0.001 and clock.time_text()=="11:00", "Five real minutes advance one game hour")
+	var day_before: int = clock.day
+	clock.set_hour(23.5)
+	clock.advance(300.0)
+	_check(clock.day==day_before+1 and absf(clock.hour-0.5)<0.001 and clock.time_text()=="00:30", "Clock wraps midnight and advances day")
+	clock.set_hour(7.0)
+	day_before = clock.day
+	clock.advance(7200.0)
+	_check(clock.day==day_before+1 and absf(clock.hour-7.0)<0.001, "Full game day lasts 7200 seconds")
+	clock.set_hour(10.0)
+	clock.running = true
 	print("Prototype smoke: ", failures.size(), " failures")
 	quit(0 if failures.is_empty() else 1)
