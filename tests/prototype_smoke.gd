@@ -1128,6 +1128,13 @@ func _run() -> void:
 	touch_player.velocity = Vector3.ZERO
 	await _frames(65)
 	_check(touch_player.is_on_floor() and absf(touch_player.global_position.y+0.65)<0.10 and touch_player.water_depth>0.60, "Player stands on actual pond bottom and detects water depth")
+	_check(country.pond_ripple_count>0, "Entering shallow water triggers surface ripple")
+	var before_water_steps: int = country.pond_ripple_count
+	touch_player.rotation.y = 0.0
+	touch_player.touch_move = Vector2(0,-1)
+	await _frames(55)
+	touch_player.touch_move = Vector2.ZERO
+	_check(country.pond_ripple_count>before_water_steps, "Actual wading movement generates additional ripples")
 	var pond_saved: bool = slot.save_world(session_world)
 	touch_player.global_position = Vector3(40,0.05,126)
 	_check(pond_saved and slot.load_world(session_world) and touch_player.global_position.y<-0.50, "Local save restores shallow pond bottom position")
