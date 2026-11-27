@@ -103,6 +103,16 @@ void fragment() {
 		rough = mix(rough, 0.65, wet);
 	}
 	vec3 climate_color = surface_kind == 1 ? mix(base_color.rgb,climate_grass_color.rgb,climate_grass_amount) : base_color.rgb;
+	// Woodland edges: blend leaf litter and moss into the original meadow
+	// rather than introduce raised square overlays or additional draw calls.
+	if (surface_kind == 1) {
+		float local_strip = smoothstep(59.0,65.0,abs(p.x)) * (1.0-smoothstep(45.0,49.0,abs(p.z)));
+		float woodland = local_strip * smoothstep(0.20,0.65,coarse);
+		float moss = smoothstep(0.35,0.72,value_noise(p*1.6));
+		vec3 litter = mix(vec3(0.22,0.15,0.095),vec3(0.18,0.26,0.09),moss);
+		litter *= 0.82+0.36*fine* fine_weight;
+		climate_color = mix(climate_color,litter,woodland*0.72);
+	}
 	float upward = smoothstep(0.20,0.70,normalize(world_normal).y);
 	float retention = surface_kind == 2 || surface_kind == 6 ? 0.68 : (surface_kind == 4 ? 0.0 : 1.0);
 	float snow = upward * retention * smoothstep(0.0,0.22,snow_cover) * smoothstep(0.0,0.24,snow_cover-coarse*0.72+0.12);

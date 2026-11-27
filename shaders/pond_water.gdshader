@@ -1,0 +1,24 @@
+shader_type spatial;
+
+uniform vec4 deep_color : source_color = vec4(0.10,0.28,0.29,1.0);
+uniform vec4 shallow_color : source_color = vec4(0.27,0.39,0.30,1.0);
+uniform float ripple_strength : hint_range(0.0,1.0) = 0.35;
+varying vec3 water_position;
+
+void vertex() {
+	water_position = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
+}
+
+void fragment() {
+	vec2 p = water_position.xz;
+	float radius = length(UV*2.0-1.0);
+	float shore = smoothstep(0.60,1.0,radius);
+	float a = sin(p.x*3.1+p.y*1.6+TIME*0.85);
+	float b = sin(p.y*4.3-p.x*1.2-TIME*0.62);
+	float ripple = (a+b)*0.5*ripple_strength;
+	vec3 tint = mix(deep_color.rgb,shallow_color.rgb,shore);
+	ALBEDO = tint*(1.0+0.12*ripple);
+	NORMAL_MAP = normalize(vec3(0.5+0.10*a*ripple_strength,0.5+0.10*b*ripple_strength,1.0));
+	ROUGHNESS = mix(0.18,0.55,shore);
+	SPECULAR = 0.65;
+}

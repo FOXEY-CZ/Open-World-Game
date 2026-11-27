@@ -9,6 +9,10 @@ var tree_count := 0
 var crop_count := 0
 var nature_detail_count := 0
 var farm_track_count := 0
+const PondShader = preload("res://shaders/pond_water.gdshader")
+const POND_CENTER := Vector2(51.0,126.0)
+var pond_bank_segments := 0
+var pond_material: ShaderMaterial
 var driving_surfaces: Array[Dictionary] = []
 
 func build(game_world) -> void:
@@ -29,6 +33,7 @@ func build(game_world) -> void:
 	_build_farm_tracks()
 	_rest_details()
 	_build_walkable_mound()
+	_build_pond()
 	_build_nature_details()
 	# Original, non-real-world direction sign.
 	box.call(Vector3(7,1.1,56),Vector3(0.10,2.2,0.10),Color("#727779"),true)
@@ -261,6 +266,54 @@ func _build_walkable_mound() -> void:
 	body.add_child(collider)
 	add_child(body)
 
+func _pond_radius(angle: float) -> float:
+	return 4.65+0.35*sin(angle*3.0+0.4)+0.22*cos(angle*5.0)
+
+func pond_contains(point: Vector2) -> bool:
+	var relative := point-POND_CENTER
+	return relative.length()<=_pond_radius(relative.angle())
+
+func _pond_vertex(angle: float,offset: float,height: float) -> Vector3:
+	var p := POND_CENTER+Vector2(cos(angle),sin(angle))*(_pond_radius(angle)+offset)
+	return Vector3(p.x,height,p.y)
+
+func _build_pond() -> void:
+	# Shallow decorative water over original flat ground. No swim/depth physics.
+	pond_material = ShaderMaterial.new()
+	pond_material.shader = PondShader
+	var water := SurfaceTool.new()
+	water.begin(Mesh.PRIMITIVE_TRIANGLES)
+	water.set_material(pond_material)
+	var bank := SurfaceTool.new()
+	bank.begin(Mesh.PRIMITIVE_TRIANGLES)
+	bank.set_material(world._material(Color("#8c8370")))
+	var center := Vector3(POND_CENTER.x,0.09,POND_CENTER.y)
+	for i in range(48):
+		var a := float(i)*TAU/48.0
+		var b := float(i+1)*TAU/48.0
+		var edge_a := _pond_vertex(a,0.0,0.09)
+		var edge_b := _pond_vertex(b,0.0,0.09)
+		for vertex in [center,edge_a,edge_b]:
+			var relative := Vector2(vertex.x-center.x,vertex.z-center.z)
+			var radial_uv := Vector2.ZERO if relative.length()<0.001 else relative.normalized()
+			water.set_uv(Vector2(0.5,0.5)+radial_uv*0.5)
+			water.add_vertex(vertex)
+		var lip_a := _pond_vertex(a,0.25,0.16)
+		var lip_b := _pond_vertex(b,0.25,0.16)
+		var outer_a := _pond_vertex(a,1.0,0.012)
+		var outer_b := _pond_vertex(b,1.0,0.012)
+		for vertex in [edge_a,lip_a,edge_b,edge_b,lip_a,lip_b,lip_a,outer_a,lip_b,lip_b,outer_a,outer_b]:
+			bank.add_vertex(vertex)
+	water.generate_normals()
+	bank.generate_normals()
+	for entry in [[water.commit(),"PondWater"],[bank.commit(),"PondBank"]]:
+		var node := MeshInstance3D.new()
+		node.name = entry[1]
+		node.mesh = entry[0]
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+	pond_bank_segments = 48
+
 func _build_nature_details() -> void:
 	# Decorative ground cover in two unused meadow strips, outside roads,
 	# fields, car parks and existing tree trunks. Shared seasonal materials.
@@ -292,6 +345,8 @@ func _build_nature_details() -> void:
 			elif kind==2:
 				size = Vector3(0.65,0.30,0.48)*scale
 				p.y = size.y*0.38
+			if Vector2(p.x,p.z).distance_to(POND_CENTER)<6.0:
+				p.z = 117.0-(133.0-p.z)*0.25
 			p.y += meadow_height(p.x,p.z)
 			batch.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),p))
 		var node := MultiMeshInstance3D.new()

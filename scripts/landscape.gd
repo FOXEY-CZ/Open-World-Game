@@ -10,6 +10,7 @@ var foliage_kinds: Dictionary = {}
 var snow_cover := 0.0
 var grass_count := 0
 var horizon_tree_count := 0
+var woodland_detail_count := 0
 var foliage_wind := Vector3.ZERO
 var foliage_phase := 0.0
 var seasonal_tint := Color.WHITE
@@ -33,6 +34,8 @@ func _ready() -> void:
 	_flush()
 	_build_horizon_forest()
 	_build_grass()
+	_build_woodland_floor()
+	_build_woodland_ground_details()
 
 func _hill_height(x: float, z: float) -> float:
 	var outside := Vector2(maxf(absf(x)-85.0,0.0),maxf(maxf(-z-55.0,z-145.0),0.0)).length()
@@ -278,6 +281,136 @@ func _build_grass() -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	grass_count = group.instance_count
+
+func _fern_mesh() -> ArrayMesh:
+	# Six curved fronds made of narrow paired leaflets, double-sided by the
+	# existing foliage shader. One shared mesh for every fern.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(_mesh("leaf_light").material)
+	for frond in range(6):
+		var angle := float(frond)*TAU/6.0
+		var forward := Vector3(cos(angle),0,sin(angle))
+		var across := Vector3(-sin(angle),0,cos(angle))
+		for pair in range(1,7):
+			var t := float(pair)/7.0
+			var center := forward*t*0.52+Vector3.UP*(0.05+0.38*sin(t*PI*0.85))
+			var width := 0.16*sin(PI*t)*0.85
+			for side in [-1.0,1.0]:
+				var tip := center+across*width*float(side)+forward*0.10
+				var a := center-forward*0.035
+				var b := center+forward*0.048
+				for vertex in [a,tip,b]:
+					surface.add_vertex(vertex)
+	surface.generate_normals()
+	return surface.commit()
+
+func _woodland_batch(node_name: String,mesh: Mesh,transforms: Array[Transform3D]) -> void:
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = mesh
+	group.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		group.set_instance_transform(i,transforms[i])
+	var node := MultiMeshInstance3D.new()
+	node.name = node_name
+	node.multimesh = group
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	woodland_detail_count += group.instance_count
+
+func _woodland_segment(a: Vector3,b: Vector3,width: float) -> Transform3D:
+	var delta := b-a
+	var rotation := Basis(Quaternion(Vector3.UP,delta.normalized()))
+	var basis := Basis(rotation.x*width,rotation.y*delta.length(),rotation.z*width)
+	return Transform3D(basis,(a+b)*0.5)
+
+func _build_woodland_floor() -> void:
+	# Only decorate existing local woodland; no additional collision bodies,
+	# changes to tree locations, or random draws from the main world seed.
+	var trunks := get_node("bark_near") as MultiMeshInstance3D
+	var roots: Array[Transform3D] = []
+	var deadwood: Array[Transform3D] = []
+	var ferns: Array[Transform3D] = []
+	var random := RandomNumberGenerator.new()
+	random.seed = 39039
+	for i in range(trunks.multimesh.instance_count):
+		var trunk := trunks.multimesh.get_instance_transform(i)
+		var base := Vector3(trunk.origin.x,0,trunk.origin.z)
+		var phase := random.randf_range(0,TAU)
+		for j in range(3):
+			var angle := phase+float(j)*TAU/3.0
+			var direction := Vector3(cos(angle),0,sin(angle))
+			var end := base+direction*random.randf_range(0.55,0.95)+Vector3.UP*0.045
+			roots.append(_woodland_segment(base+Vector3.UP*0.15,end,0.18))
+			var p := base+direction*random.randf_range(1.25,2.1)
+			p.x = clampf(p.x,-77.0,77.0)
+			p.z = clampf(p.z,-47.0,47.0)
+			var scale := random.randf_range(0.65,1.30)
+			ferns.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*scale),p))
+		var log_dir := Vector3(cos(phase+0.6),0,sin(phase+0.6))
+		var log_center := base+log_dir*1.35+Vector3.UP*0.08
+		deadwood.append(_woodland_segment(log_center-log_dir*0.55,log_center+log_dir*0.55,0.16))
+	_woodland_batch("WoodlandRoots",_mesh("bark"),roots)
+	_woodland_batch("WoodlandDeadwood",_mesh("bark"),deadwood)
+	_woodland_batch("WoodlandFerns",_fern_mesh(),ferns)
+
+func _woodland_mushroom_mesh() -> ArrayMesh:
+	# Two simple connected surfaces, each with a shared standard material.
+	var mesh := ArrayMesh.new()
+	var stem := CylinderMesh.new()
+	stem.top_radius = 0.018
+	stem.bottom_radius = 0.026
+	stem.height = 0.14
+	stem.radial_segments = 6
+	var stem_mat := StandardMaterial3D.new()
+	stem_mat.albedo_color = Color("#c7bca0")
+	var cap := SphereMesh.new()
+	cap.radius = 0.085
+	cap.height = 0.075
+	cap.radial_segments = 8
+	cap.rings = 4
+	var cap_mat := StandardMaterial3D.new()
+	cap_mat.albedo_color = Color("#966d45")
+	for part in [stem,cap]:
+		var surface := SurfaceTool.new()
+		surface.append_from(part,0,Transform3D(Basis.IDENTITY,Vector3.UP*(0.07 if part==stem else 0.15)))
+		surface.set_material(stem_mat if part==stem else cap_mat)
+		surface.commit(mesh)
+	return mesh
+
+func _build_woodland_ground_details() -> void:
+	var trunks := get_node("bark_near") as MultiMeshInstance3D
+	var stumps: Array[Transform3D] = []
+	var fungi: Array[Transform3D] = []
+	var random := RandomNumberGenerator.new()
+	random.seed = 39040
+	for i in range(trunks.multimesh.instance_count):
+		var base := trunks.multimesh.get_instance_transform(i).origin
+		base.y = 0.0
+		var angle := random.randf_range(0,TAU)
+		var offset := Vector3(cos(angle),0,sin(angle))
+		if i%2==0:
+			var p := base+offset*2.7
+			p.x = clampf(p.x,-76.5,76.5)
+			p.z = clampf(p.z,-46.5,46.5)
+			stumps.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3(0.38,0.32,0.38)),p+Vector3.UP*0.16))
+		for j in range(3):
+			var p := base+offset*1.7+Vector3(cos(angle+j*2.1),0,sin(angle+j*2.1))*0.28
+			p.x = clampf(p.x,-77.0,77.0)
+			p.z = clampf(p.z,-47.0,47.0)
+			fungi.append(Transform3D(Basis(Vector3.UP,angle+j).scaled(Vector3.ONE*random.randf_range(0.65,1.30)),p))
+	_woodland_batch("WoodlandStumps",_mesh("bark"),stumps)
+	_woodland_batch("WoodlandMushrooms",_woodland_mushroom_mesh(),fungi)
+
+func set_woodland_quality(quality: int) -> void:
+	var q := clampi(quality,0,2)
+	var names := ["WoodlandRoots","WoodlandDeadwood","WoodlandFerns","WoodlandStumps","WoodlandMushrooms"]
+	var budgets := [[48,96,144],[16,32,48],[48,96,144],[8,16,24],[48,96,144]]
+	for i in range(names.size()):
+		var node := get_node_or_null(names[i]) as MultiMeshInstance3D
+		if node != null:
+			node.multimesh.visible_instance_count = budgets[i][q]
 
 func set_climate_palette(leaf: Color, evergreen: Color, grass: Color) -> void:
 	for mat in foliage_materials:
