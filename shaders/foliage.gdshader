@@ -26,6 +26,21 @@ void vertex() {
 	VERTEX.xz += wind_vector.xz * bend * (0.65 + 0.35 * wave);
 }
 
+float detail_hash(vec3 p) {
+	p = fract(p*0.1031);
+	p += dot(p,p.yzx+33.33);
+	return fract((p.x+p.y)*p.z);
+}
+
+float detail_noise(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f*f*(3.0-2.0*f);
+	return mix(
+		mix(mix(detail_hash(i),detail_hash(i+vec3(1,0,0)),f.x),mix(detail_hash(i+vec3(0,1,0)),detail_hash(i+vec3(1,1,0)),f.x),f.y),
+		mix(mix(detail_hash(i+vec3(0,0,1)),detail_hash(i+vec3(1,0,1)),f.x),mix(detail_hash(i+vec3(0,1,1)),detail_hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
+
 void fragment() {
 	float shade = rooted_grass ? mix(0.58,1.10,blade_weight) : 1.0;
 	if (!rooted_grass) {
@@ -33,9 +48,9 @@ void fragment() {
 		float footprint = max(length(dFdx(p)),length(dFdy(p)));
 		float frequency = needle_foliage ? 28.0 : 17.0;
 		float detail = 1.0-smoothstep(0.3,1.1,footprint*frequency);
-		float clusters = sin(p.x*3.2+p.y*2.7)*sin(p.z*3.6-p.y*1.8);
-		float leaves = sin(p.x*frequency+p.z*frequency*0.79)*sin(p.y*frequency*1.2-p.z*frequency*0.42);
-		shade *= 0.91+0.15*clusters+0.12*leaves*detail;
+		float clusters = detail_noise(p*3.5);
+		float leaves = detail_noise(p*frequency);
+		shade *= 0.83+0.28*clusters+0.22*(leaves-0.5)*detail;
 	}
 	float snow = snow_cover * (rooted_grass ? 0.35 : smoothstep(0.1,0.75,normalize(world_normal).y));
 	ALBEDO = mix(mix(foliage_color.rgb,seasonal_color.rgb,seasonal_amount) * seasonal_tint.rgb * shade,vec3(0.86,0.90,0.95),snow);
