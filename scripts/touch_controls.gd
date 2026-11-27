@@ -29,11 +29,13 @@ func button_rects(view: Vector2, driving: bool) -> Dictionary:
 		result[ids[i]] = Rect2(at,cell)
 	if driving and is_instance_valid(world) and is_instance_valid(world.country) and world.country.at_fuel_pump(world.car.global_position):
 		result["refuel"] = Rect2(Vector2(view.x-margin-cell.x,view.y-margin-3.0*cell.y-2.0*gap),cell)
+	if not driving and is_instance_valid(world) and (world.economy.near_pickup(world.player.global_position) or world.economy.near_dropoff(world.player.global_position)):
+		result["delivery"] = Rect2(Vector2(view.x-margin-cell.x,view.y-margin-3.0*cell.y-2.0*gap),cell)
 	result["menu"] = Rect2(Vector2(view.x-margin-cell.x,margin),Vector2(cell.x,48.0*s))
 	return result
 
 func _label(id: String) -> String:
-	var keys := {"jump":"Brake" if world.player.driving else "Jump","run":"Handbrake" if world.player.driving else "Run","view":"FPS / TPS","interact":"Exit car" if world.player.driving else "Enter car","lights":"Lights","left":"Left","right":"Right","hazard":"Hazard","talk":"Talk / Mluvit","outfit":"Outfit","menu":"Menu","refuel":"Refuel"}
+	var keys := {"jump":"Brake" if world.player.driving else "Jump","run":"Handbrake" if world.player.driving else "Run","view":"FPS / TPS","interact":"Exit car" if world.player.driving else "Enter car","lights":"Lights","left":"Left","right":"Right","hazard":"Hazard","talk":"Talk / Mluvit","outfit":"Outfit","menu":"Menu","refuel":"Refuel","delivery":"Delivery"}
 	return world.language.label(str(keys.get(id,id)))
 
 func _held(id: String) -> bool:
@@ -111,6 +113,7 @@ func _press(id: String) -> void:
 		"right": world.car.toggle_indicator(1)
 		"hazard": world.car.toggle_indicator(2)
 		"refuel": world.refuel_requested = true
+		"delivery": world.delivery_requested = true
 		"menu":
 			if world.session!=null:
 				world.session.pause_game()
