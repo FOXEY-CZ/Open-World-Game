@@ -130,6 +130,8 @@ jobs:
           test -s visual-capture/62-full-moon.png
           test -s visual-capture/63-quarter-moon.png
           test -s visual-capture/64-storm-flash.png
+          test -s visual-capture/65-branching-lightning.png
+          test -s visual-capture/66-wet-road-puddles.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
