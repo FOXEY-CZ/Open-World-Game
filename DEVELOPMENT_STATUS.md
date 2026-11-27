@@ -436,6 +436,13 @@
 - Eleven new checks (174 expected total) exercise real isolated save files, roundtrip, exact RNG, backup recovery, invalid version, blocked position and missing save. Existing 32 captures retained. Local save is untrusted offline data and must never become public-server authoritative progression.
 - Branch feature/local-save-027 is based on 0.0.26 feature head 66c4242383107f7fd91e6794e84c5c08d4d63026 while its Windows build was running. CI pending; do not merge until both builds verified. Android touch layout, hardware performance, production assets and multiplayer outstanding.
 
+## Verified 0.0.26–0.0.27 milestones (2026-11-27)
+
+- PR #20 run 46051004686: all 163 assertions, 32 required OpenGL Compatibility frames, Windows export and headless startup passed; merged c35e7d0fc2388611273e457095acbedfe60bc797. Windows artifact 15224143377. Seasonal day/night, comfort, outfit selection and actual movement effect passed.
+- PR #21 run 46051445101: all 174 assertions, 32 required frames, Windows export and headless startup passed; merged 126950f00d4c1ed8071834248453db1e75939831. Windows artifact 15224832463 and screenshot artifact 15224877247. All eleven added real file-I/O and state checks passed including corrupt-primary recovery and blocked position rejection. These are isolated single-session tests, not crash/power-loss or cross-device validation.
+- Latest screenshots have not been independently visually reviewed. Known single dummy renderer shutdown diagnostic remains. Physical GPU/mobile, Android, production assets and multiplayer outstanding.
+- Next: a proper main menu and persistent-session flow (new game, continue, pause, explicit save/load feedback and cautious autosaving). Keep local offline saves separate from future public-server progression. Do not silently overwrite an existing personal world when starting a new game.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)
