@@ -32,7 +32,8 @@
 - Selected PvP direction (provisional): designated safe zones where player-versus-player attacks are disabled, with PvP possible outside. Exact zone boundaries, anti-griefing safeguards, penalties and private-server overrides remain undecided; no PvP implemented yet.
 - Approved death direction: balanced consequences, hospital respawn, medical costs and possible partial equipment loss. Reviving by a teammate or medic before definitive death and preservation of character, properties and long-term story progress are proposed details. Exact costs, item-loss rules and revival mechanics remain open; not implemented.
 - Design constraint: avoid turning the game into a Sims-style life micromanagement simulator. Human needs should support action, exploration and survival without repetitive domestic chores. Approved needs: health, hunger, thirst, stamina and body temperature; sleep as optional recovery, basic illnesses only. Exclude hygiene, toilet, mental/mood meters and body-weight management. Housing, relationships and jobs should enrich action, story and exploration, not impose repetitive chores. Exact balance remains open; none of these systems are implemented.
-- Exact scope and game title remain open.
+- Approved staged map direction: indicative 0.25 km² prototype, 4 km² first playable region, 16 km² alpha, 64 km² beta, and 100+ km² long-term expansion. These are flexible planning targets, not release promises. Prioritize density and visual quality over size; seamless chunk streaming, authored landmarks, procedural vegetation and distance-based optimization are technical goals requiring validation on PC and mobile.
+- Final map geography, precise scope and game title remain open.
 - No gameplay or networking implemented yet.
 
 ## Next milestone
