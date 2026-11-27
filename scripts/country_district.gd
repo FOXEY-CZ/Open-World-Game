@@ -4,7 +4,7 @@ const SOUTH_END := 200.0
 const WIDTH := 160.0
 const AREA := 24000.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -32,6 +32,8 @@ var post_discovered := false
 var post_note_found := false
 var post_remaining := 0.0
 var post_wall_count := 0
+const SHELTER_SITE := Rect2(-31,172,14,16)
+var shelter_wall_count := 0
 var crop_count := 0
 var nature_detail_count := 0
 var farm_track_count := 0
@@ -83,6 +85,7 @@ func build(game_world) -> void:
 	_build_nature_details()
 	_build_southwood()
 	_build_listening_post()
+	_build_shelter()
 	# Original, non-real-world direction sign.
 	box.call(Vector3(7,1.1,56),Vector3(0.10,2.2,0.10),Color("#727779"),true)
 	box.call(Vector3(7,2.25,56),Vector3(3.0,0.9,0.10),Color("#36594e"))
@@ -797,8 +800,9 @@ func southwood_height(x: float,z: float) -> float:
 	var edge := smoothstep(140.0,151.0,z)
 	var hills := smoothstep(8.0,24.0,absf(x))
 	var clearing := 1.0-smoothstep(6.0,12.0,Vector2(x-30.0,z-180.0).length())
+	var shelter_clear := 1.0-smoothstep(10.0,15.0,Vector2(x+24.0,z-180.0).length())
 	var access := 1.0-smoothstep(3.0,8.0,absf(z-164.0))
-	return edge*hills*(1.0-clearing)*(1.0-access)* (1.3+0.8*sin(x*0.12+z*0.08)+0.6*cos(z*0.18))
+	return edge*hills*(1.0-clearing)*(1.0-shelter_clear)*(1.0-access)* (1.3+0.8*sin(x*0.12+z*0.08)+0.6*cos(z*0.18))
 
 func _build_southwood() -> void:
 	# New ground joins the old district at z=140 without a boundary wall.
@@ -865,6 +869,8 @@ func _build_southwood() -> void:
 			x += 18.0
 		if side>0.0 and absf(z-164.0)<5.0:
 			z += 8.0
+		if side<0.0 and SHELTER_SITE.grow(3.0).has_point(Vector2(x,z)):
+			x = -42.0-float(i%3)*3.0
 		var p := Vector3(x,southwood_height(x,z),z)
 		var h := random.randf_range(5.5,9.0)
 		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(h*0.07,h*0.85,h*0.07)),p+Vector3.UP*h*0.425))
@@ -952,6 +958,36 @@ func read_post(point: Vector3,on_foot: bool) -> bool:
 	post_note_found = true
 	post_remaining = 12.0
 	return true
+
+func _shelter_wall(p: Vector3,s: Vector3) -> void:
+	_box(p,s,"#454b4d",true)
+	shelter_wall_count += 1
+
+func _build_shelter() -> void:
+	# Earth-covered surface shelter. Floor remains at existing ground elevation,
+	# so it does not require stacked underground save/raycast support.
+	_box(Vector3(-12,0.014,164),Vector3(24,0.028,3),"#8c8370")
+	_box(Vector3(-24,0.015,169),Vector3(2.4,0.03,10),"#8c8370")
+	_box(Vector3(-24,0.025,180),Vector3(10,0.05,14),"#a5a29a")
+	_shelter_wall(Vector3(-29,1.35,180),Vector3(0.35,2.7,14))
+	_shelter_wall(Vector3(-19,1.35,180),Vector3(0.35,2.7,14))
+	_shelter_wall(Vector3(-24,1.35,187),Vector3(10,2.7,0.35))
+	for x in [-27.1,-20.9]:
+		_shelter_wall(Vector3(x,1.35,173),Vector3(3.8,2.7,0.35))
+	_shelter_wall(Vector3(-24,2.55,173),Vector3(2.4,0.3,0.35))
+	# Offset internal baffle creates a bent, walkable route.
+	_shelter_wall(Vector3(-25.5,1.35,178),Vector3(6.7,2.7,0.3))
+	_shelter_wall(Vector3(-22.5,1.35,182),Vector3(6.7,2.7,0.3))
+	_shelter_wall(Vector3(-24,2.85,180),Vector3(10.5,0.3,14.5))
+	_box(Vector3(-24,3.10,180),Vector3(10.8,0.20,14.8),"#59644b")
+	# Low earth banks outside the structure, not inside the passage.
+	for side in [-1.0,1.0]:
+		var bank := _box(Vector3(-24+side*5.8,1.15,180),Vector3(2.1,2.3,14.2),"#59644b",true)
+		bank.rotation.z = side*0.15
+	_box(Vector3(-24,2.35,172.77),Vector3(3.2,0.23,0.08),"#676d70")
+	_sign_text("SHELTER 07",Vector3(-24,2.35,172.71),PI,0.006)
+	_box(Vector3(-27.2,0.45,185.8),Vector3(1.0,0.9,0.75),"#655645",true)
+	_box(Vector3(-25.6,0.35,185.8),Vector3(0.9,0.7,0.7),"#655645",true)
 
 func contains_position(p: Vector3) -> bool:
 	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=198.0
