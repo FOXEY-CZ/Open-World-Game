@@ -1078,7 +1078,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==200.0 and country.AREA==24000.0 and country.southwood_tree_count==48, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==200.0 and country.AREA==24000.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
