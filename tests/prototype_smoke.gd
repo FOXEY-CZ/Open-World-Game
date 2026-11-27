@@ -365,6 +365,26 @@ func _run() -> void:
 	_check(clock.street_lights.size()==15, "Fifteen street lamps registered")
 	clock.set_hour(12.0)
 	_check(clock.sun.visible and clock.sun.light_energy>0.7 and clock.daylight>0.95 and clock.active_lamp_count()==0, "Noon sun and unlit street lamps")
+	_check(clock.cloud_dome!=null and clock.cloud_material!=null and float(clock.cloud_material.get_shader_parameter("daylight"))>0.95, "Cloud dome receives noon daylight")
+	clock.set_cloud_quality(0)
+	_check(not clock.cloud_dome.visible, "Low graphics disables cloud dome")
+	clock.set_cloud_quality(1)
+	_check(clock.cloud_dome.visible and not bool(clock.cloud_material.get_shader_parameter("fine_detail")), "Balanced graphics uses basic clouds")
+	clock.set_cloud_quality(2)
+	_check(clock.cloud_dome.visible and bool(clock.cloud_material.get_shader_parameter("fine_detail")), "High graphics enables cloud detail")
+	var saved_cloud_cover: float = clock.cloud_cover
+	clock.cloud_cover = 0.5
+	clock.set_hour(12.0)
+	_check(clock.cloud_shadow_strength>0.15, "Partial daytime cloud cover produces surface shade")
+	clock.set_cloud_quality(0)
+	_check(is_zero_approx(clock.cloud_shadow_strength), "Low graphics disables moving surface shade")
+	clock.set_cloud_quality(2)
+	clock.cloud_cover = 0.0
+	clock.set_hour(clock.sunrise_hour()+0.2)
+	_check(clock.morning_mist>0.5 and clock.environment.fog_density>0.004, "Morning mist increases clear-weather fog")
+	clock.cloud_cover = saved_cloud_cover
+	clock.set_hour(12.0)
+	_check(is_zero_approx(clock.morning_mist), "Morning mist dissipates by noon")
 	var noon_ambient: float = clock.environment.ambient_light_energy
 	_check(noon_ambient<=0.301 and noon_ambient>0.20, "Daylight ambient fill uses restrained palette")
 	var noon_sky: Color = clock.sky_material.sky_top_color
@@ -389,6 +409,19 @@ func _run() -> void:
 	_check(not clock.celestial.visible and clock.window_materials[0].emission_energy_multiplier==0.0, "Stars moon and windows inactive in daylight")
 	clock.set_hour(20.0)
 	_check(clock.celestial.visible and clock.stars.multimesh.instance_count==180 and clock.moon.visible, "Moon and batched star field visible at night")
+	var lunar_test_day: int = clock.day
+	var lunar_test_hour: float = clock.hour
+	clock.day = 1
+	clock.set_hour(0.0)
+	_check(clock.moon_illumination>0.99 and clock.moon_light.visible, "Full moon provides weak night lighting")
+	var star_angle: float = clock.stars.rotation.y
+	clock.set_hour(2.0)
+	_check(not is_equal_approx(clock.stars.rotation.y,star_angle), "Star field rotates with game time")
+	clock.day = 16
+	clock.set_hour(0.0)
+	_check(clock.moon_illumination<0.01 and not clock.moon_light.visible, "New moon suppresses moonlight")
+	clock.day = lunar_test_day
+	clock.set_hour(lunar_test_hour)
 	_check(clock.window_count>100 and clock.window_materials[0].emission_energy_multiplier>0.5 and clock.window_materials[1].emission_energy_multiplier>0.5 and clock.window_materials[2].emission_energy_multiplier==0.0, "Night windows use lit and dark shared materials")
 	clock.set_hour(0.0)
 	_check(clock.window_materials[1].emission_energy_multiplier==0.0 and clock.window_materials[0].emission_energy_multiplier>1.0, "Some windows go dark after bedtime")
@@ -421,6 +454,7 @@ func _run() -> void:
 	weather._apply()
 	_check(weather.state.is_equal_approx(Vector3(1.0,0.9,0.35)) and weather.rain.emitting and weather.rain.amount==320, "Rain reaches target within bounded particle budget")
 	_check(clock.sun.light_energy<clear_sun*0.5 and clock.environment.fog_density>clear_fog, "Rain reduces sunlight and visibility")
+	_check(is_equal_approx(float(clock.cloud_material.get_shader_parameter("coverage")),clock.cloud_cover), "Cloud coverage follows weather state")
 	var asphalt = world.materials[Color("#414348")]
 	_check(absf(float(asphalt.get_shader_parameter("weather_wetness"))-weather.wetness)<0.001 and weather.wetness>0.7, "Weather updates shared asphalt wetness shader")
 	weather.set_weather("Clear",true)

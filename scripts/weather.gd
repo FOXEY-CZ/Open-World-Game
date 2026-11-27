@@ -72,6 +72,7 @@ func _build_snow() -> void:
 func configure(world_clock, materials: Dictionary) -> void:
 	clock = world_clock
 	surface_materials = materials
+	clock.atmosphere_surfaces = materials
 	random.seed = 21021
 	_build_rain()
 	_build_snow()
@@ -153,6 +154,7 @@ func _process(delta: float) -> void:
 func _apply() -> void:
 	_update_wind()
 	rain.direction = (Vector3(0,-20,0)+wind).normalized()
+	clock.cloud_wind = Vector2(wind.x,wind.z)
 	clock.cloud_cover = state.x
 	clock.weather_fog = state.z
 	clock._apply()

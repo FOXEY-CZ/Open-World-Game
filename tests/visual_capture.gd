@@ -418,6 +418,42 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("58-conifer-crown.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(12,5,131)
+	quality_camera.look_at(Vector3(0,40,198))
+	session.world.world_clock.set_cloud_quality(2)
+	session.world.world_clock.cloud_dome.global_position = quality_camera.global_position
+	session.world.world_clock.cloud_cover = 0.35
+	session.world.world_clock.set_hour(12.0)
+	if not await _save_frame(folder.path_join("59-clouds-day.png")):
+		quit(1)
+		return
+	session.world.world_clock.cloud_cover = 0.48
+	session.world.world_clock.set_hour(session.world.world_clock.sunset_hour()-0.20)
+	if not await _save_frame(folder.path_join("60-clouds-twilight.png")):
+		quit(1)
+		return
+	quality_camera.look_at(Vector3(0,8,198))
+	session.world.world_clock.cloud_cover = 0.0
+	session.world.world_clock.weather_fog = 0.0
+	session.world.world_clock.set_hour(session.world.world_clock.sunrise_hour()+0.2)
+	if not await _save_frame(folder.path_join("61-morning-mist.png")):
+		quit(1)
+		return
+	var night_clock = session.world.world_clock
+	night_clock.day = 1
+	night_clock.cloud_cover = 0.0
+	night_clock.set_hour(0.0)
+	night_clock.celestial.global_position = quality_camera.global_position
+	quality_camera.look_at(night_clock.moon.global_position)
+	if not await _save_frame(folder.path_join("62-full-moon.png")):
+		quit(1)
+		return
+	night_clock.day = 8
+	night_clock.set_hour(0.0)
+	quality_camera.look_at(night_clock.moon.global_position)
+	if not await _save_frame(folder.path_join("63-quarter-moon.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

@@ -20,10 +20,24 @@ var celestial: Node3D
 var stars: MultiMeshInstance3D
 var moon: MeshInstance3D
 var star_material: StandardMaterial3D
-var moon_material: StandardMaterial3D
+var moon_material: ShaderMaterial
+const MoonShader = preload("res://shaders/moon_surface.gdshader")
+const LUNAR_CYCLE := 29.53
+var moon_phase := 0.5
+var moon_illumination := 1.0
+var moon_light: DirectionalLight3D
 var night_visibility := 0.0
 var observer_position := Vector3.ZERO
 var cloud_cover := 0.0
+const CloudShader = preload("res://shaders/cloud_dome.gdshader")
+var cloud_dome: MeshInstance3D
+var cloud_material: ShaderMaterial
+var cloud_drift := Vector2.ZERO
+var cloud_wind := Vector2.ZERO
+var cloud_quality := 2
+var cloud_shadow_strength := 0.0
+var morning_mist := 0.0
+var atmosphere_surfaces: Dictionary = {}
 var weather_fog := 0.0
 var daylight_hours := 12.0
 var noon_altitude := 65.0
@@ -65,6 +79,7 @@ func configure(sun_node: DirectionalLight3D, env: Environment) -> void:
 		glass.emission_energy_multiplier = 0.0
 		window_materials.append(glass)
 	_build_celestial()
+	_build_cloud_dome()
 	_apply()
 
 func window_material_for(at: Vector3) -> StandardMaterial3D:
@@ -103,10 +118,8 @@ func _build_celestial() -> void:
 	stars.multimesh = group
 	stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	celestial.add_child(stars)
-	moon_material = StandardMaterial3D.new()
-	moon_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	moon_material.disable_fog = true
-	moon_material.albedo_color = Color("#dce4ef")
+	moon_material = ShaderMaterial.new()
+	moon_material.shader = MoonShader
 	var disk := SphereMesh.new()
 	disk.radius = 2.4
 	disk.height = 4.8
@@ -116,6 +129,33 @@ func _build_celestial() -> void:
 	moon.position = Vector3(0.22,0.45,-0.87).normalized()*295.0
 	moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	celestial.add_child(moon)
+	moon_light = DirectionalLight3D.new()
+	moon_light.name = "MoonLight"
+	moon_light.light_color = Color("#9eb8ea")
+	moon_light.light_energy = 0.0
+	moon_light.shadow_enabled = false
+	add_child(moon_light)
+
+func _build_cloud_dome() -> void:
+	cloud_material = ShaderMaterial.new()
+	cloud_material.shader = CloudShader
+	var sphere := SphereMesh.new()
+	sphere.radius = 250.0
+	sphere.height = 500.0
+	sphere.radial_segments = 48
+	sphere.rings = 24
+	sphere.material = cloud_material
+	cloud_dome = MeshInstance3D.new()
+	cloud_dome.name = "CloudDome"
+	cloud_dome.mesh = sphere
+	cloud_dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(cloud_dome)
+
+func set_cloud_quality(quality: int) -> void:
+	cloud_quality = clampi(quality,0,2)
+	cloud_dome.visible = cloud_quality>0
+	cloud_material.set_shader_parameter("fine_detail",cloud_quality==2)
+	_apply()
 
 func register_lamp(at: Vector3) -> void:
 	var lens := MeshInstance3D.new()
@@ -155,10 +195,13 @@ func _process(delta: float) -> void:
 	if camera != null:
 		observer_position = camera.global_position
 		celestial.global_position = observer_position
+		cloud_dome.global_position = observer_position
 	_update_lamp_budget()
 	if not running:
 		return
 	advance(delta)
+	cloud_drift += cloud_wind*delta*0.0015
+	cloud_material.set_shader_parameter("drift",cloud_drift)
 	# Avoid rebuilding the procedural sky every rendered frame.
 	update_timer += delta
 	if update_timer >= 0.5:
@@ -175,7 +218,17 @@ func _apply() -> void:
 	sun.visible = sun.light_energy > 0.002
 	environment.ambient_light_energy = lerpf(0.12,0.30,daylight)*lerpf(1.0,0.78,cloud_cover)
 	environment.ambient_light_color = Color("#687ca7").lerp(Color("#bcc9d9"),daylight)
-	var horizon := Color("#17213a").lerp(Color("#9cabb8"),daylight).lerp(Color("#d58b69"),twilight*0.65)
+	cloud_material.set_shader_parameter("coverage",cloud_cover)
+	cloud_material.set_shader_parameter("daylight",daylight)
+	cloud_material.set_shader_parameter("twilight",twilight)
+	cloud_material.set_shader_parameter("sun_direction",sun.transform.basis.z.normalized())
+	cloud_material.set_shader_parameter("solar_glow",smoothstep(-0.02,0.12,elevation)*(1.0-cloud_cover*0.85))
+	cloud_shadow_strength = 0.22*daylight*sin(clampf(cloud_cover,0.0,1.0)*PI) if cloud_quality>0 else 0.0
+	for material in atmosphere_surfaces.values():
+		if material is ShaderMaterial:
+			material.set_shader_parameter("cloud_shadow_strength",cloud_shadow_strength)
+			material.set_shader_parameter("cloud_shadow_offset",cloud_drift)
+	var horizon := Color("#17213a").lerp(Color("#9cabb8"),daylight).lerp(Color("#e79b75"),twilight*0.82)
 	var cloud_color := Color("#17202d").lerp(Color("#929ca5"),daylight)
 	horizon = horizon.lerp(cloud_color,cloud_cover*0.85)
 	sky_material.sky_top_color = Color("#080f24").lerp(Color("#294f79"),daylight).lerp(cloud_color,cloud_cover)
@@ -183,13 +236,27 @@ func _apply() -> void:
 	sky_material.ground_horizon_color = horizon.darkened(0.35)
 	sky_material.ground_bottom_color = Color("#101722").lerp(Color("#424a3d"),daylight)
 	environment.fog_light_color = horizon
-	environment.fog_density = lerpf(0.0016,0.055,weather_fog)
+	var since_sunrise := hour-sunrise_hour()
+	morning_mist = smoothstep(-0.7,0.05,since_sunrise)*(1.0-smoothstep(0.35,2.1,since_sunrise))*(1.0-weather_fog)*(1.0-cloud_cover*0.65)
+	environment.fog_density = lerpf(0.0016,0.055,weather_fog)+morning_mist*0.0045
 	street_light_level = maxf(1.0-smoothstep(-0.10,0.18,elevation),cloud_cover*weather_fog*0.6)
 	lamp_material.emission_energy_multiplier = 2.8*street_light_level
 	night_visibility = (1.0-smoothstep(-0.25,-0.08,elevation))*(1.0-cloud_cover)
 	celestial.visible = night_visibility>0.01
 	star_material.albedo_color = Color("#10182a").lerp(Color("#cbd8ef"),night_visibility)
-	moon_material.albedo_color = Color("#10182a").lerp(Color("#dce4ef"),night_visibility)
+	# Stylized synodic cycle derived from the saved game day and hour.
+	moon_phase = fposmod(0.5+(float(day-1)+hour/24.0)/LUNAR_CYCLE,1.0)
+	var phase_angle := moon_phase*TAU
+	moon_illumination = (1.0-cos(phase_angle))*0.5
+	stars.rotation.y = fposmod(hour/24.0*TAU+float(day%365)*TAU/365.0,TAU)
+	var orbit := (hour-0.0)*TAU/24.0+(moon_phase-0.5)*TAU
+	var moon_dir := Vector3(sin(orbit)*0.82,0.44+0.22*cos(orbit),-cos(orbit)*0.82).normalized()
+	moon.position = moon_dir*295.0
+	moon_material.set_shader_parameter("phase_angle",phase_angle)
+	moon_material.set_shader_parameter("visibility",night_visibility)
+	moon_light.look_at(moon_light.global_position-moon_dir,Vector3.UP)
+	moon_light.light_energy = 0.075*moon_illumination*night_visibility
+	moon_light.visible = moon_light.light_energy>0.001
 	window_materials[0].emission_energy_multiplier = 1.6*street_light_level
 	window_materials[1].emission_energy_multiplier = 1.0*street_light_level*(1.0-smoothstep(22.0,23.5,hour)) if hour>=12.0 else 0.0
 	window_materials[2].emission_energy_multiplier = 0.0
