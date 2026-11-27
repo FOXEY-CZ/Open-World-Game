@@ -64,6 +64,11 @@ const PROCESSING_HALL_LEVEL := 0.10
 var processing_wall_count := 0
 var conveyor_roller_count := 0
 var quarry_container_count := 0
+const QUARRY_YARD_LEVEL := 0.18
+var quarry_vehicle_count := 0
+var quarry_pile_count := 0
+var quarry_fence_sections := 0
+var crew_cabin_wall_count := 0
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -155,6 +160,7 @@ func build(game_world) -> void:
 	_build_rock_cave()
 	_build_quarry()
 	_build_processing_hall()
+	_build_quarry_yard()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -1630,7 +1636,11 @@ func quarry_height(x: float,z: float) -> float:
 	var hall_distance := Vector2(maxf(absf(x-2.0)-8.0,0.0),maxf(absf(z-300.0)-10.0,0.0)).length()
 	base = lerpf(PROCESSING_HALL_LEVEL,base,smoothstep(0.0,3.0,hall_distance))
 	var equipment_distance := Vector2(maxf(absf(x-26.0)-6.0,0.0),maxf(absf(z-306.0)-8.0,0.0)).length()
-	return lerpf(PROCESSING_HALL_LEVEL,base,smoothstep(0.0,3.0,equipment_distance))
+	base = lerpf(PROCESSING_HALL_LEVEL,base,smoothstep(0.0,3.0,equipment_distance))
+	var yard_distance := Vector2(maxf(absf(x+12.0)-10.0,0.0),maxf(absf(z-283.0)-7.0,0.0)).length()
+	base = lerpf(QUARRY_YARD_LEVEL,base,smoothstep(0.0,4.0,yard_distance))
+	var truck_distance := Vector2(maxf(absf(x-25.0)-5.0,0.0),maxf(absf(z-274.0)-5.0,0.0)).length()
+	return lerpf(QUARRY_YARD_LEVEL,base,smoothstep(0.0,3.0,truck_distance))
 
 func _build_quarry() -> void:
 	var surface := SurfaceTool.new()
@@ -1707,6 +1717,8 @@ func _build_quarry() -> void:
 		var side := -1.0 if i%2==0 else 1.0
 		var x := 14.0+side*random.randf_range(24.0,44.0)
 		var z := random.randf_range(278.0,314.0)
+		if Rect2(-25,274,25,18).has_point(Vector2(x,z)):
+			x = -36.0-random.randf_range(0.0,6.0)
 		var size := Vector3(random.randf_range(0.9,3.2),random.randf_range(0.5,1.8),random.randf_range(0.8,2.8))
 		var at := Vector3(x,quarry_height(x,z)+size.y*0.28,z)
 		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
@@ -1800,6 +1812,133 @@ func _build_processing_hall() -> void:
 	lamp.omni_range = 7.0
 	lamp.shadow_enabled = false
 	add_child(lamp)
+
+func _yard_bar(a: Vector3,b: Vector3,width: float,color: String,solid: bool=false) -> void:
+	var direction := b-a
+	var mesh := world._box((a+b)*0.5,Vector3(width,direction.length(),width),Color(color),solid) as MeshInstance3D
+	var pivot := mesh.get_parent() as Node3D
+	pivot.basis = Basis(Quaternion(Vector3.UP,direction.normalized()))
+
+func _yard_cylinder(at: Vector3,radius: float,length: float,color: String,sideways: bool=false) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = length
+	mesh.radial_segments = 12
+	mesh.material = world._material(Color(color))
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = at
+	if sideways:
+		node.rotation.z = PI*0.5
+	add_child(node)
+
+func _build_quarry_yard() -> void:
+	var y := QUARRY_YARD_LEVEL
+	# Excavator parked west of haul road: tracked base, glazed cab, articulated
+	# arm and bucket. Static collidable body, no driving or digging behavior.
+	var ex := Vector3(-16,y,287)
+	for side in [-1.0,1.0]:
+		var track := ex+Vector3(side*1.05,0.40,0)
+		_box(track,Vector3(0.64,0.8,3.9),"#292e31",true)
+		for i in range(7):
+			_yard_cylinder(track+Vector3(side*0.34,0.0,-1.62+float(i)*0.54),0.29,0.10,"#676d70",true)
+	_box(ex+Vector3(0,0.86,0),Vector3(2.15,0.35,2.4),"#454b4d",true)
+	_box(ex+Vector3(0,1.34,0.52),Vector3(2.4,0.95,2.35),"#a78b49",true)
+	_box(ex+Vector3(-0.74,2.0,-0.45),Vector3(1.05,1.28,1.45),"#a78b49",true)
+	_box(ex+Vector3(-0.74,2.13,-1.19),Vector3(0.88,0.85,0.045),"#43555f")
+	_box(ex+Vector3(-1.28,2.13,-0.45),Vector3(0.045,0.82,1.12),"#43555f")
+	_box(ex+Vector3(-0.74,2.69,-0.45),Vector3(1.15,0.12,1.55),"#454b4d")
+	var boom_start := ex+Vector3(0.55,1.55,-0.65)
+	var boom_joint := ex+Vector3(0.55,3.0,-2.15)
+	var arm_end := ex+Vector3(0.55,0.67,-3.85)
+	_yard_bar(boom_start,boom_joint,0.42,"#a78b49",true)
+	_yard_bar(boom_joint,arm_end,0.30,"#a78b49",true)
+	_yard_bar(boom_start+Vector3(0.24,0.18,0.0),boom_joint+Vector3(0.24,-0.28,0.0),0.12,"#676d70")
+	_box(arm_end+Vector3(0,-0.29,-0.25),Vector3(1.1,0.66,1.0),"#655645",true)
+	for i in range(5):
+		_box(arm_end+Vector3(-0.42+float(i)*0.21,-0.52,-0.83),Vector3(0.12,0.13,0.35),"#676d70")
+	quarry_vehicle_count += 1
+	# Weathered dump truck, separate from weigh station and road.
+	var truck := Vector3(25,y,274)
+	_box(truck+Vector3(0,0.76,0),Vector3(2.28,0.55,6.9),"#454b4d",true)
+	_box(truck+Vector3(0,1.48,-2.25),Vector3(2.4,1.5,1.9),"#875c45",true)
+	_box(truck+Vector3(0,1.97,-3.23),Vector3(1.9,0.60,0.045),"#43555f")
+	for side in [-1.0,1.0]:
+		_box(truck+Vector3(side*1.22,1.97,-2.25),Vector3(0.045,0.60,1.30),"#43555f")
+		for axle in [-2.4,1.35,2.7]:
+			_yard_cylinder(truck+Vector3(side*1.15,0.50,axle),0.50,0.42,"#292e31",true)
+			_yard_cylinder(truck+Vector3(side*1.39,0.50,axle),0.24,0.05,"#676d70",true)
+		_box(truck+Vector3(side*1.15,1.59,0.9),Vector3(0.15,0.95,4.3),"#875c45",true)
+	_box(truck+Vector3(0,1.14,0.9),Vector3(2.45,0.22,4.3),"#875c45",true)
+	for z in [-1.20,3.0]:
+		_box(truck+Vector3(0,1.59,z),Vector3(2.45,0.95,0.15),"#875c45",true)
+	for x in [-0.8,0.8]:
+		_box(truck+Vector3(x,0.98,-3.27),Vector3(0.35,0.18,0.06),"#d0c8b7")
+	quarry_vehicle_count += 1
+	# Open crew cabin. Flat terrain supplies floor collision; entrance faces road.
+	_box(Vector3(-7,y+0.02,281),Vector3(6,0.04,6),"#a5a29a")
+	for spec in [[Vector3(-10,y+1.35,281),Vector3(0.18,2.7,6)],[Vector3(-7,y+1.35,278),Vector3(6,2.7,0.18)],[Vector3(-7,y+1.35,284),Vector3(6,2.7,0.18)],[Vector3(-4,y+1.35,279),Vector3(0.18,2.7,2)],[Vector3(-4,y+1.35,283),Vector3(0.18,2.7,2)],[Vector3(-4,y+2.55,281),Vector3(0.18,0.3,2)]]:
+		_box(spec[0],spec[1],"#a5a29a",true)
+		crew_cabin_wall_count += 1
+	_box(Vector3(-7,y+2.84,281),Vector3(6.5,0.28,6.5),"#454b4d",true)
+	_box(Vector3(-9.2,y+0.95,281),Vector3(0.70,1.9,2.0),"#676d70",true)
+	for z in [280.35,281.0,281.65]:
+		_box(Vector3(-8.83,y+1.0,z),Vector3(0.06,0.12,0.08),"#292e31")
+	_box(Vector3(-7,y+0.45,283.2),Vector3(2.6,0.18,0.65),"#655645")
+	for x in [-8.0,-6.0]:
+		_box(Vector3(x,y+0.18,283.2),Vector3(0.12,0.36,0.55),"#676d70")
+	_sign_text("CREW ROOM",Vector3(-3.89,y+2.52,281),PI/2.0,0.005)
+	# Broken perimeter sections on graded western yard only. Ends remain open.
+	for z in [277.5,280.5,286.5,289.5]:
+		var at := Vector3(-21.0,y,z)
+		for offset in [-1.5,1.5]:
+			_box(at+Vector3(0,0.85,offset),Vector3(0.12,1.7,0.12),"#676d70",true)
+		for height in [0.20,0.95,1.6]:
+			_box(at+Vector3(0,height,0),Vector3(0.07,0.07,3.0),"#875c45")
+		for i in range(9):
+			_box(at+Vector3(0,0.90,-1.35+float(i)*0.34),Vector3(0.055,1.38,0.055),"#676d70")
+		# Thin continuous collision behind visible bars.
+		var barrier := StaticBody3D.new()
+		barrier.position = at+Vector3.UP*0.85
+		var collider := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(0.12,1.7,3.0)
+		collider.shape = shape
+		barrier.add_child(collider)
+		add_child(barrier)
+		quarry_fence_sections += 1
+	# Three coarse gravel piles, shaped as irregular low mounds with physical
+	# collision, and no loose-rock rigid bodies.
+	for center in [Vector2(-13,311),Vector2(-20,302),Vector2(39,296)]:
+		var mound := SurfaceTool.new()
+		mound.begin(Mesh.PRIMITIVE_TRIANGLES)
+		mound.set_material(world._material(Color("#8c8370")))
+		var top := Vector3(center.x,quarry_height(center.x,center.y)+1.2,center.y)
+		for i in range(12):
+			var a := float(i)*TAU/12.0
+			var b := float(i+1)*TAU/12.0
+			var r0 := 2.4+0.3*sin(float(i)*2.1)
+			var r1 := 2.4+0.3*sin(float(i+1)*2.1)
+			var pa := center+Vector2(cos(a),sin(a))*r0
+			var pb := center+Vector2(cos(b),sin(b))*r1
+			for vertex in [top,Vector3(pa.x,quarry_height(pa.x,pa.y)-0.02,pa.y),Vector3(pb.x,quarry_height(pb.x,pb.y)-0.02,pb.y)]:
+				mound.add_vertex(vertex)
+		mound.generate_normals()
+		var terrain := mound.commit()
+		var node := MeshInstance3D.new()
+		node.name = "QuarryAggregatePile"
+		node.mesh = terrain
+		add_child(node)
+		var body := StaticBody3D.new()
+		body.collision_layer = 4
+		var collider := CollisionShape3D.new()
+		var shape := terrain.create_trimesh_shape()
+		shape.backface_collision = true
+		collider.shape = shape
+		body.add_child(collider)
+		add_child(body)
+		quarry_pile_count += 1
 
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.
