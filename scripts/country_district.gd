@@ -9,6 +9,11 @@ const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
 var ranger_wall_count := 0
+const RANGER_NOTE_POSITION := Vector3(46,0.86,61.1)
+const RANGER_NOTE_TEXT := "Ranger log: The radio went silent last night. Check the old relay on the ridge."
+var ranger_note_found := false
+var ranger_note_mesh: MeshInstance3D
+var note_remaining := 0.0
 var tree_count := 0
 var crop_count := 0
 var nature_detail_count := 0
@@ -256,14 +261,33 @@ func _build_ranger_station() -> void:
 		_box(Vector3(52, y,61),Vector3(2.7,0.09,0.65),"#655645",true)
 	for x in [51.6,52.5]:
 		_box(Vector3(x,0.35,66.7),Vector3(0.75,0.7,0.75),"#87715a",true)
+	ranger_note_mesh = _box(RANGER_NOTE_POSITION,Vector3(0.28,0.025,0.36),"#e0d6b7")
 	_box(Vector3(49,2.55,68.15),Vector3(3.1,0.38,0.08),"#36594e")
 	_sign_text("OLD PINE RANGER STATION",Vector3(49,2.55,68.20),0.0,0.0065)
 
 func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	discovery_remaining = maxf(0.0,discovery_remaining-delta)
+	note_remaining = maxf(0.0,note_remaining-delta)
 	if not ranger_discovered and on_foot and RANGER_SITE.has_point(Vector2(point.x,point.z)):
 		ranger_discovered = true
 		discovery_remaining = 5.0
+
+func can_read_ranger_note(point: Vector3, on_foot: bool) -> bool:
+	return on_foot and Rect2(44.3,60.3,9.4,7.4).has_point(Vector2(point.x,point.z)) and point.distance_to(RANGER_NOTE_POSITION)<1.9
+
+func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
+	if not can_read_ranger_note(point,on_foot):
+		return false
+	ranger_discovered = true
+	ranger_note_found = true
+	note_remaining = 12.0
+	return true
+
+func restore_exploration(discovered: bool, note_found: bool) -> void:
+	ranger_discovered = discovered
+	ranger_note_found = note_found
+	discovery_remaining = 0.0
+	note_remaining = 0.0
 
 func _rest_details() -> void:
 	# Small picnic shelter beside the existing tables; keep parking clear.
