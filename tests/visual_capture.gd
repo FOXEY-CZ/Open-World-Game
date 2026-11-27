@@ -110,6 +110,16 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("11-junction-priority.png")):
 		quit(1)
 		return
+	world.world_clock.running = false
+	camera.global_position = Vector3(8,5,21)
+	camera.look_at(Vector3(-2,1,-17))
+	camera.fov = 70.0
+	camera.make_current()
+	for sample in [[17.8,"12-sunset.png"],[0.0,"13-night.png"],[7.0,"14-sunrise.png"]]:
+		world.world_clock.set_hour(float(sample[0]))
+		if not await _save_frame(folder.path_join(str(sample[1]))):
+			quit(1)
+			return
 	quit(0)
 
 func _save_frame(path: String) -> bool:

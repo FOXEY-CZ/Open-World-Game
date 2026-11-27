@@ -9,6 +9,8 @@ const TrafficScript = preload("res://scripts/traffic_vehicle.gd")
 const RoadNetworkScript = preload("res://scripts/road_network.gd")
 const JunctionControlScript = preload("res://scripts/junction_control.gd")
 const TrafficSignsScript = preload("res://scripts/traffic_signs.gd")
+const WorldClockScript = preload("res://scripts/world_clock.gd")
+var world_clock: WorldClockScript
 var junction_control: JunctionControlScript
 var traffic_signs: TrafficSignsScript
 var road_network: RoadNetworkScript
@@ -34,7 +36,12 @@ var startup_check := false
 
 func _ready() -> void:
 	rng.seed = 27
+	world_clock = WorldClockScript.new()
+	world_clock.name = "WorldClock"
+	add_child(world_clock)
+	world_clock.configure($Sun,$WorldEnvironment.environment)
 	_build_world()
+	world_clock.set_hour(10.0)
 	player = PlayerScript.new()
 	player.name = "Player"
 	player.position = Vector3(0, 1, 16)
@@ -153,6 +160,7 @@ func _build_world() -> void:
 		_box(Vector3(-6.3, 2.2, z), Vector3(0.14, 4.4, 0.14), Color("#4c5051"), true)
 		_box(Vector3(-5.65, 4.35, z), Vector3(1.4, 0.16, 0.22), Color("#727779"))
 		_box(Vector3(-5.05, 4.22, z), Vector3(0.45, 0.12, 0.40), Color("#ded7c3"))
+		world_clock.register_lamp(Vector3(-5.05,4.14,z))
 
 func _build_street_details() -> void:
 	# Leave the road, entry paths and the existing house collision test lane clear.
@@ -513,7 +521,7 @@ func _process(_delta: float) -> void:
 			hint += " | E: enter car"
 			if not nearby_name.is_empty():
 				hint += " | F: greet %s" % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.18  |  %s  |  %d FPS\n%s\n%s" % [mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.19  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):

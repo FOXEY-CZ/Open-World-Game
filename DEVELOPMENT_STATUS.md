@@ -327,6 +327,14 @@
 - Bounded pedestrian resume check, US-inspired metric sign text, indicators and live shared-junction yielding passed. Actual visual inspection and physical-device performance remain unverified.
 - Next: 0.0.19 day/night cycle, sunlight, sky, ambient lighting and automatic street lights. Approved 120 real minutes per game day.
 
+## 0.0.19 — Day/night cycle and street lighting (2026-11-27)
+
+- New world_clock.gd advances simulation time at 24/7200 hours per active second, wraps midnight and increments day counter. Starts 10:00 on day 1; HUD displays HH:MM. Public set_hour() for tests and future time controls; no player time skip or save persistence.
+- Continuous analytic solar elevation and azimuth, directional light intensity/color, procedural sky and ground colors, ambient intensity/color and fog tint. Lighting applied at 0.5s intervals to limit sky updates. Stylized fixed day length, no seasonal/latitude model, moon or stars.
+- Five existing street lamps now have emissive lenses and downward SpotLight3D with smooth dusk/dawn intensity; no lamp shadows for performance. No automatic vehicle lights yet.
+- Nine new checks (94 expected total): lamp registration, noon/midnight/twilight states, clock speed, midnight rollover and full day. Three new actual renders (12 sunset, 13 night, 14 sunrise). CI pending.
+- Version 0.0.19 in feature/day-night-019. Main remains verified 0.0.18. Physical GPU/mobile rendering and night visual quality not yet verified.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)

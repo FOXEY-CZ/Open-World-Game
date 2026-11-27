@@ -77,6 +77,9 @@ jobs:
           test -s visual-capture/09-road-network.png
           test -s visual-capture/10-traffic-turn.png
           test -s visual-capture/11-junction-priority.png
+          test -s visual-capture/12-sunset.png
+          test -s visual-capture/13-night.png
+          test -s visual-capture/14-sunrise.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
