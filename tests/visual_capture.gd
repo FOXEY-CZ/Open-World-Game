@@ -88,6 +88,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("09-road-network.png")):
 		quit(1)
 		return
+	# Capture an actual AI-driven turn, using a deterministic initial placement.
+	var turning_car = world.traffic[0]
+	turning_car.reset_route_position(Vector3(2,0.02,-35.0))
+	for i in range(175):
+		await physics_frame
+	camera.global_position = Vector3(12,9,-30)
+	camera.look_at(Vector3(3,0.7,-40))
+	camera.fov = 70.0
+	camera.make_current()
+	if not await _save_frame(folder.path_join("10-traffic-turn.png")):
+		quit(1)
+		return
 	quit(0)
 
 func _save_frame(path: String) -> bool:
