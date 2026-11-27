@@ -674,6 +674,41 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("99-creek-bridge.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-21,3.8,243)
+	quality_camera.look_at(Vector3(-26,0.55,239))
+	if not await _save_frame(folder.path_join("100-ridge-cascade.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-33,2.5,246)
+	quality_camera.look_at(Vector3(-26,0.3,246))
+	if not await _save_frame(folder.path_join("101-creek-pool.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-33,2.5,246)
+	quality_camera.look_at(Vector3(-40,2.0,246))
+	if not await _save_frame(folder.path_join("102-rock-shelter-entrance.png")):
+		quit(1)
+		return
+	shelter_player.global_position = Vector3(-40,0.85,246)
+	shelter_player.rotation.y = PI/2.0
+	shelter_player.pitch = 0.0
+	if not shelter_player.flashlight_on:
+		shelter_player.toggle_flashlight()
+	shelter_player._apply_camera()
+	if not await _save_frame(folder.path_join("103-rock-shelter-interior.png")):
+		quit(1)
+		return
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(14,9,269)
+	quality_camera.look_at(Vector3(14,0.8,299))
+	if not await _save_frame(folder.path_join("104-abandoned-quarry.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(13,2.2,280)
+	quality_camera.look_at(Vector3(24,1.4,286))
+	if not await _save_frame(folder.path_join("105-quarry-weigh-station.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

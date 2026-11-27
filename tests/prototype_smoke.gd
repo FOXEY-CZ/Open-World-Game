@@ -88,7 +88,7 @@ func _run() -> void:
 		for batch in [horizon_pines,horizon_broadleaf]:
 			for i in range(batch.multimesh.instance_count):
 				var p: Vector3 = batch.multimesh.get_instance_transform(i).origin
-				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=265.0:
+				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=325.0:
 					outside = false
 		_check(outside, "Horizon woodland stays outside playable rectangle")
 		var woodland_roots := landscape.get_node("WoodlandRoots") as MultiMeshInstance3D
@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==8 and country.tree_count==24, "Eight country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==10 and country.tree_count==24, "Ten country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1078,7 +1078,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==260.0 and country.AREA==33600.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==320.0 and country.AREA==43200.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1095,6 +1095,17 @@ func _run() -> void:
 	var ridge_snapshot: Dictionary = slot.capture(session_world)
 	ridge_snapshot.player.position = [14.0,0.05,230.0]
 	_check(slot.validate(ridge_snapshot,session_world), "Ridge coordinates accepted by save validation")
+	_check(is_equal_approx(country.quarry_height(44,260),country.ridge_forest_height(44,260)), "Quarry terrain matches former southern boundary")
+	var quarry_ground_ray := PhysicsRayQueryParameters3D.create(Vector3(14,5,290),Vector3(14,-2,290),4)
+	var quarry_ground_hit: Dictionary = country_space.intersect_ray(quarry_ground_ray)
+	_check(not quarry_ground_hit.is_empty() and absf(quarry_ground_hit.position.y-country.quarry_height(14,290))<0.03, "Quarry floor has physical collision")
+	_check(country.quarry_height(-32,290)-country.quarry_height(14,290)>3.0 and country.quarry_rock_count==64, "Quarry has stepped rock banks and rubble")
+	_check(country.driving_surface_at(Vector2(14,270))=="gravel" and country.driving_surface_at(Vector2(14,258))=="gravel", "Quarry haul road joins forest trail")
+	var quarry_snapshot: Dictionary = slot.capture(session_world)
+	quarry_snapshot.player.position = [14.0,0.05,290.0]
+	_check(slot.validate(quarry_snapshot,session_world) and country.contains_position(Vector3(14,0,290)), "Quarry coordinates accepted by local save")
+	country.update_discovery(0.0,Vector3(14,0.05,290),true)
+	_check(country.quarry_discovered and country.discovery_name=="Abandoned Quarry" and slot.capture(session_world).exploration.quarry_discovered, "Quarry discovery registers and persists")
 	var lookout_entrance := PhysicsRayQueryParameters3D.create(Vector3(27,2.7,246),Vector3(29,2.7,246),1)
 	var lookout_wall_ray := PhysicsRayQueryParameters3D.create(Vector3(31,2.7,242),Vector3(31,2.7,244),1)
 	_check(country.lookout_wall_count==10 and country_space.intersect_ray(lookout_entrance).is_empty() and not country_space.intersect_ray(lookout_wall_ray).is_empty(), "Lookout has open entrance and solid timber walls")
@@ -1133,6 +1144,12 @@ func _run() -> void:
 	_check(country.creek_depth_at(Vector3(-26,country.creek_level(230)+0.25,230))==0.0, "Bridge stays dry above creek")
 	_check(country.creek_bank_rock_count==64 and country.driving_surface_at(Vector2(-10,230))=="gravel", "Creek banks and connected path constructed")
 	_check(country.creek_audio.stream is AudioStreamWAV and country.creek_audio.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD, "Creek uses bounded looping spatial audio")
+	_check(country.creek_level(238)-country.creek_level(240)>0.48, "Creek drops through physical cascade")
+	_check(country.creek_water_radius(246)>3.0 and country.creek_bed_depth(246)>0.5, "Downstream pool is wider and deeper")
+	var pool_ray := PhysicsRayQueryParameters3D.create(Vector3(-26,5,246),Vector3(-26,-1,246),4)
+	var pool_hit: Dictionary = country_space.intersect_ray(pool_ray)
+	_check(not pool_hit.is_empty() and absf(pool_hit.position.y-country.ridge_forest_height(-26,246))<0.03 and country.creek_depth_at(pool_hit.position)>0.5, "Pool has physical wadeable floor")
+	_check(country.cascade_rock_count==24 and country.cascade_moss_count==24 and country.driving_surface_at(Vector2(-33,244))=="gravel", "Mossy stones and connected shore path constructed")
 	var shelter_door := PhysicsRayQueryParameters3D.create(Vector3(-24,1,171),Vector3(-24,1,175),1)
 	var shelter_baffle := PhysicsRayQueryParameters3D.create(Vector3(-24,1,176),Vector3(-24,1,180),1)
 	_check(country.shelter_wall_count==9 and country_space.intersect_ray(shelter_door).is_empty() and not country_space.intersect_ray(shelter_baffle).is_empty(), "Shelter entrance is open and internal baffle is solid")
@@ -1350,7 +1367,7 @@ func _run() -> void:
 	blocked_pond_car.car.position = [51.0,0.02,126.0]
 	_check(not slot._safe_positions(blocked_pond_car,session_world), "Vehicle saves inside the pond patch are rejected")
 	var beyond_country: Dictionary = slot.capture(session_world)
-	beyond_country.player.position = [0.0,0.05,270.0]
+	beyond_country.player.position = [0.0,0.05,330.0]
 	_check(not slot.validate(beyond_country,session_world), "Out-of-bounds country position rejected")
 	touch_player.global_position = Vector3(-11,0.12,174)
 	touch_player.rotation.y = PI
@@ -1446,11 +1463,53 @@ func _run() -> void:
 	_check(not slot.validate(archive_invalid,session_world), "Malformed archive clue flag rejected")
 	_check(country.archive_panel_open and slot.capture(session_world).exploration.archive_panel_open, "Secret panel state persists")
 	var journal_entries: Array[String] = country.journal_entries()
-	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=5, "Journal includes found clues without duplicates")
+	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=6, "Journal includes found clues without duplicates")
 	country.restore_exploration(false,false)
 	_check(country.journal_entries().is_empty() and not country.archive_panel_open, "Fresh exploration hides all undiscovered clues")
 	_check(country.open_archive_panel(Vector3(-4.8,-2.95,191),true), "Concealed panel can open from archive side")
 	_check(slot.load_world(session_world) and country.journal_entries()==journal_entries, "Journal restores from saved discovery flags")
+	touch_player.global_position = Vector3(-21,country.ridge_forest_height(-21,230)+0.10,230)
+	touch_player.rotation.y = PI/2.0
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	touch_player.touch_move = Vector2(0,-1)
+	var bridge_crossed := false
+	for i in range(360):
+		await physics_frame
+		if touch_player.global_position.x< -30.5 and touch_player.is_on_floor():
+			bridge_crossed = true
+			break
+	touch_player.touch_move = Vector2.ZERO
+	_check(bridge_crossed, "Player physically walks across creek bridge")
+	var cave_passage_ray := PhysicsRayQueryParameters3D.create(Vector3(-49,1.85,246),Vector3(-35,1.85,246),1)
+	var cave_wall_ray := PhysicsRayQueryParameters3D.create(Vector3(-44,1.85,246),Vector3(-44,1.85,250),1)
+	_check(country_space.intersect_ray(cave_passage_ray).is_empty() and not country_space.intersect_ray(cave_wall_ray).is_empty(), "Rock shelter has open ends and physical rock walls")
+	touch_player.global_position = Vector3(-49,country.ROCK_CAVE_LEVEL+0.10,246)
+	touch_player.rotation.y = -PI/2.0
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	touch_player.touch_move = Vector2(0,-1)
+	var cave_crossed := false
+	for i in range(420):
+		await physics_frame
+		if touch_player.global_position.x> -35.5 and touch_player.is_on_floor():
+			cave_crossed = true
+			break
+	touch_player.touch_move = Vector2.ZERO
+	_check(cave_crossed, "Player physically walks through rock shelter")
+	var cave_near := Vector3(-42,0.85,246)
+	_check(not country.read_rock_cave(cave_near,false) and not country.read_rock_cave(Vector3(-42,4,246),true), "Cave clue requires nearby pedestrian on floor")
+	_check(country.read_rock_cave(cave_near,true) and country.journal_entries().has(country.ROCK_CAVE_TEXT), "Cave adds sixth story clue to journal")
+	touch_player.global_position = cave_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var cave_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	touch_player.global_position = Vector3(14,0.1,230)
+	_check(cave_saved and slot.load_world(session_world) and country.cave_note_found and country.cave_remaining==0.0 and absf(touch_player.global_position.x+42.0)<0.1, "Cave clue and interior position restore")
+	var cave_invalid: Dictionary = slot.capture(session_world)
+	cave_invalid.exploration.cave_note_found = "yes"
+	_check(not slot.validate(cave_invalid,session_world), "Malformed cave clue flag rejected")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
