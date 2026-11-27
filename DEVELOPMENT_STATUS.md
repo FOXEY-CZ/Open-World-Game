@@ -593,6 +593,8 @@
 
 - Extended 0.0.45 with four wiper modes Auto/Off/Slow/Fast (B on keyboard), temporary washer override (N), touch buttons in the upper-right row, localized labels and HUD mode display. Existing automatic mode remains default. Three additional assertions (308 expected total), existing 68 required renders. Washer is a temporary shader moisture increase with forced wiper sweep, not fluid jets; manual mode and washer state not saved. Touch layout and visual behavior await CI, real device testing and render review.
 
+- Verified 0.0.44 Windows 46068361097 and Android 46068361147; merged PR #40 at d5afc5e885d4a6e8d7dda5382210308f24955e6d. 0.0.45 ready for CI.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)
