@@ -9,6 +9,7 @@ var look_finger := -1
 var move_origin := Vector2.ZERO
 var rng := RandomNumberGenerator.new()
 var materials: Dictionary = {}
+var box_meshes: Dictionary = {}
 
 func _ready() -> void:
 	rng.seed = 27
@@ -52,10 +53,14 @@ func _box(p: Vector3, s: Vector3, color: Color, solid: bool = false, rotation_y:
 	root.rotation.y = rotation_y
 	add_child(root)
 	var instance := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = s
-	mesh.material = _material(color)
-	instance.mesh = mesh
+	# Reuse identical mesh resources; collision shapes remain per solid object.
+	var key := "%s|%s" % [str(s), color.to_html()]
+	if not box_meshes.has(key):
+		var mesh := BoxMesh.new()
+		mesh.size = s
+		mesh.material = _material(color)
+		box_meshes[key] = mesh
+	instance.mesh = box_meshes[key]
 	root.add_child(instance)
 	if solid:
 		var body := StaticBody3D.new()
