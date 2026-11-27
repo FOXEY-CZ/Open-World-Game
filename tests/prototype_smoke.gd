@@ -917,6 +917,10 @@ func _run() -> void:
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
+	_check(country.crop_count==240, "Farm crops are constructed in a single 240-instance batch")
+	var shed_ray := PhysicsRayQueryParameters3D.create(Vector3(-48,6,68),Vector3(-48,0,68),1)
+	var shed_hit: Dictionary = country_space.intersect_ray(shed_ray)
+	_check(not shed_hit.is_empty() and float(shed_hit.get("position",Vector3.ZERO).y)>3.2, "Farm equipment shed has solid exterior collision")
 	var country_ground := PhysicsRayQueryParameters3D.create(Vector3(0,4,100),Vector3(0,-2,100),1)
 	var country_hit: Dictionary = country_space.intersect_ray(country_ground)
 	_check(not country_hit.is_empty() and absf(float(country_hit.get("position",Vector3(0,99,0)).y))<0.1, "New district has a solid level ground collider")

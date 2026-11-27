@@ -108,7 +108,14 @@ jobs:
           "$TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee build/android/SIGNATURE.txt
           "$TOOLS/aapt" dump badging "$APK" | tee build/android/MANIFEST.txt
           grep -F "package: name='com.foxeygames.roadsyetunknown.dev'" build/android/MANIFEST.txt
-          grep -F "versionName='0.0.33'" build/android/MANIFEST.txt
+          VERSION="$(sed -n 's/^config\/version="\([^"]*\)"$/\1/p' project.godot)"
+          PRESET_VERSION="$(sed -n 's/^version\/name="\([^"]*\)"$/\1/p' export_presets.cfg)"
+          VERSION_CODE="$(sed -n 's/^version\/code=\([0-9][0-9]*\)$/\1/p' export_presets.cfg)"
+          test -n "$VERSION"
+          test "$VERSION" = "$PRESET_VERSION"
+          [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]
+          grep -F "versionName='$VERSION'" build/android/MANIFEST.txt
+          grep -F "versionCode='$VERSION_CODE'" build/android/MANIFEST.txt
           grep -F "native-code: 'arm64-v8a'" build/android/MANIFEST.txt
           grep -F "launchable-activity:" build/android/MANIFEST.txt
           unzip -Z1 "$APK" > /tmp/apk-entries.txt
