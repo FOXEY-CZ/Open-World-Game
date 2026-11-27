@@ -168,6 +168,24 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("21-windy-rain.png")):
 		quit(1)
 		return
+	world.weather.set_weather("Clear",true)
+	world.weather.wetness = 0.0
+	world.weather._apply()
+	camera.global_position = Vector3(59.0,1.4,22.0)
+	camera.look_at(Vector3(66.0,2.1,3.0))
+	camera.fov = 70.0
+	camera.make_current()
+	if not await _save_frame(folder.path_join("22-verge-grass.png")):
+		quit(1)
+		return
+	world.weather.set_weather("Rain",true)
+	world.weather.advance(40.0)
+	world.weather._apply()
+	for i in range(90):
+		await physics_frame
+	if not await _save_frame(folder.path_join("23-wind-vegetation.png")):
+		quit(1)
+		return
 	quit(0)
 
 func _save_frame(path: String) -> bool:
