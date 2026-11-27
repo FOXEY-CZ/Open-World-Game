@@ -3,7 +3,9 @@ config_version=5
 
 [application]
 config/name="Roads Yet Unknown"
-config/version="0.0.31"
+config/icon="res://assets/branding/app_icon.svg"
+config/version="0.0.32"
+config/quit_on_go_back=false
 run/main_scene="res://scenes/session.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
 
@@ -11,7 +13,10 @@ config/features=PackedStringArray("4.3", "Mobile")
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
+window/handheld/orientation=0
 
 [rendering]
 renderer/rendering_method="mobile"
-renderer/rendering_method.mobile="mobile"
+renderer/rendering_method.mobile="gl_compatibility"
+
+textures/vram_compression/import_etc2_astc=true

@@ -26,7 +26,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	startup_check = "--verify-startup" in OS.get_cmdline_user_args()
 	language.load_preferences()
-	device_settings.load_preferences()
+	device_settings.load_preferences(OS.has_feature("android"))
 	_make_world()
 	device_settings.apply(world)
 	_build_menu()
@@ -96,7 +96,7 @@ func _build_menu() -> void:
 	buttons.add_theme_constant_override("separation",8)
 	content.add_child(buttons)
 	footer = Label.new()
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.31"
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.32"
 	footer.add_theme_font_size_override("font_size",12)
 	footer.add_theme_color_override("font_color",Color("#91a3aa"))
 	content.add_child(footer)
@@ -131,7 +131,7 @@ func _set_menu(state: String, title: String, description: String) -> void:
 	_clear_buttons()
 
 func show_title(note: String = "") -> void:
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.31"
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.32"
 	title_camera.make_current()
 	_set_menu("title","Personal world",note if not note.is_empty() else "Your world. Your choices. Your story.")
 	_button("Continue",request_continue,not has_save())
@@ -225,19 +225,30 @@ func confirm_title() -> void:
 func can_save() -> bool:
 	return save_authorized or not has_save()
 
+func _go_back() -> void:
+	if menu_state=="playing":
+		pause_game()
+	elif menu_state=="pause":
+		resume_game()
+	elif menu_state=="device_settings":
+		show_settings(settings_return)
+	elif menu_state=="settings":
+		_leave_settings()
+	elif menu_state in ["confirm_save","confirm_title"]:
+		_show_pause()
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_ESCAPE:
-		if menu_state=="playing":
-			pause_game()
-		elif menu_state=="pause":
-			resume_game()
-		elif menu_state=="device_settings":
-			show_settings(settings_return)
-		elif menu_state=="settings":
-			_leave_settings()
-		elif menu_state in ["confirm_save","confirm_title"]:
-			_show_pause()
+		_go_back()
 		get_viewport().set_input_as_handled()
+
+func _notification(what: int) -> void:
+	if not is_node_ready():
+		return
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
+		_go_back()
+	elif what==NOTIFICATION_APPLICATION_PAUSED and OS.has_feature("android") and menu_state=="playing":
+		pause_game()
 
 func _physics_process(delta: float) -> void:
 	if pending_load:
@@ -274,7 +285,7 @@ func change_language(value: String) -> void:
 	if not language.set_locale(value):
 		show_settings(settings_return,"Settings could not be saved.")
 		return
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.31"
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.32"
 	world.refresh_touch_labels()
 	world.refresh_hud()
 	show_settings(settings_return)
