@@ -488,7 +488,13 @@ func _capture() -> void:
 		quit(1)
 		return
 	rain_car.speed = 0.0
-	rain_car.set_rain_visuals(0.0,0.0)
+	rain_car.set_rain_visuals(1.0,0.25)
+	rain_car.driver_camera.make_current()
+	if not await _save_frame(folder.path_join("68-rainy-windshield.png")):
+		quit(1)
+		return
+	rain_car.set_rain_visuals(0.0,90.0)
+	rain_car.set_rain_visuals(0.0,0.1)
 	paused = false
 	quit(0)
 
