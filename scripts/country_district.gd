@@ -37,6 +37,10 @@ var shelter_wall_count := 0
 const CELLAR_CUTOUT := Rect2(-16,176,10,18)
 var cellar_floor: MeshInstance3D
 var cellar_ramp: MeshInstance3D
+const CELLAR_TRANSMITTER := Vector3(-9,-2.05,192)
+const CELLAR_TEXT := "Transmitter log: The distress call was scheduled to repeat. Someone sealed the original recording below Shelter 07."
+var cellar_note_found := false
+var cellar_remaining := 0.0
 var crop_count := 0
 var nature_detail_count := 0
 var farm_track_count := 0
@@ -357,6 +361,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	note_remaining = maxf(0.0,note_remaining-delta)
 	relay_remaining = maxf(0.0,relay_remaining-delta)
 	post_remaining = maxf(0.0,post_remaining-delta)
+	cellar_remaining = maxf(0.0,cellar_remaining-delta)
 	if not post_discovered and on_foot and POST_SITE.has_point(Vector2(point.x,point.z)):
 		post_discovered = true
 		discovery_name = "Southwood Listening Post"
@@ -381,7 +386,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -392,6 +397,8 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	post_discovered = post_seen
 	post_note_found = post_read
 	post_remaining = 0.0
+	cellar_note_found = cellar_read
+	cellar_remaining = 0.0
 
 func _rest_details() -> void:
 	# Small picnic shelter beside the existing tables; keep parking clear.
@@ -1037,8 +1044,31 @@ func _build_cellar() -> void:
 		barrier.add_child(collider)
 		add_child(barrier)
 	_box(Vector3(-14,-2.5,192),Vector3(1.3,1.0,0.9),"#655645",true)
+	# Workbench, original transmitter, dials, cable and stored equipment.
+	_box(Vector3(-9,-2.28,192),Vector3(2.6,0.14,0.85),"#655645",true)
+	for x in [-10.1,-7.9]:
+		_box(Vector3(x,-2.65,192),Vector3(0.16,0.70,0.65),"#676d70",true)
+	_box(CELLAR_TRANSMITTER,Vector3(0.80,0.32,0.42),"#292e31")
+	_box(Vector3(-9.13,-2.02,191.78),Vector3(0.36,0.13,0.025),"#36594e")
+	for x in [-8.85,-8.70]:
+		_box(Vector3(x,-2.04,191.77),Vector3(0.08,0.08,0.05),"#b36d39")
+	_box(Vector3(-9.3,-1.69,192.1),Vector3(0.035,0.50,0.035),"#676d70")
+	_box(Vector3(-9.8,-2.19,192.1),Vector3(0.65,0.035,0.04),"#292e31")
+	for y in [-2.7,-2.1,-1.5]:
+		_box(Vector3(-15.35,y,190),Vector3(0.65,0.09,2.1),"#676d70",true)
+	_box(Vector3(-15.35,-2.48,189.5),Vector3(0.45,0.38,0.5),"#655645")
 	_box(Vector3(-11,1.4,175.6),Vector3(0.10,2.8,0.10),"#676d70")
 	_sign_text("LOWER ACCESS",Vector3(-11,2.5,175.5),PI,0.006)
+
+func can_read_cellar(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and point.y < -2.5 and CELLAR_CUTOUT.has_point(Vector2(point.x,point.z)) and point.distance_to(CELLAR_TRANSMITTER)<1.9
+
+func read_cellar(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_cellar(point,on_foot):
+		return false
+	cellar_note_found = true
+	cellar_remaining = 12.0
+	return true
 
 func contains_position(p: Vector3) -> bool:
 	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=198.0
