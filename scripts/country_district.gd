@@ -199,7 +199,7 @@ func _build_trees() -> void:
 func _build_farm_tracks() -> void:
 	# Two connected level gravel lanes north of the cultivated field.
 	# Surface overlays only; the original ground retains its collision.
-	_box(Vector3(-13,0.016,72.5),Vector3(3.2,0.032,8.0),"#8c8370")
+	_box(Vector3(-13,0.0155,72.5),Vector3(3.2,0.031,8.0),"#8c8370")
 	_box(Vector3(-32,0.016,77.4),Vector3(41.2,0.032,3.8),"#8c8370")
 	for z in [76.35,78.45]:
 		_box(Vector3(-32,0.019,z),Vector3(40.0,0.038,0.65),"#a49a85")
