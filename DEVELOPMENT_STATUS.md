@@ -7,12 +7,20 @@
 - Target platforms: Windows and Android; crossplay is a goal, not implemented.
 - Added a minimal 3D startup scene, camera, environment, sunlight and diagnostic label.
 - Mobile renderer selected provisionally to support the planned PC/mobile target; revisit after graphics and device testing.
-- No game genre, world, player controller or gameplay selected yet.
 - No GitHub Pages or second repository planned.
 - Engine launch, rendering, exports and CI are not verified or configured yet.
 
+## Approved creative direction (2026-11-27)
+- A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
+- Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
+- PC/mobile crossplay is a target.
+- Proposed modes: offline solo, invited co-op, and public/private online sessions. Exact hosting, persistence, player counts and progression rules remain undecided.
+- Suggested environments: towns, rural settlements, forests, mountains, lakes and mysterious locations. Specific map layout and mechanics are not approved yet.
+- Camera perspective, core gameplay loop, story premise, visual direction, scope and game title remain open.
+- No gameplay or networking implemented yet.
+
 ## Next milestone
-1. Define the game concept together before building gameplay.
+1. Define player perspective, core gameplay loop and scope together.
 2. Choose a shared stable Godot 4 version and run the bootstrap locally.
 3. Set up headless import/smoke checks and native build automation.
 4. Create a playable visual-quality prototype and measure performance on real devices.
