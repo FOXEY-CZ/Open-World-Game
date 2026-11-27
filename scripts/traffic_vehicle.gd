@@ -12,6 +12,7 @@ var traffic_active := true
 func _ready() -> void:
 	traffic_visual = true
 	super._ready()
+	collision_mask = 3
 	rotation.y = 0.0 if direction < 0.0 else PI
 
 func _physics_process(delta: float) -> void:
