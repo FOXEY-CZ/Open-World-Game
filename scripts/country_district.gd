@@ -6,6 +6,7 @@ const AREA := 14400.0
 var world
 var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area"]
 var tree_count := 0
+var crop_count := 0
 
 func build(game_world) -> void:
 	world = game_world
@@ -20,6 +21,9 @@ func build(game_world) -> void:
 	_farm()
 	_rest_area()
 	_build_trees()
+	_service_details()
+	_farm_details()
+	_rest_details()
 	# Original, non-real-world direction sign.
 	box.call(Vector3(7,1.1,56),Vector3(0.10,2.2,0.10),Color("#727779"),true)
 	box.call(Vector3(7,2.25,56),Vector3(3.0,0.9,0.10),Color("#36594e"))
@@ -103,6 +107,57 @@ func _rest_area() -> void:
 	_box(Vector3(21,1.2,108.5),Vector3(0.12,2.4,0.12),"#727779",true)
 	_box(Vector3(21,2.2,108.5),Vector3(3.8,0.8,0.12),"#36594e")
 	_sign_text("PINEWAY REST AREA",Vector3(21,2.2,108.42),PI,0.0075)
+
+func _service_details() -> void:
+	# Trim, pump controls and protective bollards outside the traffic aisles.
+	for x in [20.0,34.0]:
+		_box(Vector3(x,1.55,77.82),Vector3(0.18,3.0,0.12),"#36594e")
+	_box(Vector3(27,0.13,77.25),Vector3(15,0.25,1.2),"#a5a29a")
+	_box(Vector3(27,2.4,77.25),Vector3(4.0,0.18,1.35),"#36594e")
+	for z in [77.0,83.0]:
+		for side in [-1,1]:
+			_box(Vector3(12.5+side*0.49,0.8,z),Vector3(0.10,1.0,0.12),"#292e31")
+		for x in [11.85,13.15]:
+			_box(Vector3(x,0.45,z+0.78),Vector3(0.15,0.9,0.15),"#d7ad49",true)
+	# Original roadside price board; intentionally no currency or prices yet.
+	_box(Vector3(6.6,1.65,64),Vector3(0.20,3.3,0.22),"#424b48",true)
+	_box(Vector3(6.6,2.65,64),Vector3(1.7,1.2,0.20),"#36594e")
+	_sign_text("PINEWAY",Vector3(6.6,2.88,63.89),PI,0.007)
+	_sign_text("SERVICE",Vector3(6.6,2.45,63.89),PI,0.007)
+
+func _farm_details() -> void:
+	# Small equipment shed away from the access path; solid exterior.
+	_box(Vector3(-48,1.65,68),Vector3(7,3.3,5),"#7e7565",true)
+	_box(Vector3(-48,3.38,68),Vector3(7.5,0.20,5.5),"#56514e")
+	_box(Vector3(-48,1.35,70.56),Vector3(3.1,2.7,0.12),"#493c32")
+	# Crops use one shared batch, not hundreds of individual mesh nodes.
+	var crop_mesh := BoxMesh.new()
+	crop_mesh.size = Vector3(0.42,0.32,0.48)
+	crop_mesh.material = world._material(Color("#718052"))
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = crop_mesh
+	batch.instance_count = 240
+	for row in range(10):
+		for plant in range(24):
+			var x := -49.0+row*3.1
+			var z := 87.0+plant*1.55
+			var h := 0.75+0.25*sin(float(row*13+plant)*1.7)
+			var basis := Basis.IDENTITY.scaled(Vector3(1,h,1))
+			batch.set_instance_transform(row*24+plant,Transform3D(basis,Vector3(x,0.07+0.16*h,z)))
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = batch
+	add_child(instance)
+	crop_count = batch.instance_count
+
+func _rest_details() -> void:
+	# Small picnic shelter beside the existing tables; keep parking clear.
+	for x in [27.5,33.5]:
+		for z in [111.5,116.5]:
+			_box(Vector3(x,1.25,z),Vector3(0.18,2.5,0.18),"#655645",true)
+	_box(Vector3(30.5,2.58,114),Vector3(6.6,0.20,5.6),"#56514e")
+	for x in [11.0,14.2,17.4,20.6,23.8]:
+		_box(Vector3(x,0.026,127),Vector3(0.07,0.01,4.4),"#e0ded1")
 
 func _build_trees() -> void:
 	var random := RandomNumberGenerator.new()
