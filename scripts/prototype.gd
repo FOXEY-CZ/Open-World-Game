@@ -564,7 +564,7 @@ func _process(_delta: float) -> void:
 func refresh_hud() -> void:
 	if is_instance_valid(hud):
 		if touch_mode():
-			hud.size.x = maxf(120.0,get_viewport().get_visible_rect().size.x-160.0*touch_controls.layout_scale(get_viewport().get_visible_rect().size)-18.0)
+			hud.size.x = maxf(120.0,get_viewport().get_visible_rect().size.x-(350.0 if player.driving else 160.0)*touch_controls.layout_scale(get_viewport().get_visible_rect().size)-18.0)
 		var hint := language.label("Left drag: move | Right drag: look") if touch_mode() else language.label("WASD | Shift | Space | V: FPS/TPS | Esc: menu")
 		var mode := "FPS" if player.first_person else "TPS"
 		if player.driving:
