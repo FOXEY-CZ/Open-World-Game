@@ -120,6 +120,13 @@
 - Windows startup still requires ordered readiness markers, successful process exit and checksum. Only one exact post-readiness dummy renderer shutdown diagnostic may be reported as a warning; all other errors fail. New lighting changes and startup checks remain unverified. PR #1 remains open and unmerged.
 - Next: retrieve a fresh run for the repaired workflow, review both jobs and compare rendered screenshots; merge only after reviewing results.
 
+## 0.0.7 — First passing Windows verification and merge (2026-11-27)
+
+- PR #1 run 46014951055: export job 140559594708 and Windows launch job 140560313031 both succeeded. Actual Godot 4.3 OpenGL Compatibility smoke tests (13 assertions), three screenshots and Windows x64 export succeeded. Windows log confirms RYU_STARTUP_READY and RYU_STARTUP_PHYSICS_OK, verified checksum and zero exit code. One exact known dummy renderer teardown error remains and was classified as a warning after the readiness markers; not fixed.
+- Merged verified PR #1 into main at 45db2282283eabbf3a52cdcee0e246165e9b9718. Current successful private artifacts: Windows 15205756893 and screenshots 15204617952, expire 2026-12-04.
+- Downloaded and inspected actual screenshots from this run. Distant landscape base now fills the background, but horizon remains empty, white facades and sidewalks are still too bright, avatar and vegetation are visibly primitive. Screenshot FPS (4–5) reflects CPU software rendering, not real GPU performance. No physical Windows graphics/input test or Android test yet.
+- Next: use a new private PR for visual iteration, prioritize believable vegetation/landscape silhouettes, material response and character assets over additional graybox buildings. Keep strict rendered smoke checks, compare captures, and distinguish Windows headless validation from real GPU testing.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
