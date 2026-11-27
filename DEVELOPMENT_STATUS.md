@@ -227,6 +227,14 @@
 - Inspected actual cockpit and chase screenshots. Roof now occupies less of the frame; speed display and wheel are prominent, lining is present but boxy and exterior still primitive. Capture reports 3–5 FPS on software renderer, not physical GPU performance.
 - Next: first walking NPCs with simple waypoint routines, safe pedestrian routes and identity/interaction foundations. Keep verified vehicle controller unchanged. Physical device rendering/input, production assets, Android export and multiplayer remain outstanding.
 
+## 0.0.14 — First pedestrians and interaction (2026-11-27)
+
+- Added four named NPCs with unique IDs, occupation metadata, outfit/skin/hair colors and walking speeds. Reuse configurable avatar geometry with reduced mesh segments and walking cadence. Player default appearance preserved.
+- NPCs patrol separate sidewalk segments at x +/-5.15, turn at route endpoints, pause and retry on obstruction. CharacterBody3D collision layer 2, mask 3: NPCs yield to world/player/car and each other; player/car masks deliberately unchanged, so NPCs do not block the player or car. No crossings, navigation mesh, work routines or avoidance planning yet.
+- F or Talk button greets a nearby visible pedestrian (2.4m range, ray clearance). NPC turns toward greeting origin, pauses three seconds, tracks greeting count in session and resumes route. Four-second HUD reply; repeat greeting rejected during pause. No dialogue tree, voice, persistence or relationship effects.
+- Eight new assertions (53 expected total), seventh actual screenshot 07-pedestrians.png required by CI. Version 0.0.14 in feature/pedestrians-014, pending rendered tests/export and performance review. Main remains verified 0.0.13.
+- Next: verify patrol/greeting and render, address NPC collision behavior and performance; then expand world simulation. No production character asset, Android export or multiplayer yet.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
