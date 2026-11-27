@@ -550,6 +550,11 @@
 
 - Extended 0.0.40 with shallow-water alpha blending, two bounded procedural step ripple slots with entry/movement triggers and fade, backdrop cutout and lower distant base to avoid hiding basin geometry, and dynamic HUD version metadata. Two added assertions (268 expected total) and mandatory frame 55. Water remains a simplified alpha-blended surface, not refraction or real reflections; no splash particles, swimming or underwater camera. Verified 0.0.39 Android 46064443685 and Windows 46064443705; merged PR #35 at 396f2fce97b51b11b6e3cd27d8fabae8c33bdc79. 0.0.40 pending verification.
 
+## 0.0.41 — Splash and wading audio (2026-11-27)
+
+- 0.0.41 adds a bounded 24-instance droplet pool (two 12-drop slots linked to existing step ripples), deterministic ballistic splash motion, quality-dependent 4/8/12 droplets per event, and original 0.2-second synthesized mono 22.05 kHz splash sound through a spatial AudioStreamPlayer3D. Droplets hidden when expired; no new physics bodies or particle simulation. Four additional assertions (272 expected) and mandatory capture 56. Audio is procedural noise, not recorded water; subjective sound quality, visual appearance and real-device runtime are unverified. Separate branch from 0.0.40 head; do not merge until prerequisites and CI succeed.
+- 0.0.40 Android 46065420356 succeeded; Windows 46065420320 was in progress at initial review.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)
