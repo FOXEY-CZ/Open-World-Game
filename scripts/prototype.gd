@@ -80,8 +80,8 @@ func _build_world() -> void:
 		_box(Vector3(0, 0.025, z), Vector3(0.11, 0.015, 2.8), Color("#e5d7a4"))
 	for i in range(4):
 		var z: float = -31.0 + i * 19.0
-		_house(Vector3(-15, 0, z), Color("#b4b2a1") if i % 2 == 0 else Color("#a18b78"), 1)
-		_house(Vector3(15, 0, z + 4), Color("#d0c8b7") if i % 2 == 0 else Color("#779090"), -1)
+		_house(Vector3(-15, 0, z), Color("#b4b2a1") if i % 2 == 0 else Color("#a18b78"), 1, i % 3)
+		_house(Vector3(15, 0, z + 4), Color("#d0c8b7") if i % 2 == 0 else Color("#779090"), -1, (i + 1) % 3)
 	# Fences at the ends of the local test area.
 	for z in [-49.5, 49.5]:
 		_box(Vector3(0, 0.8, z), Vector3(120, 1.7, 0.25), Color("#70746a"), true)
@@ -96,34 +96,74 @@ func _build_world() -> void:
 		_box(Vector3(-5.65, 4.35, z), Vector3(1.4, 0.16, 0.22), Color("#727779"))
 		_box(Vector3(-5.05, 4.22, z), Vector3(0.45, 0.12, 0.40), Color("#ded7c3"))
 
-func _house(p: Vector3, wall: Color, facing: int) -> void:
-	_box(p + Vector3(0, 1.7, 0), Vector3(10, 3.4, 12), wall, true)
+func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
+	# Three related fixed architectural types; retain the footprint for physics tests.
+	var extra: float = 2.8 if style == 1 else 0.0
+	var height := 3.4 + extra
+	var roof_color := Color("#3d4247") if style == 2 else Color("#56514e")
+	var trim := Color("#dedad1") if style != 2 else Color("#3c464a")
+	_box(p + Vector3(0, height * 0.5, 0), Vector3(10, height, 12), wall, true)
 	_box(p + Vector3(0, 0.18, 0), Vector3(10.2, 0.36, 12.2), Color("#77746d"))
-	_box(p + Vector3(0, 3.5, 0), Vector3(10.5, 0.24, 12.5), Color("#484b4c"))
+	_box(p + Vector3(0, height + 0.10, 0), Vector3(10.5, 0.24, 12.5), roof_color)
 	for j in [-1, 1]:
 		var roof := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
 		mesh.size = Vector3(5.55, 0.18, 12.6)
-		mesh.material = _material(Color("#56514e"))
+		mesh.material = _material(roof_color)
 		roof.mesh = mesh
-		roof.position = p + Vector3(j * 2.64, 4.35, 0)
+		roof.position = p + Vector3(j * 2.64, 4.35 + extra, 0)
 		roof.rotation.z = -j * 0.31
 		add_child(roof)
-	_gable(p, -6.03, wall)
-	_gable(p, 6.03, wall)
-	_box(p + Vector3(0, 5.20, 0), Vector3(0.18, 0.16, 12.65), Color("#56514e"))
+	_gable(p + Vector3(0, extra, 0), -6.03, wall)
+	_gable(p + Vector3(0, extra, 0), 6.03, wall)
+	_box(p + Vector3(0, 5.20 + extra, 0), Vector3(0.18, 0.16, 12.65), roof_color)
 	for j in [-1, 1]:
-		_box(p + Vector3(j * 5.36, 3.52, 0), Vector3(0.14, 0.15, 12.7), Color("#474b4d"))
+		_box(p + Vector3(j * 5.36, 3.52 + extra, 0), Vector3(0.14, 0.15, 12.7), roof_color)
+		# Gutters and downpipes.
+		_box(p + Vector3(j * 5.12, height * 0.5, 5.65), Vector3(0.085, height, 0.085), roof_color)
+		# Windows on both long facades, with a different layout on the rear.
+		for offset in [-3.6, 3.6]:
+			_window_x(p + Vector3(j * 5.025, 1.85, offset), j, trim)
+			if style == 1:
+				_window_x(p + Vector3(j * 5.025, 4.62, offset), j, trim)
+		if j != facing:
+			_window_x(p + Vector3(j * 5.025, 1.85, 0), j, trim)
 	var front: float = p.x + facing * 5.025
-	_box(Vector3(front, 1.12, p.z), Vector3(0.12, 2.24, 1.05), Color("#493c32"))
-	for z in [-3.6, 3.6]:
-		_box(Vector3(front, 1.85, p.z + z), Vector3(0.12, 1.44, 1.8), Color("#ddd9cf"))
-		_box(Vector3(front + facing * 0.08, 1.85, p.z + z), Vector3(0.08, 1.22, 1.56), Color("#43555f"))
-		_box(Vector3(front + facing * 0.14, 1.85, p.z + z), Vector3(0.07, 1.28, 0.075), Color("#ddd9cf"))
-	_box(Vector3(front + facing * 0.7, 0.008, p.z), Vector3(1.5, 0.016, 2.0), Color("#a5a29a"))
+	_box(Vector3(front, 1.12, p.z), Vector3(0.12, 2.24, 1.16), trim)
+	_box(Vector3(front + facing * 0.075, 1.08, p.z), Vector3(0.09, 2.08, 0.96), Color("#493c32"))
+	_box(Vector3(front + facing * 0.14, 1.05, p.z + 0.33), Vector3(0.045, 0.055, 0.16), Color("#b1a695"))
+	# Small canopy over the front entrance.
+	_box(Vector3(front + facing * 0.53, 2.42, p.z), Vector3(1.25, 0.16, 1.75), roof_color)
+	_box(Vector3(front + facing * 0.38, 2.27, p.z - 0.67), Vector3(0.83, 0.11, 0.09), trim)
+	_box(Vector3(front + facing * 0.38, 2.27, p.z + 0.67), Vector3(0.83, 0.11, 0.09), trim)
+	# Connected walkway, staying flush with the ground for the current controller.
+	_box(Vector3(front + facing * 1.95, 0.009, p.z), Vector3(3.9, 0.018, 1.65), Color("#a5a29a"))
+	# Chimney on the roof, with contrasting cap.
+	_box(p + Vector3(1.3, 5.05 + extra, -3.1), Vector3(0.65, 1.7, 0.64), Color("#87695b"))
+	_box(p + Vector3(1.3, 5.94 + extra, -3.1), Vector3(0.82, 0.12, 0.81), roof_color)
+	for offset in [-3.1, 3.1]:
+		_window_z(p + Vector3(offset, 1.85, -6.025), -1, trim)
+		_window_z(p + Vector3(offset, 1.85, 6.025), 1, trim)
+	if style == 2:
+		# Timber-style trim on the Scandinavian-inspired variant.
+		for offset in [-5.7, -1.5, 1.5, 5.7]:
+			_box(Vector3(front + facing * 0.035, 1.89, p.z + offset), Vector3(0.045, 2.93, 0.12), trim)
+
+func _window_x(at: Vector3, facing: int, trim: Color) -> void:
+	_box(at, Vector3(0.12, 1.44, 1.8), trim)
+	_box(at + Vector3(facing * 0.08, 0, 0), Vector3(0.08, 1.22, 1.56), Color("#43555f"))
+	_box(at + Vector3(facing * 0.14, 0, 0), Vector3(0.07, 1.28, 0.075), trim)
+	_box(at + Vector3(facing * 0.14, 0.16, 0), Vector3(0.07, 0.065, 1.59), trim)
+	_box(at + Vector3(facing * 0.10, -0.75, 0), Vector3(0.30, 0.09, 1.95), trim)
+
+func _window_z(at: Vector3, facing: int, trim: Color) -> void:
+	_box(at, Vector3(1.8, 1.44, 0.12), trim)
+	_box(at + Vector3(0, 0, facing * 0.08), Vector3(1.56, 1.22, 0.08), Color("#43555f"))
+	_box(at + Vector3(0, 0, facing * 0.14), Vector3(0.075, 1.28, 0.07), trim)
+	_box(at + Vector3(0, 0.16, facing * 0.14), Vector3(1.59, 0.065, 0.07), trim)
+	_box(at + Vector3(0, -0.75, facing * 0.10), Vector3(1.95, 0.09, 0.30), trim)
 
 func _gable(p: Vector3, z: float, color: Color) -> void:
-	# Two-sided triangle mesh closes each open end of the roof.
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var a := Vector3(-5.0, 3.60, z)
@@ -201,7 +241,7 @@ func _build_hud() -> void:
 func _process(_delta: float) -> void:
 	if is_instance_valid(hud):
 		var hint := "Left drag: move | Right drag: look" if DisplayServer.is_touchscreen_available() else "WASD | Shift | Space | V: FPS/TPS | Esc: mouse"
-		hud.text = "ROADS YET UNKNOWN  |  0.0.5  |  %s  |  %d FPS\n%s" % ["FPS" if player.first_person else "TPS", Engine.get_frames_per_second(), hint]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.6  |  %s  |  %d FPS\n%s" % ["FPS" if player.first_person else "TPS", Engine.get_frames_per_second(), hint]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
