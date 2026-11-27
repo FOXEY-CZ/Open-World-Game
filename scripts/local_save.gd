@@ -64,7 +64,10 @@ func _read(file_path: String, world) -> Dictionary:
 	var file := FileAccess.open(file_path,FileAccess.READ)
 	if file==null or file.get_length()>MAX_BYTES:
 		return {}
-	var data: Variant = JSON.parse_string(file.get_as_text())
+	var parser := JSON.new()
+	if parser.parse(file.get_as_text())!=OK:
+		return {}
+	var data: Variant = parser.data
 	return data if validate(data,world) else {}
 
 func _safe_positions(data: Dictionary, world) -> bool:
