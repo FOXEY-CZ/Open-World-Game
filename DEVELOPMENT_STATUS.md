@@ -666,3 +666,7 @@ Read this file and relevant source files before each development change. Update 
 
 - 0.0.34 Android run 46058761416 and Windows run 46058761287 completed successfully; merged PR #30 at 1db30fa58586dd33079b5527000b5ecee49afc9b. Windows artifact 15227717390, Android artifact 15227044162. Physical device rendering and input remain unverified.
 - 0.0.35 Android run 46059040694 succeeded; Windows run 46059040612 failed exactly one dry-thaw assertion. Horizon geometry and density checks passed. Suspected idle/physics frame synchronization under software rendering. Test now awaits two idle frames and three physics frames, logs grip/wetness/snow values and retains original assertion. Applied to 0.0.35 and 0.0.36. Retest pending; do not merge 0.0.35 yet.
+
+## Cellar ascent regression (2026-11-27)
+
+- Windows 0.0.47 run 46073246358 and 0.0.48 run 46073462641 each failed exactly the ramp-ascent assertion; descent and underground save checks passed. 0.0.47 Android 46073246357 passed. 0.0.48 Android 46073462636 exported an APK but manifest verification failed because export preset remained 0.0.47 (code 47). Flattened terrain around upper ramp lip with a four-meter blend to remove the suspected height discontinuity, moved decorative signpost aside and added position/velocity/floor diagnostic. No assertions relaxed or removed. Fresh CI required; ascent fix is a hypothesis, not verified. Further underground expansion deferred until safe egress is confirmed.
