@@ -71,7 +71,8 @@ func is_road(point: Vector2) -> bool:
 func connected(from_id: String,to_id: String) -> bool:
 	if not junctions.has(from_id) or not junctions.has(to_id):
 		return false
-	var seen: Dictionary = {from_id:true}
+	var seen: Dictionary = {}
+	seen[from_id] = true
 	var queue: Array[String] = [from_id]
 	while not queue.is_empty():
 		var current: String = queue.pop_front()
