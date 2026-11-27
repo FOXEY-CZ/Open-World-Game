@@ -201,8 +201,19 @@ func _run() -> void:
 	await _frames(3)
 	_check(world.greet_pedestrian() and walker.greeting_active and walker.greeting_count == 1, "Nearby pedestrian responds to greeting")
 	_check(not world.greet_pedestrian() and walker.greeting_count == 1, "Greeting cooldown prevents repeat")
-	await _frames(230)
-	_check(not walker.greeting_active and walker.pause_remaining <= 0.0 and walker.avatar.blend > 0.2, "Pedestrian resumes route after greeting")
+	# Observe actual resumed walking within a bounded window. A single fixed
+	# frame can fall into the normal waypoint pause after the greeting ends.
+	var resumed_walking := false
+	var resumed_distance := 0.0
+	for i in range(330):
+		var previous: Vector3 = walker.global_position
+		await _frames(1)
+		if not walker.greeting_active and walker.pause_remaining <= 0.0:
+			resumed_distance += walker.global_position.distance_to(previous)
+			if resumed_distance > 0.45 and walker.avatar.blend > 0.2:
+				resumed_walking = true
+				break
+	_check(resumed_walking, "Pedestrian resumes route after greeting")
 	# Real player collider is the obstruction for the autonomous driving check.
 	south.reset_route_position(Vector3(-2,0.02,-20))
 	south.collision_layer = 1
