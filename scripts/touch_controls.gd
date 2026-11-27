@@ -31,9 +31,9 @@ func button_rects(view: Vector2, driving: bool) -> Dictionary:
 	return result
 
 func _label(id: String) -> String:
-	if id=="interact" and (world.country.can_open_archive_panel(world.player.global_position,not world.player.driving) or world.country.can_open_cellar_door(world.player.global_position,not world.player.driving) or world.country.can_read_cellar(world.player.global_position,not world.player.driving)):
+	if id=="interact" and (world.country.can_open_signal_door(world.player.global_position,not world.player.driving) or world.country.can_open_archive_panel(world.player.global_position,not world.player.driving) or world.country.can_open_cellar_door(world.player.global_position,not world.player.driving) or world.country.can_read_cellar(world.player.global_position,not world.player.driving)):
 		return world.language.label("Inspect")
-	if id=="interact" and (world.country.can_read_archive(world.player.global_position,not world.player.driving) or world.country.can_read_rock_cave(world.player.global_position,not world.player.driving) or world.country.can_read_quarry_report(world.player.global_position,not world.player.driving)):
+	if id=="interact" and (world.country.can_read_archive(world.player.global_position,not world.player.driving) or world.country.can_read_rock_cave(world.player.global_position,not world.player.driving) or world.country.can_read_quarry_report(world.player.global_position,not world.player.driving) or world.country.can_read_pump_receiver(world.player.global_position,not world.player.driving) or world.country.can_read_mine_report(world.player.global_position,not world.player.driving) or world.country.can_read_signal_record(world.player.global_position,not world.player.driving)):
 		return world.language.label("Read log")
 	if id=="interact" and world.country.can_read_post(world.player.global_position,not world.player.driving):
 		return world.language.label("Inspect")

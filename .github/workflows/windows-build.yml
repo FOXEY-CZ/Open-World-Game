@@ -179,6 +179,18 @@ jobs:
           test -s visual-capture/111-quarry-crew-room.png
           test -s visual-capture/112-quarry-office.png
           test -s visual-capture/113-quarry-supervisor-log.png
+          test -s visual-capture/114-old-pumping-station.png
+          test -s visual-capture/115-pump-flooded-bay.png
+          test -s visual-capture/116-pump-receiver.png
+          test -s visual-capture/117-lower-quarry-access.png
+          test -s visual-capture/118-lower-quarry-interior.png
+          test -s visual-capture/119-lower-quarry-flashlight.png
+          test -s visual-capture/120-mine-gallery.png
+          test -s visual-capture/121-mine-ore-cart.png
+          test -s visual-capture/122-mine-inspection-room.png
+          test -s visual-capture/123-sealed-signal-door.png
+          test -s visual-capture/124-signal-installation.png
+          test -s visual-capture/125-signal-record.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

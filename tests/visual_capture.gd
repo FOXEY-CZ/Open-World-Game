@@ -749,6 +749,74 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("113-quarry-supervisor-log.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(0,3.8,262)
+	quality_camera.look_at(Vector3(-12,1.6,268))
+	if not await _save_frame(folder.path_join("114-old-pumping-station.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-8,1.8,269)
+	quality_camera.look_at(Vector3(-16,1.1,268))
+	if not await _save_frame(folder.path_join("115-pump-flooded-bay.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-8,1.7,267.4)
+	quality_camera.look_at(Vector3(-9,1.0,265.25))
+	if not await _save_frame(folder.path_join("116-pump-receiver.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(49,3.1,290)
+	quality_camera.look_at(Vector3(49,-0.4,303))
+	if not await _save_frame(folder.path_join("117-lower-quarry-access.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(49,-0.35,306)
+	quality_camera.look_at(Vector3(49,-0.6,313))
+	if not await _save_frame(folder.path_join("118-lower-quarry-interior.png")):
+		quit(1)
+		return
+	shelter_player.global_position = Vector3(49,-1.95,307)
+	shelter_player.rotation.y = PI
+	shelter_player.pitch = 0.0
+	if not shelter_player.flashlight_on:
+		shelter_player.toggle_flashlight()
+	shelter_player._apply_camera()
+	if not await _save_frame(folder.path_join("119-lower-quarry-flashlight.png")):
+		quit(1)
+		return
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(55.8,-0.3,310)
+	quality_camera.look_at(Vector3(66,-0.7,310))
+	if not await _save_frame(folder.path_join("120-mine-gallery.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(63,-0.3,309)
+	quality_camera.look_at(Vector3(59.5,-1.1,306.2))
+	if not await _save_frame(folder.path_join("121-mine-ore-cart.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(66,-0.3,300.5)
+	quality_camera.look_at(Vector3(68,-1.1,296.5))
+	if not await _save_frame(folder.path_join("122-mine-inspection-room.png")):
+		quit(1)
+		return
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(66,-0.3,298.2)
+	quality_camera.look_at(Vector3(66,-0.6,294.15))
+	if not await _save_frame(folder.path_join("123-sealed-signal-door.png")):
+		quit(1)
+		return
+	session.world.country.mine_report_found = true
+	session.world.country.open_signal_door(Vector3(66,-1.95,295.3),true)
+	quality_camera.global_position = Vector3(66,-0.3,292.2)
+	quality_camera.look_at(Vector3(65,-0.7,288))
+	if not await _save_frame(folder.path_join("124-signal-installation.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(63.6,-0.3,286.5)
+	quality_camera.look_at(Vector3(62,-1.0,285))
+	if not await _save_frame(folder.path_join("125-signal-record.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
