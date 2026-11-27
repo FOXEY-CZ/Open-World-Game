@@ -34,6 +34,9 @@ var post_remaining := 0.0
 var post_wall_count := 0
 const SHELTER_SITE := Rect2(-31,172,14,16)
 var shelter_wall_count := 0
+const CELLAR_CUTOUT := Rect2(-16,176,10,18)
+var cellar_floor: MeshInstance3D
+var cellar_ramp: MeshInstance3D
 var crop_count := 0
 var nature_detail_count := 0
 var farm_track_count := 0
@@ -86,6 +89,7 @@ func build(game_world) -> void:
 	_build_southwood()
 	_build_listening_post()
 	_build_shelter()
+	_build_cellar()
 	# Original, non-real-world direction sign.
 	box.call(Vector3(7,1.1,56),Vector3(0.10,2.2,0.10),Color("#727779"),true)
 	box.call(Vector3(7,2.25,56),Vector3(3.0,0.9,0.10),Color("#36594e"))
@@ -811,6 +815,8 @@ func _build_southwood() -> void:
 	surface.set_material(world._material(Color("#59644b")))
 	for x in range(-80,80,2):
 		for z in range(140,200,2):
+			if Rect2(x,z,2,2).intersects(CELLAR_CUTOUT):
+				continue
 			var a := Vector3(x,southwood_height(x,z),z)
 			var b := Vector3(x+2,southwood_height(x+2,z),z)
 			var c := Vector3(x,southwood_height(x,z+2),z+2)
@@ -871,6 +877,8 @@ func _build_southwood() -> void:
 			z += 8.0
 		if side<0.0 and SHELTER_SITE.grow(3.0).has_point(Vector2(x,z)):
 			x = -42.0-float(i%3)*3.0
+		if CELLAR_CUTOUT.grow(3.0).has_point(Vector2(x,z)):
+			x = -38.0-float(i%3)*3.0
 		var p := Vector3(x,southwood_height(x,z),z)
 		var h := random.randf_range(5.5,9.0)
 		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(h*0.07,h*0.85,h*0.07)),p+Vector3.UP*h*0.425))
@@ -987,6 +995,50 @@ func _build_shelter() -> void:
 	_sign_text("SHELTER 07",Vector3(-24,2.35,172.71),PI,0.006)
 	_box(Vector3(-27.2,0.45,185.8),Vector3(1.0,0.9,0.75),"#655645",true)
 	_box(Vector3(-25.6,0.35,185.8),Vector3(0.9,0.7,0.7),"#655645",true)
+
+func _cellar_surface(node_name: String, a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> MeshInstance3D:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world._material(Color("#77766d")))
+	for vertex in [a,b,c,b,d,c]:
+		surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = node_name
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	return node
+
+func _build_cellar() -> void:
+	# Separate physical entrance near Shelter 07; no teleport.
+	# The ramp descends three meters over eight meters.
+	cellar_ramp = _cellar_surface("CellarRamp",Vector3(-16,0,176),Vector3(-6,0,176),Vector3(-16,-3,184),Vector3(-6,-3,184))
+	cellar_floor = _cellar_surface("CellarFloor",Vector3(-16,-3,184),Vector3(-6,-3,184),Vector3(-16,-3,194),Vector3(-6,-3,194))
+	for x in [-15.85,-6.15]:
+		_box(Vector3(x,-1.3,185),Vector3(0.30,3.8,18),"#454b4d",true)
+	_box(Vector3(-11,-1.5,193.85),Vector3(10,3.0,0.3),"#454b4d",true)
+	_box(Vector3(-11,-0.12,189),Vector3(10,0.24,10),"#454b4d",true)
+	# Vehicle-only perimeter; pedestrians can enter the ramp.
+	for entry in [[Vector3(-11,0.5,176),Vector3(10,1,0.15)],[Vector3(-16,0.5,185),Vector3(0.15,1,18)],[Vector3(-6,0.5,185),Vector3(0.15,1,18)],[Vector3(-11,0.5,194),Vector3(10,1,0.15)]]:
+		var barrier := StaticBody3D.new()
+		barrier.collision_layer = 8
+		barrier.position = entry[0]
+		var collider := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = entry[1]
+		collider.shape = shape
+		barrier.add_child(collider)
+		add_child(barrier)
+	_box(Vector3(-14,-2.5,192),Vector3(1.3,1.0,0.9),"#655645",true)
+	_box(Vector3(-11,1.4,175.6),Vector3(0.10,2.8,0.10),"#676d70")
+	_sign_text("LOWER ACCESS",Vector3(-11,2.5,175.5),PI,0.006)
 
 func contains_position(p: Vector3) -> bool:
 	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=198.0
