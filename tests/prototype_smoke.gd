@@ -911,6 +911,55 @@ func _run() -> void:
 	_check(paused and session.menu_state=="pause", "System back action opens pause rather than exiting")
 	session._go_back()
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
+	# Actual traversal across the former southern boundary and persistence in the extension.
+	var country = session_world.country
+	_check(country!=null and country.landmark_names.size()==3 and country.tree_count==24, "Three new country landmarks and batched trees constructed")
+	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
+	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
+	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
+	var country_ground := PhysicsRayQueryParameters3D.create(Vector3(0,4,100),Vector3(0,-2,100),1)
+	var country_hit: Dictionary = country_space.intersect_ray(country_ground)
+	_check(not country_hit.is_empty() and absf(float(country_hit.get("position",Vector3(0,99,0)).y))<0.1, "New district has a solid level ground collider")
+	mobile.reset()
+	touch_car.set_occupied(false)
+	touch_player.set_driving(false)
+	mobile._check_mode()
+	touch_player.global_position = Vector3(0,0.05,47)
+	touch_player.rotation.y = PI
+	touch_player.velocity = Vector3.ZERO
+	await _frames(6)
+	touch_player.touch_move = Vector2(0,-1)
+	await _frames(90)
+	_check(touch_player.global_position.z>51.0 and touch_player.is_on_floor(), "Player walks through former boundary into country district")
+	touch_player.touch_move = Vector2.ZERO
+	touch_car.global_position = Vector3(0,0.02,47)
+	touch_car.rotation.y = PI
+	touch_car.speed = 0.0
+	touch_player.set_driving(true)
+	touch_car.set_occupied(true)
+	mobile._check_mode()
+	touch_car.drive_axis = Vector2(0,-1)
+	await _frames(150)
+	_check(touch_car.global_position.z>57.0 and touch_car.speed>3.0, "Vehicle drives through former boundary without obstruction")
+	touch_car.set_occupied(false)
+	touch_player.set_driving(false)
+	mobile._check_mode()
+	touch_car.speed = 0.0
+	touch_car.global_position = Vector3(18,0.02,120)
+	touch_car.rotation.y = 0.0
+	touch_player.global_position = Vector3(0,0.05,110)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(15)
+	_check(slot.save_world(session_world), "Save accepts an actual position in the extended district")
+	touch_player.global_position = Vector3(0,0.05,16)
+	touch_car.global_position = Vector3(7.25,0.02,18)
+	_check(slot.load_world(session_world) and touch_player.global_position.z>109.9 and touch_car.global_position.z>119.9, "Local save restores both positions in the extension")
+	var beyond_country: Dictionary = slot.capture(session_world)
+	beyond_country.player.position = [0.0,0.05,150.0]
+	_check(not slot.validate(beyond_country,session_world), "Out-of-bounds country position rejected")
+	for suffix in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(slot.path+suffix):
+			DirAccess.remove_absolute(slot.path+suffix)
 	session.queue_free()
 	await process_frame
 	print("Prototype smoke: ", failures.size(), " failures")

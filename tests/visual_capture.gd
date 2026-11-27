@@ -310,6 +310,29 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("41-mobile-driving.png")):
 		quit(1)
 		return
+	session.world.car.set_occupied(false)
+	session.world.player.set_driving(false)
+	session.world.touch_controls.hide()
+	session.world.hud_layer.hide()
+	session.world.weather.set_weather("Clear",true)
+	session.world.world_clock.set_hour(11.0)
+	session.world.climate.refresh()
+	quality_camera.global_position = Vector3(10,12,56)
+	quality_camera.look_at(Vector3(0,1.5,120))
+	quality_camera.make_current()
+	if not await _save_frame(folder.path_join("42-country-road.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(3.0,3.8,66.0)
+	quality_camera.look_at(Vector3(24,2.1,82))
+	if not await _save_frame(folder.path_join("43-service-stop.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-3.5,9.0,120)
+	quality_camera.look_at(Vector3(-32,1.8,82))
+	if not await _save_frame(folder.path_join("44-alder-farm.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

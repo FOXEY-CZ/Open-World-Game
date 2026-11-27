@@ -1,5 +1,5 @@
 extends Node3D
-## Deterministic scenery; no collision beyond the existing playable rectangle.
+## Deterministic scenery; terrain backdrop outside the extended playable rectangle.
 var rng := RandomNumberGenerator.new()
 var batches: Dictionary = {}
 var meshes: Dictionary = {}
@@ -24,7 +24,7 @@ func _ready() -> void:
 		var d := rng.randf_range(78, 155)
 		var p := Vector3(cos(a) * d, 0, sin(a) * d)
 		# Keep distant trees outside the playable boundary.
-		if absf(p.x) < 84.0 and absf(p.z) < 54.0:
+		if absf(p.x) < 84.0 and p.z > -54.0 and p.z < 145.0:
 			continue
 		p.y = _hill_height(p.x, p.z)
 		_tree(p, rng.randf_range(5.5, 10.0), i % 3, false)
@@ -32,7 +32,7 @@ func _ready() -> void:
 	_build_grass()
 
 func _hill_height(x: float, z: float) -> float:
-	var outside := Vector2(maxf(absf(x) - 85.0, 0.0), maxf(absf(z) - 55.0, 0.0)).length()
+	var outside := Vector2(maxf(absf(x)-85.0,0.0),maxf(maxf(-z-55.0,z-145.0),0.0)).length()
 	var edge := smoothstep(5.0, 55.0, outside)
 	return -0.07 + edge * (10.0 + 5.0 * sin(x * 0.021 + z * 0.014) + 4.0 * cos(z * 0.032 - x * 0.012))
 

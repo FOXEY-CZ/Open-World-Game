@@ -108,7 +108,7 @@ jobs:
           "$TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee build/android/SIGNATURE.txt
           "$TOOLS/aapt" dump badging "$APK" | tee build/android/MANIFEST.txt
           grep -F "package: name='com.foxeygames.roadsyetunknown.dev'" build/android/MANIFEST.txt
-          grep -F "versionName='0.0.32'" build/android/MANIFEST.txt
+          grep -F "versionName='0.0.33'" build/android/MANIFEST.txt
           grep -F "native-code: 'arm64-v8a'" build/android/MANIFEST.txt
           grep -F "launchable-activity:" build/android/MANIFEST.txt
           unzip -Z1 "$APK" > /tmp/apk-entries.txt

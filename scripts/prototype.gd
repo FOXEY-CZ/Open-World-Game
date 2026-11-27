@@ -3,6 +3,8 @@ extends Node3D
 const PlayerScript = preload("res://scripts/player.gd")
 const SurfaceDetail = preload("res://shaders/surface_detail.gdshader")
 const LandscapeScript = preload("res://scripts/landscape.gd")
+const CountryScript = preload("res://scripts/country_district.gd")
+var country: CountryScript
 const VehicleScript = preload("res://scripts/test_vehicle.gd")
 const PedestrianScript = preload("res://scripts/pedestrian.gd")
 const TrafficScript = preload("res://scripts/traffic_vehicle.gd")
@@ -177,9 +179,14 @@ func _build_world() -> void:
 	landscape.name = "Landscape"
 	add_child(landscape)
 	_build_street_details()
-	# Fences at the ends of the local test area.
-	for z in [-49.5, 49.5]:
-		_box(Vector3(0, 0.8, z), Vector3(160, 1.7, 0.25), Color("#70746a"), true)
+	# Preserve the north boundary; south opens into the next district.
+	_box(Vector3(0,0.8,-49.5),Vector3(160,1.7,0.25),Color("#70746a"),true)
+	for side in [-1,1]:
+		_box(Vector3(side*43.0,0.8,49.5),Vector3(74,1.7,0.25),Color("#70746a"),true)
+	country = CountryScript.new()
+	country.name = "CountryDistrict"
+	add_child(country)
+	country.build(self)
 	for x in [-79.5, 79.5]:
 		_box(Vector3(x, 0.8, 0), Vector3(0.25, 1.7, 100), Color("#70746a"), true)
 	for z in [-26, -12, 2, 16, 30]:
@@ -557,7 +564,7 @@ func refresh_hud() -> void:
 				hint += " | "+language.label("E: enter car")
 			if not nearby_name.is_empty() and not touch_mode():
 				hint += " | "+language.label("F: greet %s") % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.32  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.33  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		if save_feedback>0.0:
 			hud.text += " | " + language.label(local_save.message)
