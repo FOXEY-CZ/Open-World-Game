@@ -476,5 +476,57 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	_check(landscape.foliage_wind.is_equal_approx(weather.wind) and is_equal_approx(landscape.foliage_phase,weather.wind_time), "Live weather drives landscape shader")
+	var climate = world.climate
+	climate.running = false
+	clock.running = false
+	weather.automatic = false
+	weather.set_weather("Clear",true)
+	clock.day = 1
+	clock.set_hour(15.0)
+	climate.refresh()
+	_check(climate.year==1 and climate.season=="Summer" and climate.season_day==46, "Initial calendar starts in midsummer")
+	var summer_temperature: float = climate.temperature_c
+	var summer_leaf: Color = climate.leaf_color
+	clock.set_hour(3.0)
+	climate.refresh()
+	_check(summer_temperature-climate.temperature_c>10.0, "Day and night change air temperature")
+	clock.set_hour(15.0)
+	weather.set_weather("Rain",true)
+	climate.refresh()
+	_check(climate.temperature_c<summer_temperature-4.0, "Rain and cloud cover cool daytime air")
+	weather.set_weather("Clear",true)
+	clock.day = 45
+	clock.set_hour(23.95)
+	climate.refresh()
+	var boundary_leaf: Color = climate.leaf_color
+	_check(climate.season=="Summer" and climate.season_day==90, "Calendar reaches last summer day")
+	clock.advance(30.0)
+	climate.refresh()
+	_check(climate.season=="Autumn" and climate.season_day==1 and absf(climate.leaf_color.r-boundary_leaf.r)<0.02 and absf(climate.leaf_color.g-boundary_leaf.g)<0.02, "Midnight changes season without abrupt color jump")
+	clock.day = 91
+	clock.set_hour(15.0)
+	climate.refresh()
+	_check(climate.leaf_color.r>summer_leaf.r+0.2 and climate.leaf_color.r>climate.leaf_color.g, "Autumn foliage changes from green to warm color")
+	var climate_materials_ok := true
+	for material in landscape.foliage_materials:
+		var kind: String = landscape.foliage_kinds[material]
+		var expected: Color = climate.evergreen_color if kind=="evergreen" else (climate.grass_color if kind=="grass" else climate.leaf_color)
+		if material.get_shader_parameter("seasonal_color")!=expected:
+			climate_materials_ok = false
+	_check(climate_materials_ok and climate.evergreen_color.g>climate.evergreen_color.r, "Deciduous grass and evergreen palettes remain distinct")
+	var ground_material = world.materials[Color("#59644b")]
+	_check(ground_material.get_shader_parameter("climate_grass_color")==climate.grass_color and float(ground_material.get_shader_parameter("climate_grass_amount"))>0.0, "Ground shader receives seasonal grass palette")
+	clock.day = 181
+	clock.set_hour(3.0)
+	climate.refresh()
+	_check(climate.season=="Winter" and climate.temperature_c<0.0, "Winter nights can fall below freezing")
+	clock.day = 225
+	clock.set_hour(23.95)
+	clock.advance(30.0)
+	climate.refresh()
+	_check(climate.year==2 and climate.day_of_year==1 and climate.season=="Spring", "Calendar wraps into next year")
+	clock.day = 1
+	clock.set_hour(10.0)
+	climate.refresh()
 	print("Prototype smoke: ", failures.size(), " failures")
 	quit(0 if failures.is_empty() else 1)
