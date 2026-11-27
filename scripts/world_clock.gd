@@ -24,6 +24,12 @@ var moon_material: StandardMaterial3D
 var night_visibility := 0.0
 var observer_position := Vector3.ZERO
 var cloud_cover := 0.0
+const CloudShader = preload("res://shaders/cloud_dome.gdshader")
+var cloud_dome: MeshInstance3D
+var cloud_material: ShaderMaterial
+var cloud_drift := Vector2.ZERO
+var cloud_wind := Vector2.ZERO
+var cloud_quality := 2
 var weather_fog := 0.0
 var daylight_hours := 12.0
 var noon_altitude := 65.0
@@ -65,6 +71,7 @@ func configure(sun_node: DirectionalLight3D, env: Environment) -> void:
 		glass.emission_energy_multiplier = 0.0
 		window_materials.append(glass)
 	_build_celestial()
+	_build_cloud_dome()
 	_apply()
 
 func window_material_for(at: Vector3) -> StandardMaterial3D:
@@ -117,6 +124,26 @@ func _build_celestial() -> void:
 	moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	celestial.add_child(moon)
 
+func _build_cloud_dome() -> void:
+	cloud_material = ShaderMaterial.new()
+	cloud_material.shader = CloudShader
+	var sphere := SphereMesh.new()
+	sphere.radius = 250.0
+	sphere.height = 500.0
+	sphere.radial_segments = 48
+	sphere.rings = 24
+	sphere.material = cloud_material
+	cloud_dome = MeshInstance3D.new()
+	cloud_dome.name = "CloudDome"
+	cloud_dome.mesh = sphere
+	cloud_dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(cloud_dome)
+
+func set_cloud_quality(quality: int) -> void:
+	cloud_quality = clampi(quality,0,2)
+	cloud_dome.visible = cloud_quality>0
+	cloud_material.set_shader_parameter("fine_detail",cloud_quality==2)
+
 func register_lamp(at: Vector3) -> void:
 	var lens := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
@@ -155,10 +182,13 @@ func _process(delta: float) -> void:
 	if camera != null:
 		observer_position = camera.global_position
 		celestial.global_position = observer_position
+		cloud_dome.global_position = observer_position
 	_update_lamp_budget()
 	if not running:
 		return
 	advance(delta)
+	cloud_drift += cloud_wind*delta*0.0015
+	cloud_material.set_shader_parameter("drift",cloud_drift)
 	# Avoid rebuilding the procedural sky every rendered frame.
 	update_timer += delta
 	if update_timer >= 0.5:
@@ -175,7 +205,11 @@ func _apply() -> void:
 	sun.visible = sun.light_energy > 0.002
 	environment.ambient_light_energy = lerpf(0.12,0.30,daylight)*lerpf(1.0,0.78,cloud_cover)
 	environment.ambient_light_color = Color("#687ca7").lerp(Color("#bcc9d9"),daylight)
-	var horizon := Color("#17213a").lerp(Color("#9cabb8"),daylight).lerp(Color("#d58b69"),twilight*0.65)
+	cloud_material.set_shader_parameter("coverage",cloud_cover)
+	cloud_material.set_shader_parameter("daylight",daylight)
+	cloud_material.set_shader_parameter("twilight",twilight)
+	cloud_material.set_shader_parameter("sun_direction",sun.transform.basis.z.normalized())
+	var horizon := Color("#17213a").lerp(Color("#9cabb8"),daylight).lerp(Color("#e79b75"),twilight*0.82)
 	var cloud_color := Color("#17202d").lerp(Color("#929ca5"),daylight)
 	horizon = horizon.lerp(cloud_color,cloud_cover*0.85)
 	sky_material.sky_top_color = Color("#080f24").lerp(Color("#294f79"),daylight).lerp(cloud_color,cloud_cover)
