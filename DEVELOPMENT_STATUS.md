@@ -112,6 +112,14 @@
 - Visual changes are unverified pending fresh render and remain on the existing verification branch. No successful complete Windows verification run retrieved for 144181ce50048113075e7747e4093efdbf3a8615; do not merge until current PR checks are reviewed. Previous executable remains a test build.
 - Next: inspect new render and startup readiness checks; focus on authored character/vegetation assets and coherent landscape rather than increasing graybox object count.
 
+## 0.0.7 — Repair invalid verification workflow (2026-11-27)
+
+- No new PR runs were returned for 144181ce50048113075e7747e4093efdbf3a8615 or 5264de22d86d2bed52f317c181c3d8bd756652c0. Inspection of the actual branch workflow revealed malformed YAML: the previous PowerShell edit duplicated the log-upload block inside two regex strings. This is a workflow authoring error, not a game runtime failure.
+- Repaired the damaged block in branch commit 1982e9b3b734999a7ae49a9654d2548b54d5939f using literal message and stack-frame matching rather than regex anchors. Re-fetched and inspected the repaired Windows job; only one correctly placed upload step remains.
+- Added PR path triggers for project, scripts, scenes, shaders and tests to cover subsequent gameplay and graphics changes; main push build scope remains limited to build configuration.
+- Windows startup still requires ordered readiness markers, successful process exit and checksum. Only one exact post-readiness dummy renderer shutdown diagnostic may be reported as a warning; all other errors fail. New lighting changes and startup checks remain unverified. PR #1 remains open and unmerged.
+- Next: retrieve a fresh run for the repaired workflow, review both jobs and compare rendered screenshots; merge only after reviewing results.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
