@@ -341,6 +341,15 @@
 - Extracted and inspected actual screenshots 12 sunset, 13 night, 14 sunrise. Sunset warm horizon, midnight navy sky and five visible warm street-light pools, morning bright surfaces and long shadows confirmed. Night streets outside the five lamps remain dark; no illuminated house interiors, stars or moon. Morning still has harsh flat lighting. CPU software rendering 2–4 FPS is not a GPU benchmark.
 - Next: improve nocturnal visuals with lit windows, moon/stars, more street lights and automatic NPC headlights. Physical-device performance, Android, production assets and multiplayer outstanding.
 
+## 0.0.20 — Night atmosphere and light budgets (2026-11-27)
+
+- Added stylized camera-relative moon and deterministic 180-star MultiMesh field; visibility follows night twilight. No astronomical position/phase simulation, real sky shader or cloud occlusion.
+- Window glass uses three shared materials selected deterministically by position: always-night glow, evening-only glow, dark windows. Emission only, no interior rooms or actual indoor light.
+- Ten additional lamps along both side streets, 15 total. Eight nearest street SpotLight3D instances active at most, all night lenses glow. Distance selection follows active camera; no shadows. Not a real measured mobile performance guarantee.
+- NPC vehicles gain one centered low-cost headlight beam each, automatic switch-on using twilight level, beams culled beyond 35m from camera, glowing head/tail lenses remain at distance. Player manual lights unchanged.
+- Eight new assertions (102 expected total) verify sky visibility, window schedules, lamp budget, near/far NPC beams and daylight switching. Original lamp count test updated to 15. Two extra actual captures 15-night-windows.png and 16-night-traffic.png required. CI pending.
+- Version 0.0.20 in feature/night-atmosphere-020; main remains 0.0.19. Actual visual quality and physical device performance, Android, assets and multiplayer outstanding.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)
