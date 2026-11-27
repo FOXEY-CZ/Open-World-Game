@@ -59,6 +59,9 @@ func _run() -> void:
 	_check(identities.size() == 4, "Pedestrians have unique identities")
 	_check(routes_valid, "Pedestrian waypoints stay on sidewalks")
 	_check(world.traffic.size() == 2, "Two traffic vehicles spawned")
+	if world.traffic.size() != 2:
+		quit(1)
+		return
 	var north = world.traffic[0]
 	var south = world.traffic[1]
 	_check(north.route.get_baked_length()>200.0 and south.route.get_baked_length()>200.0 and north.route.get_point_position(0).is_equal_approx(north.route.get_point_position(north.route.point_count-1)) and south.route.get_point_position(0).is_equal_approx(south.route.get_point_position(south.route.point_count-1)), "Both cars have closed district routes")
