@@ -16,6 +16,11 @@ const POND_CUTOUT := Rect2(44,119,14,14)
 var pond_bank_segments := 0
 var pond_detail_count := 0
 var pond_material: ShaderMaterial
+var pond_ripple_count := 0
+var pond_ripples: Array[Vector4] = [Vector4(0,0,10,0),Vector4(0,0,10,0)]
+var pond_step_distance := 0.0
+var pond_last_position := Vector3.ZERO
+var pond_was_wading := false
 var driving_surfaces: Array[Dictionary] = []
 
 func build(game_world) -> void:
@@ -342,6 +347,27 @@ func _build_pond_basin() -> void:
 
 func pond_depth_at(point: Vector3) -> float:
 	return maxf(0.0,POND_LEVEL-point.y) if pond_contains(Vector2(point.x,point.z)) else 0.0
+
+func update_pond_ripples(delta: float, point: Vector3, wading: bool) -> void:
+	for i in range(2):
+		pond_ripples[i].z = minf(10.0,pond_ripples[i].z+delta)
+	if wading and pond_depth_at(point)>0.03:
+		var distance := Vector2(point.x-pond_last_position.x,point.z-pond_last_position.z).length()
+		if not pond_was_wading:
+			pond_step_distance = 0.6
+		elif distance<1.0:
+			pond_step_distance += distance
+		if pond_step_distance>=0.6:
+			pond_step_distance = 0.0
+			pond_ripples[pond_ripple_count%2] = Vector4(point.x,point.z,0.0,1.0)
+			pond_ripple_count += 1
+		pond_was_wading = true
+	else:
+		pond_was_wading = false
+		pond_step_distance = 0.0
+	pond_last_position = point
+	pond_material.set_shader_parameter("step_ripple_a",pond_ripples[0])
+	pond_material.set_shader_parameter("step_ripple_b",pond_ripples[1])
 
 func _build_pond() -> void:
 	# Water above a shallow collision-bearing basin; no swim physics yet.
