@@ -61,6 +61,14 @@ func _run() -> void:
 	_check(world.traffic.size() == 2, "Two traffic vehicles spawned")
 	var north = world.traffic[0]
 	var south = world.traffic[1]
+	_check(north.route.get_baked_length()>200.0 and south.route.get_baked_length()>200.0 and north.route.get_point_position(0).is_equal_approx(north.route.get_point_position(north.route.point_count-1)) and south.route.get_point_position(0).is_equal_approx(south.route.get_point_position(south.route.point_count-1)), "Both cars have closed district routes")
+	var all_on_road := true
+	for npc_car in world.traffic:
+		for point in npc_car.route.get_baked_points():
+			if not roads.is_road(Vector2(point.x,point.z)):
+				all_on_road = false
+	_check(all_on_road, "All baked lane route samples stay on asphalt")
+	_check(not roads.is_road(Vector2(world.car.global_position.x,world.car.global_position.z)), "Player vehicle starts outside travel lanes")
 	var north_start: float = north.global_position.z
 	var south_start: float = south.global_position.z
 	_check(north.direction == -1.0 and south.direction == 1.0 and north.lane_x > 0.0 and south.lane_x < 0.0, "Opposing right-hand traffic lanes")
@@ -120,6 +128,9 @@ func _run() -> void:
 	_check(car != null, "Test vehicle exists")
 	if car != null:
 		_check(not world.interact_vehicle(), "Vehicle entry rejected at distance")
+		# Retain the original isolated driving fixture on the main road.
+		car.global_position = Vector3(2.15,0.02,26.0)
+		await _frames(3)
 		player.global_position = car.to_global(Vector3(-1.65, 0.05, 0))
 		player.velocity = Vector3.ZERO
 		await _frames(8)
@@ -181,8 +192,7 @@ func _run() -> void:
 	await _frames(230)
 	_check(not walker.greeting_active and walker.pause_remaining <= 0.0 and walker.avatar.blend > 0.2, "Pedestrian resumes route after greeting")
 	# Real player collider is the obstruction for the autonomous driving check.
-	south.global_position = Vector3(-2,0.02,-20)
-	south.speed = 0.0
+	south.reset_route_position(Vector3(-2,0.02,-20))
 	south.collision_layer = 1
 	south.collision_mask = 3
 	south.traffic_active = true
@@ -197,11 +207,32 @@ func _run() -> void:
 	var stopped_z: float = south.global_position.z
 	await _frames(100)
 	_check(not south.blocked and south.speed > 1.0 and south.global_position.z > stopped_z + 0.5, "Traffic resumes after obstacle clears")
-	south.global_position = Vector3(-2,0.02,40.9)
-	south.speed = 0.0
-	var trips: int = south.completed_trips
-	await _frames(8)
-	_check(south.completed_trips > trips and south.global_position.z < -39.0, "Distant endpoint safely recycles traffic")
+	# Observe a real right turn across the north-east branch and route seam.
+	south.traffic_active = false
+	south.collision_layer = 0
+	south.collision_mask = 0
+	north.collision_layer = 1
+	north.collision_mask = 3
+	north.traffic_active = true
+	north.show()
+	north.reset_route_position(Vector3(2,0.02,-35.0))
+	var trips: int = north.completed_trips
+	var max_step := 0.0
+	var saw_turn := false
+	var turn_speed := 0.0
+	for i in range(330):
+		var previous: Vector3 = north.global_position
+		await _frames(1)
+		max_step = maxf(max_step,north.global_position.distance_to(previous))
+		if north.turning:
+			saw_turn = true
+			turn_speed = maxf(turn_speed,north.speed)
+	_check(north.completed_trips > trips and max_step < 0.3, "Closed route wraps continuously without teleport")
+	_check(saw_turn and turn_speed < 4.0, "Autonomous car slows for curved junction")
+	_check(north.global_position.x > 5.0 and absf(north.global_position.z+41.0)<0.6 and absf(angle_difference(north.rotation.y,-PI*0.5))<0.25, "Autonomous car turns onto east-west street")
+	north.traffic_active = false
+	north.collision_layer = 0
+	north.collision_mask = 0
 	# Drive across the new east-west road with the actual player vehicle.
 	if car != null:
 		south.traffic_active = false
