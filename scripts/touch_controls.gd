@@ -24,7 +24,7 @@ func button_rects(view: Vector2, driving: bool) -> Dictionary:
 	var result: Dictionary = {}
 	for i in range(ids.size()):
 		var column := i%4
-		var row := i/4
+		var row := floori(float(i)/4.0)
 		var at := Vector2(view.x-margin-4.0*cell.x-3.0*gap+column*(cell.x+gap),view.y-margin-2.0*cell.y-gap+row*(cell.y+gap))
 		result[ids[i]] = Rect2(at,cell)
 	result["menu"] = Rect2(Vector2(view.x-margin-cell.x,margin),Vector2(cell.x,48.0*s))
@@ -44,8 +44,9 @@ func _draw() -> void:
 	var s := layout_scale(view)
 	var font := ThemeDB.fallback_font
 	var font_size := maxi(11,roundi(16.0*s))
-	for id in button_rects(view,world.player.driving):
-		var rect: Rect2 = button_rects(view,world.player.driving)[id]
+	var rects := button_rects(view,world.player.driving)
+	for id in rects:
+		var rect: Rect2 = rects[id]
 		draw_rect(rect,Color(0.13,0.29,0.34,0.85) if _held(id) else Color(0.04,0.07,0.10,0.68))
 		draw_rect(rect,Color(0.72,0.82,0.84,0.70),false,1.5)
 		var label := _label(id)
