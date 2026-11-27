@@ -13,15 +13,20 @@ var sensitivity := 1
 func _valid(value: Variant) -> bool:
 	return value is int and value>=0 and value<3
 
-func load_preferences() -> void:
+func load_preferences(mobile_defaults: bool = false) -> void:
+	var default_quality := 0 if mobile_defaults else 2
+	var default_fps := 0 if mobile_defaults else 2
+	quality = default_quality
+	fps_option = default_fps
+	sensitivity = 1
 	var cfg := ConfigFile.new()
 	if cfg.load(path)!=OK:
 		return
-	var q: Variant = cfg.get_value("graphics","quality",2)
-	var f: Variant = cfg.get_value("graphics","fps_option",2)
+	var q: Variant = cfg.get_value("graphics","quality",default_quality)
+	var f: Variant = cfg.get_value("graphics","fps_option",default_fps)
 	var s: Variant = cfg.get_value("controls","sensitivity",1)
-	quality = int(q) if _valid(q) else 2
-	fps_option = int(f) if _valid(f) else 2
+	quality = int(q) if _valid(q) else default_quality
+	fps_option = int(f) if _valid(f) else default_fps
 	sensitivity = int(s) if _valid(s) else 1
 
 func set_options(q: int, f: int, s: int, persist: bool = true) -> bool:
