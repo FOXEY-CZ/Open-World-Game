@@ -27,6 +27,7 @@ func build(game_world) -> void:
 	_farm_details()
 	_build_farm_tracks()
 	_rest_details()
+	_build_walkable_mound()
 	_build_nature_details()
 	# Original, non-real-world direction sign.
 	box.call(Vector3(7,1.1,56),Vector3(0.10,2.2,0.10),Color("#727779"),true)
@@ -205,6 +206,41 @@ func _build_farm_tracks() -> void:
 		_box(Vector3(-32,0.019,z),Vector3(40.0,0.038,0.65),"#a49a85")
 	farm_track_count = 2
 
+func meadow_height(x: float,z: float) -> float:
+	if x<44.0 or x>56.0 or z<96.0 or z>108.0:
+		return 0.0
+	var u := sin(PI*(x-44.0)/12.0)
+	var v := sin(PI*(z-96.0)/12.0)
+	return 0.006+1.20*u*u*v*v
+
+func _build_walkable_mound() -> void:
+	# A small off-road pedestrian terrain benchmark; roads remain level.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world._material(Color("#59644b")))
+	for x in range(44,56):
+		for z in range(96,108):
+			var a := Vector3(x,meadow_height(x,z),z)
+			var b := Vector3(x+1,meadow_height(x+1,z),z)
+			var c := Vector3(x,meadow_height(x,z+1),z+1)
+			var d := Vector3(x+1,meadow_height(x+1,z+1),z+1)
+			for vertex in [a,b,c,b,d,c]:
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain_mesh := surface.commit()
+	var hill := MeshInstance3D.new()
+	hill.name = "WalkableMeadow"
+	hill.mesh = terrain_mesh
+	add_child(hill)
+	var body := StaticBody3D.new()
+	body.name = "MeadowTerrainCollider"
+	# Layer 1 for normal traversal; layer 4 specifically for save-height queries.
+	body.collision_layer = 5
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain_mesh.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+
 func _build_nature_details() -> void:
 	# Decorative ground cover in two unused meadow strips, outside roads,
 	# fields, car parks and existing tree trunks. Shared seasonal materials.
@@ -236,6 +272,7 @@ func _build_nature_details() -> void:
 			elif kind==2:
 				size = Vector3(0.65,0.30,0.48)*scale
 				p.y = size.y*0.38
+			p.y += meadow_height(p.x,p.z)
 			batch.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),p))
 		var node := MultiMeshInstance3D.new()
 		node.name = names[kind]
