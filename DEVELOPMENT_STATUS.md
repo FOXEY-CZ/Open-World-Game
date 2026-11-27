@@ -235,6 +235,13 @@
 - Eight new assertions (53 expected total), seventh actual screenshot 07-pedestrians.png required by CI. Version 0.0.14 in feature/pedestrians-014, pending rendered tests/export and performance review. Main remains verified 0.0.13.
 - Next: verify patrol/greeting and render, address NPC collision behavior and performance; then expand world simulation. No production character asset, Android export or multiplayer yet.
 
+## 0.0.14 — Verified pedestrians and merge (2026-11-27)
+
+- PR #8 run 46033318449 passed all 53 assertions, seven actual OpenGL Compatibility captures, Windows x64 export, checksum and Windows headless startup. One known dummy renderer teardown warning remains after readiness markers.
+- Merged PR #8 into main at c7d4222bbede8681227403475f926345487e144a. Windows artifact 15216150251 and screenshot artifact 15215880701 expire 2026-12-04.
+- Inspected actual 07-pedestrians.png: named greeting, visible NPC and player on the sidewalk, differentiated clothing. Both share the same rigid prototype silhouette and a street lamp partially obstructs the frame. HUD reports 6 FPS with CPU software graphics, not actual GPU performance.
+- Next: build first AI traffic with a separate controller, safe road routes and obstruction detection, without interfering with verified player vehicle controls. NPC physical reactions, persistent identity and daily schedules still outstanding. Android, multiplayer and physical-device input/rendering not yet verified.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
