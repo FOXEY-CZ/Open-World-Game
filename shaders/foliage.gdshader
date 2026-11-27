@@ -3,6 +3,8 @@ render_mode cull_disabled, world_vertex_coords;
 
 uniform vec4 foliage_color : source_color = vec4(0.35,0.44,0.25,1.0);
 uniform vec4 seasonal_tint : source_color = vec4(1.0);
+uniform vec4 seasonal_color : source_color = vec4(1.0);
+uniform float seasonal_amount : hint_range(0.0,1.0) = 0.0;
 uniform vec3 wind_vector = vec3(0.0);
 uniform float wind_phase = 0.0;
 uniform bool rooted_grass = false;
@@ -20,7 +22,7 @@ void vertex() {
 
 void fragment() {
 	float shade = rooted_grass ? mix(0.58,1.10,blade_weight) : 1.0;
-	ALBEDO = foliage_color.rgb * seasonal_tint.rgb * shade;
+	ALBEDO = mix(foliage_color.rgb,seasonal_color.rgb,seasonal_amount) * seasonal_tint.rgb * shade;
 	ROUGHNESS = 0.94;
 	SPECULAR = 0.08;
 }
