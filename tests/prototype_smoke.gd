@@ -372,6 +372,19 @@ func _run() -> void:
 	_check(clock.cloud_dome.visible and not bool(clock.cloud_material.get_shader_parameter("fine_detail")), "Balanced graphics uses basic clouds")
 	clock.set_cloud_quality(2)
 	_check(clock.cloud_dome.visible and bool(clock.cloud_material.get_shader_parameter("fine_detail")), "High graphics enables cloud detail")
+	var saved_cloud_cover: float = clock.cloud_cover
+	clock.cloud_cover = 0.5
+	clock.set_hour(12.0)
+	_check(clock.cloud_shadow_strength>0.15, "Partial daytime cloud cover produces surface shade")
+	clock.set_cloud_quality(0)
+	_check(is_zero_approx(clock.cloud_shadow_strength), "Low graphics disables moving surface shade")
+	clock.set_cloud_quality(2)
+	clock.cloud_cover = 0.0
+	clock.set_hour(clock.sunrise_hour()+0.2)
+	_check(clock.morning_mist>0.5 and clock.environment.fog_density>0.004, "Morning mist increases clear-weather fog")
+	clock.cloud_cover = saved_cloud_cover
+	clock.set_hour(12.0)
+	_check(is_zero_approx(clock.morning_mist), "Morning mist dissipates by noon")
 	var noon_ambient: float = clock.environment.ambient_light_energy
 	_check(noon_ambient<=0.301 and noon_ambient>0.20, "Daylight ambient fill uses restrained palette")
 	var noon_sky: Color = clock.sky_material.sky_top_color
