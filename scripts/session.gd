@@ -3,6 +3,8 @@ extends Node
 const WorldScene = preload("res://scenes/prototype.tscn")
 const AUTOSAVE_SECONDS := 120.0
 const LanguageScript = preload("res://scripts/interface_language.gd")
+const DeviceSettingsScript = preload("res://scripts/device_settings.gd")
+var device_settings := DeviceSettingsScript.new()
 var language := LanguageScript.new()
 var settings_return := "title"
 var footer: Label
@@ -25,7 +27,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	startup_check = "--verify-startup" in OS.get_cmdline_user_args()
 	language.load_preferences()
+	device_settings.load_preferences()
 	_make_world()
+	device_settings.apply(world)
 	_build_menu()
 	if startup_check:
 		start_new()
@@ -93,7 +97,7 @@ func _build_menu() -> void:
 	buttons.add_theme_constant_override("separation",8)
 	content.add_child(buttons)
 	footer = Label.new()
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.29"
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.30"
 	footer.add_theme_font_size_override("font_size",12)
 	footer.add_theme_color_override("font_color",Color("#91a3aa"))
 	content.add_child(footer)
@@ -231,6 +235,8 @@ func _input(event: InputEvent) -> void:
 			pause_game()
 		elif menu_state=="pause":
 			resume_game()
+		elif menu_state=="device_settings":
+			show_settings(settings_return)
 		elif menu_state=="settings":
 			_leave_settings()
 		elif menu_state in ["confirm_save","confirm_title"]:
@@ -265,13 +271,14 @@ func show_settings(from: String = "title", note: String = "") -> void:
 	_set_menu("settings","Settings",note if not note.is_empty() else "Choose interface language.")
 	_button("English" + (" ✓" if language.locale=="en" else ""),func(): change_language("en"))
 	_button("Čeština" + (" ✓" if language.locale=="cs" else ""),func(): change_language("cs"))
+	_button("Graphics and controls",show_device_settings)
 	_button("Back",_leave_settings)
 
 func change_language(value: String) -> void:
 	if not language.set_locale(value):
 		show_settings(settings_return,"Settings could not be saved.")
 		return
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.29"
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.30"
 	touch_pause.text = language.label("Menu")
 	world.refresh_touch_labels()
 	world.refresh_hud()
@@ -282,3 +289,21 @@ func _leave_settings() -> void:
 		_show_pause()
 	else:
 		show_title()
+
+func show_device_settings(note: String = "") -> void:
+	_set_menu("device_settings","Graphics and controls",note if not note.is_empty() else "Changes apply immediately. Lower quality reduces visual detail, not world simulation.")
+	var quality_name := language.label(device_settings.QUALITY_NAMES[device_settings.quality])
+	var fps_name := str(device_settings.FPS_LIMITS[device_settings.fps_option]) if device_settings.fps_option!=2 else language.label("Unlimited")
+	var sensitivity_name := language.label(device_settings.SENSITIVITY_NAMES[device_settings.sensitivity])
+	_button(language.label("Quality")+": "+quality_name,func(): change_device_options((device_settings.quality+1)%3,device_settings.fps_option,device_settings.sensitivity))
+	_button(language.label("FPS limit")+": "+fps_name,func(): change_device_options(device_settings.quality,(device_settings.fps_option+1)%3,device_settings.sensitivity))
+	_button(language.label("Look sensitivity")+": "+sensitivity_name,func(): change_device_options(device_settings.quality,device_settings.fps_option,(device_settings.sensitivity+1)%3))
+	_button("Restore defaults",func(): change_device_options(2,2,1))
+	_button("Back",func(): show_settings(settings_return))
+
+func change_device_options(q: int, f: int, s: int) -> void:
+	if not device_settings.set_options(q,f,s):
+		show_device_settings("Settings could not be saved.")
+		return
+	device_settings.apply(world)
+	show_device_settings()
