@@ -271,6 +271,13 @@
 - Commit 4a92de28589549169aa25fe5d715ab282de4d346 explicitly declares Vector2 and converts side to float in both calculations. No map layout or test expectations changed.
 - Review new CI run before merge. Main remains verified 0.0.15; 69 assertions, ninth capture and Windows launch remain pending.
 
+## 0.0.16 — Verified road network and merge (2026-11-27)
+
+- PR #10 run 46035481422 passed all 69 assertions, nine actual OpenGL Compatibility captures, Windows x64 export, checksum and Windows headless startup. One known dummy renderer teardown warning remains after readiness markers.
+- Merged PR #10 into main at c60c88c53b3153c7ecf9fc6178b51ce51011c990. Windows artifact 15216587201 and screenshot artifact 15216736402 expire after seven days.
+- New road graph, asphalt coverage, wider backdrop and actual player driving across the new east-west street verified. Ninth rendered screenshot generated; detailed visual inspection remains pending.
+- Next: use connected road graph for continuous AI traffic routes and turns rather than endpoint recycling, preserving swept obstacle detection and verified player controls. Intersection priority, actual device performance, Android, production assets and multiplayer remain outstanding.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
