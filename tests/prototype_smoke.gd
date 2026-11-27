@@ -873,7 +873,7 @@ func _run() -> void:
 	var mushroom_budget_batch := session_world.landscape.get_node("WoodlandMushrooms") as MultiMeshInstance3D
 	_check(fern_budget_batch.multimesh.visible_instance_count==48 and mushroom_budget_batch.multimesh.visible_instance_count==48, "Low quality limits woodland floor density")
 	var canopy_budget_batch := session_world.landscape.get_node("CanopyLeafSprays") as MultiMeshInstance3D
-	_check(canopy_budget_batch.multimesh.visible_instance_count==0, "Low quality disables fine canopy geometry")
+	_check(canopy_budget_batch.multimesh.visible_instance_count==0 and canopy_budget_batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Low quality disables fine canopy geometry and shadows")
 	var sun: DirectionalLight3D = session_world.get_node("Sun")
 	var grass: MultiMeshInstance3D = session_world.landscape.get_node("VergeGrass")
 	_check(not sun.shadow_enabled and grass.multimesh.visible_instance_count==120 and session_world.weather.rain.amount==100 and session_world.weather.snow.amount==60, "Low quality reduces actual graphics budgets")
@@ -888,7 +888,12 @@ func _run() -> void:
 	_check(sun.shadow_enabled and is_equal_approx(sun.directional_shadow_max_distance,55.0) and grass.multimesh.visible_instance_count==280 and horizon_batch.multimesh.visible_instance_count==80 and Engine.max_fps==60, "Balanced settings apply intermediate budget")
 	session.change_device_options(2,2,1)
 	_check(fern_budget_batch.multimesh.visible_instance_count==144 and mushroom_budget_batch.multimesh.visible_instance_count==144, "High quality restores woodland floor density")
-	_check(canopy_budget_batch.multimesh.visible_instance_count==288, "High quality restores fine canopy geometry")
+	_check(canopy_budget_batch.multimesh.visible_instance_count==288 and canopy_budget_batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "High quality restores fine canopy geometry and shadows")
+	session_world.landscape.set_canopy_light(0.65)
+	var canopy_mat := canopy_budget_batch.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+	_check(is_equal_approx(float(canopy_mat.get_shader_parameter("canopy_daylight")),0.65), "Canopy material receives daylight level")
+	session_world.landscape.set_canopy_light(0.0)
+	_check(is_zero_approx(float(canopy_mat.get_shader_parameter("canopy_daylight"))), "Canopy backlighting switches off at night")
 	_check(sun.shadow_enabled and grass.multimesh.visible_instance_count==480 and horizon_batch.multimesh.visible_instance_count==120 and session_world.weather.rain.amount==320 and session_world.weather.snow.amount==180 and Engine.max_fps==0 and is_equal_approx(session_world.player.look_sensitivity,1.0), "Default settings restore original budgets")
 	session.language.set_locale("cs",false)
 	session.show_device_settings()
