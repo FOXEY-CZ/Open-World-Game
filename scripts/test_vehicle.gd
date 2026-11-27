@@ -32,6 +32,19 @@ var surface_grip := 1.0
 var grip := 1.0
 var terrain_visual: Node3D
 var terrain_pose := Vector3.ZERO
+var paint_wetness := 0.0
+var spray_strength := 0.0
+var spray_quality := 2
+var wheel_spray: Array[CPUParticles3D] = []
+var spray_material: StandardMaterial3D
+const WindshieldShader = preload("res://shaders/windshield_rain.gdshader")
+var windshield_material: ShaderMaterial
+var windshield_water := 0.0
+var rain_phase := 0.0
+var wiper_phase := 0.0
+var wiper_angle := 0.0
+var wipers_active := false
+var wiper_pivots: Array[Node3D] = []
 
 func set_road_conditions(wetness: float, fog: float, snow: float = 0.0, surface: String = "asphalt") -> void:
 	driving_surface = surface if SURFACE_GRIP.has(surface) else "asphalt"
@@ -57,6 +70,88 @@ func sample_terrain_pose(at: Vector3,yaw: float) -> Vector3:
 	var left := (samples[0]+samples[2])*0.5
 	var right := (samples[1]+samples[3])*0.5
 	return Vector3((front+rear)*0.5,atan2(front-rear,2.60),atan2(right-left,1.74))
+
+func set_rain_visuals(liquid: float, delta: float) -> void:
+	var target := clampf(liquid,0.0,1.0)
+	paint_wetness = move_toward(paint_wetness,target,maxf(delta,0.0)/(8.0 if target>paint_wetness else 90.0))
+	var paint := _material(body_color)
+	paint.roughness = lerpf(0.66,0.23,paint_wetness)
+	paint.albedo_color = body_color.darkened(paint_wetness*0.12)
+	# Surface wetness survives the rain; snow and unpaved terrain do not
+	# use this paved-road spray approximation.
+	spray_strength = smoothstep(0.15,0.75,road_wetness)*smoothstep(2.0,12.0,absf(speed))*(1.0-road_snow) if driving_surface in ["asphalt","concrete"] else 0.0
+	if traffic_visual:
+		return
+	_update_windshield(target,delta)
+	spray_material.albedo_color = Color(0.74,0.80,0.85,spray_strength*0.50)
+	for emitter in wheel_spray:
+		emitter.emitting = spray_quality>0 and spray_strength>0.02
+		emitter.direction = (global_transform.basis*Vector3(0,0.35,signf(speed))).normalized()
+		emitter.initial_velocity_min = 1.0+spray_strength*1.5
+		emitter.initial_velocity_max = 2.0+spray_strength*3.0
+
+func set_spray_quality(quality: int) -> void:
+	spray_quality = clampi(quality,0,2)
+	for emitter in wheel_spray:
+		emitter.amount = [8,24,48][spray_quality]
+		if spray_quality==0:
+			emitter.emitting = false
+
+func _build_wipers() -> void:
+	# Two pivot assemblies lie in the windshield plane, outside the glass.
+	for x in [-0.365,0.365]:
+		var mount := Node3D.new()
+		mount.position = Vector3(x,0.947,-0.809)
+		mount.rotation.x = PI*0.25
+		add_child(mount)
+		var pivot := Node3D.new()
+		mount.add_child(pivot)
+		_box(pivot,Vector3(0.15,0,0),Vector3(0.30,0.018,0.018),Color("#25292d"))
+		_box(pivot,Vector3(0.32,0,0),Vector3(0.16,0.027,0.021),Color("#17191c"))
+		wiper_pivots.append(pivot)
+
+func _update_windshield(liquid: float, delta: float) -> void:
+	var dt := maxf(delta,0.0)
+	wipers_active = liquid>0.12 or windshield_water>0.12
+	windshield_water = move_toward(windshield_water,liquid,dt/(5.0 if liquid>windshield_water else 18.0))
+	rain_phase = fposmod(rain_phase+dt*(0.6+absf(speed)*0.03),100.0)
+	if wipers_active:
+		wiper_phase = fposmod(wiper_phase+dt*lerpf(0.38,1.25,liquid),1.0)
+	else:
+		wiper_phase = 0.0
+	wiper_angle = 0.12+sin(wiper_phase*PI)*1.32
+	for pivot in wiper_pivots:
+		pivot.rotation.z = wiper_angle
+	windshield_material.set_shader_parameter("water_amount",windshield_water)
+	windshield_material.set_shader_parameter("rain_phase",rain_phase)
+	windshield_material.set_shader_parameter("wiping",wipers_active)
+	windshield_material.set_shader_parameter("wiper_angle",wiper_angle)
+
+func _build_wheel_spray() -> void:
+	spray_material = StandardMaterial3D.new()
+	spray_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	spray_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spray_material.albedo_color = Color(0.74,0.80,0.85,0.0)
+	var droplet := SphereMesh.new()
+	droplet.radius = 0.026
+	droplet.height = 0.052
+	droplet.radial_segments = 5
+	droplet.rings = 2
+	droplet.material = spray_material
+	for side in [-1.0,1.0]:
+		var emitter := CPUParticles3D.new()
+		emitter.name = "RearWheelSprayLeft" if side<0.0 else "RearWheelSprayRight"
+		emitter.position = Vector3(side*0.87,0.12,1.30)
+		emitter.amount = 48
+		emitter.lifetime = 0.55
+		emitter.local_coords = false
+		emitter.emitting = false
+		emitter.spread = 32.0
+		emitter.gravity = Vector3(0,-5,0)
+		emitter.mesh = droplet
+		emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(emitter)
+		wheel_spray.append(emitter)
 
 func braking_acceleration() -> float:
 	return 15.0*grip
@@ -108,7 +203,13 @@ func _ready() -> void:
 	glass_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED if traffic_visual else BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	glass_material.roughness = 0.18
-	_panel(fl,fr,tr,tl,glass_material)
+	if traffic_visual:
+		_panel(fl,fr,tr,tl,glass_material)
+	else:
+		windshield_material = ShaderMaterial.new()
+		windshield_material.shader = WindshieldShader
+		_panel(fl,fr,tr,tl,windshield_material)
+		_build_wipers()
 	_panel(bl,rl,rr,br,glass_material)
 	_panel(fl,tl,rl,bl,glass_material)
 	_panel(fr,br,rr,tr,glass_material)
@@ -146,6 +247,7 @@ func _ready() -> void:
 	if traffic_visual:
 		return
 	_build_cockpit()
+	_build_wheel_spray()
 	arm = SpringArm3D.new()
 	arm.position = Vector3(0,1.85,0)
 	arm.rotation.x = -0.18
@@ -217,8 +319,11 @@ func _panel(a: Vector3,b: Vector3,c: Vector3,d: Vector3,mat: Material) -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surface.set_material(mat)
-	for vertex in [a,b,c,a,c,d]:
-		surface.add_vertex(vertex)
+	var points := [a,b,c,a,c,d]
+	var uv := [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,0),Vector2(1,1),Vector2(0,1)]
+	for i in range(points.size()):
+		surface.set_uv(uv[i])
+		surface.add_vertex(points[i])
 	surface.generate_normals()
 	var instance := MeshInstance3D.new()
 	instance.mesh = surface.commit()

@@ -38,6 +38,7 @@ const CZECH := {
 	"Clear": "Jasno",
 	"Overcast": "Zataženo",
 	"Rain": "Déšť",
+	"Storm": "Bouřka",
 	"Fog": "Mlha",
 	"Snow": "Sníh",
 	"Sleet": "Déšť se sněhem",
