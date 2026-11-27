@@ -509,6 +509,11 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("70-ranger-interior.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(46.4,1.48,62.2)
+	quality_camera.look_at(Vector3(46,0.86,61.1))
+	if not await _save_frame(folder.path_join("71-ranger-log.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
