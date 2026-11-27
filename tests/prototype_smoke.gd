@@ -1025,6 +1025,35 @@ func _run() -> void:
 	var elevated_save: bool = slot.save_world(session_world)
 	touch_player.global_position = Vector3(0,0.05,110)
 	_check(elevated_save and slot.load_world(session_world) and touch_player.global_position.y>1.2 and absf(touch_player.global_position.x-50.0)<0.1, "Local save restores elevated player ground height")
+	_check(country.driving_surface_at(Vector2(0,100))=="asphalt" and country.driving_surface_at(Vector2(21,80))=="asphalt" and country.driving_surface_at(Vector2(-32,77.4))=="gravel" and country.driving_surface_at(Vector2(-32,100))=="soil" and country.driving_surface_at(Vector2(40,100))=="grass" and country.driving_surface_at(Vector2(34,120))=="concrete", "Rural surface classification matches authored ground")
+	# Measure actual braking on a clear flat meadow lane and main road.
+	session_world.weather.automatic = false
+	session_world.weather.set_weather("Clear",true)
+	session_world.weather.wetness = 0.0
+	session_world.weather.snow_cover = 0.0
+	var surface_stops: Array[float] = []
+	var clean_surface_stops := true
+	touch_player.global_position = Vector3(40,0.05,94)
+	touch_player.set_driving(true)
+	touch_car.set_occupied(true)
+	mobile._check_mode()
+	for x in [0.0,40.0]:
+		touch_car.global_position = Vector3(x,0.02,120)
+		touch_car.rotation.y = 0.0
+		touch_car.speed = 0.0
+		await _frames(5)
+		touch_car.speed = 10.0
+		touch_car.brake = true
+		var start: Vector3 = touch_car.global_position
+		var impacts: int = touch_car.impact_count
+		await _frames(150)
+		surface_stops.append(touch_car.global_position.distance_to(start))
+		clean_surface_stops = clean_surface_stops and touch_car.impact_count==impacts and absf(touch_car.speed)<0.05
+	_check(clean_surface_stops and surface_stops[0]>2.5 and surface_stops[0]<4.0 and surface_stops[1]>surface_stops[0]*1.35 and surface_stops[1]<7.0, "Dry grass lengthens actual braking distance compared with asphalt")
+	print("Dry surface stopping distances: ",surface_stops)
+	touch_car.set_occupied(false)
+	touch_player.set_driving(false)
+	mobile._check_mode()
 	# Actual vehicle ascent and descent at the dedicated terrain benchmark.
 	touch_player.global_position = Vector3(40,0.05,94)
 	touch_car.global_position = Vector3(50,0.02,92)
