@@ -54,6 +54,14 @@
 - Checked local executable paths: Godot is not available. No verified CI results or rendered screenshots were retrieved this turn. Runtime and visual quality remain unverified.
 - Next: obtain actual engine output and test results before increasing scene density; address any errors, then introduce proper authored assets and street furnishings.
 
+## 0.0.7 — Residential street furnishings (2026-11-27)
+
+- Added eight front gardens with paired planting beds, 48 simplified shrubs and short masonry dividers; kept entrance routes open by design.
+- Added ten parallel parking bays outside the road, four benches, six waste bins and a marked pedestrian crossing. Benches, bins and dividers have basic solid colliders; parking markings are decorative only.
+- Existing road, test area dimensions, building footprints and player controller remain unchanged. No vehicles, parking interaction or enterable interiors added.
+- Local executable check returned no Godot binary or GDScript linter. The available GitHub connector cannot enumerate arbitrary push-triggered workflow runs or dispatch visual capture; no new run ID or screenshot was obtained. Geometry, collision and performance remain unverified in-engine.
+- Next: prioritize obtaining a real engine run and rendered output; fix any runtime or layout issues before expanding scene density.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
