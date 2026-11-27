@@ -1486,7 +1486,7 @@ func _run() -> void:
 	_check(not slot.validate(archive_invalid,session_world), "Malformed archive clue flag rejected")
 	_check(country.archive_panel_open and slot.capture(session_world).exploration.archive_panel_open, "Secret panel state persists")
 	var journal_entries: Array[String] = country.journal_entries()
-	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=10, "Journal includes found clues without duplicates")
+	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=11, "Journal includes found clues without duplicates")
 	country.restore_exploration(false,false)
 	_check(country.journal_entries().is_empty() and not country.archive_panel_open, "Fresh exploration hides all undiscovered clues")
 	_check(country.open_archive_panel(Vector3(-4.8,-2.95,191),true), "Concealed panel can open from archive side")
@@ -1635,8 +1635,11 @@ func _run() -> void:
 	_check(not country.open_signal_door(Vector3(66,-1.95,295.3),true), "Signal door requires inspection log")
 	country.mine_report_found = true
 	_check(not country.open_signal_door(Vector3(66,-1.95,295.3),false) and country.open_signal_door(Vector3(66,-1.95,295.3),true), "Signal door opens for nearby pedestrian with clue")
-	await _frames(3)
-	_check(country_space.intersect_ray(signal_ray).is_empty(), "Opened signal door clears physical passage")
+	_check(country.signal_door_progress==0.0 and country.signal_door_audio.stream is AudioStreamWAV, "Signal door starts gradual motion with spatial sound")
+	await _frames(30)
+	_check(country.signal_door_progress>0.0 and country.signal_door_progress<1.0, "Signal door moves progressively")
+	await _frames(55)
+	_check(country.signal_door_progress==1.0 and country_space.intersect_ray(signal_ray).is_empty(), "Opened signal door clears physical passage")
 	touch_player.global_position = Vector3(66,-1.95,295.5)
 	touch_player.rotation.y = 0.0
 	touch_player.velocity = Vector3.ZERO
@@ -1663,6 +1666,22 @@ func _run() -> void:
 	var invalid_signal: Dictionary = slot.capture(session_world)
 	invalid_signal.exploration.signal_door_open = false
 	_check(not slot.validate(invalid_signal,session_world), "Impossible signal clue without open door rejected")
+	var event_near := Vector3(67,-1.95,290.25)
+	country.signal_record_found = false
+	_check(not country.activate_signal(event_near,true), "Signal event requires chamber record")
+	country.signal_record_found = true
+	_check(not country.activate_signal(event_near,false) and country.activate_signal(event_near,true) and not country.activate_signal(event_near,true), "Signal event starts once for nearby pedestrian")
+	_check(not slot.save_world(session_world), "Save waits for short signal event to complete")
+	country.advance_signal_event(3.0)
+	_check(country.signal_event_running and country.signal_light.light_energy>0.9 and not country.signal_event_done, "Signal event smoothly increases light at midpoint")
+	country.advance_signal_event(3.0)
+	_check(country.signal_event_done and not country.signal_event_running and country.journal_entries().has(country.SIGNAL_EVENT_TEXT) and not country.activate_signal(event_near,true), "Completed signal decodes next destination once")
+	var event_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	_check(event_saved and slot.load_world(session_world) and country.signal_event_done and not country.signal_event_running and country.signal_event_remaining==0.0 and country.signal_door_progress==1.0, "Signal completion and fully open door restore silently")
+	var invalid_event: Dictionary = slot.capture(session_world)
+	invalid_event.exploration.signal_record_found = false
+	_check(not slot.validate(invalid_event,session_world), "Impossible decoded signal without record rejected")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

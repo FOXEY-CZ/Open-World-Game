@@ -114,6 +114,18 @@ var signal_record_remaining := 0.0
 var signal_audio: AudioStreamPlayer3D
 var signal_light: OmniLight3D
 var signal_phase := 0.0
+const SIGNAL_DOOR_DURATION := 1.15
+var signal_door_progress := 0.0
+var signal_door_audio: AudioStreamPlayer3D
+const SIGNAL_ACTIVATOR := Vector3(66.9,-1.02,289.0)
+const SIGNAL_EVENT_DURATION := 6.0
+const SIGNAL_EVENT_TEXT := "Decoded signal: Northstar Observatory. The repeated pulse contains a location identifier, not a distress message."
+var signal_event_done := false
+var signal_event_elapsed := 0.0
+var signal_event_running := false
+var signal_event_remaining := 0.0
+var signal_glow: StandardMaterial3D
+var signal_event_audio: AudioStreamPlayer3D
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -490,6 +502,8 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	pump_receiver_remaining = maxf(0.0,pump_receiver_remaining-delta)
 	mine_report_remaining = maxf(0.0,mine_report_remaining-delta)
 	signal_record_remaining = maxf(0.0,signal_record_remaining-delta)
+	advance_signal_door(delta)
+	advance_signal_event(delta)
 	_update_signal_chamber(delta,point,on_foot)
 	if not pump_station_seen and on_foot and PUMP_STATION_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-PUMP_STATION_LEVEL)<0.6:
 		pump_station_seen = true
@@ -529,7 +543,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -555,6 +569,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	mine_report_found = mine_read
 	set_signal_door_open(signal_open)
 	signal_record_found = signal_read
+	_restore_signal_event(event_done)
 	signal_record_remaining = 0.0
 	mine_report_remaining = 0.0
 	pump_receiver_remaining = 0.0
@@ -2362,6 +2377,13 @@ func _build_signal_chamber() -> void:
 		handle.mesh = mesh
 		handle.position = Vector3(-0.75,0,side*0.14)
 		signal_door.add_child(handle)
+	signal_door_audio = AudioStreamPlayer3D.new()
+	signal_door_audio.position = SIGNAL_DOOR_CENTER
+	signal_door_audio.stream = _make_cellar_door_sound()
+	signal_door_audio.unit_size = 2.0
+	signal_door_audio.max_distance = 13.0
+	signal_door_audio.volume_db = -14.0
+	add_child(signal_door_audio)
 	_sign_text("SIGNAL CHAMBER 06",Vector3(66,0.54,294.32),0.0,0.005)
 	# Original installation: static cylindrical core, four steel uprights and
 	# cool emissive rings. Centered away from doorway and record desk.
@@ -2376,6 +2398,7 @@ func _build_signal_chamber() -> void:
 	glow.emission_enabled = true
 	glow.emission = Color("#77cde4")
 	glow.emission_energy_multiplier = 0.8
+	signal_glow = glow
 	for h in [0.65,1.10,1.55,2.0]:
 		var ring := CylinderMesh.new()
 		ring.top_radius = 0.76
@@ -2409,6 +2432,37 @@ func _build_signal_chamber() -> void:
 	signal_audio.max_distance = 15.0
 	signal_audio.volume_db = -25.0
 	add_child(signal_audio)
+	# Accessible console to the east of the core, outside the walking route.
+	_box(Vector3(67.2,low+0.46,289),Vector3(0.65,0.92,0.8),"#454b4d",true)
+	_box(SIGNAL_ACTIVATOR,Vector3(0.18,0.12,0.38),"#676d70")
+	_box(SIGNAL_ACTIVATOR+Vector3(-0.10,0.02,0),Vector3(0.035,0.08,0.24),"#659eae")
+	signal_event_audio = AudioStreamPlayer3D.new()
+	signal_event_audio.name = "SignalDecodedTone"
+	signal_event_audio.position = Vector3(65,-0.6,288)
+	signal_event_audio.stream = _make_signal_event_sound()
+	signal_event_audio.unit_size = 2.0
+	signal_event_audio.max_distance = 16.0
+	signal_event_audio.volume_db = -19.0
+	add_child(signal_event_audio)
+
+func _make_signal_event_sound() -> AudioStreamWAV:
+	# Original six-second rising tones, softly faded at both ends.
+	var count := roundi(22050.0*SIGNAL_EVENT_DURATION)
+	var samples := PackedByteArray()
+	samples.resize(count*2)
+	for i in range(count):
+		var t := float(i)/22050.0
+		var u := t/SIGNAL_EVENT_DURATION
+		var fade := sin(PI*u)
+		var sweep := TAU*(110.0*t+8.0*t*t)
+		var value := fade*(0.46*sin(sweep)+0.20*sin(sweep*1.5)+0.12*sin(TAU*55.0*t))
+		samples.encode_s16(i*2,roundi(value*10000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.data = samples
+	return stream
 
 func _make_signal_hum() -> AudioStreamWAV:
 	# Two-second periodic waveform; integer frequencies preserve loop seam.
@@ -2441,12 +2495,24 @@ func _update_signal_chamber(delta: float,point: Vector3,on_foot: bool) -> void:
 	if not signal_audio.playing:
 		signal_audio.play()
 	signal_phase = fposmod(signal_phase+maxf(delta,0.0),2.0)
-	signal_light.light_energy = 0.30+0.15*(0.5+0.5*cos(PI*signal_phase))
+	if not signal_event_running:
+		signal_light.light_energy = 0.30+0.15*(0.5+0.5*cos(PI*signal_phase))
 
 func set_signal_door_open(open: bool) -> void:
 	signal_door_open = open
+	signal_door_progress = 1.0 if open else 0.0
+	if is_instance_valid(signal_door_audio):
+		signal_door_audio.stop()
+	_apply_signal_door_pose()
+
+func _apply_signal_door_pose() -> void:
 	if is_instance_valid(signal_door):
-		signal_door.position = SIGNAL_DOOR_CENTER+(Vector3(2.6,0,0) if open else Vector3.ZERO)
+		signal_door.position = SIGNAL_DOOR_CENTER+Vector3(2.6*smoothstep(0.0,1.0,signal_door_progress),0,0)
+
+func advance_signal_door(delta: float) -> void:
+	if signal_door_open and signal_door_progress<1.0:
+		signal_door_progress = minf(1.0,signal_door_progress+maxf(delta,0.0)/SIGNAL_DOOR_DURATION)
+		_apply_signal_door_pose()
 
 func can_open_signal_door(point: Vector3,on_foot: bool) -> bool:
 	return on_foot and mine_report_found and not signal_door_open and point.y< -1.5 and absf(point.x-66.0)<1.6 and absf(point.z-294.15)<1.7
@@ -2454,11 +2520,13 @@ func can_open_signal_door(point: Vector3,on_foot: bool) -> bool:
 func open_signal_door(point: Vector3,on_foot: bool) -> bool:
 	if not can_open_signal_door(point,on_foot):
 		return false
-	set_signal_door_open(true)
+	signal_door_open = true
+	if is_instance_valid(signal_door_audio):
+		signal_door_audio.play()
 	return true
 
 func can_read_signal_record(point: Vector3,on_foot: bool) -> bool:
-	return on_foot and signal_door_open and point.y< -1.5 and SIGNAL_CHAMBER_CUTOUT.has_point(Vector2(point.x,point.z)) and point.distance_to(SIGNAL_RECORD)<1.9
+	return on_foot and signal_door_progress>=1.0 and point.y< -1.5 and SIGNAL_CHAMBER_CUTOUT.has_point(Vector2(point.x,point.z)) and point.distance_to(SIGNAL_RECORD)<1.9
 
 func read_signal_record(point: Vector3,on_foot: bool) -> bool:
 	if not can_read_signal_record(point,on_foot):
@@ -2466,6 +2534,48 @@ func read_signal_record(point: Vector3,on_foot: bool) -> bool:
 	signal_record_found = true
 	signal_record_remaining = 12.0
 	return true
+
+func can_activate_signal(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and signal_door_progress>=1.0 and signal_record_found and not signal_event_done and not signal_event_running and point.y< -1.5 and SIGNAL_CHAMBER_CUTOUT.has_point(Vector2(point.x,point.z)) and point.distance_to(SIGNAL_ACTIVATOR)<1.9
+
+func activate_signal(point: Vector3,on_foot: bool) -> bool:
+	if not can_activate_signal(point,on_foot):
+		return false
+	signal_event_elapsed = 0.0
+	signal_event_running = true
+	if is_instance_valid(signal_event_audio):
+		signal_event_audio.play()
+	return true
+
+func advance_signal_event(delta: float) -> void:
+	signal_event_remaining = maxf(0.0,signal_event_remaining-maxf(delta,0.0))
+	if not signal_event_running:
+		return
+	signal_event_elapsed = minf(SIGNAL_EVENT_DURATION,signal_event_elapsed+maxf(delta,0.0))
+	var progress := signal_event_elapsed/SIGNAL_EVENT_DURATION
+	var envelope := sin(PI*progress)
+	if is_instance_valid(signal_light):
+		signal_light.light_energy = 0.35+0.70*envelope
+	if is_instance_valid(signal_glow):
+		signal_glow.emission_energy_multiplier = 0.8+1.6*envelope
+	if progress>=1.0:
+		signal_event_running = false
+		signal_event_done = true
+		signal_event_remaining = 15.0
+		if is_instance_valid(signal_glow):
+			signal_glow.emission_energy_multiplier = 0.8
+
+func _restore_signal_event(done: bool) -> void:
+	signal_event_done = done
+	signal_event_elapsed = 0.0
+	signal_event_running = false
+	signal_event_remaining = 0.0
+	if is_instance_valid(signal_event_audio):
+		signal_event_audio.stop()
+	if is_instance_valid(signal_light):
+		signal_light.light_energy = 0.35
+	if is_instance_valid(signal_glow):
+		signal_glow.emission_energy_multiplier = 0.8
 
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.
@@ -2762,6 +2872,8 @@ func journal_entries() -> Array[String]:
 		entries.append(MINE_REPORT_TEXT)
 	if signal_record_found:
 		entries.append(SIGNAL_RECORD_TEXT)
+	if signal_event_done:
+		entries.append(SIGNAL_EVENT_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:

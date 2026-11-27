@@ -807,6 +807,11 @@ func _capture() -> void:
 		return
 	session.world.country.mine_report_found = true
 	session.world.country.open_signal_door(Vector3(66,-1.95,295.3),true)
+	session.world.country.advance_signal_door(0.55)
+	if not await _save_frame(folder.path_join("126-signal-door-opening.png")):
+		quit(1)
+		return
+	session.world.country.advance_signal_door(1.0)
 	quality_camera.global_position = Vector3(66,-0.3,292.2)
 	quality_camera.look_at(Vector3(65,-0.7,288))
 	if not await _save_frame(folder.path_join("124-signal-installation.png")):
@@ -817,6 +822,15 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("125-signal-record.png")):
 		quit(1)
 		return
+	session.world.country.read_signal_record(Vector3(62,-1.95,286.3),true)
+	session.world.country.activate_signal(Vector3(67,-1.95,290.25),true)
+	session.world.country.advance_signal_event(3.0)
+	quality_camera.global_position = Vector3(68,-0.2,291)
+	quality_camera.look_at(Vector3(65,-0.7,288))
+	if not await _save_frame(folder.path_join("127-signal-event.png")):
+		quit(1)
+		return
+	session.world.country.advance_signal_event(3.0)
 	paused = false
 	quit(0)
 
