@@ -18,11 +18,12 @@
 - Suggested environments: towns, rural settlements, forests, mountains, lakes and mysterious locations. Specific map layout and mechanics are not approved yet.
 - Approved camera perspective: switchable first-person and third-person views in the same game, in both singleplayer and multiplayer. Camera controls, animations and mobile UI remain to be designed.
 - Approved gameplay direction: combine life simulation and career progression (jobs, business, crime, property, vehicles, reputation), a substantial story (main and side missions, relationships, choices and possible endings), survival (hunger, thirst, fatigue, health, crafting and building), action, and freeform sandbox play. These are design goals, not implemented systems; exact rules, difficulty and priorities remain open.
-- Story premise, visual direction, scope and game title remain open.
+- Approved visual direction: realistic 3D, natural proportions, physically based materials, believable lighting, detailed environments and vegetation; scalable PC/mobile quality settings. Visual fidelity is a goal, not a verified result. Actual renderer and device budgets must be validated with a playable prototype.
+- Story premise, scope and game title remain open.
 - No gameplay or networking implemented yet.
 
 ## Next milestone
-1. Define visual direction, core gameplay priorities and scope together.
+1. Define core gameplay priorities, map scope and story premise together.
 2. Choose a shared stable Godot 4 version and run the bootstrap locally.
 3. Set up headless import/smoke checks and native build automation.
 4. Create a playable visual-quality prototype and measure performance on real devices.
