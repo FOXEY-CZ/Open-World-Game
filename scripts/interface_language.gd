@@ -56,6 +56,7 @@ const CZECH := {
 	"Next clue": "Další stopa",
 	"Inspect wall mechanism": "Prozkoumat mechanismus ve zdi",
 	"E: inspect wall mechanism": "E: prozkoumat mechanismus ve zdi",
+	"Southwood Lookout": "Pozorovatelna Southwood",
 	"Read archive file": "Přečíst archivní dokument",
 	"E: read archive file": "E: přečíst archivní dokument",
 	"Archive file: Shelter 07 was not a rescue station. It was monitoring a signal from beyond the southern forest.": "Archivní dokument: Kryt 07 nebyl záchrannou stanicí. Monitoroval signál z oblasti za jižním lesem.",

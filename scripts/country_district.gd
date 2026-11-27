@@ -4,7 +4,7 @@ const SOUTH_END := 260.0
 const WIDTH := 160.0
 const AREA := 33600.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -26,6 +26,11 @@ var tree_count := 0
 var southwood_tree_count := 0
 var southwood_rock_count := 0
 var ridge_forest_tree_count := 0
+const LOOKOUT_SITE := Rect2(26,242,12,8)
+const LOOKOUT_LEVEL := 1.65
+var lookout_discovered := false
+var lookout_wall_count := 0
+var ridge_detail_count := 0
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -110,6 +115,7 @@ func build(game_world) -> void:
 	_build_nature_details()
 	_build_southwood()
 	_build_ridge_forest()
+	_build_ridge_lookout()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -384,6 +390,10 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	cellar_remaining = maxf(0.0,cellar_remaining-delta)
 	advance_cellar_door(delta)
 	archive_remaining = maxf(0.0,archive_remaining-delta)
+	if not lookout_discovered and on_foot and LOOKOUT_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-LOOKOUT_LEVEL)<1.0:
+		lookout_discovered = true
+		discovery_name = "Southwood Lookout"
+		discovery_remaining = 5.0
 	if not post_discovered and on_foot and POST_SITE.has_point(Vector2(point.x,point.z)):
 		post_discovered = true
 		discovery_name = "Southwood Listening Post"
@@ -942,7 +952,9 @@ func ridge_forest_height(x: float,z: float) -> float:
 	var start_height := southwood_height(x,200.0)
 	var hill := 0.45+2.55*(0.5+0.5*sin(x*0.095+z*0.065))*(0.5+0.5*cos(z*0.12-x*0.05))
 	hill *= smoothstep(3.0,12.0,absf(x-14.0))
-	return lerpf(start_height,hill,smoothstep(200.0,216.0,z))
+	var base := lerpf(start_height,hill,smoothstep(200.0,216.0,z))
+	var site_distance := Vector2(maxf(absf(x-32.0)-6.0,0.0),maxf(absf(z-246.0)-4.0,0.0)).length()
+	return lerpf(LOOKOUT_LEVEL,base,smoothstep(0.0,8.0,site_distance))
 
 func _ridge_height_at(x: float,z: float) -> float:
 	return southwood_height(x,z) if z<=200.0 else ridge_forest_height(x,z)
@@ -1007,6 +1019,8 @@ func _build_ridge_forest() -> void:
 		var z := 205.0+float(floori(float(i)/12.0))*9.5+random.randf_range(-1.5,1.5)
 		if absf(x-14.0)<7.0:
 			x = 25.0+random.randf_range(-1.0,1.0)
+		if LOOKOUT_SITE.grow(5.0).has_point(Vector2(x,z)) or (x>=13.0 and x<=28.0 and absf(z-244.0)<3.5):
+			z = 228.0+float(i%3)*3.0
 		var at := Vector3(x,ridge_forest_height(x,z),z)
 		var h := random.randf_range(5.5,10.0)
 		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(h*0.07,h*0.85,h*0.07)),at+Vector3.UP*h*0.425))
@@ -1026,6 +1040,87 @@ func _build_ridge_forest() -> void:
 		batch.multimesh = group
 		add_child(batch)
 	ridge_forest_tree_count = 72
+
+func _lookout_wall(p: Vector3,s: Vector3) -> void:
+	_box(p,s,"#655645",true)
+	lookout_wall_count += 1
+
+func _build_ridge_lookout() -> void:
+	# Two-meter footpath precisely follows the collision mesh grid.
+	var path := SurfaceTool.new()
+	path.begin(Mesh.PRIMITIVE_TRIANGLES)
+	path.set_material(world._material(Color("#8c8370")))
+	for x in range(14,28,2):
+		var a := Vector3(x,ridge_forest_height(x,244)+0.04,244)
+		var b := Vector3(x+2,ridge_forest_height(x+2,244)+0.04,244)
+		var c := Vector3(x,ridge_forest_height(x,246)+0.04,246)
+		var d := Vector3(x+2,ridge_forest_height(x+2,246)+0.04,246)
+		for vertex in [a,b,c,b,d,c]:
+			path.add_vertex(vertex)
+	path.generate_normals()
+	var path_node := MeshInstance3D.new()
+	path_node.name = "LookoutFootpath"
+	path_node.mesh = path.commit()
+	add_child(path_node)
+	driving_surfaces.append({"rect":Rect2(14,244,14,2),"kind":"gravel"})
+	# Ground-level timber lookout, open entrance and south-facing observation window.
+	var y := LOOKOUT_LEVEL
+	_box(Vector3(32,y+0.025,246),Vector3(8,0.05,6),"#a5a29a")
+	_lookout_wall(Vector3(32,y+1.4,243),Vector3(8,2.8,0.22))
+	_lookout_wall(Vector3(36,y+1.4,246),Vector3(0.22,2.8,6))
+	for z in [244.0,248.0]:
+		_lookout_wall(Vector3(28,y+1.4,z),Vector3(0.22,2.8,2))
+	_lookout_wall(Vector3(28,y+2.6,246),Vector3(0.22,0.4,2))
+	_lookout_wall(Vector3(32,y+0.45,249),Vector3(8,0.9,0.22))
+	_lookout_wall(Vector3(32,y+2.55,249),Vector3(8,0.5,0.22))
+	for x in [28.2,32.0,35.8]:
+		_lookout_wall(Vector3(x,y+1.65,249),Vector3(0.20,1.5,0.22))
+	_box(Vector3(32,y+2.95,246),Vector3(8.7,0.3,6.7),"#454b4d",true)
+	for z in [243.4,248.6]:
+		_box(Vector3(32,y+2.78,z),Vector3(8.2,0.14,0.14),"#87715a")
+	_box(Vector3(32,y+1.02,248.7),Vector3(7.7,0.16,0.48),"#87715a")
+	_box(Vector3(35,y+0.38,244.4),Vector3(1.2,0.76,0.8),"#655645",true)
+	_box(Vector3(30,y+0.47,243.6),Vector3(2.1,0.12,0.45),"#87715a")
+	_sign_text("SOUTHWOOD LOOKOUT",Vector3(32,y+2.65,249.14),0.0,0.006)
+	# Small rock and deadwood clusters away from trail and entrances.
+	var random := RandomNumberGenerator.new()
+	random.seed = 54054
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 8
+	rock.rings = 4
+	rock.material = world._material(Color("#77766d"))
+	var rocks := MultiMesh.new()
+	rocks.transform_format = MultiMesh.TRANSFORM_3D
+	rocks.mesh = rock
+	rocks.instance_count = 28
+	for i in range(28):
+		var x := 42.0+float(i%7)*4.0+random.randf_range(-1.0,1.0)
+		var z := 222.0+float(floori(float(i)/7.0))*8.0+random.randf_range(-1.0,1.0)
+		var size := Vector3(random.randf_range(0.7,2.0),random.randf_range(0.45,1.4),random.randf_range(0.8,2.0))
+		var at := Vector3(x,ridge_forest_height(x,z)+size.y*0.25,z)
+		rocks.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "RidgeLookoutRocks"
+	batch.multimesh = rocks
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	for i in range(6):
+		var x := -24.0-float(i%3)*10.0
+		var z := 216.0+float(i)*6.5
+		var log := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.16
+		mesh.bottom_radius = 0.22
+		mesh.height = 3.4
+		mesh.radial_segments = 8
+		mesh.material = world._material(Color("#655645"))
+		log.mesh = mesh
+		log.position = Vector3(x,ridge_forest_height(x,z)+0.19,z)
+		log.rotation.z = PI*0.5
+		add_child(log)
+	ridge_detail_count = 34
 
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.

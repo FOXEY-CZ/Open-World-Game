@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==7 and country.tree_count==24, "Seven country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==8 and country.tree_count==24, "Eight country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1088,13 +1088,21 @@ func _run() -> void:
 	_check(slot.validate(southwood_snapshot,session_world), "New southern coordinates accepted by local save validation")
 	_check(country.ridge_forest_tree_count==72 and country.contains_position(Vector3(14,0,245)), "Ridge forest expands southern playable area")
 	_check(is_equal_approx(country.ridge_forest_height(28,200),country.southwood_height(28,200)), "Ridge terrain matches old boundary height")
-	var ridge_ray := PhysicsRayQueryParameters3D.create(Vector3(14,5,230),Vector3(14,-2,230),4)
-	var ridge_hit: Dictionary = country_space.intersect_ray(ridge_ray)
-	_check(not ridge_hit.is_empty() and absf(ridge_hit.position.y-country.ridge_forest_height(14,230))<0.03, "Ridge terrain has physical collision")
+	var forest_ridge_ray := PhysicsRayQueryParameters3D.create(Vector3(14,5,230),Vector3(14,-2,230),4)
+	var forest_ridge_hit: Dictionary = country_space.intersect_ray(forest_ridge_ray)
+	_check(not forest_ridge_hit.is_empty() and absf(forest_ridge_hit.position.y-country.ridge_forest_height(14,230))<0.03, "Ridge terrain has physical collision")
 	_check(country.driving_surface_at(Vector2(14,230))=="gravel" and session_world.landscape._hill_height(0,250)<0.0, "Ridge trail surface and backdrop follow new boundary")
 	var ridge_snapshot: Dictionary = slot.capture(session_world)
 	ridge_snapshot.player.position = [14.0,0.05,230.0]
 	_check(slot.validate(ridge_snapshot,session_world), "Ridge coordinates accepted by save validation")
+	var lookout_entrance := PhysicsRayQueryParameters3D.create(Vector3(27,2.7,246),Vector3(29,2.7,246),1)
+	var lookout_wall_ray := PhysicsRayQueryParameters3D.create(Vector3(31,2.7,242),Vector3(31,2.7,244),1)
+	_check(country.lookout_wall_count==10 and country_space.intersect_ray(lookout_entrance).is_empty() and not country_space.intersect_ray(lookout_wall_ray).is_empty(), "Lookout has open entrance and solid timber walls")
+	_check(country.ridge_detail_count==34 and country.driving_surface_at(Vector2(22,245))=="gravel", "Lookout has rock and deadwood details and connected path")
+	country.update_discovery(0.0,Vector3(32,1.70,246),false)
+	_check(not country.lookout_discovered, "Lookout discovery requires on-foot arrival")
+	country.update_discovery(0.0,Vector3(32,1.70,246),true)
+	_check(country.lookout_discovered and country.discovery_name=="Southwood Lookout", "Lookout discovery notification registers")
 	var shelter_door := PhysicsRayQueryParameters3D.create(Vector3(-24,1,171),Vector3(-24,1,175),1)
 	var shelter_baffle := PhysicsRayQueryParameters3D.create(Vector3(-24,1,176),Vector3(-24,1,180),1)
 	_check(country.shelter_wall_count==9 and country_space.intersect_ray(shelter_door).is_empty() and not country_space.intersect_ray(shelter_baffle).is_empty(), "Shelter entrance is open and internal baffle is solid")
