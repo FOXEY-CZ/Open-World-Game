@@ -4,7 +4,10 @@ uniform vec4 base_color : source_color = vec4(0.5, 0.5, 0.5, 1.0);
 uniform float surface_roughness : hint_range(0.0, 1.0) = 0.88;
 uniform float detail_strength : hint_range(0.0, 0.5) = 0.18;
 uniform float detail_frequency = 16.0;
+// 0 generic, 1 grass, 2 asphalt, 3 concrete, 4 plaster, 5 roof, 6 painted marking.
+uniform int surface_kind = 0;
 varying vec3 world_position;
+varying vec3 world_normal;
 
 float hash31(vec3 p) {
 	p = fract(p * 0.1031);
@@ -25,16 +28,53 @@ float value_noise(vec3 p) {
 
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
 void fragment() {
-	float coarse = value_noise(world_position * 0.40);
-	float fine = value_noise(world_position * detail_frequency);
-	// Fade fine grain in the distance to limit aliasing on mobile.
-	float filter_width = max(length(dFdx(world_position)), length(dFdy(world_position))) * detail_frequency;
-	float fine_weight = 1.0 - smoothstep(0.3, 1.0, filter_width);
+	vec3 p = world_position;
+	float coarse = value_noise(p * 0.40);
+	float footprint = max(length(dFdx(p)), length(dFdy(p)));
+	float fine_weight = 1.0 - smoothstep(0.3, 1.0, footprint * detail_frequency);
+	float fine = value_noise(p * detail_frequency);
 	float variation = (coarse - 0.5) * 0.35 + (fine - 0.5) * fine_weight;
-	ALBEDO = base_color.rgb * (1.0 + detail_strength * variation);
-	SPECULAR = 0.20;
-	ROUGHNESS = clamp(surface_roughness + (coarse - 0.5) * 0.08, 0.05, 1.0);
+	float shade = 1.0 + detail_strength * variation;
+	float rough = surface_roughness;
+	if (surface_kind == 1) {
+		// Irregular meadow patches without a repeating UV grid.
+		shade *= mix(0.76, 1.08, coarse);
+	} else if (surface_kind == 2) {
+		// Fine aggregate and subtle broad wear, not glossy black plastic.
+		shade *= mix(0.78, 1.06, coarse);
+		shade += (fine - 0.5) * 0.11 * fine_weight;
+		rough = 0.96;
+	} else if (surface_kind == 3) {
+		// Concrete pores and restrained large-scale stains.
+		shade *= mix(0.80, 1.04, coarse);
+		rough = 0.94;
+	} else if (surface_kind == 4) {
+		// Plaster: slightly darker lower walls with irregular weathering.
+		float lower_wall = 1.0 - smoothstep(0.15, 0.95, p.y);
+		float wall_weight = 1.0 - abs(normalize(world_normal).y);
+		shade *= 1.0 - lower_wall * wall_weight * (0.08 + 0.12 * coarse);
+		rough = 0.91;
+	} else if (surface_kind == 5) {
+		// Staggered roof tile courses, world-aligned to the test houses.
+		float row = floor(p.x / 0.34);
+		vec2 tile = vec2(p.x / 0.34, p.z / 0.29 + mod(row, 2.0) * 0.5);
+		vec2 cell = fract(tile);
+		float edge = min(min(cell.x, 1.0 - cell.x), min(cell.y, 1.0 - cell.y));
+		float seam = 1.0 - smoothstep(0.025, 0.09, edge);
+		float visible_detail = (1.0 - smoothstep(0.035, 0.14, footprint)) * abs(normalize(world_normal).y);
+		float tile_tone = hash31(vec3(row, floor(tile.y), 17.0));
+		shade *= 1.0 + visible_detail * ((tile_tone - 0.5) * 0.14 - seam * 0.24);
+		rough = 0.90;
+	} else if (surface_kind == 6) {
+		// Worn painted road lines; visual only.
+		shade *= 1.0 - fine_weight * smoothstep(0.55, 0.82, fine) * 0.22;
+		rough = 0.88;
+	}
+	ALBEDO = base_color.rgb * clamp(shade, 0.45, 1.15);
+	SPECULAR = 0.16;
+	ROUGHNESS = clamp(rough + (coarse - 0.5) * 0.06, 0.05, 1.0);
 }
