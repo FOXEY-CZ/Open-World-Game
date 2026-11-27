@@ -132,6 +132,7 @@ jobs:
           test -s visual-capture/64-storm-flash.png
           test -s visual-capture/65-branching-lightning.png
           test -s visual-capture/66-wet-road-puddles.png
+          test -s visual-capture/67-wet-vehicle.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
