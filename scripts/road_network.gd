@@ -88,3 +88,35 @@ func connected(from_id: String,to_id: String) -> bool:
 				seen[next_id] = true
 				queue.append(next_id)
 	return false
+
+# Closed right-hand lane route. Junction IDs must form a loop of graph edges.
+func lane_loop(ids: Array[String]) -> Curve3D:
+	var curve := Curve3D.new()
+	curve.bake_interval = 0.15
+	if ids.size() < 4:
+		return curve
+	for i in range(ids.size()):
+		var a: String = ids[i]
+		var b: String = ids[(i+1)%ids.size()]
+		if not junctions.has(a) or not junctions.has(b):
+			return curve
+		if not edges.has([a,b]) and not edges.has([b,a]):
+			return curve
+	for i in range(ids.size()):
+		var previous: Vector2 = junctions[ids[posmod(i-1,ids.size())]]
+		var center: Vector2 = junctions[ids[i]]
+		var following: Vector2 = junctions[ids[(i+1)%ids.size()]]
+		var incoming := (center-previous).normalized()
+		var outgoing := (following-center).normalized()
+		var right_in := Vector2(-incoming.y,incoming.x)*2.0
+		var right_out := Vector2(-outgoing.y,outgoing.x)*2.0
+		var corner := center+right_in+right_out
+		var entry := corner-incoming*2.7
+		var exit := corner+outgoing*2.7
+		# Quadratic rounded corner; straight sections connect the corner samples.
+		for step in range(9):
+			var t := float(step)/8.0
+			var p := entry.lerp(corner,t).lerp(corner.lerp(exit,t),t)
+			curve.add_point(Vector3(p.x,0.02,p.y))
+	curve.add_point(curve.get_point_position(0))
+	return curve

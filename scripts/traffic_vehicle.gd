@@ -4,52 +4,77 @@ var traffic_id := ""
 var cruise_speed := 6.5
 var lane_x := 2.0
 var direction := -1.0
-var observer: CharacterBody3D
+var route: Curve3D
+var route_distance := 0.0
 var blocked := false
 var completed_trips := 0
 var traffic_active := true
+var turning := false
 
 func _ready() -> void:
 	traffic_visual = true
 	super._ready()
 	collision_mask = 3
-	rotation.y = 0.0 if direction < 0.0 else PI
+	if route != null and route.get_baked_length() > 0.0:
+		reset_route_position(global_position)
+
+# Used for initial placement and deterministic test setup, never during driving.
+func reset_route_position(point: Vector3) -> void:
+	route_distance = route.get_closest_offset(point)
+	global_position = route.sample_baked(route_distance)
+	rotation.y = _heading(route_distance)
+	speed = 0.0
+	velocity = Vector3.ZERO
+
+func _sample(distance: float) -> Vector3:
+	return route.sample_baked(fposmod(distance,route.get_baked_length()))
+
+func _tangent(distance: float) -> Vector3:
+	return (_sample(distance+0.20)-_sample(distance-0.20)).normalized()
+
+func _heading(distance: float) -> float:
+	var forward := _tangent(distance)
+	return atan2(-forward.x,-forward.z)
 
 func _physics_process(delta: float) -> void:
-	if not traffic_active:
+	if not traffic_active or route == null or route.get_baked_length() <= 0.0:
 		return
-	var forward := Vector3(0,0,direction)
-	var remaining := (41.0*direction-global_position.z)*direction
-	# Sweep the complete car shape ahead, including pedestrian bodies.
+	var length := route.get_baked_length()
+	var forward := _tangent(route_distance)
+	turning = forward.dot(_tangent(route_distance+4.0)) < 0.96 or forward.dot(_tangent(route_distance-1.0)) < 0.96
+	var limit := minf(cruise_speed,2.8) if turning else cruise_speed
 	var look_distance := maxf(2.0,speed*0.45+speed*speed/12.0+1.0)
-	blocked = test_move(global_transform,forward*look_distance)
-	var target := 0.0 if blocked else minf(cruise_speed,sqrt(maxf(0.0,remaining-0.15)*8.0))
+	var look_motion := _sample(route_distance+look_distance)-global_position
+	blocked = test_move(global_transform,look_motion)
+	var target := 0.0 if blocked else limit
 	var slowing := target < speed-0.05
 	speed = move_toward(speed,target,delta*(7.0 if slowing else 2.6))
-	var hit := move_and_collide(forward*speed*delta)
-	if hit != null:
+	var next_distance := route_distance+speed*delta
+	var next_position := _sample(next_distance)
+	var next_yaw := _heading(next_distance)
+	var old_yaw := rotation.y
+	var candidate := global_transform
+	candidate.basis = Basis(Vector3.UP,next_yaw)
+	# Reject a rotation that would put the body inside another collider.
+	if speed > 0.001 and test_move(candidate,Vector3.ZERO,null,0.001,true):
 		speed = 0.0
 		blocked = true
-	velocity = forward*speed
+	else:
+		rotation.y = next_yaw
+		var motion := next_position-global_position
+		var hit := move_and_collide(motion)
+		if hit != null:
+			speed = 0.0
+			blocked = true
+			rotation.y = old_yaw
+		else:
+			if next_distance >= length:
+				completed_trips += 1
+			route_distance = fposmod(next_distance,length)
+	velocity = _tangent(route_distance)*speed
 	wheel_spin = fposmod(wheel_spin-speed*delta/0.34,TAU)
 	for rotor in wheel_rotors:
 		rotor.rotation.x = wheel_spin
+	for wheel in front_wheels:
+		wheel.rotation.y = clampf(angle_difference(rotation.y,_heading(route_distance+1.2)),-0.45,0.45)
 	_update_signals(blocked or slowing)
-	# Prototype road ends at the map boundary. Recycle only away from the player
-	# and only if the destination shape is clear; no teleport beside the player.
-	if remaining < 0.4 and speed < 0.3:
-		_try_recycle()
-
-func _try_recycle() -> void:
-	var destination := Vector3(lane_x,0.02,-41.0*direction)
-	if not is_instance_valid(observer):
-		return
-	if observer.global_position.distance_to(global_position) < 18.0 or observer.global_position.distance_to(destination) < 18.0:
-		return
-	var from := global_transform
-	from.origin = destination
-	if test_move(from,Vector3.ZERO,null,0.02,true):
-		return
-	global_position = destination
-	completed_trips += 1
-	blocked = false
