@@ -515,7 +515,8 @@
 
 - 0.0.36 adds 96 visible branch forks to 32 nearby deciduous trees in one MultiMesh using the existing trunk mesh; conifer tier crowns have deterministic slight offsets, rotations and oval widths. Existing tree locations, trunk collision, random sequence, material count and distant tree density retained. One new assertion (235 expected total). No final authored art or measured GPU performance; unverified branch depends on 0.0.35. No PR until prerequisite checks are reviewed.
 - Extended 0.0.36 with 444 non-colliding meadow details (360 grass clumps, 48 shrubs, 36 stones) in two rural greenbelts, using three MultiMesh batches, shared seasonal foliage materials and preset-dependent counts 118/266/444. Three additional assertions (238 expected total) and required meadow capture 47. Android 0.0.35 run 46059040694 passed, artifact 15226934640; preceding Windows builds pending. No new land or physical-device performance measurement. All 0.0.36 changes remain unverified.
-- Next: verify preceding PRs and compare actual near-tree and meadow renders before integrating.
+- Extended 0.0.36 with dedicated procedural cultivated soil and gravel material profiles (distance-filtered clods/aggregate, moisture darkening and roughness, existing snow response). Two connected gravel lane surfaces with decorative wheel tracks north of Alder Farm field; underlying flat collider unchanged. No surface-specific tire friction or physical mud/ruts. Two new assertions (240 expected total) and required actual frame 48. Visual quality and runtime remain unverified.
+- Next: verify preceding PRs and compare actual near-tree, meadow and farm track renders before integrating.
 
 ## Approved creative direction
 
