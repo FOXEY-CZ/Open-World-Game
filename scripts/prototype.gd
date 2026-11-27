@@ -524,7 +524,8 @@ func _physics_process(_delta: float) -> void:
 	junction_control.update_traffic(traffic)
 	player.water_depth = 0.0 if player.driving else country.pond_depth_at(player.global_position)
 	country.update_pond_ripples(_delta,player.global_position,not player.driving and player.is_on_floor())
-	player.thermal.advance(_delta,climate.temperature_c,weather.wind.length(),weather.rain_intensity(),player.driving)
+	car.update_cabin(climate.temperature_c,world_clock.sun.light_energy,weather.rain_intensity(),_delta)
+	player.thermal.advance(_delta,climate.temperature_c,weather.wind.length(),weather.rain_intensity(),player.driving,car.cabin_temperature)
 	var car_point := Vector2(car.global_position.x,car.global_position.z)
 	car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,country.driving_surface_at(car_point))
 	car.set_rain_visuals(weather.rain_intensity(),_delta)
@@ -564,7 +565,7 @@ func _process(_delta: float) -> void:
 func refresh_hud() -> void:
 	if is_instance_valid(hud):
 		if touch_mode():
-			hud.size.x = maxf(120.0,get_viewport().get_visible_rect().size.x-(350.0 if player.driving else 160.0)*touch_controls.layout_scale(get_viewport().get_visible_rect().size)-18.0)
+			hud.size.x = maxf(120.0,get_viewport().get_visible_rect().size.x-(460.0 if player.driving else 160.0)*touch_controls.layout_scale(get_viewport().get_visible_rect().size)-18.0)
 		var hint := language.label("Left drag: move | Right drag: look") if touch_mode() else language.label("WASD | Shift | Space | V: FPS/TPS | Esc: menu")
 		var mode := "FPS" if player.first_person else "TPS"
 		if player.driving:
@@ -582,6 +583,7 @@ func refresh_hud() -> void:
 		hud.text = "ROADS YET UNKNOWN  |  %s  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [str(ProjectSettings.get_setting("application/config/version")),world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
 		if player.driving:
 			hud.text += "\n"+language.label("Wipers")+": "+language.label(car.WIPER_MODES[car.wiper_mode])+(" | B / N" if not touch_mode() else "")
+			hud.text += " | "+language.label("Cabin")+": %d °C | " % roundi(car.cabin_temperature)+language.label(car.HVAC_MODES[car.hvac_mode])+(" (K)" if not touch_mode() else "")
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		if save_feedback>0.0:
 			hud.text += " | " + language.label(local_save.message)
@@ -602,6 +604,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and player.driving:
+		if event.physical_keycode==KEY_K:
+			car.cycle_hvac()
+			get_viewport().set_input_as_handled()
+			return
 		if event.physical_keycode in [KEY_B,KEY_N]:
 			if event.physical_keycode==KEY_B:
 				car.cycle_wipers()
