@@ -20,7 +20,7 @@ func button_rects(view: Vector2, driving: bool) -> Dictionary:
 	var cell := Vector2(102,58)*s
 	var gap := 8.0*s
 	var margin := 16.0*s
-	var ids := ["jump","run","view","interact","lights","left","right","hazard"] if driving else ["jump","run","view","interact","talk","outfit"]
+	var ids := ["jump","run","view","interact","lights","left","right","hazard"] if driving else ["jump","run","view","interact","talk","outfit","flashlight"]
 	var result: Dictionary = {}
 	for i in range(ids.size()):
 		var column := i%4
@@ -31,11 +31,13 @@ func button_rects(view: Vector2, driving: bool) -> Dictionary:
 	return result
 
 func _label(id: String) -> String:
+	if id=="interact" and world.country.can_read_post(world.player.global_position,not world.player.driving):
+		return world.language.label("Inspect")
 	if id=="interact" and world.country.can_read_relay(world.player.global_position,not world.player.driving):
 		return world.language.label("Inspect")
 	if id=="interact" and world.country.can_read_ranger_note(world.player.global_position,not world.player.driving):
 		return world.language.label("Read log")
-	var keys := {"jump":"Brake" if world.player.driving else "Jump","run":"Handbrake" if world.player.driving else "Run","view":"FPS / TPS","interact":"Exit car" if world.player.driving else "Enter car","lights":"Lights","left":"Left","right":"Right","hazard":"Hazard","talk":"Talk / Mluvit","outfit":"Outfit","menu":"Menu"}
+	var keys := {"flashlight":"Flashlight","jump":"Brake" if world.player.driving else "Jump","run":"Handbrake" if world.player.driving else "Run","view":"FPS / TPS","interact":"Exit car" if world.player.driving else "Enter car","lights":"Lights","left":"Left","right":"Right","hazard":"Hazard","talk":"Talk / Mluvit","outfit":"Outfit","menu":"Menu"}
 	return world.language.label(str(keys.get(id,id)))
 
 func _held(id: String) -> bool:
@@ -107,6 +109,7 @@ func _press(id: String) -> void:
 				world.player.toggle_camera()
 		"interact": world.interaction_requested = true
 		"talk": world.greeting_requested = true
+		"flashlight": world.player.toggle_flashlight()
 		"outfit": world.player.thermal.cycle_outfit()
 		"lights": world.car.toggle_headlights()
 		"left": world.car.toggle_indicator(-1)
