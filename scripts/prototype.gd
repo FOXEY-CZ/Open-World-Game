@@ -522,7 +522,7 @@ func _physics_process(_delta: float) -> void:
 	else:
 		save_feedback = maxf(0.0,save_feedback-_delta)
 	junction_control.update_traffic(traffic)
-	player.water_depth = 0.0 if player.driving else country.pond_depth_at(player.global_position)
+	player.water_depth = 0.0 if player.driving else maxf(country.pond_depth_at(player.global_position),country.creek_depth_at(player.global_position))
 	country.update_pond_ripples(_delta,player.global_position,not player.driving and player.is_on_floor())
 	country.update_discovery(_delta,player.global_position,not player.driving)
 	player.thermal.advance(_delta,climate.temperature_c,weather.wind.length(),weather.rain_intensity(),player.driving)

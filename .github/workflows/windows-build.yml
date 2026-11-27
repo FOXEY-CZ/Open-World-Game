@@ -163,6 +163,8 @@ jobs:
           test -s visual-capture/95-lookout-interior.png
           test -s visual-capture/96-ridge-mixed-forest.png
           test -s visual-capture/97-ridge-understory.png
+          test -s visual-capture/98-ridge-creek.png
+          test -s visual-capture/99-creek-bridge.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
