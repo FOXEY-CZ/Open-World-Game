@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==6 and country.tree_count==24, "Six country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==7 and country.tree_count==24, "Seven country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1086,6 +1086,17 @@ func _run() -> void:
 	var southwood_snapshot: Dictionary = slot.capture(session_world)
 	southwood_snapshot.player.position = [30.0,0.05,180.0]
 	_check(slot.validate(southwood_snapshot,session_world), "New southern coordinates accepted by local save validation")
+	var shelter_door := PhysicsRayQueryParameters3D.create(Vector3(-24,1,171),Vector3(-24,1,175),1)
+	var shelter_baffle := PhysicsRayQueryParameters3D.create(Vector3(-24,1,176),Vector3(-24,1,180),1)
+	_check(country.shelter_wall_count==9 and country_space.intersect_ray(shelter_door).is_empty() and not country_space.intersect_ray(shelter_baffle).is_empty(), "Shelter entrance is open and internal baffle is solid")
+	touch_player.toggle_flashlight()
+	_check(touch_player.flashlight_on and touch_player.flashlight.visible and touch_player.flashlight.get_parent()==touch_player.pivot, "Flashlight illuminates in player look direction")
+	touch_player.set_driving(true)
+	_check(not touch_player.flashlight.visible, "Flashlight is hidden in vehicle")
+	touch_player.set_driving(false)
+	_check(touch_player.flashlight.visible, "Flashlight resumes on foot")
+	touch_player.toggle_flashlight()
+	_check(not touch_player.flashlight_on and not touch_player.flashlight.visible, "Flashlight toggles off without resource chores")
 	var post_door := PhysicsRayQueryParameters3D.create(Vector3(30,1,175),Vector3(30,1,179),1)
 	var post_wall := PhysicsRayQueryParameters3D.create(Vector3(27.5,1,175),Vector3(27.5,1,179),1)
 	_check(country.post_wall_count==6 and country_space.intersect_ray(post_door).is_empty() and not country_space.intersect_ray(post_wall).is_empty(), "Listening post entrance is clear and wall has collision")
