@@ -77,6 +77,13 @@
 - PR head commit: 94bc58b0eab03f6bf021a216b027e9ec2096000d. First PR workflow lookup returned no runs. Changes are unmerged pending validation. No verified build, Windows launch or actual screenshot yet. No new repository and no gameplay version bump.
 - Next: inspect PR checks/run IDs, correct observed errors, and merge validation infrastructure only after reviewing results. Headless checks do not establish graphical correctness or input behavior.
 
+## 0.0.7 — First verified gameplay smoke test (2026-11-27)
+
+- PR #1 workflow run 46010807006, export job 140545510474: Godot 4.3 installed successfully and project imported. All 13 gameplay assertions passed, including ground contact, FPS/TPS and avatar visibility, articulation and locomotion blend, forward movement, sprint, idle, jump, landing and house collision.
+- Overall workflow failed after the successful assertions because Godot emitted null mesh errors during shutdown from the dummy renderer (mesh_get_surface_count). Exact cause within engine/scene is not yet isolated. Windows export and launch were skipped. Do not mark the build as successful.
+- Verification branch commit 83bfc5761917c6c4418ef395896fd0d43a40452b switches the gameplay smoke test to actual Mesa software OpenGL rendering under Xvfb, retains strict error checks and adds three actual game screenshots as an artifact before export. This is a proposed workaround, not a confirmed fix. No changes to gameplay or target Mobile renderer.
+- PR remains unmerged. Next: inspect the new run, fix any observed rendering/export/startup errors, then obtain a verified Windows artifact. Compatibility-rendered screenshots are not representative of all Mobile renderer features.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
