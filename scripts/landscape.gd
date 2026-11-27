@@ -12,6 +12,7 @@ var grass_count := 0
 var horizon_tree_count := 0
 var woodland_detail_count := 0
 var canopy_detail_count := 0
+var canopy_light_level := 0.0
 var foliage_wind := Vector3.ZERO
 var foliage_phase := 0.0
 var seasonal_tint := Color.WHITE
@@ -199,13 +200,14 @@ func _tree(p: Vector3, h: float, style: int, solid: bool) -> void:
 			_part("pine", p + Vector3(0, h * (0.43 + i * 0.15), 0)+offset, Vector3(width, h * 0.40, width*0.86), Basis(Vector3.UP,angle), not solid)
 	else:
 		var narrow := 0.67 if style == 2 else 1.0
-		_part("leaf_light", p + Vector3(0, h * 0.84, 0), Vector3(h * 0.48 * narrow, h * 0.39, h * 0.48 * narrow), Basis.IDENTITY, not solid)
+		var crown_fill := 0.82 if solid else 1.0
+		_part("leaf_light", p + Vector3(0, h * 0.84, 0), Vector3(h * 0.48 * narrow, h * 0.39, h * 0.48 * narrow)*crown_fill, Basis.IDENTITY, not solid)
 		for i in range(6):
 			var angle := i * TAU / 6.0 + rng.randf_range(-0.3, 0.3)
 			var radius := h * rng.randf_range(0.12, 0.23) * narrow
 			var offset := Vector3(cos(angle) * radius, h * rng.randf_range(0.56, 0.77), sin(angle) * radius)
 			var scale := h * rng.randf_range(0.24, 0.38)
-			_part("leaf_dark" if i % 2 == 0 else "leaf_light", p + offset, Vector3(scale, scale * 1.25, scale), Basis(Vector3.UP, angle), not solid)
+			_part("leaf_dark" if i % 2 == 0 else "leaf_light", p + offset, Vector3(scale, scale * 1.25, scale)*crown_fill, Basis(Vector3.UP, angle), not solid)
 			# Visible forked limbs on nearby deciduous trees, reusing bark mesh.
 			# No new collision bodies, RNG calls or far-forest geometry.
 			if solid and i%2==0:
@@ -490,12 +492,17 @@ func _build_canopy_details() -> void:
 		for j in range(3):
 			var angle := float(i)*2.39996+float(j)*TAU/3.0
 			var offset := Vector3(cos(angle),0.45,sin(angle))
-			var end := tip+(direction*0.45+offset*0.55)*0.70
+			var end := tip+(direction*0.90+offset*0.55)*0.95
 			twigs.append(_woodland_segment(tip,end,0.035))
 			var scale := 1.0+0.15*sin(float(i*3+j))
 			sprays.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*scale),end))
 	_canopy_batch("CanopyTwigs",_mesh("bark"),twigs)
 	_canopy_batch("CanopyLeafSprays",_leaf_spray_mesh(),sprays)
+
+func set_canopy_light(daylight: float) -> void:
+	canopy_light_level = clampf(daylight,0.0,1.0)
+	for mat in foliage_materials:
+		mat.set_shader_parameter("canopy_daylight",canopy_light_level)
 
 func set_woodland_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
@@ -505,6 +512,8 @@ func set_woodland_quality(quality: int) -> void:
 		var node := get_node_or_null(names[i]) as MultiMeshInstance3D
 		if node != null:
 			node.multimesh.visible_instance_count = budgets[i][q]
+			if names[i]=="CanopyLeafSprays":
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q==2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func set_climate_palette(leaf: Color, evergreen: Color, grass: Color) -> void:
 	for mat in foliage_materials:
