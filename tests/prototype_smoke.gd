@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==15 and country.tree_count==24, "Fifteen country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==16 and country.tree_count==24, "Sixteen country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1696,6 +1696,17 @@ func _run() -> void:
 	_check(absf(country.highland_height(28,389)-country.OBSERVATORY_LEVEL)<0.01 and country.driving_surface_at(Vector2(28,389))=="concrete", "Future observatory foundation is level")
 	country.update_discovery(0.0,Vector3(mountain_x,8,380),true)
 	_check(country.highland_seen and slot.capture(session_world).exploration.highland_seen, "Highland discovery is saved")
+	var obs_entry := PhysicsRayQueryParameters3D.create(Vector3(28,9.7,382),Vector3(28,9.7,388),1)
+	var obs_wall := PhysicsRayQueryParameters3D.create(Vector3(21,9.7,389),Vector3(23,9.7,389),1)
+	_check(country.observatory_wall_count==6 and country_space.intersect_ray(obs_entry).is_empty() and not country_space.intersect_ray(obs_wall).is_empty(), "Observatory has clear entrance and solid walls")
+	_check(is_instance_valid(country.observatory_dome) and country.observatory_dome.mesh.get_surface_count()==1 and is_instance_valid(country.observatory_dish), "Astronomical dome and radio dish constructed")
+	_check(country.driving_surface_at(Vector2(15,377))=="asphalt" and country.driving_surface_at(Vector2(6,380))=="gravel", "Observatory parking and access route surfaces")
+	_check(country.highland_tree_count==30 and is_instance_valid(country.get_node_or_null("HighlandCrowns")), "Highland conifer batches constructed")
+	country.update_discovery(0.0,Vector3(28,8.45,387),true)
+	_check(country.observatory_seen and slot.capture(session_world).exploration.observatory_seen, "Observatory discovery persists")
+	var obs_save: Dictionary = slot.capture(session_world)
+	obs_save.player.position = [28.0,8.45,387.0]
+	_check(slot.validate(obs_save,session_world) and slot._safe_positions(obs_save,session_world), "Elevated observatory interior accepts save position")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

@@ -4,7 +4,7 @@ const SOUTH_END := 400.0
 const WIDTH := 160.0
 const AREA := 56000.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -132,6 +132,15 @@ const OBSERVATORY_LEVEL := 8.4
 var highland_terrain: MeshInstance3D
 var highland_rock_count := 0
 var highland_seen := false
+const OBSERVATORY_BUILDING := Rect2(22,384,12,10)
+const OBSERVATORY_PARKING := Rect2(10,376,10,8)
+const OBSERVATORY_ACCESS := Rect2(0,378,22,4)
+const DISH_SITE := Rect2(38,370,12,12)
+var observatory_seen := false
+var observatory_wall_count := 0
+var observatory_dome: MeshInstance3D
+var observatory_dish: MeshInstance3D
+var highland_tree_count := 0
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -229,6 +238,8 @@ func build(game_world) -> void:
 	_build_mine_gallery()
 	_build_signal_chamber()
 	_build_highlands()
+	_build_observatory()
+	_build_highland_trees()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -255,6 +266,10 @@ func driving_surface_at(point: Vector2) -> String:
 	# Latest overlays take precedence; road network remains authoritative.
 	if world.road_network.is_road(point):
 		return "asphalt"
+	if OBSERVATORY_PARKING.has_point(point):
+		return "asphalt"
+	if OBSERVATORY_ACCESS.has_point(point):
+		return "gravel"
 	if point.y>=HIGHLAND_START and point.y<=SOUTH_END and absf(point.x-highland_road_x(point.y))<=4.0:
 		return "gravel"
 	for i in range(driving_surfaces.size()-1,-1,-1):
@@ -516,6 +531,10 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 		highland_seen = true
 		discovery_name = "Northstar Highlands"
 		discovery_remaining = 5.0
+	if not observatory_seen and on_foot and OBSERVATORY_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-OBSERVATORY_LEVEL)<0.6:
+		observatory_seen = true
+		discovery_name = "Northstar Observatory"
+		discovery_remaining = 5.0
 	_update_signal_chamber(delta,point,on_foot)
 	if not pump_station_seen and on_foot and PUMP_STATION_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-PUMP_STATION_LEVEL)<0.6:
 		pump_station_seen = true
@@ -555,7 +574,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -583,6 +602,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	signal_record_found = signal_read
 	_restore_signal_event(event_done)
 	highland_seen = highland_discovered
+	observatory_seen = observatory_discovered
 	signal_record_remaining = 0.0
 	mine_report_remaining = 0.0
 	pump_receiver_remaining = 0.0
@@ -2601,6 +2621,10 @@ func highland_height(x: float,z: float) -> float:
 	var base := rise+relief
 	var platform_distance := Vector2(maxf(absf(x-28.0)-8.0,0.0),maxf(absf(z-389.0)-7.0,0.0)).length()
 	base = lerpf(OBSERVATORY_LEVEL,base,smoothstep(0.0,8.0,platform_distance))
+	var parking_distance := Vector2(maxf(absf(x-15.0)-5.0,0.0),maxf(absf(z-380.0)-4.0,0.0)).length()
+	base = lerpf(OBSERVATORY_LEVEL,base,smoothstep(0.0,7.0,parking_distance))
+	var dish_distance := Vector2(maxf(absf(x-44.0)-6.0,0.0),maxf(absf(z-376.0)-6.0,0.0)).length()
+	base = lerpf(OBSERVATORY_LEVEL,base,smoothstep(0.0,6.0,dish_distance))
 	return lerpf(quarry_height(x,320.0),base,smoothstep(320.0,334.0,z))
 
 func _build_highlands() -> void:
@@ -2623,8 +2647,12 @@ func _build_highlands() -> void:
 				var mottled := 0.5+0.5*sin(vertex.x*0.22+vertex.z*0.17)
 				var ground := Color("#65705b").lerp(Color("#89847a"),mottled)
 				var tint := Color("#9b907d").lerp(ground,smoothstep(3.0,5.5,road_distance))
-				if OBSERVATORY_SITE.has_point(Vector2(vertex.x,vertex.z)):
+				if OBSERVATORY_ACCESS.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#9b907d")
+				if OBSERVATORY_SITE.has_point(Vector2(vertex.x,vertex.z)) or DISH_SITE.has_point(Vector2(vertex.x,vertex.z)):
 					tint = Color("#89867d")
+				if OBSERVATORY_PARKING.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#626360")
 				surface.set_color(tint)
 				surface.add_vertex(vertex)
 	surface.generate_normals()
@@ -2664,7 +2692,7 @@ func _build_highlands() -> void:
 	for i in range(96):
 		var z := random.randf_range(334.0,395.0)
 		var x := highland_road_x(z)+(-1.0 if i%2==0 else 1.0)*random.randf_range(13.0,38.0)
-		if OBSERVATORY_SITE.grow(5.0).has_point(Vector2(x,z)):
+		if OBSERVATORY_SITE.grow(5.0).has_point(Vector2(x,z)) or OBSERVATORY_ACCESS.grow(4.0).has_point(Vector2(x,z)) or OBSERVATORY_PARKING.grow(4.0).has_point(Vector2(x,z)) or DISH_SITE.grow(4.0).has_point(Vector2(x,z)):
 			x = -45.0-random.randf_range(0.0,12.0)
 		var size := Vector3(random.randf_range(1.0,4.8),random.randf_range(0.8,3.0),random.randf_range(1.0,3.8))
 		var at := Vector3(x,highland_height(x,z)+size.y*0.22,z)
@@ -2683,8 +2711,142 @@ func _build_highlands() -> void:
 	_sign_text("NORTHSTAR  ↑",Vector3(sx,sy+2.10,329.92),PI,0.008)
 	_box(Vector3(28,OBSERVATORY_LEVEL+0.025,389),Vector3(12,0.05,10),"#a5a29a")
 	driving_surfaces.append({"rect":Rect2(22,384,12,10),"kind":"concrete"})
-	# Short survey access route colored on the physical terrain in a later pass.
-	# No actual observatory structure or NPC routes are added in this revision.
+	# The access spur and parking surface are now integrated into terrain colors.
+
+func _observatory_shell_point(radius: float,theta: float,phi: float) -> Vector3:
+	return Vector3(radius*sin(phi)*cos(theta),radius*cos(phi),radius*sin(phi)*sin(theta))
+
+func _build_observatory() -> void:
+	var y := OBSERVATORY_LEVEL
+	# Walkable main building; wide north entry and glazed-looking panels.
+	for spec in [[Vector3(22,y+1.6,389),Vector3(0.24,3.2,10)],[Vector3(34,y+1.6,389),Vector3(0.24,3.2,10)],[Vector3(28,y+1.6,394),Vector3(12,3.2,0.24)],[Vector3(24.4,y+1.6,384),Vector3(4.8,3.2,0.24)],[Vector3(31.6,y+1.6,384),Vector3(4.8,3.2,0.24)],[Vector3(28,y+2.85,384),Vector3(2.4,0.70,0.24)]]:
+		_box(spec[0],spec[1],"#d0cdc1",true)
+		observatory_wall_count += 1
+	_box(Vector3(28,y+3.34,389),Vector3(12.5,0.28,10.5),"#454b4d",true)
+	_box(Vector3(28,y+0.12,394.14),Vector3(12,0.24,0.08),"#676d70")
+	for x in [24.5,31.5]:
+		_box(Vector3(x,y+1.7,383.86),Vector3(2.2,1.35,0.06),"#43555f")
+		_box(Vector3(x,y+1.7,383.80),Vector3(0.08,1.35,0.04),"#b0a99a")
+	for z in [386.5,391.5]:
+		_box(Vector3(21.86,y+1.7,z),Vector3(0.06,1.35,2.1),"#43555f")
+	_sign_text("NORTHSTAR OBSERVATORY",Vector3(28,y+2.84,383.85),PI,0.006)
+	# Astronomical dome: an actual hemisphere, above the main roof.
+	_yard_cylinder(Vector3(28,y+3.66,389),3.7,0.36,"#676d70")
+	var dome := SurfaceTool.new()
+	dome.begin(Mesh.PRIMITIVE_TRIANGLES)
+	dome.set_material(world._material(Color("#e0ded1")))
+	for row in range(10):
+		var p0 := float(row)*PI*0.5/10.0
+		var p1 := float(row+1)*PI*0.5/10.0
+		for col in range(32):
+			var t0 := float(col)*TAU/32.0
+			var t1 := float(col+1)*TAU/32.0
+			var a := _observatory_shell_point(3.6,t0,p0)
+			var b := _observatory_shell_point(3.6,t1,p0)
+			var c := _observatory_shell_point(3.6,t0,p1)
+			var d := _observatory_shell_point(3.6,t1,p1)
+			if row>0:
+				for vertex in [a,c,b]:
+					dome.add_vertex(vertex)
+			for vertex in [b,c,d]:
+				dome.add_vertex(vertex)
+	dome.generate_normals()
+	observatory_dome = MeshInstance3D.new()
+	observatory_dome.name = "NorthstarAstronomyDome"
+	observatory_dome.position = Vector3(28,y+3.84,389)
+	observatory_dome.mesh = dome.commit()
+	add_child(observatory_dome)
+	# A dark curved shutter seam following the dome surface.
+	for i in range(10):
+		var a := _observatory_shell_point(3.63,-PI*0.5,float(i)*PI*0.5/10.0)+observatory_dome.position
+		var b := _observatory_shell_point(3.63,-PI*0.5,float(i+1)*PI*0.5/10.0)+observatory_dome.position
+		_yard_bar(a,b,0.32,"#454b4d")
+	# Separate radio dish, original concave geometry on a stationary pedestal.
+	_box(Vector3(44,y+0.12,376),Vector3(4.5,0.24,4.5),"#a5a29a")
+	_box(Vector3(44,y+1.0,376),Vector3(1.35,2.0,1.35),"#676d70",true)
+	_yard_cylinder(Vector3(44,y+2.05,376),0.92,0.38,"#454b4d")
+	var dish_mat := StandardMaterial3D.new()
+	dish_mat.albedo_color = Color("#c4c6c1")
+	dish_mat.roughness = 0.65
+	dish_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var dish := SurfaceTool.new()
+	dish.begin(Mesh.PRIMITIVE_TRIANGLES)
+	dish.set_material(dish_mat)
+	for row in range(6):
+		var r0 := 4.0*float(row)/6.0
+		var r1 := 4.0*float(row+1)/6.0
+		for col in range(40):
+			var t0 := TAU*float(col)/40.0
+			var t1 := TAU*float(col+1)/40.0
+			var a := Vector3(r0*cos(t0),r0*r0*0.085,r0*sin(t0))
+			var b := Vector3(r1*cos(t0),r1*r1*0.085,r1*sin(t0))
+			var c := Vector3(r0*cos(t1),r0*r0*0.085,r0*sin(t1))
+			var d := Vector3(r1*cos(t1),r1*r1*0.085,r1*sin(t1))
+			for vertex in ([a,b,d] if row==0 else [a,b,c,b,d,c]):
+				dish.add_vertex(vertex)
+	dish.generate_normals()
+	observatory_dish = MeshInstance3D.new()
+	observatory_dish.name = "NorthstarRadioDish"
+	observatory_dish.mesh = dish.commit()
+	observatory_dish.position = Vector3(44,y+2.8,376)
+	observatory_dish.rotation.x = deg_to_rad(20.0)
+	add_child(observatory_dish)
+	var feed := observatory_dish.position+observatory_dish.basis*Vector3(0,2.4,0)
+	_yard_cylinder(feed,0.14,0.50,"#454b4d")
+	for angle in [0.0,TAU/3.0,TAU*2.0/3.0]:
+		var edge := observatory_dish.position+observatory_dish.basis*Vector3(3.7*cos(angle),1.16,3.7*sin(angle))
+		_yard_bar(edge,feed,0.075,"#676d70")
+	# Four marked parking places on the graded apron. Unobstructed access.
+	for x in [11.0,13.4,15.8,18.2]:
+		_box(Vector3(x,y+0.045,376.9),Vector3(0.07,0.02,1.6),"#e0ded1")
+	_box(Vector3(15,y+0.045,376.25),Vector3(8.0,0.02,0.07),"#e0ded1")
+	_box(Vector3(28,y+0.035,383),Vector3(2.4,0.025,2.0),"#a5a29a")
+	# Simple empty reception area for future story content.
+	_box(Vector3(31.8,y+0.55,391.7),Vector3(2.4,1.1,0.8),"#655645",true)
+	var lamp := OmniLight3D.new()
+	lamp.name = "ObservatoryReceptionFill"
+	lamp.position = Vector3(28,y+2.8,389)
+	lamp.light_color = Color("#d4e0e5")
+	lamp.light_energy = 0.18
+	lamp.omni_range = 6.0
+	lamp.shadow_enabled = false
+	add_child(lamp)
+
+func _build_highland_trees() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 69069
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	trunks.instance_count = 30
+	crowns.instance_count = 30
+	for i in range(30):
+		var x := -69.0+float(i%5)*8.0+random.randf_range(-1.6,1.6)
+		var z := 335.0+float(floori(float(i)/5.0))*10.0+random.randf_range(-1.7,1.7)
+		var at := Vector3(x,highland_height(x,z),z)
+		var h := random.randf_range(5.5,9.0)
+		var width := h*0.07
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(width,h*0.85,width)),at+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(h*0.55,h*0.80,h*0.55)),at+Vector3.UP*h*0.64))
+		var body := StaticBody3D.new()
+		body.position = at+Vector3.UP*h*0.425
+		var collider := CollisionShape3D.new()
+		var shape := CylinderShape3D.new()
+		shape.radius = width*0.5
+		shape.height = h*0.85
+		collider.shape = shape
+		body.add_child(collider)
+		add_child(body)
+	for spec in [["HighlandTrunks",trunks],["HighlandCrowns",crowns]]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = spec[0]
+		batch.multimesh = spec[1]
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	highland_tree_count = 30
 
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.

@@ -847,6 +847,22 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("130-northstar-view.png")):
 		quit(1)
 		return
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(10,13,370)
+	quality_camera.look_at(Vector3(28,12,389))
+	if not await _save_frame(folder.path_join("131-northstar-observatory.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(34,12.8,370)
+	quality_camera.look_at(Vector3(44,11.4,376))
+	if not await _save_frame(folder.path_join("132-northstar-radio-dish.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-12,13,377)
+	quality_camera.look_at(Vector3(-48,11,365))
+	if not await _save_frame(folder.path_join("133-highland-conifers.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
