@@ -92,6 +92,10 @@ func _run() -> void:
 		_check(car.cockpit_view and car.driver_camera.current, "Driver camera active")
 		car.toggle_view()
 		_check(not car.cockpit_view and car.camera.current, "Chase camera restored")
+		car.toggle_headlights()
+		_check(car.headlights_on and car.headlamps.size() == 2 and car.headlamps[0].visible, "Headlights switch on")
+		car.toggle_headlights()
+		_check(not car.headlights_on and not car.headlamps[0].visible, "Headlights switch off")
 		var car_start: Vector3 = car.global_position
 		car.drive_axis = Vector2(0, -1)
 		await _frames(60)
@@ -107,6 +111,28 @@ func _run() -> void:
 		car.brake = true
 		await _frames(60)
 		_check(absf(car.speed) < 0.1, "Vehicle brake stops car")
+		_check(car.brake_lights_on and car.brake_material.emission_energy_multiplier > 1.0, "Brake lamps illuminate")
+		car.brake = false
+		car.drive_axis = Vector2(0, 1)
+		await _frames(35)
+		_check(car.speed < -0.5 and car.reverse_lights_on, "Reverse gear illuminates reversing lamps")
+		car.handbrake = true
+		await _frames(30)
+		_check(absf(car.speed) < 0.1 and car.brake_lights_on and not car.reverse_lights_on, "Handbrake overrides throttle and stops car")
+		car.handbrake = false
+		car.drive_axis = Vector2.ZERO
+		car.global_position = Vector3(0, 0.02, -44.0)
+		car.rotation.y = 0.0
+		await _frames(3)
+		var impacts_before: int = car.impact_count
+		car.drive_axis = Vector2(0, -1)
+		await _frames(100)
+		_check(car.impact_count > impacts_before and car.global_position.z > -47.5 and absf(car.speed) < 0.5, "Vehicle stops against boundary collision")
+		car.drive_axis = Vector2.ZERO
+		car.brake = true
+		await _frames(15)
+		car.global_position = Vector3(2.15, 0.02, 26.0)
+		await _frames(5)
 		_check(world.interact_vehicle() and not player.driving and not car.occupied and player.third_camera.current and player.avatar.visible and player.collision_layer != 0, "Exit restores on-foot state")
 		await _frames(25)
 		_check(player.is_on_floor(), "Player lands safely after vehicle exit")
