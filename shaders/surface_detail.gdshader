@@ -28,12 +28,13 @@ void vertex() {
 }
 
 void fragment() {
-	float coarse = value_noise(world_position * 0.75);
+	float coarse = value_noise(world_position * 0.40);
 	float fine = value_noise(world_position * detail_frequency);
 	// Fade fine grain in the distance to limit aliasing on mobile.
 	float filter_width = max(length(dFdx(world_position)), length(dFdy(world_position))) * detail_frequency;
 	float fine_weight = 1.0 - smoothstep(0.3, 1.0, filter_width);
-	float variation = (coarse - 0.5) * 0.7 + (fine - 0.5) * fine_weight;
+	float variation = (coarse - 0.5) * 0.35 + (fine - 0.5) * fine_weight;
 	ALBEDO = base_color.rgb * (1.0 + detail_strength * variation);
+	SPECULAR = 0.20;
 	ROUGHNESS = clamp(surface_roughness + (coarse - 0.5) * 0.08, 0.05, 1.0);
 }
