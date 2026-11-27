@@ -100,6 +100,8 @@ jobs:
           test -s visual-capture/32-winter-evening.png
           test -s visual-capture/33-main-menu.png
           test -s visual-capture/34-pause-menu.png
+          test -s visual-capture/35-czech-menu.png
+          test -s visual-capture/36-language-settings.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
