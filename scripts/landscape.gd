@@ -11,6 +11,7 @@ var snow_cover := 0.0
 var grass_count := 0
 var horizon_tree_count := 0
 var woodland_detail_count := 0
+var canopy_detail_count := 0
 var foliage_wind := Vector3.ZERO
 var foliage_phase := 0.0
 var seasonal_tint := Color.WHITE
@@ -36,6 +37,7 @@ func _ready() -> void:
 	_build_grass()
 	_build_woodland_floor()
 	_build_woodland_ground_details()
+	_build_canopy_details()
 
 func _hill_height(x: float, z: float) -> float:
 	var outside := Vector2(maxf(absf(x)-85.0,0.0),maxf(maxf(-z-55.0,z-145.0),0.0)).length()
@@ -443,10 +445,62 @@ func _build_woodland_ground_details() -> void:
 	_woodland_batch("WoodlandStumps",_mesh("bark"),stumps)
 	_woodland_batch("WoodlandMushrooms",_woodland_mushroom_mesh(),fungi)
 
+func _leaf_spray_mesh() -> ArrayMesh:
+	# A bent midrib and two folded faces per leaf, no alpha textures.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(_mesh("leaf_light").material)
+	for i in range(7):
+		var angle := float(i)*2.39996
+		var forward := Vector3(cos(angle),0,sin(angle))
+		var across := Vector3(-sin(angle),0,cos(angle))
+		var base := forward*(0.035+0.013*float(i))+Vector3.UP*(0.025*float(i%3))
+		var tip := base+forward*0.19+Vector3.UP*0.055
+		var mid := base+forward*0.095+Vector3.UP*0.075
+		var left := base+forward*0.095-across*0.045
+		var right := base+forward*0.095+across*0.045
+		for vertex in [base,left,mid,left,tip,mid,base,mid,right,right,mid,tip]:
+			surface.add_vertex(vertex)
+	surface.generate_normals()
+	return surface.commit()
+
+func _canopy_batch(node_name: String, mesh: Mesh, transforms: Array[Transform3D]) -> void:
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = mesh
+	group.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		group.set_instance_transform(i,transforms[i])
+	var node := MultiMeshInstance3D.new()
+	node.name = node_name
+	node.multimesh = group
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	canopy_detail_count += group.instance_count
+
+func _build_canopy_details() -> void:
+	# Anchor new twigs and leaf sprays to the existing nearby branch ends.
+	var limbs := get_node("limb_near") as MultiMeshInstance3D
+	var twigs: Array[Transform3D] = []
+	var sprays: Array[Transform3D] = []
+	for i in range(limbs.multimesh.instance_count):
+		var limb := limbs.multimesh.get_instance_transform(i)
+		var tip := limb.origin+limb.basis.y*0.5
+		var direction := limb.basis.y.normalized()
+		for j in range(3):
+			var angle := float(i)*2.39996+float(j)*TAU/3.0
+			var offset := Vector3(cos(angle),0.45,sin(angle))
+			var end := tip+(direction*0.45+offset*0.55)*0.70
+			twigs.append(_woodland_segment(tip,end,0.035))
+			var scale := 1.0+0.15*sin(float(i*3+j))
+			sprays.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*scale),end))
+	_canopy_batch("CanopyTwigs",_mesh("bark"),twigs)
+	_canopy_batch("CanopyLeafSprays",_leaf_spray_mesh(),sprays)
+
 func set_woodland_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
-	var names := ["WoodlandRoots","WoodlandDeadwood","WoodlandFerns","WoodlandStumps","WoodlandMushrooms"]
-	var budgets := [[48,96,144],[16,32,48],[48,96,144],[8,16,24],[48,96,144]]
+	var names := ["WoodlandRoots","WoodlandDeadwood","WoodlandFerns","WoodlandStumps","WoodlandMushrooms","CanopyTwigs","CanopyLeafSprays"]
+	var budgets := [[48,96,144],[16,32,48],[48,96,144],[8,16,24],[48,96,144],[0,144,288],[0,144,288]]
 	for i in range(names.size()):
 		var node := get_node_or_null(names[i]) as MultiMeshInstance3D
 		if node != null:
