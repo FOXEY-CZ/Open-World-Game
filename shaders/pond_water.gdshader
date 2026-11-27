@@ -17,8 +17,10 @@ void fragment() {
 	float b = sin(p.y*4.3-p.x*1.2-TIME*0.62);
 	float ripple = (a+b)*0.5*ripple_strength;
 	vec3 tint = mix(deep_color.rgb,shallow_color.rgb,shore);
-	ALBEDO = tint*(1.0+0.12*ripple);
-	NORMAL_MAP = normalize(vec3(0.5+0.10*a*ripple_strength,0.5+0.10*b*ripple_strength,1.0));
+	// Fresnel-like sky tint at grazing angles, not actual scene reflections.
+	float fresnel = pow(1.0-clamp(dot(normalize(NORMAL),normalize(VIEW)),0.0,1.0),4.0);
+	ALBEDO = mix(tint*(1.0+0.12*ripple),vec3(0.36,0.48,0.55),fresnel*0.35);
+	NORMAL_MAP = vec3(0.5+0.10*a*ripple_strength,0.5+0.10*b*ripple_strength,1.0);
 	ROUGHNESS = mix(0.18,0.55,shore);
 	SPECULAR = 0.65;
 }
