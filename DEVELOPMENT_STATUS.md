@@ -91,6 +91,13 @@
 - Verification branch commit ab64f28a81a639659775e81cdb92877f254cfba1 explicitly selects the Dummy audio driver for the virtual graphics smoke test and screenshot capture. Strict error checks retained; target game graphics/audio configuration unchanged. Fix pending verification.
 - Next: inspect new PR run, obtain screenshot artifact and Windows executable if successful, investigate any remaining export/launch errors. PR stays unmerged until validation is reviewed.
 
+## 0.0.7 — First Windows executable and real rendered screenshots (2026-11-27)
+
+- PR #1 run 46011498742: Linux export job 140547877847 completed successfully, including all 13 smoke assertions, actual OpenGL Compatibility screenshot capture and Windows x64 export. The Dummy audio workaround passed. Windows executable archive artifact 15203982817 (30,883,058 bytes) and screenshot archive 15204462222 (2,142,207 bytes) are available privately until 2026-12-04.
+- Windows launch job 140548405691 downloaded the build, verified its SHA-256, launched it headlessly and obtained exit code zero, but failed the strict error-log check on 16 null-mesh messages from dummy mesh storage. No verified graphical Windows launch yet. Do not mark the overall workflow successful.
+- Verification branch commit f143ec0f748fcac14650265195acf7d3fbc661ab changes the 16 roof gable mesh materials from MeshInstance3D material_override to SurfaceTool.set_material before commit; the matching count suggests a possible cause but this is not yet confirmed. Strict error checks unchanged. Branch remains unmerged.
+- Next: verify next run, inspect actual screenshots, merge the verified fixes and use the Windows artifact for a real graphics/input benchmark. No Android export or multiplayer yet.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
