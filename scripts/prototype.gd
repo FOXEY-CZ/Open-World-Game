@@ -324,9 +324,9 @@ func _build_hud() -> void:
 	layer.add_child(hud)
 	if DisplayServer.is_touchscreen_available():
 		var jump := Button.new()
-		jump.text = "Jump / Skok"
+		jump.text = "Jump / Brake"
 		jump.position = Vector2(20, 70)
-		jump.pressed.connect(func():
+		jump.button_down.connect(func():
 			if player.driving:
 				car.brake = true
 			else:
