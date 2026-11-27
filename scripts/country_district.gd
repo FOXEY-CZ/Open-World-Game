@@ -825,7 +825,7 @@ func _build_southwood() -> void:
 	add_child(mesh_node)
 	var body := StaticBody3D.new()
 	body.name = "SouthwoodCollider"
-	body.collision_layer = 5
+	body.collision_layer = 4
 	var collider := CollisionShape3D.new()
 	collider.shape = terrain.create_trimesh_shape()
 	body.add_child(collider)
@@ -982,8 +982,7 @@ func _build_shelter() -> void:
 	_box(Vector3(-24,3.10,180),Vector3(10.8,0.20,14.8),"#59644b")
 	# Low earth banks outside the structure, not inside the passage.
 	for side in [-1.0,1.0]:
-		var bank := _box(Vector3(-24+side*5.8,1.15,180),Vector3(2.1,2.3,14.2),"#59644b",true)
-		bank.rotation.z = side*0.15
+		_box(Vector3(-24+side*5.8,1.15,180),Vector3(2.1,2.3,14.2),"#59644b",true)
 	_box(Vector3(-24,2.35,172.77),Vector3(3.2,0.23,0.08),"#676d70")
 	_sign_text("SHELTER 07",Vector3(-24,2.35,172.71),PI,0.006)
 	_box(Vector3(-27.2,0.45,185.8),Vector3(1.0,0.9,0.75),"#655645",true)
