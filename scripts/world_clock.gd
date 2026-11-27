@@ -13,6 +13,7 @@ var daylight := 1.0
 var street_light_level := 0.0
 var update_timer := 0.0
 const MAX_ACTIVE_LAMPS := 8
+var active_lamp_budget := MAX_ACTIVE_LAMPS
 var window_materials: Array[StandardMaterial3D] = []
 var window_count := 0
 var celestial: Node3D
@@ -200,7 +201,7 @@ func _update_lamp_budget() -> void:
 	ordered.sort_custom(func(a: SpotLight3D,b: SpotLight3D): return a.global_position.distance_squared_to(observer_position)<b.global_position.distance_squared_to(observer_position))
 	for i in range(ordered.size()):
 		ordered[i].light_energy = 2.0*street_light_level
-		ordered[i].visible = street_light_level>0.01 and i<MAX_ACTIVE_LAMPS
+		ordered[i].visible = street_light_level>0.01 and i<active_lamp_budget
 
 func active_lamp_count() -> int:
 	var count := 0
