@@ -177,6 +177,20 @@
 - Downloaded and inspected actual character front and rear captures. Clothing silhouette and face are more defined, but rigid segmented knees/hips and shoulder connections, simple eyes and faceted geometry still look like a low-poly mannequin. Need a continuous skinned character rather than further piecemeal primitive tweaks. Capture FPS 4–5 is from CPU software OpenGL, not physical GPU performance.
 - Next: prioritize an actual reusable skinned character asset and animation pipeline with clear redistribution/license records (or original authored mesh). Begin vehicle/interaction prototype on verified baseline when appropriate. Physical Windows GPU/input, Android and multiplayer remain unverified/unimplemented.
 
+## 0.0.11 — First drivable vehicle (2026-11-27)
+
+- Added original procedural compact car with body, windows, lights, mirrors, tires/rims, steering/spinning wheel visuals, collision body and spring-arm chase camera. Spawn behind the player at (2.15, 0.02, 26); existing walking test route remains clear.
+- Implemented kinematic flat-road acceleration, reverse, speed-dependent steering, coasting, braking and swept collision. Maximum forward speed 15 m/s (54 km/h), reverse 5 m/s. Not suspension, tire friction or full rigid-body physics.
+- E enters nearby stopped car, suspends player movement/collision and switches camera; E exits only when stopped and a capsule clearance query finds a free side. Restores avatar/collision and prior on-foot camera. HUD displays driving speed. Touch movement and held brake/interaction buttons included, not device-tested.
+- Added nine vehicle assertions (34 expected total) and fifth actual screenshot 05-driving.png; Windows CI requires it. No traffic, door/seat animations, cockpit, ownership, fuel or multiplayer. Version 0.0.11 on feature/vehicle-011 pending validation; main remains 0.0.10.
+- Next: inspect rendered smoke tests, driving capture and Windows startup before merge. Improve car geometry/vehicle physics and interaction later; production character assets remain outstanding.
+
+## 0.0.11 — Vehicle input compatibility fix (2026-11-27)
+
+- PR #5 initial run 46030225594 failed import in job 140611844109: GDScript could not infer the type of touch drag axis in prototype.gd. Rendered gameplay tests, screenshots and export were skipped; no 0.0.11 executable yet.
+- Branch commit 3dad50a1ad6df1ad81afca0cd368e66887305272 casts the drag event to InputEventScreenDrag and declares Vector2 explicitly. Desktop and touch interaction requests now execute at the next physics tick, rather than querying exit clearance directly from input callbacks.
+- Nine vehicle assertions and the fifth driving screenshot remain pending. Main remains verified 0.0.10. Review the new run before merge.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.

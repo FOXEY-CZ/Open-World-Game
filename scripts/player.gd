@@ -16,6 +16,9 @@ var first_camera: Camera3D
 var third_camera: Camera3D
 var avatar: AvatarScript
 var jump_held := false
+var driving := false
+var saved_collision_layer := 1
+var saved_collision_mask := 1
 
 func _ready() -> void:
 	var collider := CollisionShape3D.new()
@@ -61,11 +64,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func look(delta: Vector2) -> void:
+	if driving:
+		return
 	rotate_y(-delta.x * 0.003)
 	pitch = clampf(pitch - delta.y * 0.003, -1.25, 1.1)
 	pivot.rotation.x = pitch
 
 func toggle_camera() -> void:
+	if driving:
+		return
 	first_person = not first_person
 	_apply_camera()
 
@@ -77,7 +84,28 @@ func _apply_camera() -> void:
 	else:
 		third_camera.make_current()
 
+func set_driving(active: bool) -> void:
+	if driving == active:
+		return
+	driving = active
+	velocity = Vector3.ZERO
+	touch_move = Vector2.ZERO
+	touch_sprint = false
+	jump_requested = false
+	if active:
+		saved_collision_layer = collision_layer
+		saved_collision_mask = collision_mask
+		collision_layer = 0
+		collision_mask = 0
+		avatar.hide()
+	else:
+		collision_layer = saved_collision_layer
+		collision_mask = saved_collision_mask
+		_apply_camera()
+
 func _physics_process(delta: float) -> void:
+	if driving:
+		return
 	var axis := touch_move
 	if Input.is_physical_key_pressed(KEY_W): axis.y -= 1.0
 	if Input.is_physical_key_pressed(KEY_S): axis.y += 1.0

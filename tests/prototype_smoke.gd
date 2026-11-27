@@ -79,5 +79,29 @@ func _run() -> void:
 	await _frames(90)
 	player.touch_move = Vector2.ZERO
 	_check(player.position.x < 10.0, "House collision stops movement")
+	var car = world.get_node_or_null("TestCar")
+	_check(car != null, "Test vehicle exists")
+	if car != null:
+		_check(not world.interact_vehicle(), "Vehicle entry rejected at distance")
+		player.global_position = car.to_global(Vector3(-1.65, 0.05, 0))
+		player.velocity = Vector3.ZERO
+		await _frames(8)
+		_check(world.interact_vehicle() and player.driving and car.occupied and car.camera.current, "Enter vehicle and switch camera")
+		var car_start: Vector3 = car.global_position
+		car.drive_axis = Vector2(0, -1)
+		await _frames(60)
+		_check(car.speed > 3.0 and car.global_position.distance_to(car_start) > 1.0, "Vehicle accelerates and moves")
+		_check(not world.interact_vehicle() and player.driving, "Moving vehicle blocks exit")
+		var heading: float = car.rotation.y
+		car.drive_axis = Vector2(0.7, -0.5)
+		await _frames(20)
+		_check(absf(car.rotation.y - heading) > 0.1, "Vehicle steering changes heading")
+		car.drive_axis = Vector2.ZERO
+		car.brake = true
+		await _frames(60)
+		_check(absf(car.speed) < 0.1, "Vehicle brake stops car")
+		_check(world.interact_vehicle() and not player.driving and not car.occupied and player.third_camera.current and player.avatar.visible and player.collision_layer != 0, "Exit restores on-foot state")
+		await _frames(25)
+		_check(player.is_on_floor(), "Player lands safely after vehicle exit")
 	print("Prototype smoke: ", failures.size(), " failures")
 	quit(0 if failures.is_empty() else 1)
