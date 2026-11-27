@@ -360,6 +360,13 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("49-meadow-mound.png")):
 		quit(1)
 		return
+	var near_bark := session.world.landscape.get_node("bark_near") as MultiMeshInstance3D
+	var tree_origin := near_bark.multimesh.get_instance_transform(1).origin
+	quality_camera.global_position = Vector3(tree_origin.x-4.0,2.4,tree_origin.z+5.0)
+	quality_camera.look_at(tree_origin+Vector3.UP*0.9)
+	if not await _save_frame(folder.path_join("50-tree-closeup.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

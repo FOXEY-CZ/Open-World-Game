@@ -78,6 +78,9 @@ func _run() -> void:
 				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=145.0:
 					outside = false
 		_check(outside, "Horizon woodland stays outside playable rectangle")
+		var pine_mesh := horizon_pines.multimesh.mesh as ArrayMesh
+		var leaf_mesh := horizon_broadleaf.multimesh.mesh as ArrayMesh
+		_check(pine_mesh!=null and leaf_mesh!=null and pine_mesh.surface_get_array_index_len(0)==540 and leaf_mesh.surface_get_array_index_len(0)==420, "Custom horizon crowns retain compact triangle budgets")
 		_check(landscape._hill_height(80.0, 50.0) < 0.0 and landscape._hill_height(-80.0, -50.0) < 0.0, "Backdrop stays below playable corners")
 	for profile in [[Color("#59644b"), 1], [Color("#414348"), 2], [Color("#a5a29a"), 3], [Color("#b4b2a1"), 4], [Color("#56514e"), 5], [Color("#e5d7a4"), 6]]:
 		var material := world._material(profile[0]) as ShaderMaterial
@@ -342,6 +345,7 @@ func _run() -> void:
 	clock.set_hour(12.0)
 	_check(clock.sun.visible and clock.sun.light_energy>0.7 and clock.daylight>0.95 and clock.active_lamp_count()==0, "Noon sun and unlit street lamps")
 	var noon_ambient: float = clock.environment.ambient_light_energy
+	_check(noon_ambient<=0.301 and noon_ambient>0.20, "Daylight ambient fill uses restrained palette")
 	var noon_sky: Color = clock.sky_material.sky_top_color
 	clock.set_hour(0.0)
 	_check(not clock.sun.visible and clock.sun.light_energy<0.01 and clock.daylight<0.01, "Midnight sunlight disabled")
@@ -486,6 +490,10 @@ func _run() -> void:
 	_check(is_equal_approx(car.grip,1.0) and is_equal_approx(north.weather_speed_factor(),1.0), "Dry clear conditions restore normal vehicle handling")
 	_check(landscape.grass_count==480 and landscape.get_node("VergeGrass").multimesh.instance_count==480, "Grass clumps are batched")
 	_check(landscape.foliage_materials.size()==6, "Trees grass and shrubs share six foliage materials")
+	var tree_bark_material := landscape._mesh("bark").material as ShaderMaterial
+	var tree_needle_material := landscape._mesh("pine").material as ShaderMaterial
+	var tree_leaf_material := landscape._mesh("leaf_dark").material as ShaderMaterial
+	_check(tree_bark_material!=null and tree_bark_material.shader.resource_path=="res://shaders/tree_bark.gdshader" and tree_needle_material.get_shader_parameter("needle_foliage")==true and tree_leaf_material.get_shader_parameter("needle_foliage")==false, "Bark and needle/leaf profiles use shared procedural materials")
 	landscape.update_foliage(Vector3(4,0,2),12.5)
 	var wind_valid := true
 	for material in landscape.foliage_materials:

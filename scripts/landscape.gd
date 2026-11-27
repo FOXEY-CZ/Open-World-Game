@@ -4,6 +4,7 @@ var rng := RandomNumberGenerator.new()
 var batches: Dictionary = {}
 var meshes: Dictionary = {}
 const FoliageShader = preload("res://shaders/foliage.gdshader")
+const BarkShader = preload("res://shaders/tree_bark.gdshader")
 var foliage_materials: Array[ShaderMaterial] = []
 var foliage_kinds: Dictionary = {}
 var snow_cover := 0.0
@@ -71,7 +72,7 @@ func _build_horizon_forest() -> void:
 	for kind in range(2):
 		var group := MultiMesh.new()
 		group.transform_format = MultiMesh.TRANSFORM_3D
-		group.mesh = _mesh("pine" if kind==0 else "leaf_dark")
+		group.mesh = _horizon_tree_mesh(kind)
 		group.instance_count = 120
 		for i in range(120):
 			var side := i%4
@@ -96,6 +97,34 @@ func _build_horizon_forest() -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 		horizon_tree_count += group.instance_count
+
+func _horizon_tree_mesh(kind: int) -> ArrayMesh:
+	# Single low-poly crown per instance, with layered conifer silhouettes
+	# and asymmetric broadleaf outlines. Reuse seasonal foliage materials.
+	var profile: Array[Vector2]
+	if kind==0:
+		profile = [Vector2(-0.50,0.04),Vector2(-0.36,0.06),Vector2(-0.33,0.47),Vector2(-0.14,0.23),Vector2(-0.12,0.36),Vector2(0.09,0.12),Vector2(0.11,0.25),Vector2(0.30,0.10),Vector2(0.32,0.14),Vector2(0.50,0.004)]
+	else:
+		profile = [Vector2(-0.50,0.055),Vector2(-0.22,0.07),Vector2(-0.17,0.29),Vector2(-0.02,0.46),Vector2(0.16,0.50),Vector2(0.30,0.38),Vector2(0.43,0.23),Vector2(0.50,0.004)]
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(_mesh("pine" if kind==0 else "leaf_dark").material)
+	var rings: Array = []
+	for row in range(profile.size()):
+		var ring: Array[Vector3] = []
+		for side in range(10):
+			var angle := float(side)*TAU/10.0
+			var radius := profile[row].y*(1.0+0.12*sin(angle*3.0+float(row)*1.7))
+			ring.append(Vector3(cos(angle)*radius,profile[row].x,sin(angle)*radius))
+		rings.append(ring)
+	for row in range(rings.size()-1):
+		for side in range(10):
+			var next := (side+1)%10
+			for vertex in [rings[row][side],rings[row][next],rings[row+1][side],rings[row][next],rings[row+1][next],rings[row+1][side]]:
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	surface.index()
+	return surface.commit()
 
 func set_horizon_quality(quality: int) -> void:
 	for node_name in ["HorizonPines","HorizonBroadleaf"]:
@@ -125,10 +154,13 @@ func _mesh(key: String) -> PrimitiveMesh:
 			sphere.rings = 5
 			mesh = sphere
 			color = Color("#425836") if key == "leaf_dark" else Color("#617447")
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
-		mat.roughness = 1.0
-		mesh.material = mat if key=="bark" else foliage_material(color,false,"evergreen" if key=="pine" else "leaf")
+		if key=="bark":
+			var bark := ShaderMaterial.new()
+			bark.shader = BarkShader
+			bark.set_shader_parameter("bark_color",color)
+			mesh.material = bark
+		else:
+			mesh.material = foliage_material(color,false,"evergreen" if key=="pine" else "leaf")
 		meshes[key] = mesh
 	return meshes[key]
 
@@ -197,6 +229,7 @@ func foliage_material(color: Color, grass: bool = false, kind: String = "leaf") 
 	mat.shader = FoliageShader
 	mat.set_shader_parameter("foliage_color",color)
 	mat.set_shader_parameter("rooted_grass",grass)
+	mat.set_shader_parameter("needle_foliage",kind=="evergreen")
 	mat.set_shader_parameter("seasonal_tint",seasonal_tint)
 	mat.set_shader_parameter("wind_vector",foliage_wind)
 	mat.set_shader_parameter("wind_phase",foliage_phase)
