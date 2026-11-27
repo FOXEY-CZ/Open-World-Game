@@ -1056,6 +1056,16 @@ func _run() -> void:
 	_check(country.ranger_discovered and country.discovery_remaining==5.0, "Exploring station on foot unlocks discovery")
 	country.update_discovery(6.0,Vector3(49,0.05,64),true)
 	_check(country.discovery_remaining==0.0, "Discovery notification expires without repeating")
+	_check(not country.read_ranger_note(Vector3(46,0.05,59),true) and not country.read_ranger_note(Vector3(46,0.05,62),false), "Ranger log cannot be read through wall or while driving")
+	_check(country.read_ranger_note(Vector3(46,0.05,62),true) and country.ranger_note_found and country.note_remaining==12.0, "Nearby player reads first story clue")
+	var exploration_snapshot: Dictionary = slot.capture(session_world)
+	_check(exploration_snapshot.exploration.ranger_discovered and exploration_snapshot.exploration.ranger_note_found and slot.validate(exploration_snapshot,session_world), "Save captures discovered location and story clue")
+	var legacy_exploration: Dictionary = exploration_snapshot.duplicate(true)
+	legacy_exploration.erase("exploration")
+	_check(slot.validate(legacy_exploration,session_world), "Older saves without exploration progress remain valid")
+	var malformed_exploration: Dictionary = exploration_snapshot.duplicate(true)
+	malformed_exploration.exploration.ranger_discovered = false
+	_check(not slot.validate(malformed_exploration,session_world), "Inconsistent exploration progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
 	var soil_material := session_world._material(Color("#655645")) as ShaderMaterial
 	var gravel_material := session_world._material(Color("#8c8370")) as ShaderMaterial
@@ -1107,7 +1117,9 @@ func _run() -> void:
 	_check(slot.save_world(session_world), "Save accepts an actual position in the extended district")
 	touch_player.global_position = Vector3(0,0.05,16)
 	touch_car.global_position = Vector3(7.25,0.02,18)
+	country.restore_exploration(false,false)
 	_check(slot.load_world(session_world) and touch_player.global_position.z>109.9 and touch_car.global_position.z>119.9, "Local save restores both positions in the extension")
+	_check(country.ranger_discovered and country.ranger_note_found and country.note_remaining==0.0, "Save restores exploration without replaying notifications")
 	var flat_pose: Vector3 = touch_car.sample_terrain_pose(Vector3(0,0,100),0.0)
 	_check(flat_pose.is_equal_approx(Vector3.ZERO), "Four-wheel terrain sampling preserves flat-road baseline")
 	var uphill_pose: Vector3 = touch_car.sample_terrain_pose(Vector3(50,0,99),PI)
