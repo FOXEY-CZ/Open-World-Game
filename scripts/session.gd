@@ -21,6 +21,8 @@ var buttons: VBoxContainer
 var pending_load := false
 var load_frames := 0
 var startup_check := false
+var journal_page := 0
+var journal_return := "pause"
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -96,7 +98,7 @@ func _build_menu() -> void:
 	buttons.add_theme_constant_override("separation",8)
 	content.add_child(buttons)
 	footer = Label.new()
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.33"
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  "+str(ProjectSettings.get_setting("application/config/version"))
 	footer.add_theme_font_size_override("font_size",12)
 	footer.add_theme_color_override("font_color",Color("#91a3aa"))
 	content.add_child(footer)
@@ -131,7 +133,7 @@ func _set_menu(state: String, title: String, description: String) -> void:
 	_clear_buttons()
 
 func show_title(note: String = "") -> void:
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.33"
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  "+str(ProjectSettings.get_setting("application/config/version"))
 	title_camera.make_current()
 	_set_menu("title","Personal world",note if not note.is_empty() else "Your world. Your choices. Your story.")
 	_button("Continue",request_continue,not has_save())
@@ -194,6 +196,7 @@ func _show_pause(note: String = "") -> void:
 		text = "Existing save protected. Saving this new world requires confirmation."
 	_set_menu("pause","Paused",note if not note.is_empty() else text)
 	_button("Resume",resume_game)
+	_button("Journal",func(): show_journal("pause"))
 	_button("Save world",request_manual_save)
 	_button("Load saved world",request_continue,not has_save())
 	_button("Autosave: "+("On" if autosave_enabled else "Off"),func():
@@ -201,6 +204,52 @@ func _show_pause(note: String = "") -> void:
 		_show_pause())
 	_button("Settings",func(): show_settings("pause"))
 	_button("Return to title",confirm_title)
+
+func journal_clues() -> Array[String]:
+	var clues: Array[String] = []
+	var country = world.country
+	if country.ranger_note_found:
+		clues.append(language.label(country.RANGER_NOTE_TEXT))
+	if country.relay_note_found:
+		clues.append(language.label(country.RELAY_TEXT))
+	if country.post_note_found:
+		clues.append(language.label(country.POST_TEXT))
+	if country.transmitter_found:
+		clues.append(language.label(country.TRANSMITTER_TEXT))
+	return clues
+
+func journal_objective() -> String:
+	var country = world.country
+	if country.transmitter_found:
+		return "Investigate the coordinates (future chapter)"
+	if country.post_note_found:
+		return "Search the lower access near Shelter 07"
+	if country.relay_note_found:
+		return "Follow the southern road to the Southwood listening post"
+	if country.ranger_note_found:
+		return "Investigate Old Pine Relay south of the ranger station"
+	return "Explore the Old Pine ranger station near Pineway Service"
+
+func show_journal(from: String = "pause", page: int = 0) -> void:
+	journal_return = from
+	var clues := journal_clues()
+	journal_page = clampi(page,0,maxi(0,clues.size()-1))
+	_set_menu("journal","Journal","")
+	var objective := language.label(journal_objective())
+	detail.text = language.label("The silent signal")+"\n"+language.label("Clues found")+": %d / 4" % clues.size()+"\n\n"+language.label("Next objective")+": "+objective+"\n\n"
+	if clues.is_empty():
+		detail.text += language.label("No clues found yet.")
+	else:
+		detail.text += "%d / %d\n" % [journal_page+1,clues.size()]+clues[journal_page]
+		_button("Previous clue",func(): show_journal(journal_return,journal_page-1),journal_page==0)
+		_button("Next clue",func(): show_journal(journal_return,journal_page+1),journal_page>=clues.size()-1)
+	_button("Back",_leave_journal)
+
+func _leave_journal() -> void:
+	if journal_return=="playing":
+		resume_game()
+	else:
+		_show_pause()
 
 func request_manual_save() -> void:
 	if not save_authorized and has_save():
@@ -230,6 +279,8 @@ func _go_back() -> void:
 		pause_game()
 	elif menu_state=="pause":
 		resume_game()
+	elif menu_state=="journal":
+		_leave_journal()
 	elif menu_state=="device_settings":
 		show_settings(settings_return)
 	elif menu_state=="settings":
@@ -238,6 +289,16 @@ func _go_back() -> void:
 		_show_pause()
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_J:
+		if menu_state=="playing":
+			pause_game()
+			show_journal("playing")
+		elif menu_state=="journal":
+			_leave_journal()
+		else:
+			return
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_ESCAPE:
 		_go_back()
 		get_viewport().set_input_as_handled()
@@ -285,7 +346,7 @@ func change_language(value: String) -> void:
 	if not language.set_locale(value):
 		show_settings(settings_return,"Settings could not be saved.")
 		return
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.33"
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  "+str(ProjectSettings.get_setting("application/config/version"))
 	world.refresh_touch_labels()
 	world.refresh_hud()
 	show_settings(settings_return)
