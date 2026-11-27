@@ -709,6 +709,46 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("105-quarry-weigh-station.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(14,5.4,285)
+	quality_camera.look_at(Vector3(2,2.5,300))
+	if not await _save_frame(folder.path_join("106-quarry-processing-hall.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(4,1.75,296)
+	quality_camera.look_at(Vector3(-1,1.4,303))
+	if not await _save_frame(folder.path_join("107-processing-hall-interior.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(19,3.2,294)
+	quality_camera.look_at(Vector3(26,2.2,306))
+	if not await _save_frame(folder.path_join("108-quarry-conveyor.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-10,3.5,292)
+	quality_camera.look_at(Vector3(-16,1.6,286))
+	if not await _save_frame(folder.path_join("109-quarry-excavator.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(19,3.2,270)
+	quality_camera.look_at(Vector3(25,1.4,274))
+	if not await _save_frame(folder.path_join("110-quarry-dump-truck.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-1,2.2,279)
+	quality_camera.look_at(Vector3(-7,1.4,281))
+	if not await _save_frame(folder.path_join("111-quarry-crew-room.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(12,2.4,277)
+	quality_camera.look_at(Vector3(3,1.5,281))
+	if not await _save_frame(folder.path_join("112-quarry-office.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(4.5,1.8,281.5)
+	quality_camera.look_at(Vector3(1,0.95,279))
+	if not await _save_frame(folder.path_join("113-quarry-supervisor-log.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
