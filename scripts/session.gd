@@ -23,6 +23,9 @@ var load_frames := 0
 var startup_check := false
 var journal_page := 0
 var journal_return := "pause"
+const WorldMapScript = preload("res://scripts/world_map.gd")
+var world_map: WorldMapScript
+var map_return := "pause"
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -94,6 +97,10 @@ func _build_menu() -> void:
 	detail.custom_minimum_size = Vector2(380,0)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(detail)
+	world_map = WorldMapScript.new()
+	content.add_child(world_map)
+	world_map.configure(world)
+	world_map.hide()
 	buttons = VBoxContainer.new()
 	buttons.add_theme_constant_override("separation",8)
 	content.add_child(buttons)
@@ -122,6 +129,7 @@ func has_save() -> bool:
 
 func _set_menu(state: String, title: String, description: String) -> void:
 	menu_state = state
+	world_map.visible = state=="map"
 	world.hud_layer.hide()
 	if world.touch_mode():
 		world.touch_controls.reset()
@@ -197,6 +205,7 @@ func _show_pause(note: String = "") -> void:
 	_set_menu("pause","Paused",note if not note.is_empty() else text)
 	_button("Resume",resume_game)
 	_button("Journal",func(): show_journal("pause"))
+	_button("World map",func(): show_map("pause"))
 	_button("Save world",request_manual_save)
 	_button("Load saved world",request_continue,not has_save())
 	_button("Autosave: "+("On" if autosave_enabled else "Off"),func():
@@ -204,6 +213,20 @@ func _show_pause(note: String = "") -> void:
 		_show_pause())
 	_button("Settings",func(): show_settings("pause"))
 	_button("Return to title",confirm_title)
+
+func show_map(from: String = "pause") -> void:
+	map_return = from
+	_set_menu("map","World map","")
+	detail.text = language.label("Select a known location to set a waypoint.")+"\n"+language.label("Blue: player | Gold square: car")
+	world_map.refresh()
+	_button("Clear waypoint",world_map.clear_waypoint)
+	_button("Back",_leave_map)
+
+func _leave_map() -> void:
+	if map_return=="playing":
+		resume_game()
+	else:
+		_show_pause()
 
 func journal_clues() -> Array[String]:
 	var clues: Array[String] = []
@@ -279,6 +302,8 @@ func _go_back() -> void:
 		pause_game()
 	elif menu_state=="pause":
 		resume_game()
+	elif menu_state=="map":
+		_leave_map()
 	elif menu_state=="journal":
 		_leave_journal()
 	elif menu_state=="device_settings":
@@ -289,6 +314,16 @@ func _go_back() -> void:
 		_show_pause()
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_M:
+		if menu_state=="playing":
+			pause_game()
+			show_map("playing")
+		elif menu_state=="map":
+			_leave_map()
+		else:
+			return
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_J:
 		if menu_state=="playing":
 			pause_game()
