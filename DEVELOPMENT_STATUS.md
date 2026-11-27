@@ -45,6 +45,15 @@
 - Available GitHub CI status lookup for previous 0.0.4 workflow commit returned no statuses or PR workflow runs; push-run outcome remains unknown. Local Godot binary absent; animation, screenshots, physics behavior and performance are unverified. No exports or multiplayer.
 - Next: verify CI and actual game screenshot artifacts, then replace placeholder avatar/environment with detailed production-oriented assets and validate PC/mobile performance.
 
+## 0.0.6 — Architectural variation and facade details (2026-11-27)
+
+- Eight fixed buildings now use three related variants: single-story plaster, two-story plaster and Scandinavian-inspired contrasting trim. Original footprint and solid collision volumes retained.
+- Added windows on all four facades, additional upstairs windows where applicable, window crossbars and sills, door surrounds and handles, entrance canopies, connecting paths, chimneys, downpipes and roof trim. All are exterior geometry; buildings have no enterable interiors.
+- Reuse identical box mesh resources by dimensions and color to reduce repeated mesh allocations. This is resource sharing, not draw-call batching; performance impact is unmeasured.
+- Map size and player controller remain unchanged. Models are still procedural placeholders rather than production-quality architecture.
+- Checked local executable paths: Godot is not available. No verified CI results or rendered screenshots were retrieved this turn. Runtime and visual quality remain unverified.
+- Next: obtain actual engine output and test results before increasing scene density; address any errors, then introduce proper authored assets and street furnishings.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
