@@ -321,7 +321,8 @@ func _woodland_batch(node_name: String,mesh: Mesh,transforms: Array[Transform3D]
 
 func _woodland_segment(a: Vector3,b: Vector3,width: float) -> Transform3D:
 	var delta := b-a
-	var basis := Basis(Quaternion(Vector3.UP,delta.normalized())).scaled_local(Vector3(width,delta.length(),width))
+	var rotation := Basis(Quaternion(Vector3.UP,delta.normalized()))
+	var basis := Basis(rotation.x*width,rotation.y*delta.length(),rotation.z*width)
 	return Transform3D(basis,(a+b)*0.5)
 
 func _build_woodland_floor() -> void:
