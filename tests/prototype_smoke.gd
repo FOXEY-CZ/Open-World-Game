@@ -1368,6 +1368,10 @@ func _run() -> void:
 	_check(transmitter_saved and slot.load_world(session_world) and country.cellar_note_found and country.cellar_remaining==0.0, "Transmitter clue restores without repeating notification")
 	_check(country.cellar_door_open and country.cellar_door_progress==1.0 and is_equal_approx(country.cellar_door.position.x,country.CELLAR_DOOR_CENTER.x+2.0), "Opened door restores from save")
 	var archive_ray := PhysicsRayQueryParameters3D.create(Vector3(-8,-1.7,191),Vector3(2,-1.7,191),1)
+	_check(not country.archive_panel_open and not country_space.intersect_ray(archive_ray).is_empty(), "Concealed panel physically blocks corridor")
+	_check(not country.open_archive_panel(Vector3(-7,0,191),true) and not country.open_archive_panel(Vector3(-7,-2.95,191),false), "Secret mechanism requires nearby underground pedestrian")
+	_check(country.open_archive_panel(Vector3(-7,-2.95,191),true), "Wall mechanism opens concealed panel")
+	await _frames(3)
 	_check(country_space.intersect_ray(archive_ray).is_empty(), "Hidden corridor is physically unobstructed")
 	touch_player.global_position = Vector3(-7,-2.95,191)
 	touch_player.rotation.y = -PI/2.0
@@ -1393,6 +1397,13 @@ func _run() -> void:
 	var archive_invalid: Dictionary = slot.capture(session_world)
 	archive_invalid.exploration.archive_note_found = 1
 	_check(not slot.validate(archive_invalid,session_world), "Malformed archive clue flag rejected")
+	_check(country.archive_panel_open and slot.capture(session_world).exploration.archive_panel_open, "Secret panel state persists")
+	var journal_entries: Array[String] = country.journal_entries()
+	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=5, "Journal includes found clues without duplicates")
+	country.restore_exploration(false,false)
+	_check(country.journal_entries().is_empty() and not country.archive_panel_open, "Fresh exploration hides all undiscovered clues")
+	_check(country.open_archive_panel(Vector3(-4.8,-2.95,191),true), "Concealed panel can open from archive side")
+	_check(slot.load_world(session_world) and country.journal_entries()==journal_entries, "Journal restores from saved discovery flags")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

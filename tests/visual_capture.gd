@@ -612,6 +612,10 @@ func _capture() -> void:
 	shelter_player.rotation.y = -PI/2.0
 	shelter_player.pitch = 0.0
 	shelter_player._apply_camera()
+	if not await _save_frame(folder.path_join("90-secret-panel.png")):
+		quit(1)
+		return
+	session.world.country.open_archive_panel(Vector3(-7,-2.95,191),true)
 	if not await _save_frame(folder.path_join("88-hidden-corridor.png")):
 		quit(1)
 		return
@@ -621,6 +625,10 @@ func _capture() -> void:
 	shelter_player._apply_camera()
 	session.world.country.read_archive(shelter_player.global_position,true)
 	if not await _save_frame(folder.path_join("89-underground-archive.png")):
+		quit(1)
+		return
+	session.show_journal(0)
+	if not await _save_frame(folder.path_join("91-story-journal.png")):
 		quit(1)
 		return
 	paused = false

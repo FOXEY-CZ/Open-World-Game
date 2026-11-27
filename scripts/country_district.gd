@@ -54,6 +54,10 @@ const ARCHIVE_DOCUMENT := Vector3(7.5,-2.05,192)
 const ARCHIVE_TEXT := "Archive file: Shelter 07 was not a rescue station. It was monitoring a signal from beyond the southern forest."
 var archive_note_found := false
 var archive_remaining := 0.0
+const ARCHIVE_PANEL_CENTER := Vector3(-5.85,-1.55,191)
+var archive_panel: Node3D
+var archive_panel_body: StaticBody3D
+var archive_panel_open := false
 var crop_count := 0
 var nature_detail_count := 0
 var farm_track_count := 0
@@ -402,7 +406,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -418,6 +422,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	set_cellar_door_open(door_open)
 	archive_note_found = archive_read
 	archive_remaining = 0.0
+	set_archive_panel_open(panel_open)
 
 func _rest_details() -> void:
 	# Small picnic shelter beside the existing tables; keep parking clear.
@@ -1148,6 +1153,14 @@ func _build_archive() -> void:
 	for z in [188,193]:
 		var extent := 4.0 if z==188 else 2.0
 		_box(Vector3(0,-1.5,z),Vector3(0.30,3,extent),"#454b4d",true)
+	# Concealed concrete-faced sliding panel, with physical leaf collision.
+	var panel_mesh := _box(ARCHIVE_PANEL_CENTER,Vector3(0.18,2.88,1.98),"#454b4d",true)
+	archive_panel = panel_mesh.get_parent() as Node3D
+	archive_panel.name = "ArchiveSecretPanel"
+	archive_panel_body = archive_panel.get_child(1) as StaticBody3D
+	for side in [-1.0,1.0]:
+		_box(Vector3(-5.85+side*0.25,-1.65,189.65),Vector3(0.10,0.22,0.19),"#676d70")
+		_box(Vector3(-5.85+side*0.31,-1.65,189.65),Vector3(0.03,0.08,0.08),"#b36d39")
 	# A desk and paper file with shelving away from the access path.
 	_box(Vector3(7.5,-2.23,192),Vector3(2.4,0.14,0.85),"#655645",true)
 	for x in [6.5,8.5]:
@@ -1178,6 +1191,34 @@ func _build_archive() -> void:
 		collider.shape = shape
 		barrier.add_child(collider)
 		add_child(barrier)
+
+func set_archive_panel_open(open: bool) -> void:
+	archive_panel_open = open
+	if is_instance_valid(archive_panel):
+		archive_panel.position = ARCHIVE_PANEL_CENTER + (Vector3(0,0,2.15) if open else Vector3.ZERO)
+
+func can_open_archive_panel(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and not archive_panel_open and point.y < -2.5 and absf(point.x-ARCHIVE_PANEL_CENTER.x)<1.6 and absf(point.z-ARCHIVE_PANEL_CENTER.z)<1.5
+
+func open_archive_panel(point: Vector3,on_foot: bool) -> bool:
+	if not can_open_archive_panel(point,on_foot):
+		return false
+	set_archive_panel_open(true)
+	return true
+
+func journal_entries() -> Array[String]:
+	var entries: Array[String] = []
+	if ranger_note_found:
+		entries.append(RANGER_NOTE_TEXT)
+	if relay_note_found:
+		entries.append(RELAY_TEXT)
+	if post_note_found:
+		entries.append(POST_TEXT)
+	if cellar_note_found:
+		entries.append(CELLAR_TEXT)
+	if archive_note_found:
+		entries.append(ARCHIVE_TEXT)
+	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:
 	return CELLAR_CUTOUT.grow(margin).has_point(point) or ARCHIVE_CUTOUT.grow(margin).has_point(point)

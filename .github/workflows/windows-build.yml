@@ -155,6 +155,8 @@ jobs:
           test -s visual-capture/87-cellar-emergency-light.png
           test -s visual-capture/88-hidden-corridor.png
           test -s visual-capture/89-underground-archive.png
+          test -s visual-capture/90-secret-panel.png
+          test -s visual-capture/91-story-journal.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

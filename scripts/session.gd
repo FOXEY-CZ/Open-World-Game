@@ -96,7 +96,7 @@ func _build_menu() -> void:
 	buttons.add_theme_constant_override("separation",8)
 	content.add_child(buttons)
 	footer = Label.new()
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.33"
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  "+str(ProjectSettings.get_setting("application/config/version"))
 	footer.add_theme_font_size_override("font_size",12)
 	footer.add_theme_color_override("font_color",Color("#91a3aa"))
 	content.add_child(footer)
@@ -131,7 +131,7 @@ func _set_menu(state: String, title: String, description: String) -> void:
 	_clear_buttons()
 
 func show_title(note: String = "") -> void:
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.33"
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  "+str(ProjectSettings.get_setting("application/config/version"))
 	title_camera.make_current()
 	_set_menu("title","Personal world",note if not note.is_empty() else "Your world. Your choices. Your story.")
 	_button("Continue",request_continue,not has_save())
@@ -199,8 +199,20 @@ func _show_pause(note: String = "") -> void:
 	_button("Autosave: "+("On" if autosave_enabled else "Off"),func():
 		autosave_enabled = not autosave_enabled
 		_show_pause())
+	_button("Journal",show_journal)
 	_button("Settings",func(): show_settings("pause"))
 	_button("Return to title",confirm_title)
+
+func show_journal(index: int = 0) -> void:
+	var entries: Array[String] = world.country.journal_entries()
+	if entries.is_empty():
+		_set_menu("journal","Journal","No clues discovered yet.")
+	else:
+		var page := clampi(index,0,entries.size()-1)
+		_set_menu("journal","Journal","%s %d / %d\n\n%s" % [language.label("Clue"),page+1,entries.size(),language.label(entries[page])])
+		_button("Previous clue",func(): show_journal(page-1),page==0)
+		_button("Next clue",func(): show_journal(page+1),page==entries.size()-1)
+	_button("Back",_show_pause)
 
 func request_manual_save() -> void:
 	if not save_authorized and has_save():
@@ -234,7 +246,7 @@ func _go_back() -> void:
 		show_settings(settings_return)
 	elif menu_state=="settings":
 		_leave_settings()
-	elif menu_state in ["confirm_save","confirm_title"]:
+	elif menu_state in ["confirm_save","confirm_title","journal"]:
 		_show_pause()
 
 func _input(event: InputEvent) -> void:
@@ -285,7 +297,7 @@ func change_language(value: String) -> void:
 	if not language.set_locale(value):
 		show_settings(settings_return,"Settings could not be saved.")
 		return
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.33"
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  "+str(ProjectSettings.get_setting("application/config/version"))
 	world.refresh_touch_labels()
 	world.refresh_hud()
 	show_settings(settings_return)
