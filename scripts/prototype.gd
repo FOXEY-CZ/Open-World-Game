@@ -244,8 +244,8 @@ func _gable(p: Vector3, z: float, color: Color) -> void:
 		surface.add_vertex(vertex)
 	surface.generate_normals()
 	var instance := MeshInstance3D.new()
+	surface.set_material(_material(color))
 	instance.mesh = surface.commit()
-	instance.material_override = _material(color)
 	instance.position = p
 	add_child(instance)
 
