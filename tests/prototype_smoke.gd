@@ -87,15 +87,22 @@ func _run() -> void:
 		player.velocity = Vector3.ZERO
 		await _frames(8)
 		_check(world.interact_vehicle() and player.driving and car.occupied and car.camera.current, "Enter vehicle and switch camera")
+		_check(car.driver_camera != null and car.steering_wheel != null and car.speed_display != null, "Cockpit components present")
+		car.toggle_view()
+		_check(car.cockpit_view and car.driver_camera.current, "Driver camera active")
+		car.toggle_view()
+		_check(not car.cockpit_view and car.camera.current, "Chase camera restored")
 		var car_start: Vector3 = car.global_position
 		car.drive_axis = Vector2(0, -1)
 		await _frames(60)
 		_check(car.speed > 3.0 and car.global_position.distance_to(car_start) > 1.0, "Vehicle accelerates and moves")
+		_check(car.speed_display.text == "%d km/h" % roundi(absf(car.speed) * 3.6), "Cockpit speed display follows speed")
 		_check(not world.interact_vehicle() and player.driving, "Moving vehicle blocks exit")
 		var heading: float = car.rotation.y
 		car.drive_axis = Vector2(0.7, -0.5)
 		await _frames(20)
 		_check(absf(car.rotation.y - heading) > 0.1, "Vehicle steering changes heading")
+		_check(absf(car.steering_wheel.rotation.z) > 0.15, "Steering wheel responds to input")
 		car.drive_axis = Vector2.ZERO
 		car.brake = true
 		await _frames(60)
