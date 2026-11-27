@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.18
+## Prototype 0.0.34 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -81,3 +81,7 @@ Open Actions → Windows prototype build → select a successful run (or Run wor
 0.0.32 prepares the first native ARM64 Android development export, using Godot 4.3 prebuilt APK template, JDK 17 and Android SDK build tools 34.0.0. Android uses Compatibility rendering, landscape orientation, touch overlay, Low/30 FPS defaults for new settings, and system Back opens/closes pause instead of terminating. A separate GitHub Actions workflow builds and verifies the APK signature, manifest, ABI, archive and checksum. Temporary debug signing is per run, so replacing builds may require uninstalling and losing local save data. Not a Play Store release or a verified device launch. No network permission requested. Five additional game assertions plus separate APK validation await CI.
 
 0.0.32 verified: 220 game assertions and 41 renders, Windows export/headless startup plus ARM64 Android APK signature, manifest and architecture verification. 0.0.33 extends the playable flat map south by 160 × 90 m (total 30,400 m²), with continuous road, Pineway Service, Alder Farm, rest area and 24 batched solid-trunk trees. Existing coordinates and v1 save schema retained; enlarged z bound. Nine new traversal/save tests (229 expected) and three real renders await CI. Landmarks are exterior-only; no refueling, agriculture, interiors or new NPC routes yet.
+
+0.0.33 verified: Android run 46057383424 and Windows run 46057383696 completed successfully; merged into main.
+
+0.0.34 adds roadside service signage, canopy and facade details, protective pump bollards, a solid farm equipment shed, 240 decorative crops in one MultiMesh, a picnic shelter and rest-area parking markings. World size unchanged. Two new assertions (231 expected total) for crop count and shed collision; existing countryside captures reused. New solid props may invalidate older saves at their precise locations; existing roads and schema unchanged. No refueling, farming, interiors or measured device performance. CI and visual review pending.
