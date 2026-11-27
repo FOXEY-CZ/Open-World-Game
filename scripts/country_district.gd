@@ -1920,8 +1920,8 @@ func _build_quarry_yard() -> void:
 			var b := float(i+1)*TAU/12.0
 			var r0 := 2.4+0.3*sin(float(i)*2.1)
 			var r1 := 2.4+0.3*sin(float(i+1)*2.1)
-			var pa := center+Vector2(cos(a),sin(a))*r0
-			var pb := center+Vector2(cos(b),sin(b))*r1
+			var pa: Vector2 = center+Vector2(cos(a),sin(a))*r0
+			var pb: Vector2 = center+Vector2(cos(b),sin(b))*r1
 			for vertex in [top,Vector3(pa.x,quarry_height(pa.x,pa.y)-0.02,pa.y),Vector3(pb.x,quarry_height(pb.x,pb.y)-0.02,pb.y)]:
 				mound.add_vertex(vertex)
 		mound.generate_normals()
