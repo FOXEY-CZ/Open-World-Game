@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.7
+## Prototype 0.0.8
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -29,3 +29,5 @@ Street furnishings include ten marked parking bays, eight front gardens, four be
 
 ### Windows standalone build (no Godot editor required to play)
 Open Actions → Windows prototype build → select a successful run (or Run workflow on main). Download the RoadsYetUnknown-Windows-x64 artifact, extract the archive and launch RoadsYetUnknown.exe. The build is unsigned and private; the included SHA256SUMS.txt and SOURCE_COMMIT.txt identify the binary and source revision. It uses the Mobile renderer and requires compatible graphics drivers. Builds run automatically on changes to the preset/build workflow, and otherwise only on manual request to limit CI usage. The workflow must pass the smoke tests before export. Verified build: https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46014951055 (artifacts expire 2026-12-04). The Windows launch test is headless, not a graphics benchmark.
+
+0.0.8 landscape: three procedural tree silhouettes, batched near/far vegetation, and a non-playable rolling terrain backdrop. Real GPU performance and visual quality remain pending verification.
