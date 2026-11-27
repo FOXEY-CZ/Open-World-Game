@@ -31,6 +31,14 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("03-overview.png")):
 		quit(1)
 		return
+	player.toggle_camera()
+	player.rotation.y = 0.0
+	camera.global_position = player.global_position + Vector3(1.15, 1.35, -2.8)
+	camera.look_at(player.global_position + Vector3(0, 0.92, 0))
+	camera.make_current()
+	if not await _save_frame(folder.path_join("04-character.png")):
+		quit(1)
+		return
 	quit(0)
 
 func _save_frame(path: String) -> bool:
