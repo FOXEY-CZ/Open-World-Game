@@ -1,6 +1,11 @@
 name: Windows prototype build
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'export_presets.cfg'
+      - '.github/workflows/windows-build.yml'
   push:
     branches: [main]
     paths:
@@ -55,10 +60,54 @@ jobs:
           printf 'Roads Yet Unknown - private unsigned development build\nWASD move | Mouse look | Shift sprint | Space jump | V FPS/TPS | Esc release mouse\nWindows x86_64 with Vulkan-capable graphics required for the selected renderer.\n' > build/windows/START_HERE.txt
           cd build/windows
           sha256sum RoadsYetUnknown.exe > SHA256SUMS.txt
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-build-diagnostics
+          path: |
+            /tmp/import.log
+            /tmp/smoke.log
+            /tmp/export.log
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload Windows prototype
         uses: actions/upload-artifact@v4
         with:
           name: RoadsYetUnknown-Windows-x64
           path: build/windows/
           if-no-files-found: error
+          retention-days: 7
+  windows-launch:
+    needs: export
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: RoadsYetUnknown-Windows-x64
+          path: prototype
+      - name: Launch exported executable in headless mode
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD 'prototype/RoadsYetUnknown.exe'
+          $log = Join-Path $PWD 'windows-launch.log'
+          $expected = ((Get-Content 'prototype/SHA256SUMS.txt') -split '\s+')[0]
+          if ((Get-FileHash $exe -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
+          $process = Start-Process -FilePath $exe -ArgumentList @('--headless', '--quit-after', '120', '--log-file', $log) -PassThru
+          if (-not $process.WaitForExit(60000)) {
+            Stop-Process -Id $process.Id -Force
+            throw 'Windows launch timed out'
+          }
+          if ($process.ExitCode -ne 0) { throw "Windows exit code: $($process.ExitCode)" }
+          if (-not (Test-Path $log)) { throw 'No Godot launch log' }
+          Get-Content $log
+          if (Select-String -Path $log -Pattern 'SCRIPT ERROR|Parse Error|ERROR:') { throw 'Engine errors in launch log' }
+      - name: Upload Windows launch log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-launch-diagnostics
+          path: windows-launch.log
+          if-no-files-found: ignore
           retention-days: 7
