@@ -932,6 +932,14 @@ func _run() -> void:
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
 	_check(country.crop_count==240, "Farm crops are constructed in a single 240-instance batch")
+	var meadow_grass := country.get_node("MeadowGrass") as MultiMeshInstance3D
+	var meadow_shrubs := country.get_node("MeadowShrubs") as MultiMeshInstance3D
+	var meadow_stones := country.get_node("MeadowStones") as MultiMeshInstance3D
+	_check(country.nature_detail_count==444 and meadow_grass.multimesh.instance_count==360 and meadow_shrubs.multimesh.instance_count==48 and meadow_stones.multimesh.instance_count==36, "444 decorative meadow instances in three batches")
+	country.set_nature_quality(0)
+	_check(meadow_grass.multimesh.visible_instance_count==90 and meadow_shrubs.multimesh.visible_instance_count==16 and meadow_stones.multimesh.visible_instance_count==12, "Low meadow detail budgets applied")
+	country.set_nature_quality(2)
+	_check(meadow_grass.multimesh.visible_instance_count==360 and meadow_shrubs.multimesh.visible_instance_count==48 and meadow_stones.multimesh.visible_instance_count==36, "High meadow detail budgets restored")
 	var shed_ray := PhysicsRayQueryParameters3D.create(Vector3(-48,6,68),Vector3(-48,0,68),1)
 	var shed_hit: Dictionary = country_space.intersect_ray(shed_ray)
 	_check(not shed_hit.is_empty() and float(shed_hit.get("position",Vector3.ZERO).y)>3.2, "Farm equipment shed has solid exterior collision")
