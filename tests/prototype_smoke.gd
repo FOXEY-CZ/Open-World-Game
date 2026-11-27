@@ -365,6 +365,13 @@ func _run() -> void:
 	_check(clock.street_lights.size()==15, "Fifteen street lamps registered")
 	clock.set_hour(12.0)
 	_check(clock.sun.visible and clock.sun.light_energy>0.7 and clock.daylight>0.95 and clock.active_lamp_count()==0, "Noon sun and unlit street lamps")
+	_check(clock.cloud_dome!=null and clock.cloud_material!=null and float(clock.cloud_material.get_shader_parameter("daylight"))>0.95, "Cloud dome receives noon daylight")
+	clock.set_cloud_quality(0)
+	_check(not clock.cloud_dome.visible, "Low graphics disables cloud dome")
+	clock.set_cloud_quality(1)
+	_check(clock.cloud_dome.visible and not bool(clock.cloud_material.get_shader_parameter("fine_detail")), "Balanced graphics uses basic clouds")
+	clock.set_cloud_quality(2)
+	_check(clock.cloud_dome.visible and bool(clock.cloud_material.get_shader_parameter("fine_detail")), "High graphics enables cloud detail")
 	var noon_ambient: float = clock.environment.ambient_light_energy
 	_check(noon_ambient<=0.301 and noon_ambient>0.20, "Daylight ambient fill uses restrained palette")
 	var noon_sky: Color = clock.sky_material.sky_top_color
@@ -421,6 +428,7 @@ func _run() -> void:
 	weather._apply()
 	_check(weather.state.is_equal_approx(Vector3(1.0,0.9,0.35)) and weather.rain.emitting and weather.rain.amount==320, "Rain reaches target within bounded particle budget")
 	_check(clock.sun.light_energy<clear_sun*0.5 and clock.environment.fog_density>clear_fog, "Rain reduces sunlight and visibility")
+	_check(is_equal_approx(float(clock.cloud_material.get_shader_parameter("coverage")),clock.cloud_cover), "Cloud coverage follows weather state")
 	var asphalt = world.materials[Color("#414348")]
 	_check(absf(float(asphalt.get_shader_parameter("weather_wetness"))-weather.wetness)<0.001 and weather.wetness>0.7, "Weather updates shared asphalt wetness shader")
 	weather.set_weather("Clear",true)
