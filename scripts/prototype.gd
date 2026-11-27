@@ -1,7 +1,7 @@
 extends Node3D
 
 const PlayerScript = preload("res://scripts/player.gd")
-var player: CharacterBody3D
+var player: PlayerScript
 var hud: Label
 var move_finger := -1
 var look_finger := -1
