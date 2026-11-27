@@ -12,6 +12,16 @@ var street_lights: Array[SpotLight3D] = []
 var daylight := 1.0
 var street_light_level := 0.0
 var update_timer := 0.0
+const MAX_ACTIVE_LAMPS := 8
+var window_materials: Array[StandardMaterial3D] = []
+var window_count := 0
+var celestial: Node3D
+var stars: MultiMeshInstance3D
+var moon: MeshInstance3D
+var star_material: StandardMaterial3D
+var moon_material: StandardMaterial3D
+var night_visibility := 0.0
+var observer_position := Vector3.ZERO
 
 func configure(sun_node: DirectionalLight3D, env: Environment) -> void:
 	sun = sun_node
@@ -23,7 +33,66 @@ func configure(sun_node: DirectionalLight3D, env: Environment) -> void:
 	lamp_material.emission = Color("#ffd79a")
 	lamp_material.emission_energy_multiplier = 0.0
 	lamp_material.roughness = 0.4
+	for i in range(3):
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = Color("#43555f")
+		glass.roughness = 0.22
+		glass.emission_enabled = true
+		glass.emission = Color("#ffd89d") if i==0 else Color("#fff1cc")
+		glass.emission_energy_multiplier = 0.0
+		window_materials.append(glass)
+	_build_celestial()
 	_apply()
+
+func window_material_for(at: Vector3) -> StandardMaterial3D:
+	window_count += 1
+	var index := posmod(roundi(at.x*10.0+at.y*17.0+at.z*13.0),5)
+	return window_materials[0 if index<2 else (1 if index==2 else 2)]
+
+func _build_celestial() -> void:
+	celestial = Node3D.new()
+	celestial.name = "NightSky"
+	add_child(celestial)
+	star_material = StandardMaterial3D.new()
+	star_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	star_material.disable_fog = true
+	star_material.albedo_color = Color("#cbd8ef")
+	var point := SphereMesh.new()
+	point.radius = 0.5
+	point.height = 1.0
+	point.radial_segments = 6
+	point.rings = 3
+	point.material = star_material
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = point
+	group.instance_count = 180
+	var random := RandomNumberGenerator.new()
+	random.seed = 19020
+	for i in range(group.instance_count):
+		var y := random.randf_range(0.10,1.0)
+		var a := random.randf_range(0.0,TAU)
+		var r := sqrt(1.0-y*y)
+		var p := Vector3(cos(a)*r,y,sin(a)*r)*300.0
+		var size := random.randf_range(0.16,0.42)
+		group.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*size),p))
+	stars = MultiMeshInstance3D.new()
+	stars.multimesh = group
+	stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	celestial.add_child(stars)
+	moon_material = StandardMaterial3D.new()
+	moon_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	moon_material.disable_fog = true
+	moon_material.albedo_color = Color("#dce4ef")
+	var disk := SphereMesh.new()
+	disk.radius = 2.4
+	disk.height = 4.8
+	disk.material = moon_material
+	moon = MeshInstance3D.new()
+	moon.mesh = disk
+	moon.position = Vector3(0.22,0.45,-0.87).normalized()*295.0
+	moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	celestial.add_child(moon)
 
 func register_lamp(at: Vector3) -> void:
 	var lens := MeshInstance3D.new()
@@ -59,6 +128,11 @@ func time_text() -> String:
 	return "%02d:%02d" % [minutes/60,minutes%60]
 
 func _process(delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera != null:
+		observer_position = camera.global_position
+		celestial.global_position = observer_position
+	_update_lamp_budget()
 	if not running:
 		return
 	advance(delta)
@@ -86,6 +160,26 @@ func _apply() -> void:
 	environment.fog_light_color = horizon
 	street_light_level = 1.0-smoothstep(-0.10,0.18,elevation)
 	lamp_material.emission_energy_multiplier = 2.8*street_light_level
+	night_visibility = 1.0-smoothstep(-0.25,-0.08,elevation)
+	celestial.visible = night_visibility>0.01
+	star_material.albedo_color = Color("#10182a").lerp(Color("#cbd8ef"),night_visibility)
+	moon_material.albedo_color = Color("#10182a").lerp(Color("#dce4ef"),night_visibility)
+	window_materials[0].emission_energy_multiplier = 1.6*street_light_level
+	window_materials[1].emission_energy_multiplier = 1.0*street_light_level*(1.0-smoothstep(22.0,23.5,hour)) if hour>=12.0 else 0.0
+	window_materials[2].emission_energy_multiplier = 0.0
+	_update_lamp_budget()
+
+func _update_lamp_budget() -> void:
+	var ordered: Array[SpotLight3D] = []
+	ordered.assign(street_lights)
+	ordered.sort_custom(func(a: SpotLight3D,b: SpotLight3D): return a.global_position.distance_squared_to(observer_position)<b.global_position.distance_squared_to(observer_position))
+	for i in range(ordered.size()):
+		ordered[i].light_energy = 2.0*street_light_level
+		ordered[i].visible = street_light_level>0.01 and i<MAX_ACTIVE_LAMPS
+
+func active_lamp_count() -> int:
+	var count := 0
 	for light in street_lights:
-		light.light_energy = 2.0*street_light_level
-		light.visible = street_light_level > 0.01
+		if light.visible:
+			count += 1
+	return count
