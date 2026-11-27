@@ -300,6 +300,14 @@
 - Verified closed lane curves, asphalt coverage, obstacle braking/resumption, turning onto east-west street, corner speed control and continuous loop seam. Full simultaneous traffic interaction and real-device performance remain unverified. Detailed visual inspection of tenth capture pending.
 - Next: traffic signs, intersection priority and turn indicators. Android, production assets and multiplayer outstanding.
 
+## 0.0.18 — Signs, turn indicators and shared-junction priority (2026-11-27)
+
+- Added original 3D geometric traffic signs at north/south shared junctions: two give-way triangles and two priority diamonds. Signs are visual, non-colliding. No traffic lights or legal enforcement.
+- Player and NPC car models now have separate amber front/rear indicator materials, one-second blink cycle, left/right/hazard states. Player Q/R/H toggle and touch buttons; no auto-cancel. NPC signals upcoming curve based on tangent change, independent of steering visuals.
+- junction_control.gd reserves each shared junction for one active NPC at a time; requests within 12m of nearest route offset, releases after 8m of route clearance. Simultaneous requests prioritize main-road approach, then stable iteration order; an existing reservation is retained. Cars already clearing do not receive yield stops. Yield state brakes car and lights rear lamps. Rules specifically tied to the two existing route identities; not full intersection geometry/traffic law, no player reservation or deadlock recovery.
+- Nine new assertions (83 expected total): signs, independent flashing lights/off phase/hazards/off, automatic right signal, simultaneous main-road priority, stationary yielding and resumption after clearance. Eleventh actual render captures live shared junction. CI and visual review pending.
+- Version 0.0.18 in feature/traffic-rules-018; main remains verified 0.0.17. Physical touch/device rendering, actual performance, Android, production assets and multiplayer outstanding.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
