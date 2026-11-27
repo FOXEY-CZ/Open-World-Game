@@ -47,6 +47,8 @@ const CZECH := {
 	"Inspect": "Prozkoumat",
 	"Inspect relay": "Prozkoumat vysílač",
 	"Southwood Listening Post": "Odposlechová stanice Southwood",
+	"Open security door": "Otevřít bezpečnostní dveře",
+	"E: open security door": "E: otevřít bezpečnostní dveře",
 	"Inspect transmitter": "Prozkoumat vysílač",
 	"E: inspect transmitter": "E: prozkoumat vysílač",
 	"Transmitter log: The distress call was scheduled to repeat. Someone sealed the original recording below Shelter 07.": "Záznam vysílače: Volání o pomoc se mělo opakovat automaticky. Někdo ukryl původní nahrávku pod krytem 07.",

@@ -149,6 +149,8 @@ jobs:
           test -s visual-capture/81-cellar-entrance.png
           test -s visual-capture/82-cellar-interior.png
           test -s visual-capture/83-cellar-transmitter.png
+          test -s visual-capture/84-radio-room-closed.png
+          test -s visual-capture/85-radio-room-open.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
