@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==4 and country.tree_count==24, "Four country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==5 and country.tree_count==24, "Five country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1066,6 +1066,17 @@ func _run() -> void:
 	var malformed_exploration: Dictionary = exploration_snapshot.duplicate(true)
 	malformed_exploration.exploration.ranger_discovered = false
 	_check(not slot.validate(malformed_exploration,session_world), "Inconsistent exploration progress is rejected")
+	var ridge_ray := PhysicsRayQueryParameters3D.create(Vector3(49,4,91),Vector3(49,-1,91),4)
+	var ridge_hit: Dictionary = country_space.intersect_ray(ridge_ray)
+	_check(country.relay_tower_legs==4 and not ridge_hit.is_empty() and absf(float(ridge_hit.get("position",Vector3.ZERO).y)-1.608)<0.05, "Relay ridge has walkable elevated collision and a four-legged mast")
+	_check(not country.read_relay(Vector3(49,1.66,78),true) and not country.read_relay(Vector3(50,1.66,91),false), "Relay interaction requires nearby pedestrian")
+	country.update_discovery(0.0,Vector3(50,1.66,91),true)
+	_check(country.relay_discovered and country.discovery_name=="Old Pine Relay" and country.discovery_remaining==5.0, "Exploring ridge discovers relay")
+	_check(country.read_relay(Vector3(50,1.66,91),true) and country.relay_note_found and country.relay_remaining==12.0, "Relay investigation reveals second story clue")
+	var relay_snapshot: Dictionary = slot.capture(session_world)
+	_check(relay_snapshot.exploration.relay_discovered and relay_snapshot.exploration.relay_note_found and slot.validate(relay_snapshot,session_world), "Relay progress is captured in local save")
+	relay_snapshot.exploration.relay_discovered = false
+	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
 	var soil_material := session_world._material(Color("#655645")) as ShaderMaterial
 	var gravel_material := session_world._material(Color("#8c8370")) as ShaderMaterial
@@ -1120,6 +1131,7 @@ func _run() -> void:
 	country.restore_exploration(false,false)
 	_check(slot.load_world(session_world) and touch_player.global_position.z>109.9 and touch_car.global_position.z>119.9, "Local save restores both positions in the extension")
 	_check(country.ranger_discovered and country.ranger_note_found and country.note_remaining==0.0, "Save restores exploration without replaying notifications")
+	_check(country.relay_discovered and country.relay_note_found and country.relay_remaining==0.0, "Save restores relay discovery and clue without replay")
 	var flat_pose: Vector3 = touch_car.sample_terrain_pose(Vector3(0,0,100),0.0)
 	_check(flat_pose.is_equal_approx(Vector3.ZERO), "Four-wheel terrain sampling preserves flat-road baseline")
 	var uphill_pose: Vector3 = touch_car.sample_terrain_pose(Vector3(50,0,99),PI)
