@@ -808,13 +808,13 @@ func _run() -> void:
 	session.show_device_settings()
 	_check(session.menu_state=="device_settings" and session.heading.text=="Graphics and controls", "Graphics settings accessible from pause")
 	var snow_before: float = session_world.weather.snow_cover
-	var day_before: int = session_world.world_clock.day
+	var graphics_day_before: int = session_world.world_clock.day
 	session.change_device_options(0,0,0)
 	var sun: DirectionalLight3D = session_world.get_node("Sun")
 	var grass: MultiMeshInstance3D = session_world.landscape.get_node("VergeGrass")
 	_check(not sun.shadow_enabled and grass.multimesh.visible_instance_count==120 and session_world.weather.rain.amount==100 and session_world.weather.snow.amount==60, "Low quality reduces actual graphics budgets")
 	_check(session_world.world_clock.active_lamp_budget==3 and Engine.max_fps==30 and is_equal_approx(session_world.player.look_sensitivity,0.65), "Low preset and input choices applied")
-	_check(session_world.weather.snow_cover==snow_before and session_world.world_clock.day==day_before, "Graphics settings do not change simulation state")
+	_check(session_world.weather.snow_cover==snow_before and session_world.world_clock.day==graphics_day_before, "Graphics settings do not change simulation state")
 	var restored = session.DeviceSettingsScript.new()
 	restored.path = device.path
 	restored.load_preferences()
