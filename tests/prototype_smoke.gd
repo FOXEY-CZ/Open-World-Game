@@ -309,6 +309,8 @@ func _run() -> void:
 	_check(released, "Waiting vehicle resumes after junction owner clears")
 	var clock = world.world_clock
 	clock.running = false
+	world.climate.running = false
+	clock.set_seasonal_sun(12.0,65.0)
 	_check(clock.street_lights.size()==15, "Fifteen street lamps registered")
 	clock.set_hour(12.0)
 	_check(clock.sun.visible and clock.sun.light_energy>0.7 and clock.daylight>0.95 and clock.active_lamp_count()==0, "Noon sun and unlit street lamps")
@@ -599,5 +601,60 @@ func _run() -> void:
 	weather._apply()
 	await _frames(3)
 	_check(is_equal_approx(car.grip,1.0) and is_equal_approx(landscape.snow_cover,0.0), "Dry thaw restores baseline grip and vegetation")
+	weather.set_weather("Clear",true)
+	clock.day = 1
+	clock.set_hour(12.0)
+	climate.refresh()
+	var summer_daylight: float = clock.daylight_hours
+	var summer_altitude: float = clock.noon_altitude
+	_check(is_equal_approx(summer_daylight,15.5) and is_equal_approx(clock.sunrise_hour(),4.25) and is_equal_approx(clock.sunset_hour(),19.75), "Summer has earlier sunrise and longer daylight")
+	clock.set_hour(19.0)
+	_check(clock.solar_elevation()>0.0 and clock.sun.visible, "Summer evening still has sunlight")
+	clock.day = 181
+	climate.refresh()
+	_check(is_equal_approx(clock.daylight_hours,8.5) and clock.noon_altitude<summer_altitude and clock.sunrise_hour()>7.0 and clock.sunset_hour()<17.0, "Winter has shorter days and lower sun")
+	_check(clock.solar_elevation()<0.0 and not clock.sun.visible and clock.street_light_level>0.9, "Same winter evening is dark with street lamps")
+	clock.set_hour(12.0)
+	_check(clock.sun.visible and absf(clock.sun.rotation_degrees.x+clock.noon_altitude)<0.01, "Winter noon sun uses seasonal altitude")
+	var thermal = player.thermal
+	thermal.exposure = 0.0
+	thermal.set_outfit(1)
+	thermal.advance(1.0,-10.0,8.0,0.0,false)
+	_check(absf(thermal.exposure)<0.03 and is_equal_approx(thermal.movement_factor,1.0), "Brief cold exposure has no movement penalty")
+	thermal.advance(120.0,-10.0,8.0,0.0,false)
+	var cold_exposure: float = thermal.exposure
+	_check(cold_exposure< -0.65 and thermal.movement_factor<0.92, "Prolonged cold reduces movement")
+	thermal.exposure = 0.0
+	thermal.set_outfit(2)
+	thermal.advance(120.0,-10.0,8.0,0.0,false)
+	_check(thermal.exposure>cold_exposure+0.3, "Winter outfit reduces cold exposure")
+	thermal.advance(120.0,-10.0,8.0,0.0,true)
+	_check(thermal.sheltered and absf(thermal.exposure)<0.01 and is_equal_approx(thermal.movement_factor,1.0), "Vehicle shelter restores comfort")
+	thermal.set_outfit(2)
+	thermal.advance(120.0,38.0,0.0,0.0,false)
+	var hot_exposure: float = thermal.exposure
+	thermal.exposure = 0.0
+	thermal.set_outfit(0)
+	thermal.advance(120.0,38.0,0.0,0.0,false)
+	_check(hot_exposure>thermal.exposure+0.2 and thermal.exposure>0.25, "Light outfit reduces heat exposure")
+	_check(not thermal.set_outfit(-1) and thermal.outfit==0, "Invalid clothing choice rejected")
+	thermal.cycle_outfit()
+	_check(thermal.outfit==1 and thermal.summary_text().contains("Everyday"), "Outfit cycles and displays correctly")
+	thermal.exposure = 0.0
+	thermal.advance(120.0,-15.0,8.0,0.0,false)
+	clock.day = 1
+	clock.set_hour(10.0)
+	climate.refresh()
+	var exposed_factor: float = thermal.movement_factor
+	player.global_position = Vector3(0,0.05,10)
+	player.rotation.y = 0.0
+	player.velocity = Vector3.ZERO
+	player.touch_move = Vector2(0,-1)
+	await _frames(30)
+	var exposed_speed: float = Vector2(player.velocity.x,player.velocity.z).length()
+	_check(exposed_factor<0.85 and exposed_speed<player.WALK*0.94 and exposed_speed>2.0, "Thermal condition influences actual walking speed")
+	player.touch_move = Vector2.ZERO
+	thermal.advance(120.0,20.0,0.0,0.0,true)
+	_check(absf(thermal.exposure)<0.01 and is_equal_approx(thermal.movement_factor,1.0), "Comfort recovery removes movement penalty")
 	print("Prototype smoke: ", failures.size(), " failures")
 	quit(0 if failures.is_empty() else 1)
