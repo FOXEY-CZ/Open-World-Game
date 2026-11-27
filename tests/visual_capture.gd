@@ -120,6 +120,23 @@ func _capture() -> void:
 		if not await _save_frame(folder.path_join(str(sample[1]))):
 			quit(1)
 			return
+	world.world_clock.set_hour(20.0)
+	camera.global_position = Vector3(3,3,28)
+	camera.look_at(Vector3(-2,3,-20))
+	camera.fov = 78.0
+	camera.make_current()
+	if not await _save_frame(folder.path_join("15-night-windows.png")):
+		quit(1)
+		return
+	world.world_clock.set_hour(0.0)
+	var night_car = world.traffic[0]
+	night_car.reset_route_position(Vector3(40,0.02,4))
+	camera.global_position = night_car.global_position+Vector3(-6,4,-8)
+	camera.look_at(night_car.global_position+Vector3(0,1,4))
+	camera.make_current()
+	if not await _save_frame(folder.path_join("16-night-traffic.png")):
+		quit(1)
+		return
 	quit(0)
 
 func _save_frame(path: String) -> bool:

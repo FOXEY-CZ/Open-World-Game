@@ -16,6 +16,9 @@ var junction_owner := ""
 func _ready() -> void:
 	traffic_visual = true
 	super._ready()
+	_add_headlamp(0.0)
+	headlamps[0].spot_range = 22.0
+	headlamps[0].light_energy = 1.5
 	collision_mask = 3
 	if route != null and route.get_baked_length() > 0.0:
 		reset_route_position(global_position)
@@ -84,3 +87,10 @@ func _physics_process(delta: float) -> void:
 		wheel.rotation.y = clampf(angle_difference(rotation.y,_heading(route_distance+1.2)),-0.45,0.45)
 	_update_signals(blocked or slowing or yielding)
 	_update_indicators(delta)
+
+func update_automatic_lights(night_level: float, observer: Vector3) -> void:
+	var enabled := traffic_active and night_level>0.35
+	if enabled != headlights_on:
+		set_headlights(enabled)
+	for lamp in headlamps:
+		lamp.visible = enabled and global_position.distance_squared_to(observer)<1225.0

@@ -309,15 +309,15 @@ func _run() -> void:
 	_check(released, "Waiting vehicle resumes after junction owner clears")
 	var clock = world.world_clock
 	clock.running = false
-	_check(clock.street_lights.size()==5, "Five street lamps registered")
+	_check(clock.street_lights.size()==15, "Fifteen street lamps registered")
 	clock.set_hour(12.0)
-	_check(clock.sun.visible and clock.sun.light_energy>0.7 and clock.daylight>0.95 and not clock.street_lights[0].visible, "Noon sun and unlit street lamps")
+	_check(clock.sun.visible and clock.sun.light_energy>0.7 and clock.daylight>0.95 and clock.active_lamp_count()==0, "Noon sun and unlit street lamps")
 	var noon_ambient: float = clock.environment.ambient_light_energy
 	var noon_sky: Color = clock.sky_material.sky_top_color
 	clock.set_hour(0.0)
 	_check(not clock.sun.visible and clock.sun.light_energy<0.01 and clock.daylight<0.01, "Midnight sunlight disabled")
 	_check(clock.environment.ambient_light_energy<noon_ambient and clock.sky_material.sky_top_color.get_luminance()<noon_sky.get_luminance(), "Night sky and ambient darken")
-	_check(clock.street_lights[0].visible and clock.street_lights[0].light_energy>1.5 and clock.lamp_material.emission_energy_multiplier>2.0, "Street lamps emit light at midnight")
+	_check(clock.active_lamp_count()==8 and clock.street_lights[0].light_energy>1.5 and clock.lamp_material.emission_energy_multiplier>2.0, "Street lamps emit light at midnight")
 	clock.set_hour(18.0)
 	_check(clock.daylight>0.0 and clock.daylight<1.0 and clock.street_light_level>0.0 and clock.street_light_level<1.0, "Twilight blends lighting continuously")
 	clock.set_hour(10.0)
@@ -331,6 +331,22 @@ func _run() -> void:
 	day_before = clock.day
 	clock.advance(7200.0)
 	_check(clock.day==day_before+1 and absf(clock.hour-7.0)<0.001, "Full game day lasts 7200 seconds")
+	clock.set_hour(12.0)
+	_check(not clock.celestial.visible and clock.window_materials[0].emission_energy_multiplier==0.0, "Stars moon and windows inactive in daylight")
+	clock.set_hour(20.0)
+	_check(clock.celestial.visible and clock.stars.multimesh.instance_count==180 and clock.moon.visible, "Moon and batched star field visible at night")
+	_check(clock.window_count>100 and clock.window_materials[0].emission_energy_multiplier>0.5 and clock.window_materials[1].emission_energy_multiplier>0.5 and clock.window_materials[2].emission_energy_multiplier==0.0, "Night windows use lit and dark shared materials")
+	clock.set_hour(0.0)
+	_check(clock.window_materials[1].emission_energy_multiplier==0.0 and clock.window_materials[0].emission_energy_multiplier>1.0, "Some windows go dark after bedtime")
+	clock.observer_position = Vector3(-42,2,0)
+	clock._update_lamp_budget()
+	_check(clock.active_lamp_count()==clock.MAX_ACTIVE_LAMPS and clock.street_lights[7].visible and not clock.street_lights[12].visible, "Nearest street lamps obey active light budget")
+	north.update_automatic_lights(1.0,north.global_position)
+	_check(north.headlights_on and north.headlamps.size()==1 and north.headlamps[0].visible and north.headlamp_material.emission_energy_multiplier>1.0, "Nearby NPC automatically illuminates headlights at night")
+	north.update_automatic_lights(1.0,north.global_position+Vector3(100,0,0))
+	_check(north.headlights_on and not north.headlamps[0].visible, "Distant NPC keeps glowing lenses without active beam")
+	north.update_automatic_lights(0.0,north.global_position)
+	_check(not north.headlights_on and not north.headlamps[0].visible and not car.headlights_on, "NPC daylight shuts off headlights without changing player lights")
 	clock.set_hour(10.0)
 	clock.running = true
 	print("Prototype smoke: ", failures.size(), " failures")

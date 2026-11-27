@@ -108,7 +108,7 @@ func _material(color: Color) -> Material:
 			materials[color] = mat
 	return materials[color]
 
-func _box(p: Vector3, s: Vector3, color: Color, solid: bool = false, rotation_y: float = 0.0) -> void:
+func _box(p: Vector3, s: Vector3, color: Color, solid: bool = false, rotation_y: float = 0.0) -> MeshInstance3D:
 	var root := Node3D.new()
 	root.position = p
 	root.rotation.y = rotation_y
@@ -131,6 +131,8 @@ func _box(p: Vector3, s: Vector3, color: Color, solid: bool = false, rotation_y:
 		collision.shape = shape
 		body.add_child(collision)
 		root.add_child(body)
+
+	return instance
 
 func _build_world() -> void:
 	_box(Vector3(0, -0.5, 0), Vector3(160, 1, 100), Color("#59644b"), true)
@@ -161,6 +163,13 @@ func _build_world() -> void:
 		_box(Vector3(-5.65, 4.35, z), Vector3(1.4, 0.16, 0.22), Color("#727779"))
 		_box(Vector3(-5.05, 4.22, z), Vector3(0.45, 0.12, 0.40), Color("#ded7c3"))
 		world_clock.register_lamp(Vector3(-5.05,4.14,z))
+	for side in [-1,1]:
+		for z in [-32,-16,0,16,32]:
+			var x: float = side*43.8
+			_box(Vector3(x,2.2,z),Vector3(0.14,4.4,0.14),Color("#4c5051"),true)
+			_box(Vector3(x-side*0.65,4.35,z),Vector3(1.4,0.16,0.22),Color("#727779"))
+			_box(Vector3(x-side*1.25,4.22,z),Vector3(0.45,0.12,0.40),Color("#ded7c3"))
+			world_clock.register_lamp(Vector3(x-side*1.25,4.14,z))
 
 func _build_street_details() -> void:
 	# Leave the road, entry paths and the existing house collision test lane clear.
@@ -283,14 +292,14 @@ func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
 
 func _window_x(at: Vector3, facing: int, trim: Color) -> void:
 	_box(at, Vector3(0.12, 1.44, 1.8), trim)
-	_box(at + Vector3(facing * 0.08, 0, 0), Vector3(0.08, 1.22, 1.56), Color("#43555f"))
+	_box(at + Vector3(facing * 0.08, 0, 0), Vector3(0.08, 1.22, 1.56), Color("#43555f")).material_override = world_clock.window_material_for(at)
 	_box(at + Vector3(facing * 0.14, 0, 0), Vector3(0.07, 1.28, 0.075), trim)
 	_box(at + Vector3(facing * 0.14, 0.16, 0), Vector3(0.07, 0.065, 1.59), trim)
 	_box(at + Vector3(facing * 0.10, -0.75, 0), Vector3(0.30, 0.09, 1.95), trim)
 
 func _window_z(at: Vector3, facing: int, trim: Color) -> void:
 	_box(at, Vector3(1.8, 1.44, 0.12), trim)
-	_box(at + Vector3(0, 0, facing * 0.08), Vector3(1.56, 1.22, 0.08), Color("#43555f"))
+	_box(at + Vector3(0, 0, facing * 0.08), Vector3(1.56, 1.22, 0.08), Color("#43555f")).material_override = world_clock.window_material_for(at)
 	_box(at + Vector3(0, 0, facing * 0.14), Vector3(0.075, 1.28, 0.07), trim)
 	_box(at + Vector3(0, 0.16, facing * 0.14), Vector3(1.59, 0.065, 0.07), trim)
 	_box(at + Vector3(0, -0.75, facing * 0.10), Vector3(1.95, 0.09, 0.30), trim)
@@ -488,6 +497,8 @@ func _build_hud() -> void:
 
 func _physics_process(_delta: float) -> void:
 	junction_control.update_traffic(traffic)
+	for npc_car in traffic:
+		npc_car.update_automatic_lights(world_clock.street_light_level,world_clock.observer_position)
 	var npc := nearby_pedestrian()
 	nearby_name = npc.display_name if npc != null else ""
 	if greeting_requested:
@@ -521,7 +532,7 @@ func _process(_delta: float) -> void:
 			hint += " | E: enter car"
 			if not nearby_name.is_empty():
 				hint += " | F: greet %s" % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.19  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.20  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
