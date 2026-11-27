@@ -23,7 +23,8 @@
 - Approved protagonist: a customizable player character with a selectable personal background/lifepath influencing the opening, relationships and opportunities. Shared character design for solo and multiplayer; exact lifepaths, customization options, dialogue and progression rules remain undecided.
 - Approved gameplay realism: balanced, approachable realism rather than arcade or hardcore simulation. Design targets include accessible believable driving, natural human needs, injuries and healing, dynamic economy, police witnesses and pursuits, visual and mechanical vehicle damage, consequences for death and weight-limited inventory. Exact balancing remains open; multiple realism presets are not required.
 - Approved world simulation: a full in-game day lasts two real-time hours during active simulation; continuous day/night cycle, dynamic weather, four seasons, temperature affecting character and clothing, accumulating snow, wet surfaces and puddles with reduced traction, wind affecting vegetation, NPC daily schedules and shop opening hours. Season duration, offline time progression and multiplayer clock synchronization remain undecided. All are design goals, not implemented features.
-- Story premise, exact scope and game title remain open.
+- Approved narrative direction: interwoven crime, everyday life, mystery and action-thriller storylines, emphasizing emotional storytelling, romantic relationships, unexpected twists and meaningful choices that affect relationships, reputation and endings. Exact plot, characters and co-op narrative rules remain undecided.
+- Exact scope and game title remain open.
 - No gameplay or networking implemented yet.
 
 ## Next milestone
