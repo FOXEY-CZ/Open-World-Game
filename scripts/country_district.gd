@@ -1737,6 +1737,8 @@ func _build_processing_hall() -> void:
 	_box(Vector3(2,y+4.85,300),Vector3(12.6,0.26,16.5),"#454b4d",true)
 	for z in [292.3,296.0,300.0,304.0,307.7]:
 		for x in [-3.75,7.75]:
+			if x>0.0 and z==300.0:
+				continue
 			_box(Vector3(x,y+2.32,z),Vector3(0.24,4.64,0.24),"#875c45",true)
 		_box(Vector3(2,y+4.52,z),Vector3(11.8,0.22,0.24),"#875c45")
 	for i in range(13):
@@ -1761,7 +1763,8 @@ func _build_processing_hall() -> void:
 	var finish := Vector3(24,y+3.00,310)
 	var delta := finish-start
 	var belt := world._box((start+finish)*0.5,Vector3(1.7,0.20,delta.length()),Color("#292e31"),true) as MeshInstance3D
-	belt.get_parent().rotation.x = -atan2(delta.y,delta.z)
+	var belt_root := belt.get_parent() as Node3D
+	belt_root.rotation.x = -atan2(delta.y,delta.z)
 	for z in [298.0,302.0,306.0,310.0]:
 		var height := lerpf(0.75,3.0,(z-298.0)/12.0)
 		for x in [23.15,24.85]:

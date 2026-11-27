@@ -726,3 +726,5 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.60 — Quarry Processing Hall (2026-11-27)
 
 - Verified cumulative 0.0.56 Windows 46075940757 and Android 46075941497; merged PR #53 at a2ddc77a661ca6040bed2e1e863ce51f99b652b3. 0.0.57/0.0.58 Windows capture pending, Android through 0.0.59 passed. Added 12 x 16 m enterable processing hall with open loading bay and side opening, physical steel/concrete shell and roof, cladding ribs, rust-colored framework, crusher and control cabinet, inclined static conveyor with 16 modeled roller bars, two closed storage containers, graded equipment pad and existing haul-road connection. Six additional assertions (419 expected total), mandatory captures 106–108. No new map footprint, machine operation, interaction or story clue. Rust is geometry/color approximation, not a bespoke weathered texture. Actual collision traversal, visuals and FPS unverified. Project and Android versions synchronized. Standalone legacy main headless smoke issue remains unresolved.
+
+- Static review removed the frame post from the east loading opening and explicitly typed the tilted conveyor parent before CI.
