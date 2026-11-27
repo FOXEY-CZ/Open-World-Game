@@ -936,6 +936,10 @@ func _run() -> void:
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
 	_check(country.crop_count==240, "Farm crops are constructed in a single 240-instance batch")
+	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
+	var soil_material := session_world._material(Color("#655645")) as ShaderMaterial
+	var gravel_material := session_world._material(Color("#8c8370")) as ShaderMaterial
+	_check(soil_material!=null and gravel_material!=null and int(soil_material.get_shader_parameter("surface_kind"))==7 and int(gravel_material.get_shader_parameter("surface_kind"))==8, "Farm soil and gravel use separate material profiles")
 	var meadow_grass := country.get_node("MeadowGrass") as MultiMeshInstance3D
 	var meadow_shrubs := country.get_node("MeadowShrubs") as MultiMeshInstance3D
 	var meadow_stones := country.get_node("MeadowStones") as MultiMeshInstance3D
