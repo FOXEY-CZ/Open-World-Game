@@ -269,6 +269,15 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("34-pause-menu.png")):
 		quit(1)
 		return
+	session.language.set_locale("cs",false)
+	session.show_title()
+	if not await _save_frame(folder.path_join("35-czech-menu.png")):
+		quit(1)
+		return
+	session.show_settings("title")
+	if not await _save_frame(folder.path_join("36-language-settings.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
