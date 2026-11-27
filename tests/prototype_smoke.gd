@@ -1047,6 +1047,9 @@ func _run() -> void:
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
 	_check(country.crop_count==240, "Farm crops are constructed in a single 240-instance batch")
 	_check(country.ranger_wall_count==12 and country.driving_surface_at(Vector2(49,72))=="gravel", "Ranger station has segmented walls and gravel access")
+	var door_ray := PhysicsRayQueryParameters3D.create(Vector3(49,1.0,70),Vector3(49,1.0,66),1)
+	var wall_ray := PhysicsRayQueryParameters3D.create(Vector3(46,1.0,70),Vector3(46,1.0,66),1)
+	_check(country_space.intersect_ray(door_ray).is_empty() and not country_space.intersect_ray(wall_ray).is_empty(), "Ranger entrance is unobstructed while adjacent wall blocks passage")
 	country.update_discovery(0.0,Vector3(49,0.05,64),false)
 	_check(not country.ranger_discovered, "Driving through site does not discover it")
 	country.update_discovery(0.0,Vector3(49,0.05,64),true)
