@@ -34,6 +34,24 @@ func set_road_conditions(wetness: float, fog: float, snow: float = 0.0) -> void:
 	road_snow = clampf(snow,0.0,1.0)
 	grip = minf(lerpf(1.0,0.58,road_wetness),lerpf(1.0,0.36,road_snow))
 
+# Ground sampling for future slope-aware driving. Deliberately separate from
+# the current swept flat-road movement until the terrain checks pass.
+func sample_terrain_pose(at: Vector3,yaw: float) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var heading := Basis(Vector3.UP,yaw)
+	var samples: Array[float] = []
+	for z in [-1.30,1.30]:
+		for x in [-0.87,0.87]:
+			var p := at+heading*Vector3(x,0,z)
+			var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x,3.0,p.z),Vector3(p.x,-0.5,p.z),4)
+			var hit := space.intersect_ray(ray)
+			samples.append(0.0 if hit.is_empty() else float(hit.position.y))
+	var front := (samples[0]+samples[1])*0.5
+	var rear := (samples[2]+samples[3])*0.5
+	var left := (samples[0]+samples[2])*0.5
+	var right := (samples[1]+samples[3])*0.5
+	return Vector3((front+rear)*0.5,atan2(front-rear,2.60),atan2(right-left,1.74))
+
 func braking_acceleration() -> float:
 	return 15.0*grip
 

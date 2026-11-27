@@ -104,6 +104,8 @@ func set_horizon_quality(quality: int) -> void:
 			node.multimesh.visible_instance_count = [40,80,120][clampi(quality,0,2)]
 
 func _mesh(key: String) -> PrimitiveMesh:
+	if key=="limb":
+		return _mesh("bark")
 	if not meshes.has(key):
 		var mesh: PrimitiveMesh
 		var color: Color
@@ -152,7 +154,9 @@ func _tree(p: Vector3, h: float, style: int, solid: bool) -> void:
 	if style == 0:
 		for i in range(4):
 			var width := h * (0.50 - i * 0.095)
-			_part("pine", p + Vector3(0, h * (0.43 + i * 0.15), 0), Vector3(width, h * 0.40, width), Basis.IDENTITY, not solid)
+			var angle := p.x*0.19+p.z*0.12+float(i)*1.8
+			var offset := Vector3(cos(angle),0,sin(angle))*h*0.018
+			_part("pine", p + Vector3(0, h * (0.43 + i * 0.15), 0)+offset, Vector3(width, h * 0.40, width*0.86), Basis(Vector3.UP,angle), not solid)
 	else:
 		var narrow := 0.67 if style == 2 else 1.0
 		_part("leaf_light", p + Vector3(0, h * 0.84, 0), Vector3(h * 0.48 * narrow, h * 0.39, h * 0.48 * narrow), Basis.IDENTITY, not solid)
@@ -162,6 +166,15 @@ func _tree(p: Vector3, h: float, style: int, solid: bool) -> void:
 			var offset := Vector3(cos(angle) * radius, h * rng.randf_range(0.56, 0.77), sin(angle) * radius)
 			var scale := h * rng.randf_range(0.24, 0.38)
 			_part("leaf_dark" if i % 2 == 0 else "leaf_light", p + offset, Vector3(scale, scale * 1.25, scale), Basis(Vector3.UP, angle), not solid)
+			# Visible forked limbs on nearby deciduous trees, reusing bark mesh.
+			# No new collision bodies, RNG calls or far-forest geometry.
+			if solid and i%2==0:
+				var start := p+Vector3.UP*h*0.39
+				var end := p+offset*0.90
+				var delta := end-start
+				var length := delta.length()
+				var rotation := Basis(Quaternion(Vector3.UP,delta.normalized()))
+				_part("limb",(start+end)*0.5,Vector3(h*0.040,length,h*0.040),rotation,false)
 
 func _flush() -> void:
 	for key in batches:

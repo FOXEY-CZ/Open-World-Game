@@ -112,6 +112,9 @@ jobs:
           test -s visual-capture/44-alder-farm.png
           test -s visual-capture/45-horizon-low.png
           test -s visual-capture/46-horizon-high.png
+          test -s visual-capture/47-meadow-detail.png
+          test -s visual-capture/48-farm-track.png
+          test -s visual-capture/49-meadow-mound.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

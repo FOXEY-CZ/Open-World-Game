@@ -53,6 +53,7 @@ func apply(world) -> void:
 	var grass := world.landscape.get_node("VergeGrass") as MultiMeshInstance3D
 	grass.multimesh.visible_instance_count = [120,280,480][quality]
 	world.landscape.set_horizon_quality(quality)
+	world.country.set_nature_quality(quality)
 	world.weather.rain.amount = [100,200,320][quality]
 	world.weather.snow.amount = [60,120,180][quality]
 	world.player.look_sensitivity = SENSITIVITIES[sensitivity]

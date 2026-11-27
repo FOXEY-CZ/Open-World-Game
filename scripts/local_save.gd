@@ -42,7 +42,8 @@ func validate(data: Variant, world) -> bool:
 	var w: Dictionary = data.weather
 	var low := Vector3(-78.0,-0.1,-48.0)
 	var high := Vector3(78.0,0.5,138.0)
-	if not _vector(p.get("position"),low,high) or not _vector(c.get("position"),low,high):
+	var player_high := Vector3(78.0,2.0,138.0)
+	if not _vector(p.get("position"),low,player_high) or not _vector(c.get("position"),low,high):
 		return false
 	if not _number(p.get("yaw"),-PI-0.01,PI+0.01) or not _number(c.get("yaw"),-PI-0.01,PI+0.01) or not _number(p.get("pitch"),-1.25,1.1):
 		return false
@@ -70,10 +71,17 @@ func _read(file_path: String, world) -> Dictionary:
 	var data: Variant = parser.data
 	return data if validate(data,world) else {}
 
+func _player_ground_position(p: Vector3, world) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x,3.0,p.z),Vector3(p.x,-0.5,p.z),4)
+	var hit := space.intersect_ray(ray)
+	p.y = 0.05 if hit.is_empty() else float(hit.position.y)+0.05
+	return p
+
 func _safe_positions(data: Dictionary, world) -> bool:
 	var p := _to_vec(data.player.position)
 	var c := _to_vec(data.car.position)
-	p.y = 0.05
+	p = _player_ground_position(p,world)
 	c.y = 0.02
 	var car_basis := Basis(Vector3.UP,float(data.car.yaw))
 	var relative := car_basis.inverse()*(p-c)
@@ -142,8 +150,7 @@ func load_world(world) -> bool:
 	# Validate everything before changing the live world. Never restore motion.
 	world.car.set_occupied(false)
 	world.player.set_driving(false)
-	world.player.global_position = _to_vec(data.player.position)
-	world.player.global_position.y = 0.05
+	world.player.global_position = _player_ground_position(_to_vec(data.player.position),world)
 	world.player.rotation.y = float(data.player.yaw)
 	world.player.pitch = float(data.player.pitch)
 	world.player.first_person = data.player.first_person

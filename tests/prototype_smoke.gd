@@ -64,6 +64,8 @@ func _run() -> void:
 	if landscape != null:
 		var near_trunks := landscape.get_node_or_null("bark_near") as MultiMeshInstance3D
 		_check(near_trunks != null and near_trunks.multimesh != null and near_trunks.multimesh.instance_count == 48, "48 local tree trunks batched")
+		var limbs := landscape.get_node_or_null("limb_near") as MultiMeshInstance3D
+		_check(limbs!=null and limbs.multimesh.instance_count==96 and limbs.multimesh.mesh==near_trunks.multimesh.mesh, "96 nearby branch forks reuse the trunk mesh in one batch")
 		var far_trunks := landscape.get_node_or_null("bark_far") as MultiMeshInstance3D
 		_check(far_trunks != null and far_trunks.multimesh != null and far_trunks.multimesh.instance_count > 0, "Distant forest batched")
 		var horizon_pines := landscape.get_node_or_null("HorizonPines") as MultiMeshInstance3D
@@ -934,6 +936,18 @@ func _run() -> void:
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
 	_check(country.crop_count==240, "Farm crops are constructed in a single 240-instance batch")
+	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
+	var soil_material := session_world._material(Color("#655645")) as ShaderMaterial
+	var gravel_material := session_world._material(Color("#8c8370")) as ShaderMaterial
+	_check(soil_material!=null and gravel_material!=null and int(soil_material.get_shader_parameter("surface_kind"))==7 and int(gravel_material.get_shader_parameter("surface_kind"))==8, "Farm soil and gravel use separate material profiles")
+	var meadow_grass := country.get_node("MeadowGrass") as MultiMeshInstance3D
+	var meadow_shrubs := country.get_node("MeadowShrubs") as MultiMeshInstance3D
+	var meadow_stones := country.get_node("MeadowStones") as MultiMeshInstance3D
+	_check(country.nature_detail_count==444 and meadow_grass.multimesh.instance_count==360 and meadow_shrubs.multimesh.instance_count==48 and meadow_stones.multimesh.instance_count==36, "444 decorative meadow instances in three batches")
+	country.set_nature_quality(0)
+	_check(meadow_grass.multimesh.visible_instance_count==90 and meadow_shrubs.multimesh.visible_instance_count==16 and meadow_stones.multimesh.visible_instance_count==12, "Low meadow detail budgets applied")
+	country.set_nature_quality(2)
+	_check(meadow_grass.multimesh.visible_instance_count==360 and meadow_shrubs.multimesh.visible_instance_count==48 and meadow_stones.multimesh.visible_instance_count==36, "High meadow detail budgets restored")
 	var shed_ray := PhysicsRayQueryParameters3D.create(Vector3(-48,6,68),Vector3(-48,0,68),1)
 	var shed_hit: Dictionary = country_space.intersect_ray(shed_ray)
 	_check(not shed_hit.is_empty() and float(shed_hit.get("position",Vector3.ZERO).y)>3.2, "Farm equipment shed has solid exterior collision")
@@ -974,6 +988,43 @@ func _run() -> void:
 	touch_player.global_position = Vector3(0,0.05,16)
 	touch_car.global_position = Vector3(7.25,0.02,18)
 	_check(slot.load_world(session_world) and touch_player.global_position.z>109.9 and touch_car.global_position.z>119.9, "Local save restores both positions in the extension")
+	var flat_pose: Vector3 = touch_car.sample_terrain_pose(Vector3(0,0,100),0.0)
+	_check(flat_pose.is_equal_approx(Vector3.ZERO), "Four-wheel terrain sampling preserves flat-road baseline")
+	var uphill_pose: Vector3 = touch_car.sample_terrain_pose(Vector3(50,0,99),PI)
+	_check(uphill_pose.x>0.3 and uphill_pose.y>0.1 and absf(uphill_pose.z)<0.05, "Four-wheel terrain sampling detects uphill pitch")
+	# Walk up and down the actual mesh, not just teleport to its summit.
+	touch_player.global_position = Vector3(50,0.05,94)
+	touch_player.rotation.y = PI
+	touch_player.velocity = Vector3.ZERO
+	await _frames(8)
+	touch_player.touch_move = Vector2(0,-1)
+	var climbed := false
+	for i in range(240):
+		await physics_frame
+		if touch_player.global_position.y>0.95 and touch_player.is_on_floor():
+			climbed = true
+			break
+		if touch_player.global_position.z>108.0:
+			break
+	touch_player.touch_move = Vector2.ZERO
+	_check(climbed, "Player climbs the actual meadow slope on foot")
+	touch_player.touch_move = Vector2(0,-1)
+	var descended := false
+	for i in range(240):
+		await physics_frame
+		if touch_player.global_position.z>109.0 and touch_player.global_position.y<0.15 and touch_player.is_on_floor():
+			descended = true
+			break
+	touch_player.touch_move = Vector2.ZERO
+	_check(descended, "Player walks down the meadow slope to level ground")
+	# Ground height and save roundtrip at the pedestrian terrain benchmark.
+	touch_player.global_position = Vector3(50,1.4,102)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(45)
+	_check(touch_player.is_on_floor() and touch_player.global_position.y>1.1 and touch_player.global_position.y<1.4, "Player stands on raised meadow collider")
+	var elevated_save: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(0,0.05,110)
+	_check(elevated_save and slot.load_world(session_world) and touch_player.global_position.y>1.2 and absf(touch_player.global_position.x-50.0)<0.1, "Local save restores elevated player ground height")
 	var beyond_country: Dictionary = slot.capture(session_world)
 	beyond_country.player.position = [0.0,0.05,150.0]
 	_check(not slot.validate(beyond_country,session_world), "Out-of-bounds country position rejected")

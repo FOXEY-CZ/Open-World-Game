@@ -4,7 +4,7 @@ uniform vec4 base_color : source_color = vec4(0.5, 0.5, 0.5, 1.0);
 uniform float surface_roughness : hint_range(0.0, 1.0) = 0.88;
 uniform float detail_strength : hint_range(0.0, 0.5) = 0.18;
 uniform float detail_frequency = 16.0;
-// 0 generic, 1 grass, 2 asphalt, 3 concrete, 4 plaster, 5 roof, 6 painted marking.
+// 0 generic, 1 grass, 2 asphalt, 3 concrete, 4 plaster, 5 roof, 6 painted marking, 7 cultivated soil, 8 gravel track.
 uniform int surface_kind = 0;
 uniform float weather_wetness : hint_range(0.0, 1.0) = 0.0;
 uniform float snow_cover : hint_range(0.0,1.0) = 0.0;
@@ -77,6 +77,16 @@ void fragment() {
 		// Worn painted road lines; visual only.
 		shade *= 1.0 - fine_weight * smoothstep(0.55, 0.82, fine) * 0.22;
 		rough = 0.88;
+	} else if (surface_kind == 7) {
+		// Irregular earth clods and broad soil moisture variation.
+		shade *= mix(0.65, 1.12, coarse);
+		shade += (fine - 0.5) * 0.20 * fine_weight;
+		rough = 0.98;
+	} else if (surface_kind == 8) {
+		// Small gravel aggregate; fade high-frequency flecks at distance.
+		shade *= mix(0.78, 1.08, coarse);
+		shade += (smoothstep(0.56,0.82,fine)-0.25)*0.20*fine_weight;
+		rough = 0.96;
 	}
 	// Wetness persists through clearing weather. Broad damp patches
 	// reduce roughness without requiring screen-space reflections.
@@ -85,6 +95,9 @@ void fragment() {
 		float patch = smoothstep(0.18, 0.72, coarse);
 		shade *= mix(1.0, 0.64 - patch * 0.13, wet);
 		rough = mix(rough, 0.32 - patch * 0.14, wet);
+	} else if (surface_kind == 7 || surface_kind == 8) {
+		shade *= mix(1.0,0.57+coarse*0.12,wet);
+		rough = mix(rough,0.69,wet);
 	} else if (surface_kind == 1 || surface_kind == 5 || surface_kind == 4) {
 		shade *= mix(1.0, 0.82, wet);
 		rough = mix(rough, 0.65, wet);

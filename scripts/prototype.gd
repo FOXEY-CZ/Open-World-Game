@@ -121,6 +121,14 @@ func _material(color: Color) -> Material:
 				kind = 4
 				tint = color.darkened(0.15)
 				strength = 0.12
+			elif color in [Color("#655645"), Color("#87715a")]:
+				kind = 7
+				strength = 0.35
+				frequency = 22.0
+			elif color in [Color("#8c8370"), Color("#a49a85")]:
+				kind = 8
+				strength = 0.28
+				frequency = 38.0
 			elif color == Color("#3d4247") or color == Color("#56514e"):
 				kind = 5
 				strength = 0.12
