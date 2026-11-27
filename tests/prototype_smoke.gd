@@ -1305,6 +1305,39 @@ func _run() -> void:
 	var beyond_country: Dictionary = slot.capture(session_world)
 	beyond_country.player.position = [0.0,0.05,210.0]
 	_check(not slot.validate(beyond_country,session_world), "Out-of-bounds country position rejected")
+	touch_player.global_position = Vector3(-11,0.12,174)
+	touch_player.rotation.y = PI
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	touch_player.touch_move = Vector2(0,-1)
+	var cellar_entered := false
+	for i in range(360):
+		await physics_frame
+		if touch_player.global_position.z>185.0 and touch_player.global_position.y< -2.8 and touch_player.is_on_floor():
+			cellar_entered = true
+			break
+	touch_player.touch_move = Vector2.ZERO
+	await _frames(12)
+	_check(cellar_entered, "Player walks down physical ramp into underground cellar")
+	var cellar_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(-11,0.1,174)
+	_check(cellar_saved and slot.load_world(session_world) and touch_player.global_position.y< -2.8, "Save restores underground floor instead of surface")
+	var invalid_depth: Dictionary = slot.capture(session_world)
+	invalid_depth.player.position = [0.0,-3.0,170.0]
+	_check(not slot.validate(invalid_depth,session_world), "Underground save depth is restricted to cellar")
+	var cellar_car: Dictionary = slot.capture(session_world)
+	cellar_car.car.position = [-11.0,0.02,180.0]
+	_check(not slot._safe_positions(cellar_car,session_world), "Cellar excludes saved vehicles")
+	touch_player.rotation.y = 0.0
+	touch_player.touch_move = Vector2(0,-1)
+	var cellar_exited := false
+	for i in range(360):
+		await physics_frame
+		if touch_player.global_position.z<175.5 and touch_player.global_position.y> -0.15 and touch_player.is_on_floor():
+			cellar_exited = true
+			break
+	touch_player.touch_move = Vector2.ZERO
+	_check(cellar_exited, "Player walks back up ramp to surface")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
