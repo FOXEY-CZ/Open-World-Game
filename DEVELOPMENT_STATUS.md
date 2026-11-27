@@ -335,6 +335,12 @@
 - Nine new checks (94 expected total): lamp registration, noon/midnight/twilight states, clock speed, midnight rollover and full day. Three new actual renders (12 sunset, 13 night, 14 sunrise). CI pending.
 - Version 0.0.19 in feature/day-night-019. Main remains verified 0.0.18. Physical GPU/mobile rendering and night visual quality not yet verified.
 
+## 0.0.19 — Verified day/night cycle (2026-11-27)
+
+- PR #13 run 46045429678 passed all 94 assertions, fourteen actual OpenGL Compatibility captures, Windows x64 export and headless startup. Merged at f78dec55eb4933ef6ed3d50df32970b85f518452. Windows artifact 15222081248, screenshot artifact 15222365735.
+- Extracted and inspected actual screenshots 12 sunset, 13 night, 14 sunrise. Sunset warm horizon, midnight navy sky and five visible warm street-light pools, morning bright surfaces and long shadows confirmed. Night streets outside the five lamps remain dark; no illuminated house interiors, stars or moon. Morning still has harsh flat lighting. CPU software rendering 2–4 FPS is not a GPU benchmark.
+- Next: improve nocturnal visuals with lit windows, moon/stars, more street lights and automatic NPC headlights. Physical-device performance, Android, production assets and multiplayer outstanding.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)
