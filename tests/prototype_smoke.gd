@@ -64,6 +64,11 @@ func _run() -> void:
 	if landscape != null:
 		var near_trunks := landscape.get_node_or_null("bark_near") as MultiMeshInstance3D
 		_check(near_trunks != null and near_trunks.multimesh != null and near_trunks.multimesh.instance_count == 48, "48 local tree trunks batched")
+		var detailed_crowns := true
+		for crown_name in ["pine_near","leaf_dark_near","leaf_light_near"]:
+			var crown := landscape.get_node_or_null(crown_name) as MultiMeshInstance3D
+			detailed_crowns = detailed_crowns and crown!=null and crown.multimesh.mesh is ArrayMesh
+		_check(detailed_crowns, "Nearby crown batches use irregular custom meshes")
 		var limbs := landscape.get_node_or_null("limb_near") as MultiMeshInstance3D
 		_check(limbs!=null and limbs.multimesh.instance_count==96 and limbs.multimesh.mesh==near_trunks.multimesh.mesh, "96 nearby branch forks reuse the trunk mesh in one batch")
 		var far_trunks := landscape.get_node_or_null("bark_far") as MultiMeshInstance3D
