@@ -220,6 +220,13 @@
 - Added attempted rotation overlap guard with test_move, collision count and last impact speed telemetry. Existing swept translation retained. No actual damage system.
 - Six new assertions (45 expected total) for headlights on/off, braking/reversing lamps, handbrake, boundary collision. Six existing actual screenshots retained for comparison. Version 0.0.13 on feature/handling-013 pending CI; main remains verified 0.0.12. Physical mobile/Windows input and rendering untested.
 
+## 0.0.13 — Verified driving signals and merge (2026-11-27)
+
+- PR #7 run 46032317680 passed all 45 assertions, six actual OpenGL Compatibility captures, Windows x64 export, checksum and Windows headless startup. One known dummy renderer teardown warning remains.
+- Merged PR #7 into main at ccb3e5d51d1104541db537f52192c3df62e76954. Windows artifact 15214488464 and screenshots 15215635316 expire 2026-12-04.
+- Inspected actual cockpit and chase screenshots. Roof now occupies less of the frame; speed display and wheel are prominent, lining is present but boxy and exterior still primitive. Capture reports 3–5 FPS on software renderer, not physical GPU performance.
+- Next: first walking NPCs with simple waypoint routines, safe pedestrian routes and identity/interaction foundations. Keep verified vehicle controller unchanged. Physical device rendering/input, production assets, Android export and multiplayer remain outstanding.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
