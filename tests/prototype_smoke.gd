@@ -29,6 +29,7 @@ func _run() -> void:
 		push_error("Player missing")
 		quit(1)
 		return
+	_check(world.traffic_signs.sign_count == 4, "Four priority and yield signs constructed")
 	var roads = world.get_node_or_null("RoadNetwork")
 	_check(roads != null, "Connected road network exists")
 	if roads != null:
@@ -143,6 +144,14 @@ func _run() -> void:
 		_check(car.cockpit_view and car.driver_camera.current, "Driver camera active")
 		car.toggle_view()
 		_check(not car.cockpit_view and car.camera.current, "Chase camera restored")
+		car.set_indicator(-1)
+		_check(car.indicator_left.emission_energy_multiplier>1.0 and car.indicator_right.emission_energy_multiplier==0.0, "Left indicator illuminates independently")
+		await _frames(35)
+		_check(not car.indicator_lit and car.indicator_left.emission_energy_multiplier==0.0, "Indicator has an off phase")
+		car.set_indicator(2)
+		_check(car.indicator_left.emission_energy_multiplier>1.0 and car.indicator_right.emission_energy_multiplier>1.0, "Hazard lights illuminate both sides")
+		car.set_indicator(0)
+		_check(not car.indicator_lit and car.indicator_right.emission_energy_multiplier==0.0, "Indicators switch off")
 		car.toggle_headlights()
 		_check(car.headlights_on and car.headlamps.size() == 2 and car.headlamps[0].visible, "Headlights switch on")
 		car.toggle_headlights()
@@ -222,16 +231,20 @@ func _run() -> void:
 	var trips: int = north.completed_trips
 	var max_step := 0.0
 	var saw_turn := false
+	var saw_signal := false
 	var turn_speed := 0.0
 	for i in range(330):
 		var previous: Vector3 = north.global_position
 		await _frames(1)
 		max_step = maxf(max_step,north.global_position.distance_to(previous))
+		if north.indicator_mode==1 and north.indicator_lit:
+			saw_signal = true
 		if north.turning:
 			saw_turn = true
 			turn_speed = maxf(turn_speed,north.speed)
 	_check(north.completed_trips > trips and max_step < 0.3, "Closed route wraps continuously without teleport")
 	_check(saw_turn and turn_speed < 4.0, "Autonomous car slows for curved junction")
+	_check(saw_signal, "AI signals a right turn automatically")
 	_check(north.global_position.x > 5.0 and absf(north.global_position.z+41.0)<0.6 and absf(angle_difference(north.rotation.y,-PI*0.5))<0.25, "Autonomous car turns onto east-west street")
 	north.traffic_active = false
 	north.collision_layer = 0
@@ -255,5 +268,26 @@ func _run() -> void:
 		car.drive_axis = Vector2.ZERO
 		await _frames(90)
 		_check(world.interact_vehicle() and not player.driving, "Player exits safely in expanded district")
+	# Both vehicles request the north junction in the same physics interval.
+	world.junction_control.owners.clear()
+	north.reset_route_position(Vector3(2,0.02,-33.5))
+	south.reset_route_position(Vector3(-11,0.02,-41))
+	for npc_car in [north,south]:
+		npc_car.collision_layer = 1
+		npc_car.collision_mask = 3
+		npc_car.traffic_active = true
+		npc_car.show()
+	await _frames(3)
+	_check(north.junction_owner=="north_main" and south.yielding and not north.yielding, "Main-road car receives simultaneous junction priority")
+	var wait_start: Vector3 = south.global_position
+	await _frames(60)
+	_check(south.global_position.distance_to(wait_start)<0.3 and south.brake_lights_on, "Yielding car waits with brake lights")
+	var released := false
+	for i in range(420):
+		await _frames(1)
+		if not south.yielding and south.global_position.distance_to(wait_start)>0.8:
+			released = true
+			break
+	_check(released, "Waiting vehicle resumes after junction owner clears")
 	print("Prototype smoke: ", failures.size(), " failures")
 	quit(0 if failures.is_empty() else 1)
