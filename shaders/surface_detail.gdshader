@@ -7,6 +7,8 @@ uniform float detail_frequency = 16.0;
 // 0 generic, 1 grass, 2 asphalt, 3 concrete, 4 plaster, 5 roof, 6 painted marking.
 uniform int surface_kind = 0;
 uniform float weather_wetness : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 climate_grass_color : source_color = vec4(1.0);
+uniform float climate_grass_amount : hint_range(0.0, 1.0) = 0.0;
 varying vec3 world_position;
 varying vec3 world_normal;
 
@@ -86,7 +88,8 @@ void fragment() {
 		shade *= mix(1.0, 0.82, wet);
 		rough = mix(rough, 0.65, wet);
 	}
-	ALBEDO = base_color.rgb * clamp(shade, 0.3, 1.15);
+	vec3 climate_color = surface_kind == 1 ? mix(base_color.rgb,climate_grass_color.rgb,climate_grass_amount) : base_color.rgb;
+	ALBEDO = climate_color * clamp(shade, 0.3, 1.15);
 	SPECULAR = mix(0.16, 0.42, wet);
 	ROUGHNESS = clamp(rough + (coarse - 0.5) * 0.06, 0.05, 1.0);
 }

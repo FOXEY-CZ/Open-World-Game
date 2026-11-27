@@ -186,6 +186,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("23-wind-vegetation.png")):
 		quit(1)
 		return
+	world.climate.running = false
+	world.weather.set_weather("Clear",true)
+	world.weather.wetness = 0.0
+	world.weather._apply()
+	world.world_clock.set_hour(15.0)
+	camera.global_position = Vector3(58.5,2.1,22.0)
+	camera.look_at(Vector3(67.0,2.2,-4.0))
+	camera.fov = 70.0
+	camera.make_current()
+	for sample in [[271,"24-spring.png"],[1,"25-summer.png"],[91,"26-autumn.png"],[181,"27-winter.png"]]:
+		world.world_clock.day = int(sample[0])
+		world.climate.refresh()
+		if not await _save_frame(folder.path_join(str(sample[1]))):
+			quit(1)
+			return
 	quit(0)
 
 func _save_frame(path: String) -> bool:

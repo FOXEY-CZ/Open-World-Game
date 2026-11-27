@@ -11,6 +11,8 @@ const JunctionControlScript = preload("res://scripts/junction_control.gd")
 const TrafficSignsScript = preload("res://scripts/traffic_signs.gd")
 const WorldClockScript = preload("res://scripts/world_clock.gd")
 const WeatherScript = preload("res://scripts/weather.gd")
+const ClimateScript = preload("res://scripts/climate.gd")
+var climate: ClimateScript
 var weather: WeatherScript
 var landscape: LandscapeScript
 var shrub_materials: Dictionary = {}
@@ -50,6 +52,10 @@ func _ready() -> void:
 	weather.name = "Weather"
 	add_child(weather)
 	weather.configure(world_clock,materials)
+	climate = ClimateScript.new()
+	climate.name = "Climate"
+	add_child(climate)
+	climate.configure(world_clock,weather,landscape,materials)
 	player = PlayerScript.new()
 	player.name = "Player"
 	player.position = Vector3(0, 1, 16)
@@ -549,7 +555,7 @@ func _process(_delta: float) -> void:
 			hint += " | E: enter car"
 			if not nearby_name.is_empty():
 				hint += " | F: greet %s" % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.23  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), weather.display_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.24  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), climate.summary_text(), weather.display_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
