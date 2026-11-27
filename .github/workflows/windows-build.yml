@@ -38,15 +38,38 @@ jobs:
           unzip -q /tmp/templates.tpz templates/windows_release_x86_64.exe -d /tmp/godot-templates
           cp /tmp/godot-templates/templates/windows_release_x86_64.exe "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
           "$GODOT" --version
+      - name: Install software graphics
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri
       - name: Import and test game
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
         shell: bash
         run: |
           set -euo pipefail
           "$GODOT" --headless --path . --editor --import 2>&1 | tee /tmp/import.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log; then exit 1; fi
-          timeout 45s "$GODOT" --headless --path . --script res://tests/prototype_smoke.gd 2>&1 | tee /tmp/smoke.log
+          timeout 120s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --resolution 960x540 --script res://tests/prototype_smoke.gd 2>&1 | tee /tmp/smoke.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/smoke.log; then exit 1; fi
           grep -F 'Prototype smoke: 0 failures' /tmp/smoke.log
+      - name: Capture actual game frames
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 150s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --resolution 1280x720 --script res://tests/visual_capture.gd 2>&1 | tee /tmp/capture.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/capture.log; then exit 1; fi
+          test -s visual-capture/01-third-person.png
+          test -s visual-capture/02-first-person.png
+          test -s visual-capture/03-overview.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: godot-screenshots-compatibility
+          path: visual-capture/*.png
+          retention-days: 7
+          if-no-files-found: error
       - name: Export Windows x86_64
         shell: bash
         run: |
@@ -69,6 +92,7 @@ jobs:
             /tmp/import.log
             /tmp/smoke.log
             /tmp/export.log
+            /tmp/capture.log
           if-no-files-found: ignore
           retention-days: 7
       - name: Upload Windows prototype
