@@ -1,5 +1,5 @@
 extends CharacterBody3D
-## Flat-road kinematic prototype, not a wheel/suspension simulation.
+## Kinematic prototype with sampled gentle terrain; not a wheel/suspension simulation.
 const MAX_SPEED := 15.0
 const REVERSE_SPEED := 5.0
 var body_color := Color("#315b68")
@@ -27,6 +27,8 @@ var road_wetness := 0.0
 var road_snow := 0.0
 var visibility_loss := 0.0
 var grip := 1.0
+var terrain_visual: Node3D
+var terrain_pose := Vector3.ZERO
 
 func set_road_conditions(wetness: float, fog: float, snow: float = 0.0) -> void:
 	road_wetness = clampf(wetness,0.0,1.0)
@@ -34,8 +36,7 @@ func set_road_conditions(wetness: float, fog: float, snow: float = 0.0) -> void:
 	road_snow = clampf(snow,0.0,1.0)
 	grip = minf(lerpf(1.0,0.58,road_wetness),lerpf(1.0,0.36,road_snow))
 
-# Ground sampling for future slope-aware driving. Deliberately separate from
-# the current swept flat-road movement until the terrain checks pass.
+# Sample dedicated gentle terrain under the four wheel positions.
 func sample_terrain_pose(at: Vector3,yaw: float) -> Vector3:
 	var space := get_world_3d().direct_space_state
 	var heading := Basis(Vector3.UP,yaw)
@@ -158,6 +159,13 @@ func _ready() -> void:
 	driver_camera.fov = 76.0
 	driver_camera.near = 0.035
 	add_child(driver_camera)
+	arm.collision_mask |= 4
+	terrain_visual = Node3D.new()
+	terrain_visual.name = "TerrainVisual"
+	add_child(terrain_visual)
+	for child in get_children():
+		if child is Node3D and child != collider and child != terrain_visual:
+			child.reparent(terrain_visual,true)
 
 func _add_headlamp(side: float) -> void:
 	var beam := SpotLight3D.new()
@@ -404,14 +412,21 @@ func _physics_process(delta: float) -> void:
 		rotation.y = old_rotation
 	var forward := -global_transform.basis.z
 	velocity = forward*speed
-	# Ground is flat in this prototype; horizontal swept collision avoids tunneling.
-	var hit := move_and_collide(velocity*delta)
+	# Sweep the upright obstacle hull while following the sampled terrain height.
+	# The dedicated gentle terrain is not an obstacle for the vehicle itself.
+	var motion := velocity*delta
+	var desired_pose := sample_terrain_pose(global_position+motion,rotation.y)
+	motion.y = desired_pose.x+0.02-global_position.y
+	var hit := move_and_collide(motion)
 	if hit != null:
 		if absf(speed) > 0.5:
 			impact_count += 1
 			last_impact_speed = absf(speed)
 		speed = 0.0
 		velocity = Vector3.ZERO
+	terrain_pose = sample_terrain_pose(global_position,rotation.y)
+	if is_instance_valid(terrain_visual):
+		terrain_visual.rotation = Vector3(terrain_pose.y,0.0,terrain_pose.z)
 	wheel_spin = fposmod(wheel_spin-speed*delta/0.34,TAU)
 	for rotor in wheel_rotors:
 		rotor.rotation.x = wheel_spin
