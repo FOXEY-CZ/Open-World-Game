@@ -126,6 +126,7 @@ jobs:
           test -s visual-capture/58-conifer-crown.png
           test -s visual-capture/59-clouds-day.png
           test -s visual-capture/60-clouds-twilight.png
+          test -s visual-capture/61-morning-mist.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
