@@ -170,6 +170,13 @@
 - Version bumped to 0.0.10 on feature/character-010. Geometry, rendering, animation and Windows export/startup pending CI review. Main remains verified 0.0.9.
 - Next: inspect actual character close-up and gameplay render, fix observed errors before merge. Long-term character quality requires an authored skinned mesh and animation assets.
 
+## 0.0.10 — Verified character and merge (2026-11-27)
+
+- PR #4 run 46028823114 passed all 25 gameplay, landscape, material and character assertions. All four actual OpenGL Compatibility captures, Windows x64 export, checksum and Windows headless startup passed. One known dummy renderer teardown warning remains after readiness markers.
+- Merged PR #4 into main at a218f7cbf1e7c6ac23db5e85aa72d9614dc1f834. Windows artifact 15214006125 and screenshots 15212613407 expire 2026-12-04.
+- Downloaded and inspected actual character front and rear captures. Clothing silhouette and face are more defined, but rigid segmented knees/hips and shoulder connections, simple eyes and faceted geometry still look like a low-poly mannequin. Need a continuous skinned character rather than further piecemeal primitive tweaks. Capture FPS 4–5 is from CPU software OpenGL, not physical GPU performance.
+- Next: prioritize an actual reusable skinned character asset and animation pipeline with clear redistribution/license records (or original authored mesh). Begin vehicle/interaction prototype on verified baseline when appropriate. Physical Windows GPU/input, Android and multiplayer remain unverified/unimplemented.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
