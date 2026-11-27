@@ -1,0 +1,126 @@
+extends Node3D
+## Deterministic scenery; no collision beyond the existing playable rectangle.
+var rng := RandomNumberGenerator.new()
+var batches: Dictionary = {}
+var meshes: Dictionary = {}
+
+func _ready() -> void:
+	rng.seed = 831
+	_make_hills()
+	for i in range(48):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var p := Vector3(side * rng.randf_range(24, 55), 0, rng.randf_range(-45, 45))
+		_tree(p, rng.randf_range(4.5, 8.0), i % 3, true)
+	for i in range(112):
+		var a := rng.randf_range(0, TAU)
+		var d := rng.randf_range(78, 155)
+		var p := Vector3(cos(a) * d, 0, sin(a) * d)
+		# Keep distant trees outside the playable boundary.
+		if absf(p.x) < 64.0 and absf(p.z) < 54.0:
+			continue
+		p.y = _hill_height(p.x, p.z)
+		_tree(p, rng.randf_range(5.5, 10.0), i % 3, false)
+	_flush()
+
+func _hill_height(x: float, z: float) -> float:
+	var d := Vector2(x, z).length()
+	var edge := smoothstep(67.0, 115.0, d)
+	return -0.07 + edge * (6.0 + 5.0 * sin(x * 0.021 + z * 0.014) + 4.0 * cos(z * 0.032 - x * 0.012))
+
+func _make_hills() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("#56684a")
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-340, 340, 10):
+		for z in range(-340, 340, 10):
+			var a := Vector3(x, _hill_height(x, z), z)
+			var b := Vector3(x + 10, _hill_height(x + 10, z), z)
+			var c := Vector3(x, _hill_height(x, z + 10), z + 10)
+			var d := Vector3(x + 10, _hill_height(x + 10, z + 10), z + 10)
+			for vertex in [a, b, c, b, d, c]:
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var hills := MeshInstance3D.new()
+	hills.name = "DistantHills"
+	hills.mesh = surface.commit()
+	hills.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(hills)
+
+func _mesh(key: String) -> PrimitiveMesh:
+	if not meshes.has(key):
+		var mesh: PrimitiveMesh
+		var color: Color
+		if key == "bark" or key == "pine":
+			var cylinder := CylinderMesh.new()
+			cylinder.height = 1.0
+			cylinder.bottom_radius = 0.5
+			cylinder.top_radius = 0.04 if key == "pine" else 0.28
+			cylinder.radial_segments = 8
+			mesh = cylinder
+			color = Color("#33482c") if key == "pine" else Color("#675343")
+		else:
+			var sphere := SphereMesh.new()
+			sphere.radius = 0.5
+			sphere.height = 1.0
+			sphere.radial_segments = 10
+			sphere.rings = 5
+			mesh = sphere
+			color = Color("#425836") if key == "leaf_dark" else Color("#617447")
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = color
+		mat.roughness = 1.0
+		mesh.material = mat
+		meshes[key] = mesh
+	return meshes[key]
+
+func _part(key: String, p: Vector3, size: Vector3, rotation: Basis = Basis.IDENTITY, distant: bool = false) -> void:
+	var batch_key := key + ("_far" if distant else "_near")
+	if not batches.has(batch_key):
+		batches[batch_key] = []
+	batches[batch_key].append(Transform3D(rotation.scaled_local(size), p))
+
+func _tree(p: Vector3, h: float, style: int, solid: bool) -> void:
+	var trunk_h := h * 0.85
+	_part("bark", p + Vector3(0, trunk_h * 0.5, 0), Vector3(h * 0.065, trunk_h, h * 0.065), Basis.IDENTITY, not solid)
+	if solid:
+		var body := StaticBody3D.new()
+		body.position = p + Vector3(0, trunk_h * 0.5, 0)
+		var collider := CollisionShape3D.new()
+		var shape := CylinderShape3D.new()
+		shape.radius = h * 0.033
+		shape.height = trunk_h
+		collider.shape = shape
+		body.add_child(collider)
+		add_child(body)
+	if style == 0:
+		for i in range(4):
+			var width := h * (0.50 - i * 0.095)
+			_part("pine", p + Vector3(0, h * (0.43 + i * 0.15), 0), Vector3(width, h * 0.40, width), Basis.IDENTITY, not solid)
+	else:
+		var narrow := 0.67 if style == 2 else 1.0
+		_part("leaf_light", p + Vector3(0, h * 0.84, 0), Vector3(h * 0.48 * narrow, h * 0.39, h * 0.48 * narrow), Basis.IDENTITY, not solid)
+		for i in range(6):
+			var angle := i * TAU / 6.0 + rng.randf_range(-0.3, 0.3)
+			var radius := h * rng.randf_range(0.12, 0.23) * narrow
+			var offset := Vector3(cos(angle) * radius, h * rng.randf_range(0.56, 0.77), sin(angle) * radius)
+			var scale := h * rng.randf_range(0.24, 0.38)
+			_part("leaf_dark" if i % 2 == 0 else "leaf_light", p + offset, Vector3(scale, scale * 1.25, scale), Basis(Vector3.UP, angle), not solid)
+
+func _flush() -> void:
+	for key in batches:
+		var transforms: Array = batches[key]
+		var group := MultiMesh.new()
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.mesh = _mesh(key.trim_suffix("_far").trim_suffix("_near"))
+		group.instance_count = transforms.size()
+		for i in range(transforms.size()):
+			group.set_instance_transform(i, transforms[i])
+		var node := MultiMeshInstance3D.new()
+		node.name = key
+		node.multimesh = group
+		if key.ends_with("_far"):
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
