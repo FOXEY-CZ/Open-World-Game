@@ -39,6 +39,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("04-character.png")):
 		quit(1)
 		return
+	var car = world.get_node("TestCar")
+	player.global_position = car.to_global(Vector3(-1.65, 0.05, 0))
+	player.velocity = Vector3.ZERO
+	for i in range(8):
+		await physics_frame
+	if not world.interact_vehicle():
+		push_error("Vehicle capture entry failed")
+		quit(1)
+		return
+	if not await _save_frame(folder.path_join("05-driving.png")):
+		quit(1)
+		return
 	quit(0)
 
 func _save_frame(path: String) -> bool:
