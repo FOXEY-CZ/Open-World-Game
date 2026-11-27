@@ -366,6 +366,13 @@
 - Eleven new checks (113 expected total), four actual render captures (17 overcast, 18 rain, 19 fog, 20 after rain), new version 0.0.21 in feature/weather-021. CI pending. Main remains verified 0.0.20.
 - Next: verify all tests and inspect weather captures before merge. Weather audio, wind, seasonal climate, temperature, snow accumulation, actual puddles and traction remain open; Android and multiplayer unimplemented.
 
+## 0.0.21 — Verified weather baseline (2026-11-27)
+
+- PR #15 run 46047010698 passed all 113 assertions, twenty actual OpenGL Compatibility captures, Windows x64 export and headless startup. Merged at 27c159254fb7efbe754f1db33d1004c696822bbc. Windows artifact 15222147962 and screenshot artifact 15221719966.
+- Downloaded and extracted screenshot archive and visually inspected 17-overcast.png, 18-rain.png, 19-fog.png, 20-after-rain.png. Clear visual differentiation, visible sparse straight rain streaks, fog distance attenuation and wet-road specular response to headlights. Rain remains simplistic; overcast sky is flat, houses/cars/terrain remain prototype geometry. No actual puddles or cloud structures. 4 FPS shown on software renderer is not a GPU benchmark.
+- Known single dummy renderer shutdown diagnostic remains. Physical GPU and mobile performance unverified.
+- Next: weather-dependent vehicle handling and NPC speed, wind and improved rain presentation; then seasonal calendar, temperature and snow. Production assets remain a major outstanding task.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)
