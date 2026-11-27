@@ -40,7 +40,22 @@ func _run() -> void:
 	for profile in [[Color("#59644b"), 1], [Color("#414348"), 2], [Color("#a5a29a"), 3], [Color("#b4b2a1"), 4], [Color("#56514e"), 5], [Color("#e5d7a4"), 6]]:
 		var material := world._material(profile[0]) as ShaderMaterial
 		_check(material != null and int(material.get_shader_parameter("surface_kind")) == profile[1], "Surface profile %s assigned" % profile[1])
+	var npc_count: int = world.pedestrians.size()
+	_check(npc_count == 4, "Four pedestrians spawned")
+	var identities: Dictionary = {}
+	var routes_valid := true
+	for npc in world.pedestrians:
+		identities[npc.identity_id] = npc.display_name
+		for point in npc.route:
+			if absf(absf(point.x) - 5.15) > 0.01 or absf(point.z) > 38.1:
+				routes_valid = false
+	_check(identities.size() == 4, "Pedestrians have unique identities")
+	_check(routes_valid, "Pedestrian waypoints stay on sidewalks")
+	var walker = world.pedestrians[0]
+	var walk_start: Vector3 = walker.global_position
 	await _frames(90)
+	_check(walker.global_position.distance_to(walk_start) > 0.8 and walker.avatar.blend > 0.2, "Pedestrian walks and animates")
+	_check(not world.greet_pedestrian(), "Greeting rejected out of range")
 	_check(player.is_on_floor(), "Player lands on ground")
 	_check(absf(player.position.y) < 0.15, "Ground contact height")
 	_check(not player.first_person and player.third_camera.current, "Initial third-person camera")
@@ -136,5 +151,12 @@ func _run() -> void:
 		_check(world.interact_vehicle() and not player.driving and not car.occupied and player.third_camera.current and player.avatar.visible and player.collision_layer != 0, "Exit restores on-foot state")
 		await _frames(25)
 		_check(player.is_on_floor(), "Player lands safely after vehicle exit")
+	player.global_position = walker.global_position + Vector3(1.3,0.04,0)
+	player.velocity = Vector3.ZERO
+	await _frames(3)
+	_check(world.greet_pedestrian() and walker.greeting_active and walker.greeting_count == 1, "Nearby pedestrian responds to greeting")
+	_check(not world.greet_pedestrian() and walker.greeting_count == 1, "Greeting cooldown prevents repeat")
+	await _frames(230)
+	_check(not walker.greeting_active and walker.pause_remaining <= 0.0 and walker.avatar.blend > 0.2, "Pedestrian resumes route after greeting")
 	print("Prototype smoke: ", failures.size(), " failures")
 	quit(0 if failures.is_empty() else 1)
