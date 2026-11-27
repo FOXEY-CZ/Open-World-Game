@@ -123,6 +123,7 @@ jobs:
           test -s visual-capture/55-pond-wading.png
           test -s visual-capture/56-pond-splash.png
           test -s visual-capture/57-canopy-leaves.png
+          test -s visual-capture/58-conifer-crown.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
