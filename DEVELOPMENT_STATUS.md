@@ -350,6 +350,13 @@
 - Eight new assertions (102 expected total) verify sky visibility, window schedules, lamp budget, near/far NPC beams and daylight switching. Original lamp count test updated to 15. Two extra actual captures 15-night-windows.png and 16-night-traffic.png required. CI pending.
 - Version 0.0.20 in feature/night-atmosphere-020; main remains 0.0.19. Actual visual quality and physical device performance, Android, assets and multiplayer outstanding.
 
+## 0.0.20 — Verified night atmosphere (2026-11-27)
+
+- PR #14 run 46046180005 passed all 102 assertions, sixteen actual OpenGL Compatibility captures, Windows x64 export and headless startup. Merged at 424b353c22867c9bbe1adcdb5a5971491a5339a1. Windows artifact 15222841693 and screenshot artifact 15221793834.
+- Downloaded and extracted screenshot archive and inspected actual 15-night-windows.png and 16-night-traffic.png. Visible emissive windows, sparse stars, small moon, warm street light pools and night traffic. Window glow remains flat/overbright, roads and silhouettes remain dark, car/house geometry still visibly prototype-quality. Screenshots do not establish realistic graphics or performance; 1–9 FPS shown on software-rendered test server is not a GPU benchmark. Headlamp behavior verified by tests, beam is subtle in captured scene.
+- Known single dummy renderer shutdown diagnostic remains. Physical GPU/mobile and Android unverified.
+- Next: dynamic weather foundation (clear/overcast/fog/rain, smooth transitions, shared surface wetness, weather-dependent lighting and bounded rain rendering). Seasons, snow, temperature and traction remain future milestones. Production asset quality still a major outstanding task.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)
