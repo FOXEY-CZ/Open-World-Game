@@ -47,14 +47,19 @@ func _box(p: Vector3, s: Vector3, color: Color, solid: bool = false, rotation_y:
 		root.add_child(body)
 
 func _build_world() -> void:
-	_box(Vector3(0, -0.55, 0), Vector3(120, 1, 100), Color("#59644b"), true)
-	_box(Vector3(0, -0.035, 0), Vector3(8, 0.10, 98), Color("#414348"), true)
+	_box(Vector3(0, -0.5, 0), Vector3(120, 1, 100), Color("#59644b"), true)
+	_box(Vector3(0, 0.005, 0), Vector3(8, 0.01, 98), Color("#414348"))
 	for x in [-5.0, 5.0]:
-		_box(Vector3(x, 0.06, 0), Vector3(2, 0.22, 98), Color("#a5a29a"), true)
+		_box(Vector3(x, 0.005, 0), Vector3(2, 0.012, 98), Color("#a5a29a"))
+	for z in range(-46, 48, 6):
+		for x in [-5.0, 5.0]:
+			_box(Vector3(x, 0.016, z), Vector3(1.95, 0.006, 0.035), Color("#787871"))
+	for x in [-3.75, 3.75]:
+		_box(Vector3(x, 0.016, 0), Vector3(0.10, 0.006, 97), Color("#c2c1b6"))
 	for z in range(-46, 48, 6):
 		_box(Vector3(0, 0.025, z), Vector3(0.11, 0.015, 2.8), Color("#e5d7a4"))
 	for i in range(4):
-		var z := -31.0 + i * 19.0
+		var z: float = -31.0 + i * 19.0
 		_house(Vector3(-15, 0, z), Color("#b4b2a1") if i % 2 == 0 else Color("#a18b78"), 1)
 		_house(Vector3(15, 0, z + 4), Color("#d0c8b7") if i % 2 == 0 else Color("#779090"), -1)
 	# Fences at the ends of the local test area.
@@ -78,19 +83,40 @@ func _house(p: Vector3, wall: Color, facing: int) -> void:
 	for j in [-1, 1]:
 		var roof := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
-		mesh.size = Vector3(5.9, 0.18, 12.6)
+		mesh.size = Vector3(5.55, 0.18, 12.6)
 		mesh.material = _material(Color("#56514e"))
 		roof.mesh = mesh
-		roof.position = p + Vector3(j * 2.63, 4.38, 0)
+		roof.position = p + Vector3(j * 2.64, 4.35, 0)
 		roof.rotation.z = -j * 0.31
 		add_child(roof)
-	var front := p.x + facing * 5.025
+	_gable(p, -6.03, wall)
+	_gable(p, 6.03, wall)
+	_box(p + Vector3(0, 5.20, 0), Vector3(0.18, 0.16, 12.65), Color("#56514e"))
+	for j in [-1, 1]:
+		_box(p + Vector3(j * 5.36, 3.52, 0), Vector3(0.14, 0.15, 12.7), Color("#474b4d"))
+	var front: float = p.x + facing * 5.025
 	_box(Vector3(front, 1.12, p.z), Vector3(0.12, 2.24, 1.05), Color("#493c32"))
 	for z in [-3.6, 3.6]:
 		_box(Vector3(front, 1.85, p.z + z), Vector3(0.12, 1.44, 1.8), Color("#ddd9cf"))
 		_box(Vector3(front + facing * 0.08, 1.85, p.z + z), Vector3(0.08, 1.22, 1.56), Color("#43555f"))
 		_box(Vector3(front + facing * 0.14, 1.85, p.z + z), Vector3(0.07, 1.28, 0.075), Color("#ddd9cf"))
-	_box(Vector3(front + facing * 0.7, 0.10, p.z), Vector3(1.5, 0.2, 2.0), Color("#a5a29a"), true)
+	_box(Vector3(front + facing * 0.7, 0.008, p.z), Vector3(1.5, 0.016, 2.0), Color("#a5a29a"))
+
+func _gable(p: Vector3, z: float, color: Color) -> void:
+	# Two-sided triangle mesh closes each open end of the roof.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var a := Vector3(-5.0, 3.60, z)
+	var b := Vector3(5.0, 3.60, z)
+	var c := Vector3(0, 5.10, z)
+	for vertex in [a, b, c, c, b, a]:
+		surface.add_vertex(vertex)
+	surface.generate_normals()
+	var instance := MeshInstance3D.new()
+	instance.mesh = surface.commit()
+	instance.material_override = _material(color)
+	instance.position = p
+	add_child(instance)
 
 func _tree(p: Vector3, h: float) -> void:
 	_box(p + Vector3(0, h * 0.28, 0), Vector3(0.28, h * 0.56, 0.28), Color("#665243"), true)
@@ -134,7 +160,7 @@ func _build_hud() -> void:
 func _process(_delta: float) -> void:
 	if is_instance_valid(hud):
 		var hint := "Left drag: move | Right drag: look" if DisplayServer.is_touchscreen_available() else "WASD | Shift | Space | V: FPS/TPS | Esc: mouse"
-		hud.text = "ROADS YET UNKNOWN  |  0.0.2  |  %s  |  %d FPS\n%s" % ["FPS" if player.first_person else "TPS", Engine.get_frames_per_second(), hint]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.3  |  %s  |  %d FPS\n%s" % ["FPS" if player.first_person else "TPS", Engine.get_frames_per_second(), hint]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
