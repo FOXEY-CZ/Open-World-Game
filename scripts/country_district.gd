@@ -49,6 +49,11 @@ var cellar_door_progress := 0.0
 const CELLAR_DOOR_DURATION := 1.15
 var cellar_door_audio: AudioStreamPlayer3D
 var cellar_emergency_lights: Array[OmniLight3D] = []
+const ARCHIVE_CUTOUT := Rect2(-6,186,16,8)
+const ARCHIVE_DOCUMENT := Vector3(7.5,-2.05,192)
+const ARCHIVE_TEXT := "Archive file: Shelter 07 was not a rescue station. It was monitoring a signal from beyond the southern forest."
+var archive_note_found := false
+var archive_remaining := 0.0
 var crop_count := 0
 var nature_detail_count := 0
 var farm_track_count := 0
@@ -102,6 +107,7 @@ func build(game_world) -> void:
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
+	_build_archive()
 	# Original, non-real-world direction sign.
 	box.call(Vector3(7,1.1,56),Vector3(0.10,2.2,0.10),Color("#727779"),true)
 	box.call(Vector3(7,2.25,56),Vector3(3.0,0.9,0.10),Color("#36594e"))
@@ -371,6 +377,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	post_remaining = maxf(0.0,post_remaining-delta)
 	cellar_remaining = maxf(0.0,cellar_remaining-delta)
 	advance_cellar_door(delta)
+	archive_remaining = maxf(0.0,archive_remaining-delta)
 	if not post_discovered and on_foot and POST_SITE.has_point(Vector2(point.x,point.z)):
 		post_discovered = true
 		discovery_name = "Southwood Listening Post"
@@ -395,7 +402,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -409,6 +416,8 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	cellar_note_found = cellar_read
 	cellar_remaining = 0.0
 	set_cellar_door_open(door_open)
+	archive_note_found = archive_read
+	archive_remaining = 0.0
 
 func _rest_details() -> void:
 	# Small picnic shelter beside the existing tables; keep parking clear.
@@ -835,7 +844,7 @@ func _build_southwood() -> void:
 	surface.set_material(world._material(Color("#59644b")))
 	for x in range(-80,80,2):
 		for z in range(140,200,2):
-			if Rect2(x,z,2,2).intersects(CELLAR_CUTOUT):
+			if Rect2(x,z,2,2).intersects(CELLAR_CUTOUT) or Rect2(x,z,2,2).intersects(ARCHIVE_CUTOUT):
 				continue
 			var a := Vector3(x,southwood_height(x,z),z)
 			var b := Vector3(x+2,southwood_height(x+2,z),z)
@@ -897,7 +906,7 @@ func _build_southwood() -> void:
 			z += 8.0
 		if side<0.0 and SHELTER_SITE.grow(3.0).has_point(Vector2(x,z)):
 			x = -42.0-float(i%3)*3.0
-		if CELLAR_CUTOUT.grow(3.0).has_point(Vector2(x,z)):
+		if CELLAR_CUTOUT.grow(3.0).has_point(Vector2(x,z)) or ARCHIVE_CUTOUT.grow(3.0).has_point(Vector2(x,z)):
 			x = -38.0-float(i%3)*3.0
 		var p := Vector3(x,southwood_height(x,z),z)
 		var h := random.randf_range(5.5,9.0)
@@ -1041,8 +1050,11 @@ func _build_cellar() -> void:
 	# The ramp descends three meters over eight meters.
 	cellar_ramp = _cellar_surface("CellarRamp",Vector3(-16,0,176),Vector3(-6,0,176),Vector3(-16,-3,184),Vector3(-6,-3,184))
 	cellar_floor = _cellar_surface("CellarFloor",Vector3(-16,-3,184),Vector3(-6,-3,184),Vector3(-16,-3,194),Vector3(-6,-3,194))
-	for x in [-15.85,-6.15]:
-		_box(Vector3(x,-1.3,185),Vector3(0.30,3.8,18),"#454b4d",true)
+	_box(Vector3(-15.85,-1.3,185),Vector3(0.30,3.8,18),"#454b4d",true)
+	# East wall aperture from z=190 to 192 connects to the hidden corridor.
+	_box(Vector3(-6.15,-1.3,183),Vector3(0.30,3.8,14),"#454b4d",true)
+	_box(Vector3(-6.15,-1.3,193),Vector3(0.30,3.8,2),"#454b4d",true)
+	_box(Vector3(-6.15,-0.18,191),Vector3(0.30,0.36,2),"#454b4d",true)
 	_box(Vector3(-11,-1.5,193.85),Vector3(10,3.0,0.3),"#454b4d",true)
 	_box(Vector3(-11,-0.12,189),Vector3(10,0.24,10),"#454b4d",true)
 	# Vehicle-only perimeter; pedestrians can enter the ramp.
@@ -1120,6 +1132,65 @@ func _build_cellar() -> void:
 	_box(Vector3(-15.35,-2.48,189.5),Vector3(0.45,0.38,0.5),"#655645")
 	_box(Vector3(-15.4,1.4,175.6),Vector3(0.10,2.8,0.10),"#676d70")
 	_sign_text("LOWER ACCESS",Vector3(-15.4,2.5,175.5),PI,0.006)
+
+func _build_archive() -> void:
+	# Continuous physical floor under a covered cutout. The narrow passage
+	# connects the existing radio room to the east-side archive, without teleport.
+	_cellar_surface("ArchiveFloor",Vector3(-6,-3,186),Vector3(10,-3,186),Vector3(-6,-3,194),Vector3(10,-3,194))
+	_box(Vector3(2,-0.12,190),Vector3(16,0.24,8),"#454b4d",true)
+	_box(Vector3(2,0.035,190),Vector3(16,0.07,8),"#59644b")
+	for z in [186.15,193.85]:
+		_box(Vector3(2,-1.5,z),Vector3(16,3,0.30),"#454b4d",true)
+	_box(Vector3(9.85,-1.5,190),Vector3(0.30,3,8),"#454b4d",true)
+	# Passage north/south walls enclose unused voids beneath the roof.
+	for z in [189.85,192.15]:
+		_box(Vector3(-3,-1.5,z),Vector3(6,3,0.30),"#454b4d",true)
+	for z in [188,193]:
+		var extent := 4.0 if z==188 else 2.0
+		_box(Vector3(0,-1.5,z),Vector3(0.30,3,extent),"#454b4d",true)
+	# A desk and paper file with shelving away from the access path.
+	_box(Vector3(7.5,-2.23,192),Vector3(2.4,0.14,0.85),"#655645",true)
+	for x in [6.5,8.5]:
+		_box(Vector3(x,-2.65,192),Vector3(0.12,0.70,0.65),"#676d70",true)
+	_box(ARCHIVE_DOCUMENT,Vector3(0.32,0.035,0.42),"#e0d6b7")
+	for y in [-2.7,-2.05,-1.4]:
+		_box(Vector3(9.3,y,188.5),Vector3(0.65,0.09,2.1),"#676d70",true)
+		for z in [188.0,188.7,189.3]:
+			_box(Vector3(9.3,y+0.20,z),Vector3(0.38,0.32,0.30),"#87715a")
+	_box(Vector3(2,-2.55,187),Vector3(0.9,0.9,0.8),"#655645",true)
+	# A small warm emergency fixture makes the document visible without chores.
+	var lamp := OmniLight3D.new()
+	lamp.name = "ArchiveEmergencyLight"
+	lamp.position = Vector3(6,-0.5,190)
+	lamp.light_color = Color("#ffb178")
+	lamp.light_energy = 0.35
+	lamp.omni_range = 5.0
+	lamp.shadow_enabled = false
+	add_child(lamp)
+	# Vehicle-only perimeter; roof remains accessible on foot.
+	for entry in [[Vector3(2,0.5,186),Vector3(16,1,0.15)],[Vector3(2,0.5,194),Vector3(16,1,0.15)],[Vector3(10,0.5,190),Vector3(0.15,1,8)]]:
+		var barrier := StaticBody3D.new()
+		barrier.collision_layer = 8
+		barrier.position = entry[0]
+		var collider := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = entry[1]
+		collider.shape = shape
+		barrier.add_child(collider)
+		add_child(barrier)
+
+func underground_contains(point: Vector2, margin: float = 0.0) -> bool:
+	return CELLAR_CUTOUT.grow(margin).has_point(point) or ARCHIVE_CUTOUT.grow(margin).has_point(point)
+
+func can_read_archive(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and point.y < -2.5 and ARCHIVE_CUTOUT.has_point(Vector2(point.x,point.z)) and point.distance_to(ARCHIVE_DOCUMENT)<1.9
+
+func read_archive(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_archive(point,on_foot):
+		return false
+	archive_note_found = true
+	archive_remaining = 12.0
+	return true
 
 func set_cellar_door_open(open: bool) -> void:
 	# Save restoration is immediate and silent.

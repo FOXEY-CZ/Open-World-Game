@@ -606,6 +606,23 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("87-cellar-emergency-light.png")):
 		quit(1)
 		return
+	if not shelter_player.flashlight_on:
+		shelter_player.toggle_flashlight()
+	shelter_player.global_position = Vector3(-8,-2.95,191)
+	shelter_player.rotation.y = -PI/2.0
+	shelter_player.pitch = 0.0
+	shelter_player._apply_camera()
+	if not await _save_frame(folder.path_join("88-hidden-corridor.png")):
+		quit(1)
+		return
+	shelter_player.global_position = Vector3(7.5,-2.95,190.8)
+	shelter_player.rotation.y = PI
+	shelter_player.pitch = -0.22
+	shelter_player._apply_camera()
+	session.world.country.read_archive(shelter_player.global_position,true)
+	if not await _save_frame(folder.path_join("89-underground-archive.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

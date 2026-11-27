@@ -1367,6 +1367,32 @@ func _run() -> void:
 	country.restore_exploration(false,false)
 	_check(transmitter_saved and slot.load_world(session_world) and country.cellar_note_found and country.cellar_remaining==0.0, "Transmitter clue restores without repeating notification")
 	_check(country.cellar_door_open and country.cellar_door_progress==1.0 and is_equal_approx(country.cellar_door.position.x,country.CELLAR_DOOR_CENTER.x+2.0), "Opened door restores from save")
+	var archive_ray := PhysicsRayQueryParameters3D.create(Vector3(-8,-1.7,191),Vector3(2,-1.7,191),1)
+	_check(country_space.intersect_ray(archive_ray).is_empty(), "Hidden corridor is physically unobstructed")
+	touch_player.global_position = Vector3(-7,-2.95,191)
+	touch_player.rotation.y = -PI/2.0
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	touch_player.touch_move = Vector2(0,-1)
+	var archive_entered := false
+	for i in range(360):
+		await physics_frame
+		if touch_player.global_position.x>2.0 and touch_player.global_position.y< -2.8 and touch_player.is_on_floor():
+			archive_entered = true
+			break
+	touch_player.touch_move = Vector2.ZERO
+	await _frames(12)
+	_check(archive_entered, "Player walks through hidden corridor into archive")
+	var archive_near := Vector3(7.5,-2.95,190.8)
+	_check(not country.read_archive(Vector3(7.5,0.05,190.8),true) and not country.read_archive(archive_near,false), "Archive document is inaccessible from surface or vehicle")
+	_check(country.read_archive(archive_near,true) and country.archive_note_found, "Archive reveals fifth story clue")
+	var archive_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(-11,0.1,174)
+	country.restore_exploration(false,false)
+	_check(archive_saved and slot.load_world(session_world) and touch_player.global_position.x>2.0 and touch_player.global_position.y< -2.8 and country.archive_note_found and country.archive_remaining==0.0, "Archive position and clue restore from local save")
+	var archive_invalid: Dictionary = slot.capture(session_world)
+	archive_invalid.exploration.archive_note_found = 1
+	_check(not slot.validate(archive_invalid,session_world), "Malformed archive clue flag rejected")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

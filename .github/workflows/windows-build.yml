@@ -153,6 +153,8 @@ jobs:
           test -s visual-capture/85-radio-room-open.png
           test -s visual-capture/86-radio-room-opening.png
           test -s visual-capture/87-cellar-emergency-light.png
+          test -s visual-capture/88-hidden-corridor.png
+          test -s visual-capture/89-underground-archive.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
