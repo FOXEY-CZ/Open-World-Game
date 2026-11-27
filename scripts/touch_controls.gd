@@ -27,16 +27,11 @@ func button_rects(view: Vector2, driving: bool) -> Dictionary:
 		var row := floori(float(i)/4.0)
 		var at := Vector2(view.x-margin-4.0*cell.x-3.0*gap+column*(cell.x+gap),view.y-margin-2.0*cell.y-gap+row*(cell.y+gap))
 		result[ids[i]] = Rect2(at,cell)
-	if driving:
-		result["wipers"] = Rect2(Vector2(view.x-margin-2.0*cell.x-gap,margin),Vector2(cell.x,48.0*s))
-		result["washer"] = Rect2(Vector2(view.x-margin-3.0*cell.x-2.0*gap,margin),Vector2(cell.x,48.0*s))
 	result["menu"] = Rect2(Vector2(view.x-margin-cell.x,margin),Vector2(cell.x,48.0*s))
 	return result
 
 func _label(id: String) -> String:
-	if id=="wipers":
-		return world.language.label("Wipers")+": "+world.language.label(world.car.WIPER_MODES[world.car.wiper_mode])
-	var keys := {"washer":"Washer","jump":"Brake" if world.player.driving else "Jump","run":"Handbrake" if world.player.driving else "Run","view":"FPS / TPS","interact":"Exit car" if world.player.driving else "Enter car","lights":"Lights","left":"Left","right":"Right","hazard":"Hazard","talk":"Talk / Mluvit","outfit":"Outfit","menu":"Menu"}
+	var keys := {"jump":"Brake" if world.player.driving else "Jump","run":"Handbrake" if world.player.driving else "Run","view":"FPS / TPS","interact":"Exit car" if world.player.driving else "Enter car","lights":"Lights","left":"Left","right":"Right","hazard":"Hazard","talk":"Talk / Mluvit","outfit":"Outfit","menu":"Menu"}
 	return world.language.label(str(keys.get(id,id)))
 
 func _held(id: String) -> bool:
@@ -109,8 +104,6 @@ func _press(id: String) -> void:
 		"interact": world.interaction_requested = true
 		"talk": world.greeting_requested = true
 		"outfit": world.player.thermal.cycle_outfit()
-		"wipers": world.car.cycle_wipers()
-		"washer": world.car.activate_washer()
 		"lights": world.car.toggle_headlights()
 		"left": world.car.toggle_indicator(-1)
 		"right": world.car.toggle_indicator(1)
