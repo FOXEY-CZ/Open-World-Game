@@ -799,6 +799,24 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("122-mine-inspection-room.png")):
 		quit(1)
 		return
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(66,-0.3,298.2)
+	quality_camera.look_at(Vector3(66,-0.6,294.15))
+	if not await _save_frame(folder.path_join("123-sealed-signal-door.png")):
+		quit(1)
+		return
+	session.world.country.mine_report_found = true
+	session.world.country.open_signal_door(Vector3(66,-1.95,295.3),true)
+	quality_camera.global_position = Vector3(66,-0.3,292.2)
+	quality_camera.look_at(Vector3(65,-0.7,288))
+	if not await _save_frame(folder.path_join("124-signal-installation.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(63.6,-0.3,286.5)
+	quality_camera.look_at(Vector3(62,-1.0,285))
+	if not await _save_frame(folder.path_join("125-signal-record.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

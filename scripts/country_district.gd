@@ -4,7 +4,7 @@ const SOUTH_END := 320.0
 const WIDTH := 160.0
 const AREA := 43200.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -102,6 +102,18 @@ var mine_report_remaining := 0.0
 var mine_rail_tie_count := 0
 var mine_cart_count := 0
 var mine_support_count := 0
+const SIGNAL_CHAMBER_CUTOUT := Rect2(60,282,10,12)
+const SIGNAL_DOOR_CENTER := Vector3(66,-0.85,294.15)
+const SIGNAL_RECORD := Vector3(62, -1.05, 285.0)
+const SIGNAL_RECORD_TEXT := "Signal chamber record: The installation is not transmitting a distress call. It is receiving a repeating pattern from a second site. The next pulse is approaching."
+var signal_door: Node3D
+var signal_door_body: StaticBody3D
+var signal_door_open := false
+var signal_record_found := false
+var signal_record_remaining := 0.0
+var signal_audio: AudioStreamPlayer3D
+var signal_light: OmniLight3D
+var signal_phase := 0.0
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -198,6 +210,7 @@ func build(game_world) -> void:
 	_build_pump_station()
 	_build_quarry_tunnel()
 	_build_mine_gallery()
+	_build_signal_chamber()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -476,6 +489,8 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	quarry_report_remaining = maxf(0.0,quarry_report_remaining-delta)
 	pump_receiver_remaining = maxf(0.0,pump_receiver_remaining-delta)
 	mine_report_remaining = maxf(0.0,mine_report_remaining-delta)
+	signal_record_remaining = maxf(0.0,signal_record_remaining-delta)
+	_update_signal_chamber(delta,point,on_foot)
 	if not pump_station_seen and on_foot and PUMP_STATION_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-PUMP_STATION_LEVEL)<0.6:
 		pump_station_seen = true
 		discovery_name = "Old Pumping Station"
@@ -514,7 +529,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -538,6 +553,9 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	pump_station_seen = pump_seen
 	pump_receiver_found = pump_read
 	mine_report_found = mine_read
+	set_signal_door_open(signal_open)
+	signal_record_found = signal_read
+	signal_record_remaining = 0.0
 	mine_report_remaining = 0.0
 	pump_receiver_remaining = 0.0
 	quarry_report_remaining = 0.0
@@ -1700,7 +1718,9 @@ func quarry_height(x: float,z: float) -> float:
 	base = lerpf(QUARRY_TUNNEL_ENTRY_LEVEL,base,smoothstep(0.0,6.0,tunnel_distance))
 	var gallery_distance := Vector2(maxf(absf(x-62.0)-8.0,0.0),maxf(absf(z-309.0)-5.0,0.0)).length()
 	var tech_distance := Vector2(maxf(absf(x-66.0)-4.0,0.0),maxf(absf(z-299.0)-5.0,0.0)).length()
-	return lerpf(QUARRY_TUNNEL_ENTRY_LEVEL,base,smoothstep(0.0,4.0,minf(gallery_distance,tech_distance)))
+	base = lerpf(QUARRY_TUNNEL_ENTRY_LEVEL,base,smoothstep(0.0,4.0,minf(gallery_distance,tech_distance)))
+	var signal_distance := Vector2(maxf(absf(x-65.0)-5.0,0.0),maxf(absf(z-288.0)-6.0,0.0)).length()
+	return lerpf(QUARRY_TUNNEL_ENTRY_LEVEL,base,smoothstep(0.0,4.0,signal_distance))
 
 func _build_quarry() -> void:
 	var surface := SurfaceTool.new()
@@ -1708,7 +1728,7 @@ func _build_quarry() -> void:
 	surface.set_material(world._material(Color("#77766d")))
 	for x in range(-80,80,2):
 		for z in range(260,320,2):
-			if Rect2(x,z,2,2).intersects(QUARRY_TUNNEL_CUTOUT) or Rect2(x,z,2,2).intersects(MINE_GALLERY_CUTOUT) or Rect2(x,z,2,2).intersects(MINE_TECH_CUTOUT):
+			if Rect2(x,z,2,2).intersects(QUARRY_TUNNEL_CUTOUT) or Rect2(x,z,2,2).intersects(MINE_GALLERY_CUTOUT) or Rect2(x,z,2,2).intersects(MINE_TECH_CUTOUT) or Rect2(x,z,2,2).intersects(SIGNAL_CHAMBER_CUTOUT):
 				continue
 			var a := Vector3(x,quarry_height(x,z),z)
 			var b := Vector3(x+2,quarry_height(x+2,z),z)
@@ -2232,7 +2252,7 @@ func _build_mine_gallery() -> void:
 	_cellar_surface("MineGalleryFloor",Vector3(54,low,304),Vector3(70,low,304),Vector3(54,low,314),Vector3(70,low,314),"#655645")
 	_cellar_surface("MineTechnicalFloor",Vector3(62,low,294),Vector3(70,low,294),Vector3(62,low,304),Vector3(70,low,304),"#77766d")
 	# Shared north boundary has an open four-meter passage x=64..68.
-	for spec in [[Vector3(62,-0.5,313.85),Vector3(16,3,0.30)],[Vector3(69.85,-0.5,309),Vector3(0.30,3,10)],[Vector3(54.15,-0.5,306),Vector3(0.30,3,4)],[Vector3(54.15,-0.5,313),Vector3(0.30,3,2)],[Vector3(59,-0.5,304.15),Vector3(10,3,0.30)],[Vector3(69,-0.5,304.15),Vector3(2,3,0.30)],[Vector3(62.15,-0.5,299),Vector3(0.30,3,10)],[Vector3(69.85,-0.5,299),Vector3(0.30,3,10)],[Vector3(66,-0.5,294.15),Vector3(8,3,0.30)]]:
+	for spec in [[Vector3(62,-0.5,313.85),Vector3(16,3,0.30)],[Vector3(69.85,-0.5,309),Vector3(0.30,3,10)],[Vector3(54.15,-0.5,306),Vector3(0.30,3,4)],[Vector3(54.15,-0.5,313),Vector3(0.30,3,2)],[Vector3(59,-0.5,304.15),Vector3(10,3,0.30)],[Vector3(69,-0.5,304.15),Vector3(2,3,0.30)],[Vector3(62.15,-0.5,299),Vector3(0.30,3,10)],[Vector3(69.85,-0.5,299),Vector3(0.30,3,10)],[Vector3(63.4,-0.5,294.15),Vector3(2.8,3,0.30)],[Vector3(68.6,-0.5,294.15),Vector3(2.8,3,0.30)],[Vector3(66,0.65,294.15),Vector3(2.4,0.70,0.30)]]:
 		_box(spec[0],spec[1],"#615e56",true)
 	_box(Vector3(62,0.87,309),Vector3(16,0.26,10),"#77766d",true)
 	_box(Vector3(66,0.87,299),Vector3(8,0.26,10),"#77766d",true)
@@ -2322,6 +2342,129 @@ func read_mine_report(point: Vector3,on_foot: bool) -> bool:
 		return false
 	mine_report_found = true
 	mine_report_remaining = 12.0
+	return true
+
+func _build_signal_chamber() -> void:
+	var low := QUARRY_TUNNEL_FLOOR_LEVEL
+	_cellar_surface("SignalChamberFloor",Vector3(60,low,282),Vector3(70,low,282),Vector3(60,low,294),Vector3(70,low,294),"#77766d")
+	for spec in [[Vector3(65,-0.5,282.15),Vector3(10,3,0.30)],[Vector3(60.15,-0.5,288),Vector3(0.30,3,12)],[Vector3(69.85,-0.5,288),Vector3(0.30,3,12)],[Vector3(61,-0.5,293.85),Vector3(2,3,0.30)]]:
+		_box(spec[0],spec[1],"#454b4d",true)
+	_box(Vector3(65,0.87,288),Vector3(10,0.26,12),"#77766d",true)
+	var leaf := _box(SIGNAL_DOOR_CENTER,Vector3(2.38,2.30,0.20),"#676d70",true)
+	signal_door = leaf.get_parent() as Node3D
+	signal_door.name = "SignalSecurityDoor"
+	signal_door_body = signal_door.get_child(1) as StaticBody3D
+	for side in [-1.0,1.0]:
+		var handle := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.24,0.08,0.10)
+		mesh.material = world._material(Color("#292e31"))
+		handle.mesh = mesh
+		handle.position = Vector3(-0.75,0,side*0.14)
+		signal_door.add_child(handle)
+	_sign_text("SIGNAL CHAMBER 06",Vector3(66,0.54,294.32),0.0,0.005)
+	# Original installation: static cylindrical core, four steel uprights and
+	# cool emissive rings. Centered away from doorway and record desk.
+	_box(Vector3(65,low+0.18,288),Vector3(2.5,0.36,2.5),"#454b4d",true)
+	_yard_cylinder(Vector3(65,low+1.30,288),0.68,1.84,"#676d70")
+	_box(Vector3(65,low+1.30,288),Vector3(1.20,1.85,1.20),"#454b4d",true)
+	for x in [64.0,66.0]:
+		for z in [287.0,289.0]:
+			_box(Vector3(x,low+1.28,z),Vector3(0.16,2.56,0.16),"#676d70",true)
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color("#659eae")
+	glow.emission_enabled = true
+	glow.emission = Color("#77cde4")
+	glow.emission_energy_multiplier = 0.8
+	for h in [0.65,1.10,1.55,2.0]:
+		var ring := CylinderMesh.new()
+		ring.top_radius = 0.76
+		ring.bottom_radius = 0.76
+		ring.height = 0.085
+		ring.radial_segments = 24
+		ring.material = glow
+		var node := MeshInstance3D.new()
+		node.mesh = ring
+		node.position = Vector3(65,low+h,288)
+		add_child(node)
+	_box(Vector3(62,low+0.45,285),Vector3(1.5,0.90,1.1),"#454b4d",true)
+	_box(SIGNAL_RECORD,Vector3(0.36,0.025,0.48),"#e0d6b7")
+	_box(Vector3(62.55,low+1.10,285),Vector3(0.45,0.4,0.55),"#676d70")
+	_box(Vector3(62.55,low+1.15,285.29),Vector3(0.35,0.15,0.04),"#43555f")
+	for z in [283.5,292.5]:
+		_yard_bar(Vector3(60.55,0.27,z),Vector3(69.45,0.27,z),0.07,"#292e31")
+	signal_light = OmniLight3D.new()
+	signal_light.name = "SignalCorePulse"
+	signal_light.position = Vector3(65,0.30,288)
+	signal_light.light_color = Color("#77cde4")
+	signal_light.light_energy = 0.35
+	signal_light.omni_range = 5.0
+	signal_light.shadow_enabled = false
+	add_child(signal_light)
+	signal_audio = AudioStreamPlayer3D.new()
+	signal_audio.name = "SignalCoreHum"
+	signal_audio.position = Vector3(65,-0.7,288)
+	signal_audio.stream = _make_signal_hum()
+	signal_audio.unit_size = 2.0
+	signal_audio.max_distance = 15.0
+	signal_audio.volume_db = -25.0
+	add_child(signal_audio)
+
+func _make_signal_hum() -> AudioStreamWAV:
+	# Two-second periodic waveform; integer frequencies preserve loop seam.
+	var count := 44100
+	var samples := PackedByteArray()
+	samples.resize(count*2)
+	for i in range(count):
+		var t := float(i)/22050.0
+		var envelope := 0.70+0.30*cos(TAU*0.5*t)
+		var value := envelope*(0.62*sin(TAU*55.0*t)+0.23*sin(TAU*110.0*t)+0.10*sin(TAU*165.0*t))
+		samples.encode_s16(i*2,roundi(value*10000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = count
+	stream.data = samples
+	return stream
+
+func _update_signal_chamber(delta: float,point: Vector3,on_foot: bool) -> void:
+	if not is_instance_valid(signal_audio) or not is_instance_valid(signal_light):
+		return
+	var near := on_foot and point.y< -1.0 and point.distance_to(signal_audio.position)<15.0
+	if not near:
+		if signal_audio.playing:
+			signal_audio.stop()
+		return
+	if not signal_audio.playing:
+		signal_audio.play()
+	signal_phase = fposmod(signal_phase+maxf(delta,0.0),2.0)
+	signal_light.light_energy = 0.30+0.15*(0.5+0.5*cos(PI*signal_phase))
+
+func set_signal_door_open(open: bool) -> void:
+	signal_door_open = open
+	if is_instance_valid(signal_door):
+		signal_door.position = SIGNAL_DOOR_CENTER+(Vector3(2.6,0,0) if open else Vector3.ZERO)
+
+func can_open_signal_door(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and mine_report_found and not signal_door_open and point.y< -1.5 and absf(point.x-66.0)<1.6 and absf(point.z-294.15)<1.7
+
+func open_signal_door(point: Vector3,on_foot: bool) -> bool:
+	if not can_open_signal_door(point,on_foot):
+		return false
+	set_signal_door_open(true)
+	return true
+
+func can_read_signal_record(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and signal_door_open and point.y< -1.5 and SIGNAL_CHAMBER_CUTOUT.has_point(Vector2(point.x,point.z)) and point.distance_to(SIGNAL_RECORD)<1.9
+
+func read_signal_record(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_signal_record(point,on_foot):
+		return false
+	signal_record_found = true
+	signal_record_remaining = 12.0
 	return true
 
 func _build_southwood_rocks() -> void:
@@ -2617,10 +2760,12 @@ func journal_entries() -> Array[String]:
 		entries.append(PUMP_RECEIVER_TEXT)
 	if mine_report_found:
 		entries.append(MINE_REPORT_TEXT)
+	if signal_record_found:
+		entries.append(SIGNAL_RECORD_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:
-	return CELLAR_CUTOUT.grow(margin).has_point(point) or ARCHIVE_CUTOUT.grow(margin).has_point(point) or QUARRY_TUNNEL_CUTOUT.grow(margin).has_point(point) or MINE_GALLERY_CUTOUT.grow(margin).has_point(point) or MINE_TECH_CUTOUT.grow(margin).has_point(point)
+	return CELLAR_CUTOUT.grow(margin).has_point(point) or ARCHIVE_CUTOUT.grow(margin).has_point(point) or QUARRY_TUNNEL_CUTOUT.grow(margin).has_point(point) or MINE_GALLERY_CUTOUT.grow(margin).has_point(point) or MINE_TECH_CUTOUT.grow(margin).has_point(point) or SIGNAL_CHAMBER_CUTOUT.grow(margin).has_point(point)
 
 func can_read_archive(point: Vector3,on_foot: bool) -> bool:
 	return on_foot and point.y < -2.5 and ARCHIVE_CUTOUT.has_point(Vector2(point.x,point.z)) and point.distance_to(ARCHIVE_DOCUMENT)<1.9

@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==13 and country.tree_count==24, "Thirteen country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==14 and country.tree_count==24, "Fourteen country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1486,7 +1486,7 @@ func _run() -> void:
 	_check(not slot.validate(archive_invalid,session_world), "Malformed archive clue flag rejected")
 	_check(country.archive_panel_open and slot.capture(session_world).exploration.archive_panel_open, "Secret panel state persists")
 	var journal_entries: Array[String] = country.journal_entries()
-	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=9, "Journal includes found clues without duplicates")
+	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=10, "Journal includes found clues without duplicates")
 	country.restore_exploration(false,false)
 	_check(country.journal_entries().is_empty() and not country.archive_panel_open, "Fresh exploration hides all undiscovered clues")
 	_check(country.open_archive_panel(Vector3(-4.8,-2.95,191),true), "Concealed panel can open from archive side")
@@ -1629,6 +1629,40 @@ func _run() -> void:
 	country.restore_exploration(false,false)
 	touch_player.global_position = Vector3(49,1.1,292.5)
 	_check(mine_saved and slot.load_world(session_world) and country.mine_report_found and country.mine_report_remaining==0.0 and touch_player.global_position.y< -1.8, "Mine position and ninth clue restore silently")
+	var signal_ray := PhysicsRayQueryParameters3D.create(Vector3(66,-0.8,295.8),Vector3(66,-0.8,292.0),1)
+	_check(not country.signal_door_open and not country_space.intersect_ray(signal_ray).is_empty(), "Signal chamber door physically blocks passage")
+	country.mine_report_found = false
+	_check(not country.open_signal_door(Vector3(66,-1.95,295.3),true), "Signal door requires inspection log")
+	country.mine_report_found = true
+	_check(not country.open_signal_door(Vector3(66,-1.95,295.3),false) and country.open_signal_door(Vector3(66,-1.95,295.3),true), "Signal door opens for nearby pedestrian with clue")
+	await _frames(3)
+	_check(country_space.intersect_ray(signal_ray).is_empty(), "Opened signal door clears physical passage")
+	touch_player.global_position = Vector3(66,-1.95,295.5)
+	touch_player.rotation.y = 0.0
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	touch_player.touch_move = Vector2(0,-1)
+	var signal_entered := false
+	for i in range(240):
+		await physics_frame
+		if touch_player.global_position.z<292.0 and touch_player.is_on_floor():
+			signal_entered = true
+			break
+	touch_player.touch_move = Vector2.ZERO
+	_check(signal_entered, "Player physically enters signal chamber")
+	_check(country.signal_audio.stream is AudioStreamWAV and country.signal_audio.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD and not country.signal_light.shadow_enabled, "Signal chamber has bounded synthesized hum and pulse light")
+	var signal_near := Vector3(62,-1.95,286.3)
+	_check(not country.read_signal_record(signal_near,false) and country.read_signal_record(signal_near,true) and country.journal_entries().has(country.SIGNAL_RECORD_TEXT), "Signal chamber record adds tenth clue")
+	touch_player.global_position = signal_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var signal_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	touch_player.global_position = Vector3(49,1.1,292.5)
+	_check(signal_saved and slot.load_world(session_world) and country.signal_door_open and country.signal_record_found and country.signal_record_remaining==0.0, "Signal door and record restore silently")
+	var invalid_signal: Dictionary = slot.capture(session_world)
+	invalid_signal.exploration.signal_door_open = false
+	_check(not slot.validate(invalid_signal,session_world), "Impossible signal clue without open door rejected")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

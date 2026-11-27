@@ -188,6 +188,9 @@ jobs:
           test -s visual-capture/120-mine-gallery.png
           test -s visual-capture/121-mine-ore-cart.png
           test -s visual-capture/122-mine-inspection-room.png
+          test -s visual-capture/123-sealed-signal-door.png
+          test -s visual-capture/124-signal-installation.png
+          test -s visual-capture/125-signal-record.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
