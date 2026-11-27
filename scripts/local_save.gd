@@ -41,7 +41,7 @@ func validate(data: Variant, world) -> bool:
 	var t: Dictionary = data.clock
 	var w: Dictionary = data.weather
 	var low := Vector3(-78.0,-0.1,-48.0)
-	var high := Vector3(78.0,0.5,138.0)
+	var high := Vector3(78.0,2.0,138.0)
 	var player_high := Vector3(78.0,2.0,138.0)
 	if not _vector(p.get("position"),low,player_high) or not _vector(c.get("position"),low,high):
 		return false
@@ -82,7 +82,7 @@ func _safe_positions(data: Dictionary, world) -> bool:
 	var p := _to_vec(data.player.position)
 	var c := _to_vec(data.car.position)
 	p = _player_ground_position(p,world)
-	c.y = 0.02
+	c.y = world.car.sample_terrain_pose(c,float(data.car.yaw)).x+0.02
 	var car_basis := Basis(Vector3.UP,float(data.car.yaw))
 	var relative := car_basis.inverse()*(p-c)
 	if absf(relative.x)<1.25 and absf(relative.z)<2.52:
@@ -90,7 +90,7 @@ func _safe_positions(data: Dictionary, world) -> bool:
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.exclude = [world.player.get_rid(),world.car.get_rid()]
-	query.collision_mask = 3
+	query.collision_mask = 7
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.32
 	capsule.height = 1.8
@@ -101,6 +101,7 @@ func _safe_positions(data: Dictionary, world) -> bool:
 	var box := BoxShape3D.new()
 	box.size = Vector3(1.82,1.35,4.35)
 	query.shape = box
+	query.collision_mask = 3
 	query.transform = Transform3D(car_basis,c+Vector3(0,0.70,0))
 	return space.intersect_shape(query,1).is_empty()
 
@@ -162,7 +163,7 @@ func load_world(world) -> bool:
 	world.player.thermal.set_outfit(int(data.player.outfit))
 	world.player.thermal.exposure = float(data.player.exposure)
 	world.car.global_position = _to_vec(data.car.position)
-	world.car.global_position.y = 0.02
+	world.car.global_position.y = world.car.sample_terrain_pose(world.car.global_position,float(data.car.yaw)).x+0.02
 	world.car.rotation.y = float(data.car.yaw)
 	world.car.speed = 0.0
 	world.car.velocity = Vector3.ZERO
