@@ -988,6 +988,14 @@ func _run() -> void:
 	touch_player.global_position = Vector3(0,0.05,16)
 	touch_car.global_position = Vector3(7.25,0.02,18)
 	_check(slot.load_world(session_world) and touch_player.global_position.z>109.9 and touch_car.global_position.z>119.9, "Local save restores both positions in the extension")
+	# Ground height and save roundtrip at the pedestrian terrain benchmark.
+	touch_player.global_position = Vector3(50,1.4,102)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(45)
+	_check(touch_player.is_on_floor() and touch_player.global_position.y>1.1 and touch_player.global_position.y<1.4, "Player stands on raised meadow collider")
+	var elevated_save: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(0,0.05,110)
+	_check(elevated_save and slot.load_world(session_world) and touch_player.global_position.y>1.2 and absf(touch_player.global_position.x-50.0)<0.1, "Local save restores elevated player ground height")
 	var beyond_country: Dictionary = slot.capture(session_world)
 	beyond_country.player.position = [0.0,0.05,150.0]
 	_check(not slot.validate(beyond_country,session_world), "Out-of-bounds country position rejected")
