@@ -14,6 +14,7 @@ const WeatherScript = preload("res://scripts/weather.gd")
 const ClimateScript = preload("res://scripts/climate.gd")
 const LocalSaveScript = preload("res://scripts/local_save.gd")
 var local_save := LocalSaveScript.new()
+var session
 var save_request := 0
 var save_feedback := 0.0
 var climate: ClimateScript
@@ -529,9 +530,14 @@ func _build_hud() -> void:
 func _physics_process(_delta: float) -> void:
 	if save_request!=0:
 		if save_request==1:
-			local_save.save_world(self)
+			if session==null or session.can_save():
+				local_save.save_world(self)
+			else:
+				local_save.message = "Existing save protected; confirm replacement in menu"
 		else:
-			local_save.load_world(self)
+			if local_save.load_world(self) and session!=null:
+				session.save_authorized = true
+				session.autosave_elapsed = 0.0
 		save_request = 0
 		save_feedback = 5.0
 	else:
@@ -569,7 +575,7 @@ func _process(_delta: float) -> void:
 		landscape.update_foliage(weather.wind,weather.wind_time)
 		landscape.set_snow_cover(weather.snow_cover)
 	if is_instance_valid(hud):
-		var hint := "Left drag: move | Right drag: look" if DisplayServer.is_touchscreen_available() else "WASD | Shift | Space | V: FPS/TPS | Esc: mouse"
+		var hint := "Left drag: move | Right drag: look" if DisplayServer.is_touchscreen_available() else "WASD | Shift | Space | V: FPS/TPS | Esc: menu"
 		var mode := "FPS" if player.first_person else "TPS"
 		if player.driving:
 			mode = "%s  |  %d km/h" % ["COCKPIT" if car.cockpit_view else "DRIVE", roundi(absf(car.speed) * 3.6)]
@@ -582,7 +588,7 @@ func _process(_delta: float) -> void:
 			hint += " | E: enter car"
 			if not nearby_name.is_empty():
 				hint += " | F: greet %s" % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.27  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), climate.summary_text(), weather.display_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.28  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), climate.summary_text(), weather.display_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
 		hud.text += "\n" + player.thermal.summary_text() + (" | Outfit" if DisplayServer.is_touchscreen_available() else " | O: outfit | F5: save | F9: load")
 		if save_feedback>0.0:
 			hud.text += " | " + local_save.message
