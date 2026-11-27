@@ -670,3 +670,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.48 — The missing transmitter (2026-11-27)
 
 - Dressed the below-grade chamber with a workbench, original radio transmitter, controls, antenna, cable and equipment shelving. Fourth localized story clue via existing E/touch interaction; proximity, on-foot and underground height gates; backward-compatible boolean save flag; re-readable with no inventory or battery chores. Six additional assertions (350 expected total), mandatory capture 83. No door or new chamber yet; ramp remains unobstructed by design. Based on reconciled 0.0.47 exact head; Windows verification pending at branch creation. New features and visuals unverified until CI.
+
+## Cellar ascent regression (2026-11-27)
+
+- Windows 0.0.47 run 46073246358 and 0.0.48 run 46073462641 each failed exactly the ramp-ascent assertion; descent and underground save checks passed. 0.0.47 Android 46073246357 passed. 0.0.48 Android 46073462636 exported an APK but manifest verification failed because export preset remained 0.0.47 (code 47). Flattened terrain around upper ramp lip with a four-meter blend to remove the suspected height discontinuity, moved decorative signpost aside and added position/velocity/floor diagnostic. No assertions relaxed or removed. Synchronized Android export preset to 0.0.48 / code 48. Fresh CI required; ascent fix is a hypothesis, not verified. Further underground expansion deferred until safe egress is confirmed.

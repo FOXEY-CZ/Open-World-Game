@@ -1337,6 +1337,7 @@ func _run() -> void:
 			cellar_exited = true
 			break
 	touch_player.touch_move = Vector2.ZERO
+	print("Cellar ascent diagnostic: position=",touch_player.global_position," velocity=",touch_player.velocity," floor=",touch_player.is_on_floor()," terrain_lip=",country.southwood_height(-11.0,176.0))
 	_check(cellar_exited, "Player walks back up ramp to surface")
 	var transmitter_near := Vector3(-9,-2.95,190.8)
 	_check(not country.read_cellar(Vector3(-9,0.05,190.8),true) and not country.read_cellar(transmitter_near,false), "Transmitter cannot be inspected from surface or vehicle")

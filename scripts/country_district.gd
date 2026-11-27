@@ -813,7 +813,10 @@ func southwood_height(x: float,z: float) -> float:
 	var clearing := 1.0-smoothstep(6.0,12.0,Vector2(x-30.0,z-180.0).length())
 	var shelter_clear := 1.0-smoothstep(10.0,15.0,Vector2(x+24.0,z-180.0).length())
 	var access := 1.0-smoothstep(3.0,8.0,absf(z-164.0))
-	return edge*hills*(1.0-clearing)*(1.0-shelter_clear)*(1.0-access)* (1.3+0.8*sin(x*0.12+z*0.08)+0.6*cos(z*0.18))
+	# Match the ramp's zero-height lip to the surrounding terrain.
+	var entry_distance := Vector2(maxf(absf(x+11.0)-5.0,0.0),maxf(absf(z-176.0)-2.0,0.0)).length()
+	var entry_blend := smoothstep(0.0,4.0,entry_distance)
+	return entry_blend*edge*hills*(1.0-clearing)*(1.0-shelter_clear)*(1.0-access)* (1.3+0.8*sin(x*0.12+z*0.08)+0.6*cos(z*0.18))
 
 func _build_southwood() -> void:
 	# New ground joins the old district at z=140 without a boundary wall.
@@ -1057,8 +1060,8 @@ func _build_cellar() -> void:
 	for y in [-2.7,-2.1,-1.5]:
 		_box(Vector3(-15.35,y,190),Vector3(0.65,0.09,2.1),"#676d70",true)
 	_box(Vector3(-15.35,-2.48,189.5),Vector3(0.45,0.38,0.5),"#655645")
-	_box(Vector3(-11,1.4,175.6),Vector3(0.10,2.8,0.10),"#676d70")
-	_sign_text("LOWER ACCESS",Vector3(-11,2.5,175.5),PI,0.006)
+	_box(Vector3(-15.4,1.4,175.6),Vector3(0.10,2.8,0.10),"#676d70")
+	_sign_text("LOWER ACCESS",Vector3(-15.4,2.5,175.5),PI,0.006)
 
 func can_read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return on_foot and point.y < -2.5 and CELLAR_CUTOUT.has_point(Vector2(point.x,point.z)) and point.distance_to(CELLAR_TRANSMITTER)<1.9
