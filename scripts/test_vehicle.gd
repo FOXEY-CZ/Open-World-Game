@@ -23,6 +23,22 @@ var reverse_material: StandardMaterial3D
 var headlamp_material: StandardMaterial3D
 var headlamps: Array[SpotLight3D] = []
 var speed := 0.0
+const TANK_CAPACITY := 45.0
+const START_FUEL := 35.0
+const FUEL_PER_METER := 0.00008
+var fuel_liters := START_FUEL
+
+func fuel_fraction() -> float:
+	return clampf(fuel_liters/TANK_CAPACITY,0.0,1.0)
+
+func consume_distance(distance: float) -> void:
+	fuel_liters = clampf(fuel_liters-maxf(0.0,distance)*FUEL_PER_METER,0.0,TANK_CAPACITY)
+
+func fill_tank() -> float:
+	var added := TANK_CAPACITY-fuel_liters
+	fuel_liters = TANK_CAPACITY
+	return added
+
 var road_wetness := 0.0
 var road_snow := 0.0
 var visibility_loss := 0.0
@@ -365,6 +381,8 @@ func _physics_process(delta: float) -> void:
 		parking = parking or Input.is_physical_key_pressed(KEY_SHIFT)
 	axis = axis.limit_length()
 	var throttle := -axis.y
+	if fuel_liters<=0.0:
+		throttle = 0.0
 	var target := throttle * (MAX_SPEED if throttle >= 0.0 else REVERSE_SPEED)
 	var accel := 5.0 if absf(throttle) > 0.01 else 3.2
 	if parking:
@@ -387,7 +405,10 @@ func _physics_process(delta: float) -> void:
 	var forward := -global_transform.basis.z
 	velocity = forward*speed
 	# Ground is flat in this prototype; horizontal swept collision avoids tunneling.
+	var previous_position := global_position
 	var hit := move_and_collide(velocity*delta)
+	if occupied:
+		consume_distance(global_position.distance_to(previous_position))
 	if hit != null:
 		if absf(speed) > 0.5:
 			impact_count += 1
@@ -400,6 +421,6 @@ func _physics_process(delta: float) -> void:
 	for wheel in front_wheels:
 		wheel.rotation.y = -axis.x*0.40
 	steering_wheel.rotation.z = lerpf(steering_wheel.rotation.z,-axis.x*1.65,minf(delta*10.0,1.0))
-	speed_display.text = "%d km/h" % roundi(absf(speed)*3.6)
+	speed_display.text = "%d km/h | %d%%" % [roundi(absf(speed)*3.6),roundi(fuel_fraction()*100.0)]
 	_update_signals(occupied and (stopping or parking or (speed * target < 0.0)))
 	_update_indicators(delta)

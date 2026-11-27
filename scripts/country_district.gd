@@ -139,3 +139,10 @@ func _build_trees() -> void:
 
 func contains_position(p: Vector3) -> bool:
 	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=138.0
+
+# Each bay is on the outside of its pump island, with room for a stopped car.
+func at_fuel_pump(position: Vector3) -> bool:
+	for center in [Vector2(10.3,77),Vector2(14.7,77),Vector2(10.3,83),Vector2(14.7,83)]:
+		if absf(position.x-center.x)<=0.95 and absf(position.z-center.y)<=2.0 and absf(position.y)<=0.5:
+			return true
+	return false

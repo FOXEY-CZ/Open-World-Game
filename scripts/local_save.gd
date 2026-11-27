@@ -25,7 +25,7 @@ func capture(world) -> Dictionary:
 	return {
 		"version": VERSION,
 		"player": {"position":_vec(world.player.global_position),"yaw":wrapf(world.player.rotation.y,-PI,PI),"pitch":world.player.pitch,"first_person":world.player.first_person,"outfit":world.player.thermal.outfit,"exposure":world.player.thermal.exposure},
-		"car": {"position":_vec(world.car.global_position),"yaw":wrapf(world.car.rotation.y,-PI,PI),"lights":world.car.headlights_on},
+		"car": {"position":_vec(world.car.global_position),"yaw":wrapf(world.car.rotation.y,-PI,PI),"lights":world.car.headlights_on,"fuel":world.car.fuel_liters},
 		"clock": {"day":world.world_clock.day,"hour":world.world_clock.hour},
 		"weather": {"profile":world.weather.target_name,"state":_vec(world.weather.state),"wetness":world.weather.wetness,"snow":world.weather.snow_cover,"remaining":world.weather.remaining,"wind_time":world.weather.wind_time,"random_state":str(world.weather.random.state)}
 	}
@@ -47,6 +47,8 @@ func validate(data: Variant, world) -> bool:
 	if not _number(p.get("yaw"),-PI-0.01,PI+0.01) or not _number(c.get("yaw"),-PI-0.01,PI+0.01) or not _number(p.get("pitch"),-1.25,1.1):
 		return false
 	if not p.get("first_person") is bool or not c.get("lights") is bool or not _integer(p.get("outfit"),0,2) or not _number(p.get("exposure"),-1.0,1.0):
+		return false
+	if c.has("fuel") and not _number(c.fuel,0.0,world.car.TANK_CAPACITY):
 		return false
 	if not _integer(t.get("day"),1,10000000) or not _number(t.get("hour"),0.0,24.0) or float(t.hour)>=24.0:
 		return false
@@ -159,6 +161,7 @@ func load_world(world) -> bool:
 	world.car.rotation.y = float(data.car.yaw)
 	world.car.speed = 0.0
 	world.car.velocity = Vector3.ZERO
+	world.car.fuel_liters = float(data.car.get("fuel",world.car.START_FUEL))
 	world.car.set_headlights(data.car.lights)
 	world.car.set_indicator(0)
 	world.world_clock.day = int(data.clock.day)

@@ -105,7 +105,15 @@ const CZECH := {
 	"Handbrake": "Ruční brzda",
 	"Enter car": "Nastoupit",
 	"Exit car": "Vystoupit",
-	"Left drag: steer/drive": "Vlevo: řízení a jízda"
+	"Left drag: steer/drive": "Vlevo: řízení a jízda",
+	"Fuel": "Palivo",
+	"Tank empty": "Prázdná nádrž",
+	"Refuel": "Tankovat",
+	"T: refuel": "T: tankovat",
+	"Park beside a Pineway fuel pump": "Zastav u stojanu Pineway",
+	"Stop before refueling": "Před tankováním zastav",
+	"Tank already full": "Nádrž je plná",
+	"Tank refilled": "Natankováno"
 }
 var locale := "en"
 var path := DEFAULT_PATH

@@ -40,6 +40,7 @@ var nearby_name := ""
 var car: VehicleScript
 var interaction_message := ""
 var interaction_requested := false
+var refuel_requested := false
 var player: PlayerScript
 var hud: Label
 var hud_layer: CanvasLayer
@@ -526,6 +527,9 @@ func _physics_process(_delta: float) -> void:
 	greeting_remaining = maxf(0.0,greeting_remaining-_delta)
 	if greeting_remaining <= 0.0:
 		greeting_message = ""
+	if refuel_requested:
+		refuel_requested = false
+		refuel_vehicle()
 	if interaction_requested:
 		interaction_requested = false
 		interact_vehicle()
@@ -553,18 +557,22 @@ func refresh_hud() -> void:
 		var hint := language.label("Left drag: move | Right drag: look") if touch_mode() else language.label("WASD | Shift | Space | V: FPS/TPS | Esc: menu")
 		var mode := "FPS" if player.first_person else "TPS"
 		if player.driving:
-			mode = "%s  |  %d km/h" % [language.label("COCKPIT" if car.cockpit_view else "DRIVE"), roundi(absf(car.speed) * 3.6)]
+			mode = "%s  |  %d km/h  |  %s %.2f / %.0f L" % [language.label("COCKPIT" if car.cockpit_view else "DRIVE"), roundi(absf(car.speed) * 3.6),language.label("Fuel"),car.fuel_liters,car.TANK_CAPACITY]
 			if car.road_snow>0.2:
 				mode += " | "+language.label("SNOW")
 			elif car.road_wetness>0.3:
 				mode += " | "+language.label("WET ROAD")
 			hint = language.label("WASD: drive | Space: brake | Shift: handbrake | L: lights | Q/R: indicators | H: hazards | V: view | E: exit") if not touch_mode() else language.label("Left drag: steer/drive")
+			if car.fuel_liters<=0.0:
+				hint += " | "+language.label("Tank empty")
+			if country.at_fuel_pump(car.global_position):
+				hint += " | "+language.label("Refuel" if touch_mode() else "T: refuel")
 		else:
 			if not touch_mode():
 				hint += " | "+language.label("E: enter car")
 			if not nearby_name.is_empty() and not touch_mode():
 				hint += " | "+language.label("F: greet %s") % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.33  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.34  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		if save_feedback>0.0:
 			hud.text += " | " + language.label(local_save.message)
@@ -597,6 +605,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		car.toggle_view()
 		get_viewport().set_input_as_handled()
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_T:
+		refuel_requested = true
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E:
 		interaction_requested = true
 		get_viewport().set_input_as_handled()
@@ -605,3 +617,17 @@ func _unhandled_input(event: InputEvent) -> void:
 func refresh_touch_labels() -> void:
 	if touch_mode():
 		touch_controls.queue_redraw()
+
+func refuel_vehicle() -> bool:
+	if not player.driving or not car.occupied or not country.at_fuel_pump(car.global_position):
+		interaction_message = "Park beside a Pineway fuel pump"
+		return false
+	if absf(car.speed)>0.1:
+		interaction_message = "Stop before refueling"
+		return false
+	if car.fuel_liters>=car.TANK_CAPACITY:
+		interaction_message = "Tank already full"
+		return false
+	car.fill_tank()
+	interaction_message = "Tank refilled"
+	return true
