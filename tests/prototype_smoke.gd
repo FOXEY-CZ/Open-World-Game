@@ -474,9 +474,11 @@ func _run() -> void:
 	var lightning_before: int = weather.lightning_count
 	weather.advance(23.0)
 	_check(weather.lightning_count==lightning_before+1 and weather.storm_flash.visible and weather.storm_flash.light_energy<=0.35, "Storm triggers a bounded single lightning flash")
+	_check(weather.lightning_bolt.visible and weather.bolt_segments==19 and weather.lightning_bolt.mesh is ArrayMesh, "Storm creates a bounded branching bolt mesh")
 	var thunder_before: int = weather.thunder_count
 	weather.advance(4.0)
 	_check(weather.thunder_count==thunder_before+1 and not weather.storm_flash.visible and weather.thunder.stream is AudioStreamWAV, "Thunder follows flash with a delay and generated audio")
+	_check(not weather.lightning_bolt.visible, "Expired lightning bolt is hidden")
 	weather.set_air_temperature(storm_old_temp)
 	weather.set_weather("Fog",true)
 	clock.set_hour(0.0)
