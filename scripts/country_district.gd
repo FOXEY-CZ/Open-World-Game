@@ -1,10 +1,10 @@
 extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
-const SOUTH_END := 140.0
+const SOUTH_END := 200.0
 const WIDTH := 160.0
-const AREA := 14400.0
+const AREA := 24000.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -23,6 +23,20 @@ var relay_remaining := 0.0
 var discovery_name := "Old Pine Ranger Station"
 var relay_tower_legs := 0
 var tree_count := 0
+var southwood_tree_count := 0
+var southwood_rock_count := 0
+const POST_SITE := Rect2(25,175,10,10)
+const POST_PANEL := Vector3(30,0.95,182.1)
+const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
+var post_discovered := false
+var post_note_found := false
+var post_remaining := 0.0
+var post_wall_count := 0
+const SHELTER_SITE := Rect2(-31,172,14,16)
+var shelter_wall_count := 0
+const CELLAR_CUTOUT := Rect2(-16,176,10,18)
+var cellar_floor: MeshInstance3D
+var cellar_ramp: MeshInstance3D
 var crop_count := 0
 var nature_detail_count := 0
 var farm_track_count := 0
@@ -53,10 +67,10 @@ func build(game_world) -> void:
 		box.call(Vector3(mid.x,-0.5,mid.y),Vector3(region.size.x,1,region.size.y),Color("#59644b"),true)
 	_build_pond_basin()
 	# Seamless extension of the existing southern approach; no new NPC routes yet.
-	world.road_network._segment(box,Vector2(0,49),Vector2(0,137),0.0,0.0)
+	world.road_network._segment(box,Vector2(0,49),Vector2(0,164),0.0,0.0)
 	for x in [-79.5,79.5]:
-		box.call(Vector3(x,0.8,95),Vector3(0.25,1.7,91),Color("#70746a"),true)
-	box.call(Vector3(0,0.8,139.5),Vector3(160,1.7,0.25),Color("#70746a"),true)
+		box.call(Vector3(x,0.8,125),Vector3(0.25,1.7,151),Color("#70746a"),true)
+	box.call(Vector3(0,0.8,199.5),Vector3(160,1.7,0.25),Color("#70746a"),true)
 	_service_stop()
 	_farm()
 	_rest_area()
@@ -72,6 +86,10 @@ func build(game_world) -> void:
 	_build_pond_shore()
 	_build_pond_splash()
 	_build_nature_details()
+	_build_southwood()
+	_build_listening_post()
+	_build_shelter()
+	_build_cellar()
 	# Original, non-real-world direction sign.
 	box.call(Vector3(7,1.1,56),Vector3(0.10,2.2,0.10),Color("#727779"),true)
 	box.call(Vector3(7,2.25,56),Vector3(3.0,0.9,0.10),Color("#36594e"))
@@ -338,6 +356,11 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	discovery_remaining = maxf(0.0,discovery_remaining-delta)
 	note_remaining = maxf(0.0,note_remaining-delta)
 	relay_remaining = maxf(0.0,relay_remaining-delta)
+	post_remaining = maxf(0.0,post_remaining-delta)
+	if not post_discovered and on_foot and POST_SITE.has_point(Vector2(point.x,point.z)):
+		post_discovered = true
+		discovery_name = "Southwood Listening Post"
+		discovery_remaining = 5.0
 	if not relay_discovered and on_foot and RELAY_SITE.has_point(Vector2(point.x,point.z)):
 		relay_discovered = true
 		discovery_name = "Old Pine Relay"
@@ -358,7 +381,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -366,6 +389,9 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	relay_discovered = relay_seen
 	relay_note_found = relay_read
 	relay_remaining = 0.0
+	post_discovered = post_seen
+	post_note_found = post_read
+	post_remaining = 0.0
 
 func _rest_details() -> void:
 	# Small picnic shelter beside the existing tables; keep parking clear.
@@ -772,5 +798,247 @@ func set_nature_quality(quality: int) -> void:
 		if node != null:
 			node.multimesh.visible_instance_count = limits[i][q]
 
+func southwood_height(x: float,z: float) -> float:
+	if z<140.0 or z>200.0 or absf(x)>80.0:
+		return 0.0
+	var edge := smoothstep(140.0,151.0,z)
+	var hills := smoothstep(8.0,24.0,absf(x))
+	var clearing := 1.0-smoothstep(6.0,12.0,Vector2(x-30.0,z-180.0).length())
+	var shelter_clear := 1.0-smoothstep(10.0,15.0,Vector2(x+24.0,z-180.0).length())
+	var access := 1.0-smoothstep(3.0,8.0,absf(z-164.0))
+	return edge*hills*(1.0-clearing)*(1.0-shelter_clear)*(1.0-access)* (1.3+0.8*sin(x*0.12+z*0.08)+0.6*cos(z*0.18))
+
+func _build_southwood() -> void:
+	# New ground joins the old district at z=140 without a boundary wall.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world._material(Color("#59644b")))
+	for x in range(-80,80,2):
+		for z in range(140,200,2):
+			if Rect2(x,z,2,2).intersects(CELLAR_CUTOUT):
+				continue
+			var a := Vector3(x,southwood_height(x,z),z)
+			var b := Vector3(x+2,southwood_height(x+2,z),z)
+			var c := Vector3(x,southwood_height(x,z+2),z+2)
+			var d := Vector3(x+2,southwood_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var mesh_node := MeshInstance3D.new()
+	mesh_node.name = "SouthwoodTerrain"
+	mesh_node.mesh = terrain
+	add_child(mesh_node)
+	var body := StaticBody3D.new()
+	body.name = "SouthwoodCollider"
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	_box(Vector3(15,0.016,164),Vector3(30,0.032,5),"#8c8370")
+	_box(Vector3(30,0.016,164),Vector3(5,0.032,5),"#a49a85")
+	# Winding footpath follows the terrain mesh rather than floating over slopes.
+	var trail := SurfaceTool.new()
+	trail.begin(Mesh.PRIMITIVE_TRIANGLES)
+	trail.set_material(world._material(Color("#8c8370")))
+	for z in range(165,177):
+		var x0 := 30.0+2.0*sin(float(z-165)*0.18)
+		var x1 := 30.0+2.0*sin(float(z-164)*0.18)
+		var a := Vector3(x0-1.0,southwood_height(x0-1.0,z)+0.035,z)
+		var b := Vector3(x0+1.0,southwood_height(x0+1.0,z)+0.035,z)
+		var c := Vector3(x1-1.0,southwood_height(x1-1.0,z+1)+0.035,z+1)
+		var d := Vector3(x1+1.0,southwood_height(x1+1.0,z+1)+0.035,z+1)
+		for vertex in [a,b,c,b,d,c]:
+			trail.add_vertex(vertex)
+	trail.generate_normals()
+	var trail_node := MeshInstance3D.new()
+	trail_node.name = "SouthwoodTrail"
+	trail_node.mesh = trail.commit()
+	add_child(trail_node)
+	_build_southwood_rocks()
+	var random := RandomNumberGenerator.new()
+	random.seed = 47047
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	trunks.instance_count = 48
+	crowns.instance_count = 48
+	for i in range(48):
+		var side := -1.0 if i%2==0 else 1.0
+		var x := side*(12.0+float(floori(float(i)/2.0)%6)*10.0+random.randf_range(-2.5,2.5))
+		var z := 146.0+float(floori(float(i)/12.0))*14.0+random.randf_range(-2.0,2.0)
+		if side>0.0 and absf(x-30.0)<8.0 and z>156.0:
+			x += 18.0
+		if side>0.0 and absf(z-164.0)<5.0:
+			z += 8.0
+		if side<0.0 and SHELTER_SITE.grow(3.0).has_point(Vector2(x,z)):
+			x = -42.0-float(i%3)*3.0
+		if CELLAR_CUTOUT.grow(3.0).has_point(Vector2(x,z)):
+			x = -38.0-float(i%3)*3.0
+		var p := Vector3(x,southwood_height(x,z),z)
+		var h := random.randf_range(5.5,9.0)
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(h*0.07,h*0.85,h*0.07)),p+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(h*0.55,h*0.8,h*0.55)),p+Vector3.UP*h*0.64))
+		var trunk_body := StaticBody3D.new()
+		trunk_body.position = p+Vector3.UP*h*0.425
+		var shape := CylinderShape3D.new()
+		shape.radius = h*0.035
+		shape.height = h*0.85
+		var trunk_collision := CollisionShape3D.new()
+		trunk_collision.shape = shape
+		trunk_body.add_child(trunk_collision)
+		add_child(trunk_body)
+	for group in [trunks,crowns]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = "SouthwoodTrunks" if group==trunks else "SouthwoodCrowns"
+		batch.multimesh = group
+		add_child(batch)
+	southwood_tree_count = 48
+
+func _build_southwood_rocks() -> void:
+	# Hand-authored rock clusters frame an open clearing, never the trail.
+	var random := RandomNumberGenerator.new()
+	random.seed = 47048
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 7
+	rock.rings = 4
+	rock.material = world._material(Color("#77766d"))
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = rock
+	group.instance_count = 36
+	for i in range(36):
+		var angle := float(i)*TAU/36.0
+		var distance := 9.0+random.randf_range(0.0,5.0)
+		var x := 30.0+cos(angle)*distance
+		var z := 180.0+sin(angle)*distance
+		if absf(x-30.0)<3.0:
+			x += 5.0 if x>=30.0 else -5.0
+		var size := Vector3(random.randf_range(0.8,2.4),random.randf_range(0.5,1.8),random.randf_range(0.8,2.2))
+		var p := Vector3(x,southwood_height(x,z)+size.y*0.25,z)
+		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),p))
+	var node := MultiMeshInstance3D.new()
+	node.name = "SouthwoodRocks"
+	node.multimesh = group
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	southwood_rock_count = group.instance_count
+
+func _post_wall(p: Vector3,s: Vector3) -> void:
+	_box(p,s,"#77766d",true)
+	post_wall_count += 1
+
+func _build_listening_post() -> void:
+	# A compact concrete monitoring station with a genuine entrance.
+	_box(Vector3(30,0.025,180),Vector3(8,0.05,6),"#a5a29a")
+	_post_wall(Vector3(30,1.35,183),Vector3(8,2.7,0.24))
+	for x in [26.0,34.0]:
+		_post_wall(Vector3(x,1.35,180),Vector3(0.24,2.7,6))
+	for x in [27.5,32.5]:
+		_post_wall(Vector3(x,1.35,177),Vector3(3.0,2.7,0.24))
+	_post_wall(Vector3(30,2.55,177),Vector3(2,0.3,0.24))
+	_box(Vector3(30,2.83,180),Vector3(8.5,0.26,6.5),"#454b4d")
+	_box(Vector3(30,0.47,182.1),Vector3(2.4,0.94,0.70),"#454b4d",true)
+	_box(Vector3(30,0.96,182.1),Vector3(2.35,0.08,0.78),"#292e31")
+	_box(Vector3(29.5,1.17,182.34),Vector3(0.85,0.38,0.12),"#292e31")
+	_box(Vector3(29.5,1.17,182.26),Vector3(0.70,0.27,0.04),"#36594e")
+	for i in range(5):
+		_box(Vector3(30.2+i*0.17,1.02,182.0),Vector3(0.08,0.05,0.10),"#b36d39")
+	_box(Vector3(32.8,0.45,181.5),Vector3(0.75,0.9,0.75),"#655645",true)
+	_box(Vector3(33,3.8,182),Vector3(0.09,2.0,0.09),"#676d70")
+	_box(Vector3(33,4.55,182),Vector3(1.7,0.09,0.09),"#676d70")
+	_box(Vector3(30,2.5,176.86),Vector3(3.1,0.34,0.08),"#454b4d")
+	_sign_text("SOUTHWOOD LISTENING POST",Vector3(30,2.5,176.80),PI,0.006)
+
+func can_read_post(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and Rect2(26.3,177.3,7.4,5.4).has_point(Vector2(point.x,point.z)) and point.distance_to(POST_PANEL)<1.9
+
+func read_post(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_post(point,on_foot):
+		return false
+	post_discovered = true
+	post_note_found = true
+	post_remaining = 12.0
+	return true
+
+func _shelter_wall(p: Vector3,s: Vector3) -> void:
+	_box(p,s,"#454b4d",true)
+	shelter_wall_count += 1
+
+func _build_shelter() -> void:
+	# Earth-covered surface shelter. Floor remains at existing ground elevation,
+	# so it does not require stacked underground save/raycast support.
+	_box(Vector3(-12,0.014,164),Vector3(24,0.028,3),"#8c8370")
+	_box(Vector3(-24,0.015,169),Vector3(2.4,0.03,10),"#8c8370")
+	_box(Vector3(-24,0.025,180),Vector3(10,0.05,14),"#a5a29a")
+	_shelter_wall(Vector3(-29,1.35,180),Vector3(0.35,2.7,14))
+	_shelter_wall(Vector3(-19,1.35,180),Vector3(0.35,2.7,14))
+	_shelter_wall(Vector3(-24,1.35,187),Vector3(10,2.7,0.35))
+	for x in [-27.1,-20.9]:
+		_shelter_wall(Vector3(x,1.35,173),Vector3(3.8,2.7,0.35))
+	_shelter_wall(Vector3(-24,2.55,173),Vector3(2.4,0.3,0.35))
+	# Offset internal baffle creates a bent, walkable route.
+	_shelter_wall(Vector3(-25.5,1.35,178),Vector3(6.7,2.7,0.3))
+	_shelter_wall(Vector3(-22.5,1.35,182),Vector3(6.7,2.7,0.3))
+	_shelter_wall(Vector3(-24,2.85,180),Vector3(10.5,0.3,14.5))
+	_box(Vector3(-24,3.10,180),Vector3(10.8,0.20,14.8),"#59644b")
+	# Low earth banks outside the structure, not inside the passage.
+	for side in [-1.0,1.0]:
+		_box(Vector3(-24+side*5.8,1.15,180),Vector3(2.1,2.3,14.2),"#59644b",true)
+	_box(Vector3(-24,2.35,172.77),Vector3(3.2,0.23,0.08),"#676d70")
+	_sign_text("SHELTER 07",Vector3(-24,2.35,172.71),PI,0.006)
+	_box(Vector3(-27.2,0.45,185.8),Vector3(1.0,0.9,0.75),"#655645",true)
+	_box(Vector3(-25.6,0.35,185.8),Vector3(0.9,0.7,0.7),"#655645",true)
+
+func _cellar_surface(node_name: String, a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> MeshInstance3D:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world._material(Color("#77766d")))
+	for vertex in [a,b,c,b,d,c]:
+		surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = node_name
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	return node
+
+func _build_cellar() -> void:
+	# Separate physical entrance near Shelter 07; no teleport.
+	# The ramp descends three meters over eight meters.
+	cellar_ramp = _cellar_surface("CellarRamp",Vector3(-16,0,176),Vector3(-6,0,176),Vector3(-16,-3,184),Vector3(-6,-3,184))
+	cellar_floor = _cellar_surface("CellarFloor",Vector3(-16,-3,184),Vector3(-6,-3,184),Vector3(-16,-3,194),Vector3(-6,-3,194))
+	for x in [-15.85,-6.15]:
+		_box(Vector3(x,-1.3,185),Vector3(0.30,3.8,18),"#454b4d",true)
+	_box(Vector3(-11,-1.5,193.85),Vector3(10,3.0,0.3),"#454b4d",true)
+	_box(Vector3(-11,-0.12,189),Vector3(10,0.24,10),"#454b4d",true)
+	# Vehicle-only perimeter; pedestrians can enter the ramp.
+	for entry in [[Vector3(-11,0.5,176),Vector3(10,1,0.15)],[Vector3(-16,0.5,185),Vector3(0.15,1,18)],[Vector3(-6,0.5,185),Vector3(0.15,1,18)],[Vector3(-11,0.5,194),Vector3(10,1,0.15)]]:
+		var barrier := StaticBody3D.new()
+		barrier.collision_layer = 8
+		barrier.position = entry[0]
+		var collider := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = entry[1]
+		collider.shape = shape
+		barrier.add_child(collider)
+		add_child(barrier)
+	_box(Vector3(-14,-2.5,192),Vector3(1.3,1.0,0.9),"#655645",true)
+	_box(Vector3(-11,1.4,175.6),Vector3(0.10,2.8,0.10),"#676d70")
+	_sign_text("LOWER ACCESS",Vector3(-11,2.5,175.5),PI,0.006)
+
 func contains_position(p: Vector3) -> bool:
-	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=138.0
+	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=198.0
