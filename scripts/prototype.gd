@@ -39,6 +39,7 @@ var interaction_message := ""
 var interaction_requested := false
 var player: PlayerScript
 var hud: Label
+var hud_layer: CanvasLayer
 var move_finger := -1
 var look_finger := -1
 var move_origin := Vector2.ZERO
@@ -457,6 +458,7 @@ func interact_vehicle() -> bool:
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
+	hud_layer = layer
 	add_child(layer)
 	hud = Label.new()
 	hud.position = Vector2(18, 14)
