@@ -6,6 +6,7 @@ const LandscapeScript = preload("res://scripts/landscape.gd")
 const VehicleScript = preload("res://scripts/test_vehicle.gd")
 var car: VehicleScript
 var interaction_message := ""
+var interaction_requested := false
 var player: PlayerScript
 var hud: Label
 var move_finger := -1
@@ -336,7 +337,7 @@ func _build_hud() -> void:
 		var interact := Button.new()
 		interact.text = "Enter / Exit"
 		interact.position = Vector2(410, 70)
-		interact.pressed.connect(func(): interact_vehicle())
+		interact.pressed.connect(func(): interaction_requested = true)
 		layer.add_child(interact)
 		var view := Button.new()
 		view.text = "FPS / TPS"
@@ -350,6 +351,9 @@ func _build_hud() -> void:
 		layer.add_child(run)
 
 func _physics_process(_delta: float) -> void:
+	if interaction_requested:
+		interaction_requested = false
+		interact_vehicle()
 	if not startup_check:
 		return
 	headless_physics_frames += 1
@@ -376,7 +380,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E:
-		interact_vehicle()
+		interaction_requested = true
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventScreenTouch:
@@ -395,7 +399,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				look_finger = -1
 	elif event is InputEventScreenDrag:
 		if event.index == move_finger:
-			var axis := ((event.position - move_origin) / 85.0).limit_length()
+			var drag := event as InputEventScreenDrag
+			var axis: Vector2 = ((drag.position - move_origin) / 85.0).limit_length()
 			if player.driving:
 				car.drive_axis = axis
 			else:
