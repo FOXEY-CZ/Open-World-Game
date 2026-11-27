@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, unshaded, depth_draw_never, shadows_disabled;
+uniform float glass_fog : hint_range(0.0,1.0) = 0.0;
 uniform float water_amount : hint_range(0.0,1.0) = 0.0;
 uniform float rain_phase = 0.0;
 uniform float wiper_angle = 0.0;
@@ -25,5 +26,7 @@ void fragment() {
 	float clear_band=wiping?max(swept,wiped_arc*0.62)*(1.0-smoothstep(0.35,0.40,length(relative))):0.0;
 	float detail=wet*(drop*0.36+trail*0.10)*(1.0-clear_band);
 	ALBEDO=mix(vec3(0.38,0.53,0.61),vec3(0.76,0.86,0.93),drop*0.7);
-	ALPHA=clamp(0.10+water_amount*0.10+detail,0.0,0.64);
+	float condensation=glass_fog*(0.65+0.35*smoothstep(0.1,0.9,abs(UV.x-0.5)*2.0));
+	ALBEDO=mix(ALBEDO,vec3(0.65,0.71,0.75),condensation);
+	ALPHA=clamp(0.10+water_amount*0.10+detail+condensation*0.55,0.0,0.85);
 }
