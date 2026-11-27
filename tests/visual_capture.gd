@@ -418,6 +418,19 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("58-conifer-crown.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(12,5,131)
+	quality_camera.look_at(Vector3(0,40,198))
+	session.world.world_clock.set_cloud_quality(2)
+	session.world.world_clock.cloud_cover = 0.35
+	session.world.world_clock.set_hour(12.0)
+	if not await _save_frame(folder.path_join("59-clouds-day.png")):
+		quit(1)
+		return
+	session.world.world_clock.cloud_cover = 0.48
+	session.world.world_clock.set_hour(session.world.world_clock.sunset_hour()-0.20)
+	if not await _save_frame(folder.path_join("60-clouds-twilight.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
