@@ -2,6 +2,10 @@ extends Node
 ## Session controls are always processed; the game world is pausable.
 const WorldScene = preload("res://scenes/prototype.tscn")
 const AUTOSAVE_SECONDS := 120.0
+const LanguageScript = preload("res://scripts/interface_language.gd")
+var language := LanguageScript.new()
+var settings_return := "title"
+var footer: Label
 var world
 var menu_state := "title"
 var save_authorized := false
@@ -19,6 +23,7 @@ var touch_pause: Button
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	startup_check = "--verify-startup" in OS.get_cmdline_user_args()
+	language.load_preferences()
 	_make_world()
 	_build_menu()
 	if startup_check:
@@ -30,6 +35,7 @@ func _make_world() -> void:
 	world = WorldScene.instantiate()
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	world.session = self
+	world.language = language
 	add_child(world)
 
 func _build_menu() -> void:
@@ -80,13 +86,13 @@ func _build_menu() -> void:
 	buttons = VBoxContainer.new()
 	buttons.add_theme_constant_override("separation",8)
 	content.add_child(buttons)
-	var footer := Label.new()
-	footer.text = "FOXEY GAMES  /  PERSONAL WORLD  /  0.0.28"
+	footer = Label.new()
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.29"
 	footer.add_theme_font_size_override("font_size",12)
 	footer.add_theme_color_override("font_color",Color("#91a3aa"))
 	content.add_child(footer)
 	touch_pause = Button.new()
-	touch_pause.text = "Menu"
+	touch_pause.text = language.label("Menu")
 	touch_pause.position = Vector2(20,185)
 	touch_pause.pressed.connect(pause_game)
 	touch_pause.visible = false
@@ -94,7 +100,7 @@ func _build_menu() -> void:
 
 func _button(label: String, action: Callable, disabled: bool = false) -> Button:
 	var button := Button.new()
-	button.text = label
+	button.text = language.label(label)
 	button.custom_minimum_size = Vector2(0,40)
 	button.disabled = disabled
 	button.pressed.connect(action)
@@ -115,14 +121,15 @@ func _set_menu(state: String, title: String, description: String) -> void:
 	overlay.show()
 	touch_pause.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	heading.text = title
-	detail.text = description
+	heading.text = language.label(title)
+	detail.text = language.label(description)
 	_clear_buttons()
 
 func show_title(note: String = "") -> void:
 	_set_menu("title","Personal world",note if not note.is_empty() else "Your world. Your choices. Your story.")
 	_button("Continue",request_continue,not has_save())
 	_button("New game",start_new)
+	_button("Settings",func(): show_settings("title"))
 	_button("Quit",func(): get_tree().quit())
 
 func start_new() -> void:
@@ -138,8 +145,8 @@ func request_continue() -> void:
 	pending_load = true
 	load_frames = 3
 	menu_state = "loading"
-	heading.text = "Loading personal world"
-	detail.text = "Checking the saved location..."
+	heading.text = language.label("Loading personal world")
+	detail.text = language.label("Checking the saved location...")
 	_clear_buttons()
 	get_tree().paused = false
 
@@ -175,6 +182,7 @@ func _show_pause(note: String = "") -> void:
 	_button("Autosave: "+("On" if autosave_enabled else "Off"),func():
 		autosave_enabled = not autosave_enabled
 		_show_pause())
+	_button("Settings",func(): show_settings("pause"))
 	_button("Return to title",confirm_title)
 
 func request_manual_save() -> void:
@@ -206,6 +214,8 @@ func _input(event: InputEvent) -> void:
 			pause_game()
 		elif menu_state=="pause":
 			resume_game()
+		elif menu_state=="settings":
+			_leave_settings()
 		elif menu_state in ["confirm_save","confirm_title"]:
 			_show_pause()
 		get_viewport().set_input_as_handled()
@@ -232,3 +242,25 @@ func _physics_process(delta: float) -> void:
 			world.save_feedback = 5.0
 		else:
 			autosave_elapsed = AUTOSAVE_SECONDS-10.0
+
+func show_settings(from: String = "title", note: String = "") -> void:
+	settings_return = from
+	_set_menu("settings","Settings",note if not note.is_empty() else "Choose interface language.")
+	_button("English" + (" ✓" if language.locale=="en" else ""),func(): change_language("en"))
+	_button("Čeština" + (" ✓" if language.locale=="cs" else ""),func(): change_language("cs"))
+	_button("Back",_leave_settings)
+
+func change_language(value: String) -> void:
+	if not language.set_locale(value):
+		show_settings(settings_return,"Settings could not be saved.")
+		return
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.29"
+	touch_pause.text = language.label("Menu")
+	world.refresh_touch_labels()
+	show_settings(settings_return)
+
+func _leave_settings() -> void:
+	if settings_return=="pause":
+		_show_pause()
+	else:
+		show_title()
