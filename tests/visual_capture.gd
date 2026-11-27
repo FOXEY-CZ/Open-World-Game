@@ -564,6 +564,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("80-shelter-flashlight.png")):
 		quit(1)
 		return
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(-11,2.1,173)
+	quality_camera.look_at(Vector3(-11,-1.0,182))
+	if not await _save_frame(folder.path_join("81-cellar-entrance.png")):
+		quit(1)
+		return
+	shelter_player.global_position = Vector3(-11,-2.95,186)
+	shelter_player.rotation.y = PI
+	shelter_player._apply_camera()
+	if not await _save_frame(folder.path_join("82-cellar-interior.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
