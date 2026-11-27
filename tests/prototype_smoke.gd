@@ -541,6 +541,23 @@ func _run() -> void:
 	_check(not car.wheel_spray[0].emitting and is_zero_approx(car.paint_wetness), "Stationary dry vehicle has no spray and restores dry paint")
 	car.set_rain_visuals(0.0,0.1)
 	_check(is_zero_approx(car.windshield_water) and not car.wipers_active, "Windshield dries and wipers park")
+	var old_occupied: bool = car.occupied
+	car.occupied = true
+	car.cycle_wipers()
+	car.set_rain_visuals(1.0,5.0)
+	_check(car.wiper_mode==1 and not car.wipers_active, "Manual off disables wipers even in rain")
+	car.activate_washer()
+	car.set_rain_visuals(0.0,0.2)
+	_check(car.wipers_active and car.washer_remaining>0.0, "Washer temporarily overrides off mode")
+	car.set_rain_visuals(0.0,2.0)
+	car.cycle_wipers()
+	car.set_rain_visuals(0.0,0.1)
+	_check(car.wiper_mode==2 and car.wipers_active, "Manual slow mode works in dry weather")
+	car.cycle_wipers()
+	car.cycle_wipers()
+	car.set_rain_visuals(0.0,90.0)
+	car.set_rain_visuals(0.0,0.1)
+	car.occupied = old_occupied
 	car.speed = spray_old_speed
 	car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover)
 	car.set_occupied(false)
