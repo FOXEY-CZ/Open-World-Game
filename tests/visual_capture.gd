@@ -372,6 +372,13 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("51-woodland-floor.png")):
 		quit(1)
 		return
+	var fungi_batch := session.world.landscape.get_node("WoodlandMushrooms") as MultiMeshInstance3D
+	var fungi_origin := fungi_batch.multimesh.get_instance_transform(3).origin
+	quality_camera.global_position = fungi_origin+Vector3(-1.1,0.65,1.2)
+	quality_camera.look_at(fungi_origin+Vector3.UP*0.1)
+	if not await _save_frame(folder.path_join("52-woodland-mushrooms.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
