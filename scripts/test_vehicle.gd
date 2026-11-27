@@ -44,9 +44,6 @@ var rain_phase := 0.0
 var wiper_phase := 0.0
 var wiper_angle := 0.0
 var wipers_active := false
-const WIPER_MODES := ["Auto","Off","Slow","Fast"]
-var wiper_mode := 0
-var washer_remaining := 0.0
 var wiper_pivots: Array[Node3D] = []
 
 func set_road_conditions(wetness: float, fog: float, snow: float = 0.0, surface: String = "asphalt") -> void:
@@ -113,26 +110,13 @@ func _build_wipers() -> void:
 		_box(pivot,Vector3(0.32,0,0),Vector3(0.16,0.027,0.021),Color("#17191c"))
 		wiper_pivots.append(pivot)
 
-func cycle_wipers() -> void:
-	if occupied:
-		wiper_mode = (wiper_mode+1)%WIPER_MODES.size()
-
-func activate_washer() -> void:
-	if occupied:
-		washer_remaining = 1.8
-		windshield_water = maxf(windshield_water,0.65)
-
 func _update_windshield(liquid: float, delta: float) -> void:
 	var dt := maxf(delta,0.0)
-	var washing := washer_remaining>0.0
-	washer_remaining = maxf(0.0,washer_remaining-dt)
-	wipers_active = washing or wiper_mode>=2 or (wiper_mode==0 and (liquid>0.12 or windshield_water>0.12))
-	var moisture := maxf(liquid,0.65) if washing else liquid
-	windshield_water = move_toward(windshield_water,moisture,dt/(5.0 if moisture>windshield_water else (5.0 if wipers_active else 18.0)))
+	wipers_active = liquid>0.12 or windshield_water>0.12
+	windshield_water = move_toward(windshield_water,liquid,dt/(5.0 if liquid>windshield_water else 18.0))
 	rain_phase = fposmod(rain_phase+dt*(0.6+absf(speed)*0.03),100.0)
 	if wipers_active:
-		var rate := 1.25 if washing or wiper_mode==3 else (0.50 if wiper_mode==2 else lerpf(0.38,1.25,liquid))
-		wiper_phase = fposmod(wiper_phase+dt*rate,1.0)
+		wiper_phase = fposmod(wiper_phase+dt*lerpf(0.38,1.25,liquid),1.0)
 	else:
 		wiper_phase = 0.0
 	wiper_angle = 0.12+sin(wiper_phase*PI)*1.32
