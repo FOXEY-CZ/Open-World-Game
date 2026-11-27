@@ -1,6 +1,17 @@
 name: Godot smoke test
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'project.godot'
+      - 'scripts/**'
+      - 'scenes/**'
+      - 'tests/**'
+      - '.github/workflows/godot-smoke.yml'
+concurrency:
+  group: godot-smoke-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -26,3 +37,10 @@ jobs:
           set -o pipefail
           /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 120 2>&1 | tee /tmp/launch.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/launch.log; then exit 1; fi
+      - name: Test movement, cameras and collisions
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 45s /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://tests/prototype_smoke.gd 2>&1 | tee /tmp/prototype-smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/prototype-smoke.log; then exit 1; fi
+          grep -F 'Prototype smoke: 0 failures' /tmp/prototype-smoke.log
