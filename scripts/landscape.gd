@@ -52,6 +52,9 @@ func _make_hills() -> void:
 	surface.set_material(mat)
 	for x in range(-340, 340, 10):
 		for z in range(-340, 340, 10):
+			# Leave the shallow pond basin unobstructed by backdrop triangles.
+			if Rect2(x,z,10,10).intersects(Rect2(44,119,14,14)):
+				continue
 			var a := Vector3(x, _hill_height(x, z), z)
 			var b := Vector3(x + 10, _hill_height(x + 10, z), z)
 			var c := Vector3(x, _hill_height(x, z + 10), z + 10)
