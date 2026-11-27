@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==5 and country.tree_count==24, "Five country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==6 and country.tree_count==24, "Six country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1086,6 +1086,17 @@ func _run() -> void:
 	var southwood_snapshot: Dictionary = slot.capture(session_world)
 	southwood_snapshot.player.position = [30.0,0.05,180.0]
 	_check(slot.validate(southwood_snapshot,session_world), "New southern coordinates accepted by local save validation")
+	var post_door := PhysicsRayQueryParameters3D.create(Vector3(30,1,175),Vector3(30,1,179),1)
+	var post_wall := PhysicsRayQueryParameters3D.create(Vector3(27.5,1,175),Vector3(27.5,1,179),1)
+	_check(country.post_wall_count==6 and country_space.intersect_ray(post_door).is_empty() and not country_space.intersect_ray(post_wall).is_empty(), "Listening post entrance is clear and wall has collision")
+	_check(not country.read_post(Vector3(30,0.05,184),true) and not country.read_post(Vector3(30,0.05,181),false), "Receiver requires nearby on-foot interaction inside")
+	country.update_discovery(0.0,Vector3(30,0.05,181),true)
+	_check(country.post_discovered and country.discovery_name=="Southwood Listening Post", "Southwood post discovery registers")
+	_check(country.read_post(Vector3(30,0.05,181),true) and country.post_note_found, "Receiver reveals third story clue")
+	var post_snapshot: Dictionary = slot.capture(session_world)
+	_check(post_snapshot.exploration.post_discovered and post_snapshot.exploration.post_note_found and slot.validate(post_snapshot,session_world), "Receiver clue is saved")
+	post_snapshot.exploration.post_discovered = false
+	_check(not slot.validate(post_snapshot,session_world), "Inconsistent receiver progress rejected")
 	var soil_material := session_world._material(Color("#655645")) as ShaderMaterial
 	var gravel_material := session_world._material(Color("#8c8370")) as ShaderMaterial
 	_check(soil_material!=null and gravel_material!=null and int(soil_material.get_shader_parameter("surface_kind"))==7 and int(gravel_material.get_shader_parameter("surface_kind"))==8, "Farm soil and gravel use separate material profiles")
@@ -1140,6 +1151,7 @@ func _run() -> void:
 	_check(slot.load_world(session_world) and touch_player.global_position.z>109.9 and touch_car.global_position.z>119.9, "Local save restores both positions in the extension")
 	_check(country.ranger_discovered and country.ranger_note_found and country.note_remaining==0.0, "Save restores exploration without replaying notifications")
 	_check(country.relay_discovered and country.relay_note_found and country.relay_remaining==0.0, "Save restores relay discovery and clue without replay")
+	_check(country.post_discovered and country.post_note_found and country.post_remaining==0.0, "Save restores listening post progress")
 	var flat_pose: Vector3 = touch_car.sample_terrain_pose(Vector3(0,0,100),0.0)
 	_check(flat_pose.is_equal_approx(Vector3.ZERO), "Four-wheel terrain sampling preserves flat-road baseline")
 	var uphill_pose: Vector3 = touch_car.sample_terrain_pose(Vector3(50,0,99),PI)
