@@ -397,6 +397,13 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("55-pond-wading.png")):
 		quit(1)
 		return
+	# Explicitly advance the existing splash event into its ballistic arc.
+	session.world.country.update_pond_ripples(0.13,session.world.player.global_position,true)
+	quality_camera.global_position = Vector3(49.2,0.65,124.8)
+	quality_camera.look_at(Vector3(51,0.24,126))
+	if not await _save_frame(folder.path_join("56-pond-splash.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
