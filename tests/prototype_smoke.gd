@@ -66,6 +66,16 @@ func _run() -> void:
 		_check(near_trunks != null and near_trunks.multimesh != null and near_trunks.multimesh.instance_count == 48, "48 local tree trunks batched")
 		var far_trunks := landscape.get_node_or_null("bark_far") as MultiMeshInstance3D
 		_check(far_trunks != null and far_trunks.multimesh != null and far_trunks.multimesh.instance_count > 0, "Distant forest batched")
+		var horizon_pines := landscape.get_node_or_null("HorizonPines") as MultiMeshInstance3D
+		var horizon_broadleaf := landscape.get_node_or_null("HorizonBroadleaf") as MultiMeshInstance3D
+		_check(landscape.horizon_tree_count==240 and horizon_pines!=null and horizon_broadleaf!=null and horizon_pines.multimesh.instance_count==120 and horizon_broadleaf.multimesh.instance_count==120, "240 distant trees in two batches")
+		var outside := true
+		for batch in [horizon_pines,horizon_broadleaf]:
+			for i in range(batch.multimesh.instance_count):
+				var p: Vector3 = batch.multimesh.get_instance_transform(i).origin
+				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=145.0:
+					outside = false
+		_check(outside, "Horizon woodland stays outside playable rectangle")
 		_check(landscape._hill_height(80.0, 50.0) < 0.0 and landscape._hill_height(-80.0, -50.0) < 0.0, "Backdrop stays below playable corners")
 	for profile in [[Color("#59644b"), 1], [Color("#414348"), 2], [Color("#a5a29a"), 3], [Color("#b4b2a1"), 4], [Color("#56514e"), 5], [Color("#e5d7a4"), 6]]:
 		var material := world._material(profile[0]) as ShaderMaterial
@@ -825,6 +835,8 @@ func _run() -> void:
 	var snow_before: float = session_world.weather.snow_cover
 	var graphics_day_before: int = session_world.world_clock.day
 	session.change_device_options(0,0,0)
+	var horizon_batch := session_world.landscape.get_node("HorizonPines") as MultiMeshInstance3D
+	_check(horizon_batch.multimesh.visible_instance_count==40, "Low quality limits horizon forest density")
 	var sun: DirectionalLight3D = session_world.get_node("Sun")
 	var grass: MultiMeshInstance3D = session_world.landscape.get_node("VergeGrass")
 	_check(not sun.shadow_enabled and grass.multimesh.visible_instance_count==120 and session_world.weather.rain.amount==100 and session_world.weather.snow.amount==60, "Low quality reduces actual graphics budgets")
@@ -836,9 +848,9 @@ func _run() -> void:
 	_check(restored.quality==0 and restored.fps_option==0 and restored.sensitivity==0, "Device settings persist across recreation")
 	_check(not restored.set_options(3,0,0) and restored.quality==0, "Invalid device settings rejected")
 	session.change_device_options(1,1,2)
-	_check(sun.shadow_enabled and is_equal_approx(sun.directional_shadow_max_distance,55.0) and grass.multimesh.visible_instance_count==280 and Engine.max_fps==60, "Balanced settings apply intermediate budget")
+	_check(sun.shadow_enabled and is_equal_approx(sun.directional_shadow_max_distance,55.0) and grass.multimesh.visible_instance_count==280 and horizon_batch.multimesh.visible_instance_count==80 and Engine.max_fps==60, "Balanced settings apply intermediate budget")
 	session.change_device_options(2,2,1)
-	_check(sun.shadow_enabled and grass.multimesh.visible_instance_count==480 and session_world.weather.rain.amount==320 and session_world.weather.snow.amount==180 and Engine.max_fps==0 and is_equal_approx(session_world.player.look_sensitivity,1.0), "Default settings restore original budgets")
+	_check(sun.shadow_enabled and grass.multimesh.visible_instance_count==480 and horizon_batch.multimesh.visible_instance_count==120 and session_world.weather.rain.amount==320 and session_world.weather.snow.amount==180 and Engine.max_fps==0 and is_equal_approx(session_world.player.look_sensitivity,1.0), "Default settings restore original budgets")
 	session.language.set_locale("cs",false)
 	session.show_device_settings()
 	_check(session.heading.text=="Grafika a ovládání" and session.buttons.get_child(0).text=="Kvalita grafiky: Vysoká", "Graphics settings localized in Czech")
