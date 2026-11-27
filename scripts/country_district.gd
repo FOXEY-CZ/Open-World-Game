@@ -1,8 +1,8 @@
 extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
-const SOUTH_END := 140.0
+const SOUTH_END := 200.0
 const WIDTH := 160.0
-const AREA := 14400.0
+const AREA := 24000.0
 var world
 var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay"]
 const RANGER_SITE := Rect2(43,58,13,12)
@@ -23,6 +23,8 @@ var relay_remaining := 0.0
 var discovery_name := "Old Pine Ranger Station"
 var relay_tower_legs := 0
 var tree_count := 0
+var southwood_tree_count := 0
+var southwood_rock_count := 0
 var crop_count := 0
 var nature_detail_count := 0
 var farm_track_count := 0
@@ -53,10 +55,10 @@ func build(game_world) -> void:
 		box.call(Vector3(mid.x,-0.5,mid.y),Vector3(region.size.x,1,region.size.y),Color("#59644b"),true)
 	_build_pond_basin()
 	# Seamless extension of the existing southern approach; no new NPC routes yet.
-	world.road_network._segment(box,Vector2(0,49),Vector2(0,137),0.0,0.0)
+	world.road_network._segment(box,Vector2(0,49),Vector2(0,161),0.0,0.0)
 	for x in [-79.5,79.5]:
-		box.call(Vector3(x,0.8,95),Vector3(0.25,1.7,91),Color("#70746a"),true)
-	box.call(Vector3(0,0.8,139.5),Vector3(160,1.7,0.25),Color("#70746a"),true)
+		box.call(Vector3(x,0.8,125),Vector3(0.25,1.7,151),Color("#70746a"),true)
+	box.call(Vector3(0,0.8,199.5),Vector3(160,1.7,0.25),Color("#70746a"),true)
 	_service_stop()
 	_farm()
 	_rest_area()
@@ -72,6 +74,7 @@ func build(game_world) -> void:
 	_build_pond_shore()
 	_build_pond_splash()
 	_build_nature_details()
+	_build_southwood()
 	# Original, non-real-world direction sign.
 	box.call(Vector3(7,1.1,56),Vector3(0.10,2.2,0.10),Color("#727779"),true)
 	box.call(Vector3(7,2.25,56),Vector3(3.0,0.9,0.10),Color("#36594e"))
@@ -772,5 +775,98 @@ func set_nature_quality(quality: int) -> void:
 		if node != null:
 			node.multimesh.visible_instance_count = limits[i][q]
 
+func southwood_height(x: float,z: float) -> float:
+	if z<140.0 or z>200.0 or absf(x)>80.0:
+		return 0.0
+	var edge := smoothstep(140.0,151.0,z)
+	var hills := smoothstep(8.0,24.0,absf(x))
+	var clearing := 1.0-smoothstep(0.0,12.0,Vector2(x-30.0,z-180.0).length())
+	var access := 1.0-smoothstep(3.0,8.0,absf(z-164.0))
+	return edge*hills*(1.0-clearing)*(1.0-access)* (1.3+0.8*sin(x*0.12+z*0.08)+0.6*cos(z*0.18))
+
+func _build_southwood() -> void:
+	# New ground joins the old district at z=140 without a boundary wall.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world._material(Color("#59644b")))
+	for x in range(-80,80,2):
+		for z in range(140,200,2):
+			var a := Vector3(x,southwood_height(x,z),z)
+			var b := Vector3(x+2,southwood_height(x+2,z),z)
+			var c := Vector3(x,southwood_height(x,z+2),z+2)
+			var d := Vector3(x+2,southwood_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var mesh_node := MeshInstance3D.new()
+	mesh_node.name = "SouthwoodTerrain"
+	mesh_node.mesh = terrain
+	add_child(mesh_node)
+	var body := StaticBody3D.new()
+	body.name = "SouthwoodCollider"
+	body.collision_layer = 5
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	_box(Vector3(15,0.016,164),Vector3(30,0.032,5),"#8c8370")
+	_box(Vector3(30,0.016,164),Vector3(5,0.032,5),"#a49a85")
+	# Winding footpath follows the terrain mesh rather than floating over slopes.
+	var trail := SurfaceTool.new()
+	trail.begin(Mesh.PRIMITIVE_TRIANGLES)
+	trail.set_material(world._material(Color("#8c8370")))
+	for z in range(165,187):
+		var x0 := 30.0+2.0*sin(float(z-165)*0.18)
+		var x1 := 30.0+2.0*sin(float(z-164)*0.18)
+		var a := Vector3(x0-1.0,southwood_height(x0-1.0,z)+0.035,z)
+		var b := Vector3(x0+1.0,southwood_height(x0+1.0,z)+0.035,z)
+		var c := Vector3(x1-1.0,southwood_height(x1-1.0,z+1)+0.035,z+1)
+		var d := Vector3(x1+1.0,southwood_height(x1+1.0,z+1)+0.035,z+1)
+		for vertex in [a,b,c,b,d,c]:
+			trail.add_vertex(vertex)
+	trail.generate_normals()
+	var trail_node := MeshInstance3D.new()
+	trail_node.name = "SouthwoodTrail"
+	trail_node.mesh = trail.commit()
+	add_child(trail_node)
+	var random := RandomNumberGenerator.new()
+	random.seed = 47047
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	trunks.instance_count = 48
+	crowns.instance_count = 48
+	for i in range(48):
+		var side := -1.0 if i%2==0 else 1.0
+		var x := side*(12.0+float(floori(float(i)/2.0)%6)*10.0+random.randf_range(-2.5,2.5))
+		var z := 146.0+float(floori(float(i)/12.0))*14.0+random.randf_range(-2.0,2.0)
+		if side>0.0 and absf(x-30.0)<8.0 and z>156.0:
+			x += 18.0
+		if side>0.0 and absf(z-164.0)<5.0:
+			z += 8.0
+		var p := Vector3(x,southwood_height(x,z),z)
+		var h := random.randf_range(5.5,9.0)
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(h*0.07,h*0.85,h*0.07)),p+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(h*0.55,h*0.8,h*0.55)),p+Vector3.UP*h*0.64))
+		var trunk_body := StaticBody3D.new()
+		trunk_body.position = p+Vector3.UP*h*0.425
+		var shape := CylinderShape3D.new()
+		shape.radius = h*0.035
+		shape.height = h*0.85
+		var trunk_collision := CollisionShape3D.new()
+		trunk_collision.shape = shape
+		trunk_body.add_child(trunk_collision)
+		add_child(trunk_body)
+	for group in [trunks,crowns]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = "SouthwoodTrunks" if group==trunks else "SouthwoodCrowns"
+		batch.multimesh = group
+		add_child(batch)
+	southwood_tree_count = 48
+
 func contains_position(p: Vector3) -> bool:
-	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=138.0
+	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=198.0
