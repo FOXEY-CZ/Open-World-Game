@@ -1,0 +1,60 @@
+extends SceneTree
+
+var failures: Array[String] = []
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _check(condition: bool, description: String) -> void:
+	if condition:
+		print("PASS: ", description)
+	else:
+		failures.append(description)
+		push_error("FAIL: " + description)
+
+func _frames(count: int) -> void:
+	for i in range(count):
+		await physics_frame
+
+func _run() -> void:
+	var scene := load("res://scenes/prototype.tscn") as PackedScene
+	if scene == null:
+		push_error("Prototype scene could not load")
+		quit(1)
+		return
+	var world := scene.instantiate()
+	root.add_child(world)
+	var player = world.get_node_or_null("Player")
+	if player == null:
+		push_error("Player missing")
+		quit(1)
+		return
+	await _frames(90)
+	_check(player.is_on_floor(), "Player lands on ground")
+	_check(absf(player.position.y) < 0.15, "Ground contact height")
+	_check(not player.first_person and player.third_camera.current, "Initial third-person camera")
+	player.toggle_camera()
+	_check(player.first_person and player.first_camera.current and not player.avatar.visible, "First-person camera and hidden avatar")
+	player.toggle_camera()
+	_check(not player.first_person and player.third_camera.current and player.avatar.visible, "Third-person camera and visible avatar")
+	var start: Vector3 = player.position
+	player.touch_move = Vector2(0, -1)
+	await _frames(60)
+	player.touch_move = Vector2.ZERO
+	await _frames(15)
+	_check(player.position.z < start.z - 2.0, "Forward movement")
+	var jump_start: float = player.position.y
+	player.jump_requested = true
+	await _frames(15)
+	_check(player.position.y > jump_start + 0.3, "Jump raises player")
+	await _frames(90)
+	_check(player.is_on_floor(), "Player lands after jumping")
+	player.position = Vector3(8.0, 0.1, -27.0)
+	player.velocity = Vector3.ZERO
+	await _frames(20)
+	player.touch_move = Vector2(1, 0)
+	await _frames(90)
+	player.touch_move = Vector2.ZERO
+	_check(player.position.x < 10.0, "House collision stops movement")
+	print("Prototype smoke: ", failures.size(), " failures")
+	quit(0 if failures.is_empty() else 1)
