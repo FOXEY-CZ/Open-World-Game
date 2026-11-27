@@ -20,7 +20,12 @@ var celestial: Node3D
 var stars: MultiMeshInstance3D
 var moon: MeshInstance3D
 var star_material: StandardMaterial3D
-var moon_material: StandardMaterial3D
+var moon_material: ShaderMaterial
+const MoonShader = preload("res://shaders/moon_surface.gdshader")
+const LUNAR_CYCLE := 29.53
+var moon_phase := 0.5
+var moon_illumination := 1.0
+var moon_light: DirectionalLight3D
 var night_visibility := 0.0
 var observer_position := Vector3.ZERO
 var cloud_cover := 0.0
@@ -113,10 +118,8 @@ func _build_celestial() -> void:
 	stars.multimesh = group
 	stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	celestial.add_child(stars)
-	moon_material = StandardMaterial3D.new()
-	moon_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	moon_material.disable_fog = true
-	moon_material.albedo_color = Color("#dce4ef")
+	moon_material = ShaderMaterial.new()
+	moon_material.shader = MoonShader
 	var disk := SphereMesh.new()
 	disk.radius = 2.4
 	disk.height = 4.8
@@ -126,6 +129,12 @@ func _build_celestial() -> void:
 	moon.position = Vector3(0.22,0.45,-0.87).normalized()*295.0
 	moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	celestial.add_child(moon)
+	moon_light = DirectionalLight3D.new()
+	moon_light.name = "MoonLight"
+	moon_light.light_color = Color("#9eb8ea")
+	moon_light.light_energy = 0.0
+	moon_light.shadow_enabled = false
+	add_child(moon_light)
 
 func _build_cloud_dome() -> void:
 	cloud_material = ShaderMaterial.new()
@@ -235,7 +244,19 @@ func _apply() -> void:
 	night_visibility = (1.0-smoothstep(-0.25,-0.08,elevation))*(1.0-cloud_cover)
 	celestial.visible = night_visibility>0.01
 	star_material.albedo_color = Color("#10182a").lerp(Color("#cbd8ef"),night_visibility)
-	moon_material.albedo_color = Color("#10182a").lerp(Color("#dce4ef"),night_visibility)
+	# Stylized synodic cycle derived from the saved game day and hour.
+	moon_phase = fposmod(0.5+(float(day-1)+hour/24.0)/LUNAR_CYCLE,1.0)
+	var phase_angle := moon_phase*TAU
+	moon_illumination = (1.0-cos(phase_angle))*0.5
+	stars.rotation.y = fposmod(hour/24.0*TAU+float(day%365)*TAU/365.0,TAU)
+	var orbit := (hour-0.0)*TAU/24.0+(moon_phase-0.5)*TAU
+	var moon_dir := Vector3(sin(orbit)*0.82,0.44+0.22*cos(orbit),-cos(orbit)*0.82).normalized()
+	moon.position = moon_dir*295.0
+	moon_material.set_shader_parameter("phase_angle",phase_angle)
+	moon_material.set_shader_parameter("visibility",night_visibility)
+	moon_light.look_at(moon_light.global_position-moon_dir,Vector3.UP)
+	moon_light.light_energy = 0.075*moon_illumination*night_visibility
+	moon_light.visible = moon_light.light_energy>0.001
 	window_materials[0].emission_energy_multiplier = 1.6*street_light_level
 	window_materials[1].emission_energy_multiplier = 1.0*street_light_level*(1.0-smoothstep(22.0,23.5,hour)) if hour>=12.0 else 0.0
 	window_materials[2].emission_energy_multiplier = 0.0
