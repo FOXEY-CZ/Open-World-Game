@@ -55,10 +55,12 @@ func validate(data: Variant, world) -> bool:
 	var t: Dictionary = data.clock
 	var w: Dictionary = data.weather
 	var low := Vector3(-78.0,-0.1,-48.0)
-	var player_low := Vector3(-78.0,-0.75,-48.0)
+	var player_low := Vector3(-78.0,-3.15,-48.0)
 	var high := Vector3(78.0,4.0,198.0)
 	var player_high := Vector3(78.0,4.0,198.0)
 	if not _vector(p.get("position"),player_low,player_high) or not _vector(c.get("position"),low,high):
+		return false
+	if float(p.position[1])< -0.75 and not world.country.CELLAR_CUTOUT.has_point(Vector2(float(p.position[0]),float(p.position[2]))):
 		return false
 	if not _number(p.get("yaw"),-PI-0.01,PI+0.01) or not _number(c.get("yaw"),-PI-0.01,PI+0.01) or not _number(p.get("pitch"),-1.25,1.1):
 		return false
@@ -88,7 +90,7 @@ func _read(file_path: String, world) -> Dictionary:
 
 func _player_ground_position(p: Vector3, world) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x,5.0,p.z),Vector3(p.x,-1.0,p.z),4)
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x,5.0,p.z),Vector3(p.x,-4.0 if world.country.CELLAR_CUTOUT.has_point(Vector2(p.x,p.z)) else -1.0,p.z),4)
 	var hit := space.intersect_ray(ray)
 	p.y = 0.05 if hit.is_empty() else float(hit.position.y)+0.05
 	return p
@@ -97,9 +99,12 @@ func _safe_positions(data: Dictionary, world) -> bool:
 	var p := _to_vec(data.player.position)
 	var c := _to_vec(data.car.position)
 	# No saved vehicles inside the reserved pond patch.
-	if world.country.POND_CUTOUT.grow(0.1).has_point(Vector2(c.x,c.z)):
+	if world.country.POND_CUTOUT.grow(0.1).has_point(Vector2(c.x,c.z)) or world.country.CELLAR_CUTOUT.grow(0.1).has_point(Vector2(c.x,c.z)):
 		return false
-	p = _player_ground_position(p,world)
+	var grounded := _player_ground_position(p,world)
+	if world.country.CELLAR_CUTOUT.has_point(Vector2(p.x,p.z)) and absf(grounded.y-p.y)>0.6:
+		return false
+	p = grounded
 	c.y = world.car.sample_terrain_pose(c,float(data.car.yaw)).x+0.02
 	var car_basis := Basis(Vector3.UP,float(data.car.yaw))
 	var relative := car_basis.inverse()*(p-c)
