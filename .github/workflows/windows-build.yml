@@ -182,6 +182,9 @@ jobs:
           test -s visual-capture/114-old-pumping-station.png
           test -s visual-capture/115-pump-flooded-bay.png
           test -s visual-capture/116-pump-receiver.png
+          test -s visual-capture/117-lower-quarry-access.png
+          test -s visual-capture/118-lower-quarry-interior.png
+          test -s visual-capture/119-lower-quarry-flashlight.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

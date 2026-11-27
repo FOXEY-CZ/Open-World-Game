@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==11 and country.tree_count==24, "Eleven country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==12 and country.tree_count==24, "Twelve country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1564,6 +1564,41 @@ func _run() -> void:
 	country.restore_exploration(false,false)
 	touch_player.global_position = Vector3(14,0.1,270)
 	_check(pump_saved and slot.load_world(session_world) and country.pump_station_seen and country.pump_receiver_found and country.pump_receiver_remaining==0.0, "Station discovery and receiver clue restore silently")
+	var tunnel_floor_ray := PhysicsRayQueryParameters3D.create(Vector3(49,4,309),Vector3(49,-3,309),4)
+	var tunnel_floor_hit: Dictionary = country_space.intersect_ray(tunnel_floor_ray)
+	_check(not tunnel_floor_hit.is_empty() and absf(tunnel_floor_hit.position.y+2.0)<0.03 and country.underground_contains(Vector2(49,309)), "Lower quarry terrain cutout exposes physical underground floor")
+	var tunnel_roof_ray := PhysicsRayQueryParameters3D.create(Vector3(49,3,309),Vector3(49,-1,309),1)
+	_check(not country_space.intersect_ray(tunnel_roof_ray).is_empty() and country.quarry_tunnel_lights.size()==2, "Lower quarry has solid roof and two bounded lights")
+	var tunnel_car: Dictionary = slot.capture(session_world)
+	tunnel_car.car.position = [49.0,1.0,296.0]
+	_check(not slot._safe_positions(tunnel_car,session_world), "Lower quarry excludes saved vehicles")
+	touch_player.global_position = Vector3(49,1.10,292.5)
+	touch_player.rotation.y = PI
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	touch_player.touch_move = Vector2(0,-1)
+	var tunnel_entered := false
+	for i in range(420):
+		await physics_frame
+		if touch_player.global_position.z>306.0 and touch_player.global_position.y< -1.8 and touch_player.is_on_floor():
+			tunnel_entered = true
+			break
+	touch_player.touch_move = Vector2.ZERO
+	await _frames(12)
+	_check(tunnel_entered, "Player physically descends quarry access ramp")
+	var tunnel_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(49,1.10,292.5)
+	_check(tunnel_saved and slot.load_world(session_world) and touch_player.global_position.y< -1.8 and touch_player.global_position.z>306.0, "Underground quarry position restores")
+	touch_player.rotation.y = 0.0
+	touch_player.touch_move = Vector2(0,-1)
+	var tunnel_exited := false
+	for i in range(420):
+		await physics_frame
+		if touch_player.global_position.z<293.5 and touch_player.global_position.y>0.8 and touch_player.is_on_floor():
+			tunnel_exited = true
+			break
+	touch_player.touch_move = Vector2.ZERO
+	_check(tunnel_exited, "Player physically climbs quarry access ramp back to surface")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

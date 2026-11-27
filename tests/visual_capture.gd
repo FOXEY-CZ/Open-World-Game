@@ -764,6 +764,25 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("116-pump-receiver.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(49,3.1,290)
+	quality_camera.look_at(Vector3(49,-0.4,303))
+	if not await _save_frame(folder.path_join("117-lower-quarry-access.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(49,-0.35,306)
+	quality_camera.look_at(Vector3(49,-0.6,313))
+	if not await _save_frame(folder.path_join("118-lower-quarry-interior.png")):
+		quit(1)
+		return
+	shelter_player.global_position = Vector3(49,-1.95,307)
+	shelter_player.rotation.y = PI
+	shelter_player.pitch = 0.0
+	if not shelter_player.flashlight_on:
+		shelter_player.toggle_flashlight()
+	shelter_player._apply_camera()
+	if not await _save_frame(folder.path_join("119-lower-quarry-flashlight.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

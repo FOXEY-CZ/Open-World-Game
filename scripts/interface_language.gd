@@ -59,6 +59,7 @@ const CZECH := {
 	"Southwood Lookout": "Pozorovatelna Southwood",
 	"Abandoned Quarry": "Opuštěný kamenolom",
 	"Southwood Rock Shelter": "Skalní úkryt Southwood",
+	"Lower Quarry Access": "Spodní přístup do lomu",
 	"Old Pumping Station": "Stará čerpací stanice",
 	"Inspect station receiver": "Prozkoumat přijímač stanice",
 	"E: inspect station receiver": "E: prozkoumat přijímač stanice",

@@ -4,7 +4,7 @@ const SOUTH_END := 320.0
 const WIDTH := 160.0
 const AREA := 43200.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -87,6 +87,12 @@ var pump_receiver_found := false
 var pump_receiver_remaining := 0.0
 var pump_wall_count := 0
 var pump_machine_count := 0
+const QUARRY_TUNNEL_CUTOUT := Rect2(44,294,10,20)
+const QUARRY_TUNNEL_ENTRY_LEVEL := 1.0
+const QUARRY_TUNNEL_FLOOR_LEVEL := -2.0
+var quarry_tunnel_ramp: MeshInstance3D
+var quarry_tunnel_floor: MeshInstance3D
+var quarry_tunnel_lights: Array[OmniLight3D] = []
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -181,6 +187,7 @@ func build(game_world) -> void:
 	_build_quarry_yard()
 	_build_quarry_office()
 	_build_pump_station()
+	_build_quarry_tunnel()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -1675,7 +1682,9 @@ func quarry_height(x: float,z: float) -> float:
 	var office_distance := Vector2(maxf(absf(x-3.0)-5.0,0.0),maxf(absf(z-281.0)-5.0,0.0)).length()
 	base = lerpf(QUARRY_OFFICE_LEVEL,base,smoothstep(0.0,2.0,office_distance))
 	var pump_distance := Vector2(maxf(absf(x+12.0)-8.0,0.0),maxf(absf(z-268.0)-4.0,0.0)).length()
-	return lerpf(PUMP_STATION_LEVEL,base,smoothstep(0.0,3.0,pump_distance))
+	base = lerpf(PUMP_STATION_LEVEL,base,smoothstep(0.0,3.0,pump_distance))
+	var tunnel_distance := Vector2(maxf(absf(x-49.0)-5.0,0.0),maxf(absf(z-304.0)-12.0,0.0)).length()
+	return lerpf(QUARRY_TUNNEL_ENTRY_LEVEL,base,smoothstep(0.0,6.0,tunnel_distance))
 
 func _build_quarry() -> void:
 	var surface := SurfaceTool.new()
@@ -1683,6 +1692,8 @@ func _build_quarry() -> void:
 	surface.set_material(world._material(Color("#77766d")))
 	for x in range(-80,80,2):
 		for z in range(260,320,2):
+			if Rect2(x,z,2,2).intersects(QUARRY_TUNNEL_CUTOUT):
+				continue
 			var a := Vector3(x,quarry_height(x,z),z)
 			var b := Vector3(x+2,quarry_height(x+2,z),z)
 			var c := Vector3(x,quarry_height(x,z+2),z+2)
@@ -1754,6 +1765,8 @@ func _build_quarry() -> void:
 		var z := random.randf_range(278.0,314.0)
 		if Rect2(-25,274,25,18).has_point(Vector2(x,z)):
 			x = -36.0-random.randf_range(0.0,6.0)
+		if QUARRY_TUNNEL_CUTOUT.grow(4.0).has_point(Vector2(x,z)):
+			x = 63.0+random.randf_range(0.0,5.0)
 		var size := Vector3(random.randf_range(0.9,3.2),random.randf_range(0.5,1.8),random.randf_range(0.8,2.8))
 		var at := Vector3(x,quarry_height(x,z)+size.y*0.28,z)
 		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
@@ -2118,6 +2131,80 @@ func read_pump_receiver(point: Vector3,on_foot: bool) -> bool:
 	pump_receiver_remaining = 12.0
 	return true
 
+func _build_quarry_tunnel() -> void:
+	# Open physical descent, with a matching terrain lip at z=294.
+	var top := QUARRY_TUNNEL_ENTRY_LEVEL
+	var low := QUARRY_TUNNEL_FLOOR_LEVEL
+	quarry_tunnel_ramp = _cellar_surface("QuarryAccessRamp",Vector3(44,top,294),Vector3(54,top,294),Vector3(44,low,304),Vector3(54,low,304))
+	quarry_tunnel_floor = _cellar_surface("LowerQuarryFloor",Vector3(44,low,304),Vector3(54,low,304),Vector3(44,low,314),Vector3(54,low,314))
+	# Concrete retaining walls, continuous at the covered passage.
+	for x in [44.15,53.85]:
+		_box(Vector3(x,0.0,304),Vector3(0.30,4.0,20),"#676d70",true)
+	_box(Vector3(49,-0.5,313.85),Vector3(10,3.0,0.30),"#454b4d",true)
+	_box(Vector3(49,0.87,309),Vector3(10,0.26,10),"#77766d",true)
+	# Vehicle-only perimeter prevents cars from entering the ramp and trench.
+	for entry in [[Vector3(49,1.50,294),Vector3(10,1,0.15)],[Vector3(44,1.50,304),Vector3(0.15,1,20)],[Vector3(54,1.50,304),Vector3(0.15,1,20)],[Vector3(49,1.50,314),Vector3(10,1,0.15)]]:
+		var barrier := StaticBody3D.new()
+		barrier.collision_layer = 8
+		barrier.position = entry[0]
+		var collider := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = entry[1]
+		collider.shape = shape
+		barrier.add_child(collider)
+		add_child(barrier)
+	# Two clear signposts and an approach track, with no barrier across the
+	# walking route. The lower chamber is empty apart from old utility props.
+	for x in [45.0,53.0]:
+		_box(Vector3(x,top+0.65,292.5),Vector3(0.14,1.3,0.14),"#676d70")
+	_box(Vector3(49,top+2.42,293.92),Vector3(7.5,0.48,0.15),"#454b4d")
+	_sign_text("LOWER ACCESS 04",Vector3(49,top+2.42,293.82),PI,0.007)
+	var path := SurfaceTool.new()
+	path.begin(Mesh.PRIMITIVE_TRIANGLES)
+	path.set_material(world._material(Color("#8c8370")))
+	for x in range(18,54,2):
+		var a := Vector3(x,quarry_height(x,290)+0.04,290)
+		var b := Vector3(x+2,quarry_height(x+2,290)+0.04,290)
+		var c := Vector3(x,quarry_height(x,292)+0.04,292)
+		var d := Vector3(x+2,quarry_height(x+2,292)+0.04,292)
+		for vertex in [a,b,c,b,d,c]:
+			path.add_vertex(vertex)
+	for x in range(46,52,2):
+		var a := Vector3(x,quarry_height(x,292)+0.04,292)
+		var b := Vector3(x+2,quarry_height(x+2,292)+0.04,292)
+		var c := Vector3(x,top+0.04,294)
+		var d := Vector3(x+2,top+0.04,294)
+		for vertex in [a,b,c,b,d,c]:
+			path.add_vertex(vertex)
+	path.generate_normals()
+	var track := MeshInstance3D.new()
+	track.name = "LowerAccessTrack"
+	track.mesh = path.commit()
+	add_child(track)
+	driving_surfaces.append({"rect":Rect2(18,290,36,2),"kind":"gravel"})
+	driving_surfaces.append({"rect":Rect2(46,292,6,2),"kind":"gravel"})
+	# Old electrical conduits and support frames, mounted beside the passage.
+	for z in [305.0,309.0,312.0]:
+		for x in [44.48,53.52]:
+			_box(Vector3(x,low+1.30,z),Vector3(0.25,2.60,0.25),"#655645",true)
+		_box(Vector3(49,0.52,z),Vector3(9.2,0.16,0.23),"#655645")
+	for x in [44.8,53.2]:
+		_yard_bar(Vector3(x,0.28,304.5),Vector3(x,0.28,313.5),0.065,"#292e31")
+	_box(Vector3(45.1,low+0.65,311.8),Vector3(0.9,1.3,0.65),"#454b4d",true)
+	_box(Vector3(45.1,low+0.9,311.45),Vector3(0.50,0.18,0.05),"#875c45")
+	# Low-cost amber safety fixtures, with a dark central section.
+	for z in [305.3,312.3]:
+		_box(Vector3(49,0.51,z),Vector3(0.45,0.13,0.25),"#676d70")
+		var lamp := OmniLight3D.new()
+		lamp.name = "LowerAccessEmergencyLight"
+		lamp.position = Vector3(49,0.32,z)
+		lamp.light_color = Color("#ffab72")
+		lamp.light_energy = 0.20
+		lamp.omni_range = 4.0
+		lamp.shadow_enabled = false
+		add_child(lamp)
+		quarry_tunnel_lights.append(lamp)
+
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.
 	var random := RandomNumberGenerator.new()
@@ -2412,7 +2499,7 @@ func journal_entries() -> Array[String]:
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:
-	return CELLAR_CUTOUT.grow(margin).has_point(point) or ARCHIVE_CUTOUT.grow(margin).has_point(point)
+	return CELLAR_CUTOUT.grow(margin).has_point(point) or ARCHIVE_CUTOUT.grow(margin).has_point(point) or QUARRY_TUNNEL_CUTOUT.grow(margin).has_point(point)
 
 func can_read_archive(point: Vector3,on_foot: bool) -> bool:
 	return on_foot and point.y < -2.5 and ARCHIVE_CUTOUT.has_point(Vector2(point.x,point.z)) and point.distance_to(ARCHIVE_DOCUMENT)<1.9
