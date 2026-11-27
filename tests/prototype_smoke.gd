@@ -724,5 +724,56 @@ func _run() -> void:
 	var before_missing: Vector3 = player.global_position
 	_check(not save.load_world(world) and player.global_position==before_missing, "Missing save does not alter live world")
 	save.path = save.DEFAULT_PATH
+	# New session flow is independent from the original sandbox checks.
+	world.queue_free()
+	await process_frame
+	var session_scene := load("res://scenes/session.tscn") as PackedScene
+	var session = session_scene.instantiate()
+	root.add_child(session)
+	var session_world = session.world
+	var slot = session_world.local_save
+	slot.path = "user://ryu_session_smoke_%d.json" % Time.get_ticks_usec()
+	session.show_title()
+	_check(paused and session.menu_state=="title" and session.overlay.visible, "Title menu pauses the world")
+	_check(session.buttons.get_child(0).disabled, "Continue disabled for absent save")
+	session.start_new()
+	await _frames(30)
+	_check(not paused and session.menu_state=="playing" and session.save_authorized and not session.overlay.visible, "New game resumes world and authorizes empty slot")
+	_check(slot.save_world(session_world), "Session creates an isolated save")
+	var saved_hour: float = session_world.world_clock.hour
+	session.pause_game()
+	var pause_hour: float = session_world.world_clock.hour
+	for i in range(10):
+		await process_frame
+	_check(paused and session.menu_state=="pause" and session_world.world_clock.hour==pause_hour, "Pause freezes world clock")
+	session.resume_game()
+	session.start_new()
+	_check(not session.save_authorized and not session.can_save(), "New session protects an existing save")
+	session_world.save_request = 1
+	await _frames(3)
+	_check(slot.message.contains("protected") and absf(float(slot._read(slot.path,session_world).clock.hour)-saved_hour)<0.001, "Quick save cannot bypass overwrite protection")
+	session.autosave_elapsed = session.AUTOSAVE_SECONDS
+	await _frames(3)
+	_check(absf(float(slot._read(slot.path,session_world).clock.hour)-saved_hour)<0.001, "Autosave cannot overwrite protected slot")
+	session.pause_game()
+	session.request_manual_save()
+	_check(paused and session.menu_state=="confirm_save" and not session.save_authorized, "Protected save requires explicit confirmation")
+	session._show_pause()
+	session.request_continue()
+	await _frames(8)
+	_check(session.menu_state=="playing" and session.save_authorized and not paused and absf(session_world.world_clock.hour-saved_hour)<0.05, "Continue loads and authorizes existing world")
+	session_world.world_clock.set_hour(12.0)
+	session.autosave_elapsed = session.AUTOSAVE_SECONDS
+	await _frames(15)
+	_check(session.autosave_elapsed<1.0 and absf(float(slot._read(slot.path,session_world).clock.hour)-12.0)<0.05, "Autosave writes at a safe point")
+	session.pause_game()
+	session.confirm_title()
+	_check(paused and session.menu_state=="confirm_title", "Return to title requires confirmation")
+	session.resume_game()
+	for suffix in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(slot.path+suffix):
+			DirAccess.remove_absolute(slot.path+suffix)
+	session.queue_free()
+	await process_frame
 	print("Prototype smoke: ", failures.size(), " failures")
 	quit(0 if failures.is_empty() else 1)
