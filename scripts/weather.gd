@@ -72,6 +72,7 @@ func _build_snow() -> void:
 func configure(world_clock, materials: Dictionary) -> void:
 	clock = world_clock
 	surface_materials = materials
+	clock.atmosphere_surfaces = materials
 	random.seed = 21021
 	_build_rain()
 	_build_snow()
