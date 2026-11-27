@@ -49,10 +49,12 @@ func _run() -> void:
 	player.toggle_camera()
 	_check(not player.first_person and player.third_camera.current and player.avatar.visible, "Third-person camera and visible avatar")
 	_check(player.avatar.thighs.size() == 2 and player.avatar.upper_arms.size() == 2, "Articulated avatar joints")
+	_check(player.avatar.feet.size() == 2, "Articulated ankles present")
 	var start: Vector3 = player.position
 	player.touch_move = Vector2(0, -1)
 	await _frames(60)
 	_check(player.avatar.blend > 0.5, "Movement drives avatar animation")
+	_check(player.avatar.shins[0].rotation.x <= 0.01 and player.avatar.shins[1].rotation.x <= 0.01, "Knees flex backward during locomotion")
 	player.touch_move = Vector2.ZERO
 	await _frames(15)
 	_check(player.position.z < start.z - 2.0, "Forward movement")

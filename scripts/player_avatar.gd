@@ -1,41 +1,61 @@
 extends Node3D
-## Temporary articulated mesh. Visual only; gameplay collision remains on Player.
-
+## Original procedural clothed character prototype; not a skinned production model.
 var pelvis: Node3D
 var torso: Node3D
 var head: Node3D
 var thighs: Array[Node3D] = []
 var shins: Array[Node3D] = []
+var feet: Array[Node3D] = []
 var upper_arms: Array[Node3D] = []
 var forearms: Array[Node3D] = []
 var phase: float = 0.0
 var blend: float = 0.0
 var palette: Dictionary = {}
+var idle_time := 0.0
 
 func _ready() -> void:
-	pelvis = _joint(self, Vector3(0, 0.88, 0))
-	_ellipsoid(pelvis, Vector3.ZERO, Vector3(0.39, 0.23, 0.26), Color("#323a43"))
-	torso = _joint(pelvis, Vector3(0, 0.12, 0))
-	_ellipsoid(torso, Vector3(0, 0.25, 0), Vector3(0.48, 0.58, 0.29), Color("#3d535e"))
-	_ellipsoid(torso, Vector3(0, 0.51, 0), Vector3(0.14, 0.16, 0.14), Color("#a68068"))
-	head = _joint(torso, Vector3(0, 0.65, 0))
-	_ellipsoid(head, Vector3(0, 0.02, 0), Vector3(0.24, 0.29, 0.23), Color("#b9987d"))
-	_ellipsoid(head, Vector3(0, 0.095, 0.025), Vector3(0.245, 0.15, 0.23), Color("#382e29"))
-	for side in [-1.0, 1.0]:
-		var thigh := _joint(pelvis, Vector3(side * 0.12, -0.035, 0))
+	var jeans := Color("#343c49")
+	var jacket := Color("#41534e")
+	var dark := Color("#303e3a")
+	var skin := Color("#b18b70")
+	var shoes := Color("#303235")
+	pelvis = _joint(self, Vector3(0, 0.91, 0))
+	_profile(pelvis, Vector3.ZERO, [Vector3(-0.15,0.12,0.10), Vector3(-0.08,0.185,0.13), Vector3(0.08,0.19,0.13), Vector3(0.15,0.16,0.12)], jeans)
+	torso = _joint(pelvis, Vector3(0,0.10,0))
+	_profile(torso, Vector3.ZERO, [Vector3(-0.035,0.17,0.12), Vector3(0.04,0.18,0.13), Vector3(0.20,0.19,0.135), Vector3(0.37,0.235,0.14), Vector3(0.45,0.21,0.115), Vector3(0.49,0.085,0.075)], jacket)
+	_box(torso, Vector3(0,0.22,-0.139), Vector3(0.018,0.45,0.018), dark)
+	for side in [-1.0,1.0]:
+		_box(torso, Vector3(side * 0.11,0.10,-0.122), Vector3(0.105,0.025,0.018), dark)
+	_profile(torso, Vector3.ZERO, [Vector3(0.45,0.09,0.08), Vector3(0.50,0.085,0.075), Vector3(0.55,0.065,0.065)], dark)
+	_profile(torso, Vector3.ZERO, [Vector3(0.50,0.064,0.065),Vector3(0.62,0.063,0.062)], skin)
+	head = _joint(torso, Vector3(0,0.66,0))
+	_profile(head, Vector3.ZERO, [Vector3(-0.095,0.049,0.065),Vector3(-0.065,0.079,0.085),Vector3(0.015,0.100,0.103),Vector3(0.080,0.095,0.097),Vector3(0.125,0.069,0.075),Vector3(0.145,0.025,0.035)], skin)
+	_profile(head, Vector3(0,0.005,0.012), [Vector3(0.045,0.101,0.097),Vector3(0.095,0.098,0.099),Vector3(0.142,0.072,0.077),Vector3(0.155,0.018,0.025)], Color("#3d342d"))
+	_ellipsoid(head, Vector3(0,-0.008,-0.102), Vector3(0.035,0.055,0.045), skin)
+	_box(head, Vector3(0,-0.053,-0.081), Vector3(0.053,0.008,0.015), Color("#80594d"))
+	for side in [-1.0,1.0]:
+		_ellipsoid(head, Vector3(side * 0.098,-0.01,0.005), Vector3(0.036,0.068,0.038), skin)
+		_ellipsoid(head, Vector3(side * 0.039,0.018,-0.091), Vector3(0.034,0.012,0.018), Color("#d6c9b9"))
+		_ellipsoid(head, Vector3(side * 0.039,0.018,-0.101), Vector3(0.013,0.012,0.008), Color("#39413e"))
+		var thigh := _joint(pelvis, Vector3(side * 0.104,-0.035,0))
 		thighs.append(thigh)
-		_ellipsoid(thigh, Vector3(0, -0.20, 0), Vector3(0.195, 0.46, 0.21), Color("#353d48"))
-		var shin := _joint(thigh, Vector3(0, -0.41, 0))
+		_profile(thigh, Vector3.ZERO, [Vector3(-0.445,0.071,0.072),Vector3(-0.33,0.078,0.083),Vector3(-0.16,0.093,0.105),Vector3(0.035,0.101,0.113)], jeans)
+		var shin := _joint(thigh, Vector3(0,-0.41,0))
 		shins.append(shin)
-		_ellipsoid(shin, Vector3(0, -0.18, 0), Vector3(0.15, 0.42, 0.16), Color("#353d48"))
-		_ellipsoid(shin, Vector3(0, -0.38, -0.065), Vector3(0.16, 0.12, 0.31), Color("#25282c"))
-		var upper := _joint(torso, Vector3(side * 0.245, 0.43, 0))
+		_profile(shin, Vector3.ZERO, [Vector3(-0.385,0.059,0.063),Vector3(-0.26,0.065,0.070),Vector3(-0.12,0.079,0.082),Vector3(0.035,0.073,0.074)], jeans)
+		var foot := _joint(shin, Vector3(0,-0.38,0))
+		feet.append(foot)
+		_ellipsoid(foot, Vector3(0,-0.023,-0.055), Vector3(0.145,0.125,0.29), shoes)
+		_box(foot, Vector3(0,-0.070,-0.060), Vector3(0.143,0.024,0.26), Color("#50514f"))
+		var upper := _joint(torso, Vector3(side * 0.218,0.39,0))
 		upper_arms.append(upper)
-		_ellipsoid(upper, Vector3(0, -0.13, 0), Vector3(0.17, 0.34, 0.18), Color("#3d535e"))
-		var lower := _joint(upper, Vector3(0, -0.29, 0))
+		_profile(upper, Vector3.ZERO, [Vector3(-0.32,0.064,0.067),Vector3(-0.18,0.074,0.080),Vector3(-0.02,0.090,0.095),Vector3(0.045,0.065,0.075)], jacket)
+		var lower := _joint(upper, Vector3(0,-0.29,0))
 		forearms.append(lower)
-		_ellipsoid(lower, Vector3(0, -0.11, 0), Vector3(0.135, 0.29, 0.145), Color("#3d535e"))
-		_ellipsoid(lower, Vector3(0, -0.28, 0), Vector3(0.10, 0.15, 0.11), Color("#b9987d"))
+		_profile(lower, Vector3.ZERO, [Vector3(-0.245,0.052,0.055),Vector3(-0.11,0.061,0.068),Vector3(0.025,0.066,0.068)], jacket)
+		_box(lower, Vector3(0,-0.235,0), Vector3(0.109,0.038,0.112), dark)
+		_ellipsoid(lower, Vector3(0,-0.296,0), Vector3(0.087,0.145,0.073), skin)
+		_ellipsoid(lower, Vector3(-side * 0.042,-0.275,-0.014), Vector3(0.032,0.082,0.036), skin)
 
 func _joint(parent: Node3D, at: Vector3) -> Node3D:
 	var joint := Node3D.new()
@@ -43,43 +63,93 @@ func _joint(parent: Node3D, at: Vector3) -> Node3D:
 	parent.add_child(joint)
 	return joint
 
+func _material(color: Color) -> StandardMaterial3D:
+	if not palette.has(color):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = color
+		mat.roughness = 0.93
+		palette[color] = mat
+	return palette[color]
+
+func _attach(parent: Node3D, at: Vector3, mesh: Mesh) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position = at
+	parent.add_child(instance)
+	return instance
+
+func _profile(parent: Node3D, at: Vector3, rings: Array, color: Color) -> void:
+	# Each ring describes height, horizontal radius and depth radius.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(_material(color))
+	var segments := 16
+	for j in range(rings.size() - 1):
+		var low: Vector3 = rings[j]
+		var high: Vector3 = rings[j + 1]
+		for i in range(segments):
+			var a := TAU * float(i) / float(segments)
+			var b := TAU * float(i + 1) / float(segments)
+			var v0 := Vector3(cos(a)*low.y,low.x,sin(a)*low.z)
+			var v1 := Vector3(cos(b)*low.y,low.x,sin(b)*low.z)
+			var v2 := Vector3(cos(a)*high.y,high.x,sin(a)*high.z)
+			var v3 := Vector3(cos(b)*high.y,high.x,sin(b)*high.z)
+			for vertex in [v0,v1,v2,v1,v3,v2]:
+				surface.add_vertex(vertex)
+	for end in [0,rings.size()-1]:
+		var ring: Vector3 = rings[end]
+		for i in range(segments):
+			var a := TAU * float(i) / float(segments)
+			var b := TAU * float(i + 1) / float(segments)
+			var v0 := Vector3(cos(a)*ring.y,ring.x,sin(a)*ring.z)
+			var v1 := Vector3(cos(b)*ring.y,ring.x,sin(b)*ring.z)
+			var center := Vector3(0,ring.x,0)
+			for vertex in ([center,v1,v0] if end == 0 else [center,v0,v1]):
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	_attach(parent, at, surface.commit())
+
 func _ellipsoid(parent: Node3D, at: Vector3, dimensions: Vector3, color: Color) -> void:
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.5
 	mesh.height = 1.0
-	mesh.radial_segments = 12
-	mesh.rings = 6
-	if not palette.has(color):
-		var material := StandardMaterial3D.new()
-		material.albedo_color = color
-		material.roughness = 0.85
-		palette[color] = material
-	mesh.material = palette[color]
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.position = at
+	mesh.radial_segments = 16
+	mesh.rings = 8
+	mesh.material = _material(color)
+	var instance := _attach(parent, at, mesh)
 	instance.scale = dimensions
-	parent.add_child(instance)
+
+func _box(parent: Node3D, at: Vector3, size: Vector3, color: Color) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = _material(color)
+	_attach(parent, at, mesh)
 
 func update_pose(delta: float, local_velocity: Vector3, grounded: bool) -> void:
 	var speed := Vector2(local_velocity.x, local_velocity.z).length()
 	var moving := clampf(speed / 4.2, 0.0, 1.0)
 	var running := clampf((speed - 4.2) / 2.8, 0.0, 1.0)
 	var smoothing := 1.0 - exp(-12.0 * delta)
+	idle_time += delta
 	blend = lerpf(blend, moving, smoothing)
 	var reverse := -1.0 if local_velocity.z > 0.2 else 1.0
 	phase = fposmod(phase + delta * lerpf(8.0, 12.0, running) * moving * reverse, TAU)
-	var target_bob := absf(sin(phase)) * 0.035 * blend if grounded else 0.0
-	pelvis.position.y = lerpf(pelvis.position.y, 0.88 + target_bob, smoothing)
-	var lean := -0.12 * running if grounded else -0.10
-	torso.rotation.x = lerpf(torso.rotation.x, lean, smoothing)
+	var bob := absf(sin(phase)) * 0.029 * blend if grounded else -0.035
+	pelvis.position.y = lerpf(pelvis.position.y, 0.91 + bob + sin(idle_time * 2.0) * 0.004 * (1.0 - blend), smoothing)
+	pelvis.rotation.y = lerpf(pelvis.rotation.y, sin(phase) * 0.07 * blend, smoothing)
+	torso.rotation.y = lerpf(torso.rotation.y, -sin(phase) * 0.12 * blend, smoothing)
+	torso.rotation.x = lerpf(torso.rotation.x, -0.14 * running if grounded else -0.12, smoothing)
+	torso.rotation.z = lerpf(torso.rotation.z, clampf(local_velocity.x / 7.0,-1.0,1.0) * -0.075, smoothing)
+	head.rotation.y = lerpf(head.rotation.y, -pelvis.rotation.y - torso.rotation.y, smoothing)
 	for i in range(2):
 		var stride := sin(phase + float(i) * PI) * blend
-		var leg_target := stride * lerpf(0.48, 0.78, running) if grounded else -0.30
-		var knee_target := maxf(0.0, -stride) * 0.65 if grounded else 0.55
-		var arm_target := -stride * lerpf(0.42, 0.72, running) if grounded else -0.35
-		thighs[i].rotation.x = lerpf(thighs[i].rotation.x, leg_target, smoothing)
-		shins[i].rotation.x = lerpf(shins[i].rotation.x, knee_target, smoothing)
-		upper_arms[i].rotation.x = lerpf(upper_arms[i].rotation.x, arm_target, smoothing)
+		var lift := maxf(0.0, cos(phase + float(i) * PI)) * blend
+		var leg_target := stride * lerpf(0.42,0.68,running) if grounded else 0.35
+		var knee_target := -lift * lerpf(0.72,1.1,running) if grounded else -0.75
+		var arm_target := -stride * lerpf(0.34,0.62,running) if grounded else 0.32
+		thighs[i].rotation.x = lerpf(thighs[i].rotation.x,leg_target,smoothing)
+		shins[i].rotation.x = lerpf(shins[i].rotation.x,knee_target,smoothing)
+		feet[i].rotation.x = lerpf(feet[i].rotation.x, -0.55 * (leg_target + knee_target), smoothing)
+		upper_arms[i].rotation.x = lerpf(upper_arms[i].rotation.x,arm_target,smoothing)
 		upper_arms[i].rotation.z = 0.10 if i == 0 else -0.10
-		forearms[i].rotation.x = lerpf(forearms[i].rotation.x, -0.12 - 0.65 * running, smoothing)
+		forearms[i].rotation.x = lerpf(forearms[i].rotation.x,0.14 + 0.78 * running,smoothing)

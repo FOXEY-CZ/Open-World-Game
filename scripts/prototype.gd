@@ -312,7 +312,7 @@ func _physics_process(_delta: float) -> void:
 func _process(_delta: float) -> void:
 	if is_instance_valid(hud):
 		var hint := "Left drag: move | Right drag: look" if DisplayServer.is_touchscreen_available() else "WASD | Shift | Space | V: FPS/TPS | Esc: mouse"
-		hud.text = "ROADS YET UNKNOWN  |  0.0.9  |  %s  |  %d FPS\n%s" % ["FPS" if player.first_person else "TPS", Engine.get_frames_per_second(), hint]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.10  |  %s  |  %d FPS\n%s" % ["FPS" if player.first_person else "TPS", Engine.get_frames_per_second(), hint]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):

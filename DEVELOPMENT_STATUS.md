@@ -162,6 +162,14 @@
 - Downloaded and inspected actual first-person and overview frames. Asphalt grain, roof tile courses and plaster differentiation are visible; some light facades and the distant terrain are still overbright, road markings are stark, and shader detail alone does not solve the primitive geometry. Actual capture HUD shows 7 FPS on the CPU software renderer, not a physical GPU benchmark.
 - Next: prioritize believable character geometry/animation and authored reusable assets over more procedural surface variations. Continue visual comparisons and test target Mobile renderer on real Windows/Android hardware. No Android export, production character, or multiplayer yet.
 
+## 0.0.10 — Character geometry and locomotion refinement (2026-11-27)
+
+- Replaced most ellipsoid body parts with original closed tapered ring meshes with generated normals and material assignment before mesh commit. Added jacket zipper/pockets/cuffs, trouser silhouette, shoes/soles, face/ears/eyes/hair and thumb details. Existing joint hierarchy and gameplay capsule retained; no external assets, continuous skeletal skinning, facial rig or production character yet.
+- Added articulated ankles, corrected backward knee flexion and forward elbow flexion, introduced hip/shoulder counter-rotation, lateral torso lean, subtle idle breathing and foot angle compensation. Existing movement speeds, collision, camera and input unchanged. No inverse kinematics or guaranteed foot planting.
+- Added two regression assertions for ankle joints and knee rotation (25 expected total) and a fourth actual render capture, 04-character.png, with a front three-quarter view. Windows workflow requires all four images.
+- Version bumped to 0.0.10 on feature/character-010. Geometry, rendering, animation and Windows export/startup pending CI review. Main remains verified 0.0.9.
+- Next: inspect actual character close-up and gameplay render, fix observed errors before merge. Long-term character quality requires an authored skinned mesh and animation assets.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.

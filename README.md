@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.9
+## Prototype 0.0.10
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -33,3 +33,5 @@ Open Actions → Windows prototype build → select a successful run (or Run wor
 0.0.8 landscape: three procedural tree silhouettes, batched near/far vegetation, and a non-playable rolling terrain backdrop. Automated rendering and landscape assertions passed; actual screenshots inspected. Real GPU performance remains unverified, and the assets are still prototype quality.
 
 0.0.9 material pass: separate procedural profiles for grass, asphalt, concrete, plaster, roofing and road paint; reduced concrete/plaster brightness, distinct weathering, and distance-filtered roof tile detail. Automated validation passed and actual rendered captures inspected. Physical GPU performance remains unverified. These are procedural materials, not scanned textures.
+
+0.0.10: original procedural ring-mesh character, clothed proportions, face and clothing details, ankle joints and improved locomotion. A fourth character close-up capture and two additional assertions are pending validation. This is not a continuous skinned production model.
