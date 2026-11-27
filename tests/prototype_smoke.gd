@@ -409,6 +409,19 @@ func _run() -> void:
 	_check(not clock.celestial.visible and clock.window_materials[0].emission_energy_multiplier==0.0, "Stars moon and windows inactive in daylight")
 	clock.set_hour(20.0)
 	_check(clock.celestial.visible and clock.stars.multimesh.instance_count==180 and clock.moon.visible, "Moon and batched star field visible at night")
+	var lunar_test_day: int = clock.day
+	var lunar_test_hour: float = clock.hour
+	clock.day = 1
+	clock.set_hour(0.0)
+	_check(clock.moon_illumination>0.99 and clock.moon_light.visible, "Full moon provides weak night lighting")
+	var star_angle: float = clock.stars.rotation.y
+	clock.set_hour(2.0)
+	_check(not is_equal_approx(clock.stars.rotation.y,star_angle), "Star field rotates with game time")
+	clock.day = 16
+	clock.set_hour(0.0)
+	_check(clock.moon_illumination<0.01 and not clock.moon_light.visible, "New moon suppresses moonlight")
+	clock.day = lunar_test_day
+	clock.set_hour(lunar_test_hour)
 	_check(clock.window_count>100 and clock.window_materials[0].emission_energy_multiplier>0.5 and clock.window_materials[1].emission_energy_multiplier>0.5 and clock.window_materials[2].emission_energy_multiplier==0.0, "Night windows use lit and dark shared materials")
 	clock.set_hour(0.0)
 	_check(clock.window_materials[1].emission_energy_multiplier==0.0 and clock.window_materials[0].emission_energy_multiplier>1.0, "Some windows go dark after bedtime")
