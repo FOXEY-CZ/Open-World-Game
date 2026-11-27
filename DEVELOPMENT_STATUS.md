@@ -14,7 +14,7 @@
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
 - PC/mobile crossplay is a target.
-- Proposed modes: offline solo, invited co-op, and public/private online sessions. Exact hosting, persistence, player counts and progression rules remain undecided.
+- Approved progression direction: one main character across solo and multiplayer, a persistent personal world playable alone or with invited friends, and the ability to join public servers. Shared identity and progression are intended; private/offline assets must not transfer unchecked into public economies. Server-authoritative validation, separate trust domains for offline/public progress, and explicit transfer rules are proposed safeguards. Exact hosting, player counts, persistence, synchronization and transfer rules remain undecided.
 - Suggested environments: towns, rural settlements, forests, mountains, lakes and mysterious locations. Specific map layout and mechanics are not approved yet.
 - Approved camera perspective: switchable first-person and third-person views in the same game, in both singleplayer and multiplayer. Camera controls, animations and mobile UI remain to be designed.
 - Approved gameplay direction: combine life simulation and career progression (jobs, business, crime, property, vehicles, reputation), a substantial story (main and side missions, relationships, choices and possible endings), survival (hunger, thirst, fatigue, health, crafting and building), action, and freeform sandbox play. These are design goals, not implemented systems; exact rules, difficulty and priorities remain open.
