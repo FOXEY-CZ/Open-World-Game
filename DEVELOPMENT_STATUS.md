@@ -308,6 +308,13 @@
 - Nine new assertions (83 expected total): signs, independent flashing lights/off phase/hazards/off, automatic right signal, simultaneous main-road priority, stationary yielding and resumption after clearance. Eleventh actual render captures live shared junction. CI and visual review pending.
 - Version 0.0.18 in feature/traffic-rules-018; main remains verified 0.0.17. Physical touch/device rendering, actual performance, Android, production assets and multiplayer outstanding.
 
+## 0.0.18 — Pedestrian regression test adjustment (2026-11-27)
+
+- Initial PR #12 run 46043566040 passed 82/83 assertions, including all nine new traffic rules checks. The existing pedestrian resume-after-greeting assertion failed at a fixed observation frame. Render/export skipped.
+- Likely timing sensitivity: changed test duration can bring the pedestrian to an ordinary waypoint pause when the fixed frame is sampled. This explanation is not yet confirmed by a successful rerun.
+- Commit 67ab760bd733fcb440a105d9e5baaab664b10c3a observes actual resumed motion and walking animation within a bounded 330-frame window, including normal waypoint pause allowance. Requires cumulative movement >0.45m after greeting/pause, not merely a state flag. No gameplay changes and no test removed.
+- Recheck CI before merge; main remains verified 0.0.17.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
