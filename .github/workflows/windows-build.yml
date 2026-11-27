@@ -146,6 +146,8 @@ jobs:
           test -s visual-capture/78-southwood-shelter.png
           test -s visual-capture/79-shelter-dark.png
           test -s visual-capture/80-shelter-flashlight.png
+          test -s visual-capture/81-cellar-entrance.png
+          test -s visual-capture/82-cellar-interior.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
