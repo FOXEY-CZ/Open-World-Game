@@ -459,7 +459,7 @@ func _build_hud() -> void:
 	if DisplayServer.is_touchscreen_available():
 		var jump := Button.new()
 		jump.text = "Jump / Brake"
-		jump.position = Vector2(20, 70)
+		jump.position = Vector2(20, 100)
 		jump.button_down.connect(func():
 			if player.driving:
 				car.brake = true
@@ -469,12 +469,12 @@ func _build_hud() -> void:
 		layer.add_child(jump)
 		var interact := Button.new()
 		interact.text = "Enter / Exit"
-		interact.position = Vector2(410, 70)
+		interact.position = Vector2(410, 100)
 		interact.pressed.connect(func(): interaction_requested = true)
 		layer.add_child(interact)
 		var view := Button.new()
 		view.text = "FPS / TPS"
-		view.position = Vector2(155, 70)
+		view.position = Vector2(155, 100)
 		view.pressed.connect(func():
 			if player.driving:
 				car.toggle_view()
@@ -483,7 +483,7 @@ func _build_hud() -> void:
 		layer.add_child(view)
 		var run := CheckButton.new()
 		run.text = "Run / Handbrake"
-		run.position = Vector2(280, 70)
+		run.position = Vector2(280, 100)
 		run.toggled.connect(func(on: bool):
 			if player.driving:
 				car.handbrake = on
@@ -492,16 +492,16 @@ func _build_hud() -> void:
 		layer.add_child(run)
 		var lights := Button.new()
 		lights.text = "Lights"
-		lights.position = Vector2(560,70)
+		lights.position = Vector2(560,100)
 		lights.pressed.connect(func(): car.toggle_headlights())
 		layer.add_child(lights)
 		var talk := Button.new()
 		talk.text = "Talk / Mluvit"
-		talk.position = Vector2(665,70)
+		talk.position = Vector2(665,100)
 		talk.pressed.connect(func(): greeting_requested = true)
 		layer.add_child(talk)
 		var signals := HBoxContainer.new()
-		signals.position = Vector2(20,110)
+		signals.position = Vector2(20,140)
 		for entry in [["Left",-1],["Right",1],["Hazard",2]]:
 			var signal_button := Button.new()
 			signal_button.text = entry[0]
@@ -511,6 +511,10 @@ func _build_hud() -> void:
 					car.toggle_indicator(signal_mode))
 			signals.add_child(signal_button)
 		layer.add_child(signals)
+		var outfit := Button.new()
+		outfit.text = "Outfit"
+		outfit.pressed.connect(func(): player.thermal.cycle_outfit())
+		signals.add_child(outfit)
 
 func _physics_process(_delta: float) -> void:
 	junction_control.update_traffic(traffic)
@@ -560,10 +564,14 @@ func _process(_delta: float) -> void:
 			if not nearby_name.is_empty():
 				hint += " | F: greet %s" % nearby_name
 		hud.text = "ROADS YET UNKNOWN  |  0.0.26  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), climate.summary_text(), weather.display_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
-		hud.text += "\n" + player.thermal.summary_text() + " | O: outfit"
+		hud.text += "\n" + player.thermal.summary_text() + (" | Outfit" if DisplayServer.is_touchscreen_available() else " | O: outfit")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_O:
+		player.thermal.cycle_outfit()
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not player.driving:
 		greeting_requested = true
