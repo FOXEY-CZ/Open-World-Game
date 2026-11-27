@@ -155,6 +155,13 @@
 - Added six material assignment assertions to existing 17 gameplay/landscape assertions, total expected 23. Version bumped to 0.0.9 on feature/materials-009. No scanned or imported production textures; actual appearance, shader compatibility and performance remain pending CI/render review.
 - Next: inspect PR checks and compare actual captures against verified 0.0.8; correct observed errors before merge. Main remains at verified 0.0.8.
 
+## 0.0.9 — Verified materials and merge (2026-11-27)
+
+- PR #3 run 46026378511 passed all 23 gameplay, landscape and surface profile assertions; real OpenGL Compatibility capture, Windows x64 export, checksum and Windows headless startup passed. One known dummy renderer teardown diagnostic remains an explicit warning after readiness markers.
+- Merged PR #3 into main at 34b84fb2e6e242d8915a86a89d832455ea977180. Windows artifact 15212750602 and screenshot artifact 15212440941 expire 2026-12-04.
+- Downloaded and inspected actual first-person and overview frames. Asphalt grain, roof tile courses and plaster differentiation are visible; some light facades and the distant terrain are still overbright, road markings are stark, and shader detail alone does not solve the primitive geometry. Actual capture HUD shows 7 FPS on the CPU software renderer, not a physical GPU benchmark.
+- Next: prioritize believable character geometry/animation and authored reusable assets over more procedural surface variations. Continue visual comparisons and test target Mobile renderer on real Windows/Android hardware. No Android export, production character, or multiplayer yet.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
