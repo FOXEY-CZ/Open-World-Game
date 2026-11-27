@@ -4,6 +4,7 @@ var rng := RandomNumberGenerator.new()
 var batches: Dictionary = {}
 var meshes: Dictionary = {}
 const FoliageShader = preload("res://shaders/foliage.gdshader")
+const BarkShader = preload("res://shaders/tree_bark.gdshader")
 var foliage_materials: Array[ShaderMaterial] = []
 var foliage_kinds: Dictionary = {}
 var snow_cover := 0.0
@@ -153,10 +154,13 @@ func _mesh(key: String) -> PrimitiveMesh:
 			sphere.rings = 5
 			mesh = sphere
 			color = Color("#425836") if key == "leaf_dark" else Color("#617447")
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
-		mat.roughness = 1.0
-		mesh.material = mat if key=="bark" else foliage_material(color,false,"evergreen" if key=="pine" else "leaf")
+		if key=="bark":
+			var bark := ShaderMaterial.new()
+			bark.shader = BarkShader
+			bark.set_shader_parameter("bark_color",color)
+			mesh.material = bark
+		else:
+			mesh.material = foliage_material(color,false,"evergreen" if key=="pine" else "leaf")
 		meshes[key] = mesh
 	return meshes[key]
 
@@ -225,6 +229,7 @@ func foliage_material(color: Color, grass: bool = false, kind: String = "leaf") 
 	mat.shader = FoliageShader
 	mat.set_shader_parameter("foliage_color",color)
 	mat.set_shader_parameter("rooted_grass",grass)
+	mat.set_shader_parameter("needle_foliage",kind=="evergreen")
 	mat.set_shader_parameter("seasonal_tint",seasonal_tint)
 	mat.set_shader_parameter("wind_vector",foliage_wind)
 	mat.set_shader_parameter("wind_phase",foliage_phase)
