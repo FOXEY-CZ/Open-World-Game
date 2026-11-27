@@ -3,6 +3,12 @@ extends Node3D
 var rng := RandomNumberGenerator.new()
 var batches: Dictionary = {}
 var meshes: Dictionary = {}
+const FoliageShader = preload("res://shaders/foliage.gdshader")
+var foliage_materials: Array[ShaderMaterial] = []
+var grass_count := 0
+var foliage_wind := Vector3.ZERO
+var foliage_phase := 0.0
+var seasonal_tint := Color.WHITE
 
 func _ready() -> void:
 	rng.seed = 831
@@ -21,6 +27,7 @@ func _ready() -> void:
 		p.y = _hill_height(p.x, p.z)
 		_tree(p, rng.randf_range(5.5, 10.0), i % 3, false)
 	_flush()
+	_build_grass()
 
 func _hill_height(x: float, z: float) -> float:
 	var outside := Vector2(maxf(absf(x) - 85.0, 0.0), maxf(absf(z) - 55.0, 0.0)).length()
@@ -72,7 +79,7 @@ func _mesh(key: String) -> PrimitiveMesh:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
 		mat.roughness = 1.0
-		mesh.material = mat
+		mesh.material = mat if key=="bark" else foliage_material(color)
 		meshes[key] = mesh
 	return meshes[key]
 
@@ -124,3 +131,56 @@ func _flush() -> void:
 		if key.ends_with("_far"):
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
+
+func foliage_material(color: Color, grass: bool = false) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = FoliageShader
+	mat.set_shader_parameter("foliage_color",color)
+	mat.set_shader_parameter("rooted_grass",grass)
+	mat.set_shader_parameter("seasonal_tint",seasonal_tint)
+	mat.set_shader_parameter("wind_vector",foliage_wind)
+	mat.set_shader_parameter("wind_phase",foliage_phase)
+	foliage_materials.append(mat)
+	return mat
+
+func update_foliage(wind: Vector3, phase: float) -> void:
+	foliage_wind = wind
+	foliage_phase = phase
+	for mat in foliage_materials:
+		mat.set_shader_parameter("wind_vector",wind)
+		mat.set_shader_parameter("wind_phase",phase)
+
+func set_seasonal_tint(tint: Color) -> void:
+	seasonal_tint = tint
+	for mat in foliage_materials:
+		mat.set_shader_parameter("seasonal_tint",tint)
+
+func _build_grass() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(foliage_material(Color("#647b42"),true))
+	for i in range(3):
+		var angle := float(i)*TAU/3.0
+		var across := Vector3(cos(angle),0,sin(angle))
+		var tip := Vector3(-sin(angle)*0.07,0.38,cos(angle)*0.07)
+		surface.add_vertex(-across*0.055)
+		surface.add_vertex(across*0.055)
+		surface.add_vertex(tip)
+	surface.generate_normals()
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = surface.commit()
+	group.instance_count = 480
+	var random := RandomNumberGenerator.new()
+	random.seed = 23023
+	for i in range(group.instance_count):
+		var side := -1.0 if i%2==0 else 1.0
+		var p := Vector3(side*random.randf_range(58.0,62.0),0.015,random.randf_range(-45.0,45.0))
+		var scale := random.randf_range(0.65,1.35)
+		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3.ONE*scale),p))
+	var node := MultiMeshInstance3D.new()
+	node.name = "VergeGrass"
+	node.multimesh = group
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	grass_count = group.instance_count
