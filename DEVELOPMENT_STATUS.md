@@ -10,6 +10,15 @@
 - No GitHub Pages or second repository planned.
 - Engine launch, rendering, exports and CI are not verified or configured yet.
 
+## 0.0.2 — Movement and local test street (2026-11-27)
+
+- Main scene switched to `scenes/prototype.tscn`; provisional title displayed in the game.
+- Source code added for a CharacterBody3D controller, walk/run/jump, collision, mouse look, switchable first/third-person cameras with a third-person spring arm, and placeholder avatar.
+- Touch drag movement/look and jump, sprint and view buttons are implemented in source; device behavior is untested.
+- Deterministic 120 × 100 m graybox street: road, sidewalks, markings, eight houses with roof/window/door details, 48 simple trees, street lamps, boundary collision, daylight and HUD with FPS counter.
+- The prototype is much smaller than the planned 0.25 km² milestone. Geometry and avatar are placeholders, not final realistic assets. No multiplayer, animation, vehicles, streaming, narrative or survival systems yet.
+- Added a manual GitHub Actions smoke workflow pinned to Godot 4.3 for headless import and startup. It has not been run or verified. Local environment lacks Godot and cannot download it; actual rendering, controls, runtime performance, Android and Windows exports remain unverified.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
@@ -38,13 +47,13 @@
 - Approved world and language identity: original English-sounding fictional settlement/street names, fictional businesses and vehicle brands, original currency and symbol, consistent road signage, original country name, flag and history. Czech and English game localization from the start, selectable subtitle language, English voice acting as a long-term goal. Localization-ready code from the first gameplay implementation; exact names, symbols, lore and localization workflow remain open.
 - Working game title selected by assistant at user's discretion: Roads Yet Unknown. Proposed tagline: Your world. Your choices. Your story. Preliminary public web search did not surface an exact game-title match; official trademark clearance, similar marks and domain availability remain unverified. Keep repository name unchanged for now.
 - Final map geography and precise scope remain open.
-- No gameplay or networking implemented yet.
+- No networking or advanced gameplay implemented yet; basic player movement and camera prototype source exists.
 
 ## Next milestone
-1. Define core gameplay priorities, map scope and story premise together.
-2. Choose a shared stable Godot 4 version and run the bootstrap locally.
-3. Set up headless import/smoke checks and native build automation.
-4. Create a playable visual-quality prototype and measure performance on real devices.
+1. Run the new headless smoke workflow and fix any failures; confirm the local Godot version.
+2. Test movement, cameras and actual rendering on Windows and later Android.
+3. Replace placeholder geometry with a small realistic visual benchmark; validate graphics budgets and performance.
+4. Add native build automation and multiplayer-ready architecture before expanding gameplay.
 
 ## Workflow
 Read this file and relevant source files before each development change. Update this file after each completed milestone. Distinguish implemented features from plans and verified test results from assumptions.
