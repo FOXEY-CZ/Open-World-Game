@@ -48,6 +48,8 @@ func validate(data: Variant, world) -> bool:
 		return false
 	if not p.get("first_person") is bool or not c.get("lights") is bool or not _integer(p.get("outfit"),0,2) or not _number(p.get("exposure"),-1.0,1.0):
 		return false
+	if c.has("fuel") and not _number(c.fuel,0.0,world.car.TANK_CAPACITY):
+		return false
 	if not _integer(t.get("day"),1,10000000) or not _number(t.get("hour"),0.0,24.0) or float(t.hour)>=24.0:
 		return false
 	if not w.get("profile") is String or not world.weather.PROFILES.has(w.profile):
