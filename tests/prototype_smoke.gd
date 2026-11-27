@@ -1339,6 +1339,18 @@ func _run() -> void:
 	touch_player.touch_move = Vector2.ZERO
 	print("Cellar ascent diagnostic: position=",touch_player.global_position," velocity=",touch_player.velocity," floor=",touch_player.is_on_floor()," terrain_lip=",country.southwood_height(-11.0,176.0))
 	_check(cellar_exited, "Player walks back up ramp to surface")
+	var transmitter_near := Vector3(-9,-2.95,190.8)
+	_check(not country.read_cellar(Vector3(-9,0.05,190.8),true) and not country.read_cellar(transmitter_near,false), "Transmitter cannot be inspected from surface or vehicle")
+	_check(not country.read_cellar(Vector3(-11,-2.95,185),true), "Transmitter requires close proximity")
+	_check(country.read_cellar(transmitter_near,true) and country.cellar_note_found and country.cellar_remaining>0.0, "Underground transmitter reveals fourth clue")
+	var transmitter_snapshot: Dictionary = slot.capture(session_world)
+	_check(transmitter_snapshot.exploration.cellar_note_found and slot.validate(transmitter_snapshot,session_world), "Save captures transmitter clue")
+	var invalid_transmitter: Dictionary = transmitter_snapshot.duplicate(true)
+	invalid_transmitter.exploration.cellar_note_found = "yes"
+	_check(not slot.validate(invalid_transmitter,session_world), "Malformed transmitter save flag rejected")
+	var transmitter_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	_check(transmitter_saved and slot.load_world(session_world) and country.cellar_note_found and country.cellar_remaining==0.0, "Transmitter clue restores without repeating notification")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
