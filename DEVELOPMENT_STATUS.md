@@ -585,6 +585,10 @@
 
 - Verified 0.0.43 Windows 46067737263 and Android 46067737190; merged PR #39 at 76f09c6ca39088431dbb2933ea2b5aa96ede1cb7. 0.0.44 ready for CI.
 
+## 0.0.45 — Vehicle rain visuals (2026-11-27)
+
+- 0.0.45 adds player rear tire spray using two CPUParticles3D emitters (disabled/24/48 particles per emitter on Low/Balanced/High; low retains an inactive allocation of 8). Emission responds to wet pavement, absolute speed and snow coverage, without altering physics. Player and NPC paint wetness approaches rain intensity over 8 seconds and dries over 90 seconds; shared per-car paint roughness and color change. Four new assertions (301 expected total), mandatory frame 67 for wet vehicle appearance; paused capture may not show live particles. No actual puddle contact, reflections, NPC spray, windshield droplets or wipers yet. Runtime appearance/performance unverified. Separate branch from exact 0.0.44 PR #40 head.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)
