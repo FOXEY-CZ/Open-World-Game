@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.11
+## Prototype 0.0.12
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -37,3 +37,5 @@ Open Actions → Windows prototype build → select a successful run (or Run wor
 0.0.10: original procedural ring-mesh character, clothed proportions, face and clothing details, ankle joints and improved locomotion. The fourth character close-up capture and both additional assertions passed in the Windows build workflow. This is not a continuous skinned production model.
 
 0.0.11 adds one original prototype car behind the spawn point: approach it and press E to enter, WASD to steer/accelerate/reverse, Space to brake, E again while stationary to exit. Touch drag and entry/brake buttons are implemented but not device-tested. Kinematic flat-road motion, swept body collision and chase camera; no suspension, traffic, cockpit or seated driver model. All nine vehicle assertions and the fifth driving screenshot passed CI validation. Physical Windows GPU and touch input remain untested.
+
+0.0.12 adds a tapered procedural body shell, transparent cabin panels, seats, dashboard, animated steering wheel, live digital speed display and driver camera. Press V while driving (or the FPS/TPS touch button) to toggle the cockpit view. Six rendered captures and five additional cockpit assertions are pending CI validation. No seated driver, operational mirrors, door animation or simulation-grade vehicle physics yet.

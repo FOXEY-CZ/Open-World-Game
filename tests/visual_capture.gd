@@ -51,6 +51,10 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("05-driving.png")):
 		quit(1)
 		return
+	car.toggle_view()
+	if not await _save_frame(folder.path_join("06-cockpit.png")):
+		quit(1)
+		return
 	quit(0)
 
 func _save_frame(path: String) -> bool:
