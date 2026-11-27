@@ -36,7 +36,8 @@
 - Approved first-region direction: a small coastal town as the central settlement, two villages, farms and countryside, extensive forest and hills, coast, lake and river, industrial zone and abandoned/mysterious locations, road and rail network, hospital/police/fire services, shops, restaurants and fuel stations. Exact geography, settlement names and density remain open; scale and content are subject to performance and prototyping. This is a design goal, not an implemented map.
 - Approved architectural direction: a coherent original blend of American, European and Scandinavian architecture, adapted to the fictional country rather than copying a real country. Original road signage, commercial brands and currency; detailed regional style guide and names remain open.
 - Approved world and language identity: original English-sounding fictional settlement/street names, fictional businesses and vehicle brands, original currency and symbol, consistent road signage, original country name, flag and history. Czech and English game localization from the start, selectable subtitle language, English voice acting as a long-term goal. Localization-ready code from the first gameplay implementation; exact names, symbols, lore and localization workflow remain open.
-- Final map geography, precise scope and game title remain open.
+- Working game title selected by assistant at user's discretion: Roads Yet Unknown. Proposed tagline: Your world. Your choices. Your story. Preliminary public web search did not surface an exact game-title match; official trademark clearance, similar marks and domain availability remain unverified. Keep repository name unchanged for now.
+- Final map geography and precise scope remain open.
 - No gameplay or networking implemented yet.
 
 ## Next milestone
