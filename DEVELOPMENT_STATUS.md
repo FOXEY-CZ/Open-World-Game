@@ -421,6 +421,13 @@
 - Known single dummy renderer shutdown diagnostic remains. Physical GPU/mobile, Android, production assets and multiplayer outstanding.
 - Next: seasonal daylight and basic player temperature/comfort gameplay, then persistence and larger playable-world foundations. Visual asset quality remains a major unfinished area.
 
+## 0.0.26 — Seasonal daylight and player thermal condition (2026-11-27)
+
+- Regional calendar now drives continuously varying 8.5–15.5-hour daylight and noon sun altitude 28–70 degrees; summer sunrise 04:15/sunset 19:45, winter 07:45/16:15. Symmetric simplified sun path, not astronomical latitude model. Existing time length unchanged; lamps follow solar elevation.
+- Lightweight signed exposure meter (-1 cold, +1 hot), wind/rain cooling, three freely selectable insulation presets (Light/Everyday/Winter) via O or touch Outfit. Prolonged discomfort reduces movement speed by at most 22%, brief exposure no penalty, comfortable conditions recover quickly. Vehicle cabin is provisionally idealized 20 C shelter, no actual HVAC. No health damage, death, wardrobe visuals/inventory, medical model or enterable building shelter. Tuning choices provisional; consistent with streamlined action-focused survival.
+- Fourteen additional checks (163 expected total) covering seasonal daylight, sunlight/lamp response, cold/heat protection, comfort recovery, actual walking-speed effect, clothing validation. Legacy fixed-daylight assertions explicitly use 12-hour baseline; render captures 31/32 compare 19:00 in summer and winter. CI pending.
+- Version 0.0.26 feature/seasonal-daylight-026; main stays verified 0.0.25. Device performance, actual clothing meshes, production assets, Android and multiplayer remain outstanding.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)

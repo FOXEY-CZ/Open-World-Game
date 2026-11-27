@@ -51,6 +51,8 @@ func refresh() -> void:
 	var rainfall: float = weather.state.y
 	temperature_c = seasonal_mean+daily_cycle*lerpf(6.0,2.0,cloud)-rainfall*2.0
 	weather.set_air_temperature(temperature_c)
+	var seasonal_sun := cos((float(index)-135.0)*TAU/YEAR_DAYS)
+	clock.set_seasonal_sun(12.0+seasonal_sun*3.5,49.0+seasonal_sun*21.0)
 	landscape.set_climate_palette(leaf_color,evergreen_color,grass_color)
 	for material in materials.values():
 		if material is ShaderMaterial and int(material.get_shader_parameter("surface_kind"))==1:

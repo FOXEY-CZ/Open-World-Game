@@ -115,12 +115,12 @@ func _capture() -> void:
 	camera.look_at(Vector3(-2,1,-17))
 	camera.fov = 70.0
 	camera.make_current()
-	for sample in [[17.8,"12-sunset.png"],[0.0,"13-night.png"],[7.0,"14-sunrise.png"]]:
+	for sample in [[world.world_clock.sunset_hour()-0.2,"12-sunset.png"],[0.0,"13-night.png"],[world.world_clock.sunrise_hour()+1.0,"14-sunrise.png"]]:
 		world.world_clock.set_hour(float(sample[0]))
 		if not await _save_frame(folder.path_join(str(sample[1]))):
 			quit(1)
 			return
-	world.world_clock.set_hour(20.0)
+	world.world_clock.set_hour(world.world_clock.sunset_hour()+1.3)
 	camera.global_position = Vector3(3,3,28)
 	camera.look_at(Vector3(-2,3,-20))
 	camera.fov = 78.0
@@ -237,6 +237,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("30-thaw.png")):
 		quit(1)
 		return
+	world.weather.set_weather("Clear",true)
+	world.weather.snow_cover = 0.0
+	world.weather.wetness = 0.0
+	world.weather._apply()
+	camera.global_position = Vector3(3,3,28)
+	camera.look_at(Vector3(-2,1,-20))
+	camera.fov = 70.0
+	camera.make_current()
+	for sample in [[1,"31-summer-evening.png"],[181,"32-winter-evening.png"]]:
+		world.world_clock.day = int(sample[0])
+		world.world_clock.set_hour(19.0)
+		world.climate.refresh()
+		if not await _save_frame(folder.path_join(str(sample[1]))):
+			quit(1)
+			return
 	quit(0)
 
 func _save_frame(path: String) -> bool:

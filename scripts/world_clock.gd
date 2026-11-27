@@ -24,6 +24,26 @@ var night_visibility := 0.0
 var observer_position := Vector3.ZERO
 var cloud_cover := 0.0
 var weather_fog := 0.0
+var daylight_hours := 12.0
+var noon_altitude := 65.0
+
+func sunrise_hour() -> float:
+	return 12.0-daylight_hours*0.5
+
+func sunset_hour() -> float:
+	return 12.0+daylight_hours*0.5
+
+func solar_elevation() -> float:
+	var distance := absf(hour-12.0)
+	var half_day := daylight_hours*0.5
+	if distance<=half_day:
+		return cos(distance/half_day*PI*0.5)
+	return -sin((distance-half_day)/(12.0-half_day)*PI*0.5)
+
+func set_seasonal_sun(hours: float, altitude: float) -> void:
+	daylight_hours = clampf(hours,6.0,18.0)
+	noon_altitude = clampf(altitude,15.0,80.0)
+	_apply()
 
 func configure(sun_node: DirectionalLight3D, env: Environment) -> void:
 	sun = sun_node
@@ -145,10 +165,10 @@ func _process(delta: float) -> void:
 		_apply()
 
 func _apply() -> void:
-	var elevation := sin((hour-6.0)*TAU/24.0)
+	var elevation := solar_elevation()
 	daylight = smoothstep(-0.15,0.30,elevation)
 	var twilight := smoothstep(-0.20,0.02,elevation)*(1.0-smoothstep(0.02,0.42,elevation))
-	sun.rotation_degrees = Vector3(-maxf(elevation*65.0,0.1),fposmod((hour-6.0)*15.0-100.0,360.0),0)
+	sun.rotation_degrees = Vector3(-maxf(elevation*noon_altitude,0.1),fposmod((hour-sunrise_hour())*180.0/daylight_hours-100.0,360.0),0)
 	sun.light_energy = 0.82*smoothstep(-0.02,0.25,elevation)*lerpf(1.0,0.24,cloud_cover)
 	sun.light_color = Color("#fff1da").lerp(Color("#ffad72"),twilight)
 	sun.visible = sun.light_energy > 0.002

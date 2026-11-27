@@ -96,6 +96,8 @@ jobs:
           test -s visual-capture/28-snowfall.png
           test -s visual-capture/29-snowy-woodland.png
           test -s visual-capture/30-thaw.png
+          test -s visual-capture/31-summer-evening.png
+          test -s visual-capture/32-winter-evening.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
