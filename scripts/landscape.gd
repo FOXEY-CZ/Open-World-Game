@@ -29,7 +29,7 @@ func _ready() -> void:
 		var d := rng.randf_range(78, 155)
 		var p := Vector3(cos(a) * d, 0, sin(a) * d)
 		# Keep distant trees outside the playable boundary.
-		if absf(p.x) < 84.0 and p.z > -54.0 and p.z < 265.0:
+		if absf(p.x) < 84.0 and p.z > -54.0 and p.z < 325.0:
 			continue
 		p.y = _hill_height(p.x, p.z)
 		_tree(p, rng.randf_range(5.5, 10.0), i % 3, false)
@@ -41,7 +41,7 @@ func _ready() -> void:
 	_build_canopy_details()
 
 func _hill_height(x: float, z: float) -> float:
-	var outside := Vector2(maxf(absf(x)-85.0,0.0),maxf(maxf(-z-55.0,z-265.0),0.0)).length()
+	var outside := Vector2(maxf(absf(x)-85.0,0.0),maxf(maxf(-z-55.0,z-325.0),0.0)).length()
 	var edge := smoothstep(5.0, 55.0, outside)
 	var distant := smoothstep(25.0,95.0,outside)
 	var ridges := 3.2*sin(x*0.052+z*0.019)+2.0*cos(z*0.073-x*0.027)
@@ -96,7 +96,7 @@ func _build_horizon_forest() -> void:
 			match side:
 				0: p = Vector3(85.0+distance,0,along+40.0)
 				1: p = Vector3(-85.0-distance,0,along+40.0)
-				2: p = Vector3(along,0,265.0+distance)
+				2: p = Vector3(along,0,325.0+distance)
 				3: p = Vector3(along,0,-55.0-distance)
 			p.y = _hill_height(p.x,p.z)
 			var h := random.randf_range(7.0,12.0)*(0.86+0.20*sin(float(column)*1.8+row))

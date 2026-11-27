@@ -88,7 +88,7 @@ func _run() -> void:
 		for batch in [horizon_pines,horizon_broadleaf]:
 			for i in range(batch.multimesh.instance_count):
 				var p: Vector3 = batch.multimesh.get_instance_transform(i).origin
-				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=265.0:
+				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=325.0:
 					outside = false
 		_check(outside, "Horizon woodland stays outside playable rectangle")
 		var woodland_roots := landscape.get_node("WoodlandRoots") as MultiMeshInstance3D
@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==9 and country.tree_count==24, "Nine country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==10 and country.tree_count==24, "Ten country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1078,7 +1078,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==260.0 and country.AREA==33600.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==320.0 and country.AREA==43200.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1095,6 +1095,17 @@ func _run() -> void:
 	var ridge_snapshot: Dictionary = slot.capture(session_world)
 	ridge_snapshot.player.position = [14.0,0.05,230.0]
 	_check(slot.validate(ridge_snapshot,session_world), "Ridge coordinates accepted by save validation")
+	_check(is_equal_approx(country.quarry_height(44,260),country.ridge_forest_height(44,260)), "Quarry terrain matches former southern boundary")
+	var quarry_ground_ray := PhysicsRayQueryParameters3D.create(Vector3(14,5,290),Vector3(14,-2,290),4)
+	var quarry_ground_hit: Dictionary = country_space.intersect_ray(quarry_ground_ray)
+	_check(not quarry_ground_hit.is_empty() and absf(quarry_ground_hit.position.y-country.quarry_height(14,290))<0.03, "Quarry floor has physical collision")
+	_check(country.quarry_height(-32,290)-country.quarry_height(14,290)>3.0 and country.quarry_rock_count==64, "Quarry has stepped rock banks and rubble")
+	_check(country.driving_surface_at(Vector2(14,270))=="gravel" and country.driving_surface_at(Vector2(14,258))=="gravel", "Quarry haul road joins forest trail")
+	var quarry_snapshot: Dictionary = slot.capture(session_world)
+	quarry_snapshot.player.position = [14.0,0.05,290.0]
+	_check(slot.validate(quarry_snapshot,session_world) and country.contains_position(Vector3(14,0,290)), "Quarry coordinates accepted by local save")
+	country.update_discovery(0.0,Vector3(14,0.05,290),true)
+	_check(country.quarry_discovered and country.discovery_name=="Abandoned Quarry" and slot.capture(session_world).exploration.quarry_discovered, "Quarry discovery registers and persists")
 	var lookout_entrance := PhysicsRayQueryParameters3D.create(Vector3(27,2.7,246),Vector3(29,2.7,246),1)
 	var lookout_wall_ray := PhysicsRayQueryParameters3D.create(Vector3(31,2.7,242),Vector3(31,2.7,244),1)
 	_check(country.lookout_wall_count==10 and country_space.intersect_ray(lookout_entrance).is_empty() and not country_space.intersect_ray(lookout_wall_ray).is_empty(), "Lookout has open entrance and solid timber walls")
@@ -1356,7 +1367,7 @@ func _run() -> void:
 	blocked_pond_car.car.position = [51.0,0.02,126.0]
 	_check(not slot._safe_positions(blocked_pond_car,session_world), "Vehicle saves inside the pond patch are rejected")
 	var beyond_country: Dictionary = slot.capture(session_world)
-	beyond_country.player.position = [0.0,0.05,270.0]
+	beyond_country.player.position = [0.0,0.05,330.0]
 	_check(not slot.validate(beyond_country,session_world), "Out-of-bounds country position rejected")
 	touch_player.global_position = Vector3(-11,0.12,174)
 	touch_player.rotation.y = PI

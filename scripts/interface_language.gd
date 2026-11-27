@@ -57,6 +57,7 @@ const CZECH := {
 	"Inspect wall mechanism": "Prozkoumat mechanismus ve zdi",
 	"E: inspect wall mechanism": "E: prozkoumat mechanismus ve zdi",
 	"Southwood Lookout": "Pozorovatelna Southwood",
+	"Abandoned Quarry": "Opuštěný kamenolom",
 	"Southwood Rock Shelter": "Skalní úkryt Southwood",
 	"Read field report": "Přečíst terénní zprávu",
 	"E: read field report": "E: přečíst terénní zprávu",
