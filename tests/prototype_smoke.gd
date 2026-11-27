@@ -78,6 +78,9 @@ func _run() -> void:
 				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=145.0:
 					outside = false
 		_check(outside, "Horizon woodland stays outside playable rectangle")
+		var pine_mesh := horizon_pines.multimesh.mesh as ArrayMesh
+		var leaf_mesh := horizon_broadleaf.multimesh.mesh as ArrayMesh
+		_check(pine_mesh!=null and leaf_mesh!=null and pine_mesh.surface_get_array_index_len(0)==540 and leaf_mesh.surface_get_array_index_len(0)==420, "Custom horizon crowns retain compact triangle budgets")
 		_check(landscape._hill_height(80.0, 50.0) < 0.0 and landscape._hill_height(-80.0, -50.0) < 0.0, "Backdrop stays below playable corners")
 	for profile in [[Color("#59644b"), 1], [Color("#414348"), 2], [Color("#a5a29a"), 3], [Color("#b4b2a1"), 4], [Color("#56514e"), 5], [Color("#e5d7a4"), 6]]:
 		var material := world._material(profile[0]) as ShaderMaterial
@@ -342,6 +345,7 @@ func _run() -> void:
 	clock.set_hour(12.0)
 	_check(clock.sun.visible and clock.sun.light_energy>0.7 and clock.daylight>0.95 and clock.active_lamp_count()==0, "Noon sun and unlit street lamps")
 	var noon_ambient: float = clock.environment.ambient_light_energy
+	_check(noon_ambient<=0.301 and noon_ambient>0.20, "Daylight ambient fill uses restrained palette")
 	var noon_sky: Color = clock.sky_material.sky_top_color
 	clock.set_hour(0.0)
 	_check(not clock.sun.visible and clock.sun.light_energy<0.01 and clock.daylight<0.01, "Midnight sunlight disabled")
