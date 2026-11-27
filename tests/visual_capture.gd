@@ -74,6 +74,13 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("07-pedestrians.png")):
 		quit(1)
 		return
+	var traffic_car = world.traffic[1]
+	camera.global_position = traffic_car.global_position + Vector3(7,4.2,-7)
+	camera.look_at(traffic_car.global_position + Vector3(0,0.6,1.5))
+	camera.make_current()
+	if not await _save_frame(folder.path_join("08-traffic.png")):
+		quit(1)
+		return
 	quit(0)
 
 func _save_frame(path: String) -> bool:
