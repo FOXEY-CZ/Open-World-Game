@@ -1,0 +1,64 @@
+name: Windows prototype build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'export_presets.cfg'
+      - '.github/workflows/windows-build.yml'
+permissions:
+  contents: read
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GODOT_VERSION: "4.3"
+      GODOT: /tmp/godot/Godot_v4.3-stable_linux.x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned engine and Windows export template
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          curl --fail --location --retry 3 "$BASE/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x "$GODOT"
+          curl --fail --location --retry 3 "$BASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -o /tmp/templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          unzip -q /tmp/templates.tpz templates/windows_release_x86_64.exe -d /tmp/godot-templates
+          cp /tmp/godot-templates/templates/windows_release_x86_64.exe "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
+          "$GODOT" --version
+      - name: Import and test game
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT" --headless --path . --editor --import 2>&1 | tee /tmp/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log; then exit 1; fi
+          timeout 45s "$GODOT" --headless --path . --script res://tests/prototype_smoke.gd 2>&1 | tee /tmp/smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/smoke.log; then exit 1; fi
+          grep -F 'Prototype smoke: 0 failures' /tmp/smoke.log
+      - name: Export Windows x86_64
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/windows
+          "$GODOT" --headless --path . --export-release "Windows Desktop" build/windows/RoadsYetUnknown.exe 2>&1 | tee /tmp/export.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/export.log; then exit 1; fi
+          test -s build/windows/RoadsYetUnknown.exe
+          file build/windows/RoadsYetUnknown.exe | grep -E 'PE32\+.*x86-64'
+          git rev-parse HEAD > build/windows/SOURCE_COMMIT.txt
+          printf 'Roads Yet Unknown - private unsigned development build\nWASD move | Mouse look | Shift sprint | Space jump | V FPS/TPS | Esc release mouse\nWindows x86_64 with Vulkan-capable graphics required for the selected renderer.\n' > build/windows/START_HERE.txt
+          cd build/windows
+          sha256sum RoadsYetUnknown.exe > SHA256SUMS.txt
+      - name: Upload Windows prototype
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoadsYetUnknown-Windows-x64
+          path: build/windows/
+          if-no-files-found: error
+          retention-days: 7
