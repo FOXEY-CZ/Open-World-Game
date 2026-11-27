@@ -3,6 +3,9 @@ extends Node3D
 const PlayerScript = preload("res://scripts/player.gd")
 const SurfaceDetail = preload("res://shaders/surface_detail.gdshader")
 const LandscapeScript = preload("res://scripts/landscape.gd")
+const VehicleScript = preload("res://scripts/test_vehicle.gd")
+var car: VehicleScript
+var interaction_message := ""
 var player: PlayerScript
 var hud: Label
 var move_finger := -1
@@ -21,6 +24,10 @@ func _ready() -> void:
 	player.name = "Player"
 	player.position = Vector3(0, 1, 16)
 	add_child(player)
+	car = VehicleScript.new()
+	car.name = "TestCar"
+	car.position = Vector3(2.15, 0.02, 26.0)
+	add_child(car)
 	_build_hud()
 	startup_check = "--verify-startup" in OS.get_cmdline_user_args()
 	if startup_check:
@@ -271,6 +278,41 @@ func _gable(p: Vector3, z: float, color: Color) -> void:
 	instance.position = p
 	add_child(instance)
 
+func interact_vehicle() -> bool:
+	if not is_instance_valid(car) or not is_instance_valid(player):
+		return false
+	if player.driving:
+		if absf(car.speed) > 0.8:
+			interaction_message = "Stop the car before exiting / Nejdrive zastav"
+			return false
+		var shape := CapsuleShape3D.new()
+		shape.radius = 0.32
+		shape.height = 1.8
+		for side in [-1.0, 1.0]:
+			var candidate := car.to_global(Vector3(side * 1.65, 0.04, 0.0))
+			var query := PhysicsShapeQueryParameters3D.new()
+			query.shape = shape
+			query.transform = Transform3D(Basis.IDENTITY, candidate + Vector3(0, 0.93, 0))
+			query.exclude = [player.get_rid()]
+			if get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+				car.set_occupied(false)
+				player.global_position = candidate
+				player.rotation.y = car.rotation.y
+				player.set_driving(false)
+				interaction_message = ""
+				return true
+		interaction_message = "Exit blocked / Vystup blokovan"
+		return false
+	var local := car.to_local(player.global_position)
+	if absf(local.x) > 2.4 or absf(local.z) > 3.0 or absf(local.y) > 1.0:
+		return false
+	if absf(car.speed) > 0.8:
+		return false
+	player.set_driving(true)
+	car.set_occupied(true)
+	interaction_message = ""
+	return true
+
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -284,8 +326,18 @@ func _build_hud() -> void:
 		var jump := Button.new()
 		jump.text = "Jump / Skok"
 		jump.position = Vector2(20, 70)
-		jump.pressed.connect(func(): player.jump_requested = true)
+		jump.pressed.connect(func():
+			if player.driving:
+				car.brake = true
+			else:
+				player.jump_requested = true)
+		jump.button_up.connect(func(): car.brake = false)
 		layer.add_child(jump)
+		var interact := Button.new()
+		interact.text = "Enter / Exit"
+		interact.position = Vector2(410, 70)
+		interact.pressed.connect(func(): interact_vehicle())
+		layer.add_child(interact)
 		var view := Button.new()
 		view.text = "FPS / TPS"
 		view.position = Vector2(155, 70)
@@ -312,10 +364,20 @@ func _physics_process(_delta: float) -> void:
 func _process(_delta: float) -> void:
 	if is_instance_valid(hud):
 		var hint := "Left drag: move | Right drag: look" if DisplayServer.is_touchscreen_available() else "WASD | Shift | Space | V: FPS/TPS | Esc: mouse"
-		hud.text = "ROADS YET UNKNOWN  |  0.0.10  |  %s  |  %d FPS\n%s" % ["FPS" if player.first_person else "TPS", Engine.get_frames_per_second(), hint]
+		var mode := "FPS" if player.first_person else "TPS"
+		if player.driving:
+			mode = "DRIVE  |  %d km/h" % roundi(absf(car.speed) * 3.6)
+			hint = "WASD: drive | Space: brake | E: exit" if not DisplayServer.is_touchscreen_available() else "Left drag: steer/drive | brake | Enter/Exit"
+		else:
+			hint += " | E: enter car"
+		hud.text = "ROADS YET UNKNOWN  |  0.0.11  |  %s  |  %d FPS\n%s\n%s" % [mode, Engine.get_frames_per_second(), hint, interaction_message]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E:
+		interact_vehicle()
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
@@ -328,10 +390,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.index == move_finger:
 				move_finger = -1
 				player.touch_move = Vector2.ZERO
+				car.drive_axis = Vector2.ZERO
 			if event.index == look_finger:
 				look_finger = -1
 	elif event is InputEventScreenDrag:
 		if event.index == move_finger:
-			player.touch_move = ((event.position - move_origin) / 85.0).limit_length()
+			var axis := ((event.position - move_origin) / 85.0).limit_length()
+			if player.driving:
+				car.drive_axis = axis
+			else:
+				player.touch_move = axis
 		elif event.index == look_finger:
 			player.look(event.relative)
