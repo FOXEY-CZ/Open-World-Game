@@ -8,6 +8,7 @@ const WALK := 4.2
 const RUN := 7.0
 const JUMP := 4.6
 var pitch := -0.12
+var look_sensitivity := 1.0
 var first_person := false
 var touch_move := Vector2.ZERO
 var touch_sprint := false
@@ -68,8 +69,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func look(delta: Vector2) -> void:
 	if driving:
 		return
-	rotate_y(-delta.x * 0.003)
-	pitch = clampf(pitch - delta.y * 0.003, -1.25, 1.1)
+	rotate_y(-delta.x * 0.003 * look_sensitivity)
+	pitch = clampf(pitch - delta.y * 0.003 * look_sensitivity, -1.25, 1.1)
 	pivot.rotation.x = pitch
 
 func toggle_camera() -> void:
