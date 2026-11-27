@@ -439,6 +439,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("61-morning-mist.png")):
 		quit(1)
 		return
+	var night_clock = session.world.world_clock
+	night_clock.day = 1
+	night_clock.cloud_cover = 0.0
+	night_clock.set_hour(0.0)
+	night_clock.celestial.global_position = quality_camera.global_position
+	quality_camera.look_at(night_clock.moon.global_position)
+	if not await _save_frame(folder.path_join("62-full-moon.png")):
+		quit(1)
+		return
+	night_clock.day = 8
+	night_clock.set_hour(0.0)
+	quality_camera.look_at(night_clock.moon.global_position)
+	if not await _save_frame(folder.path_join("63-quarter-moon.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
