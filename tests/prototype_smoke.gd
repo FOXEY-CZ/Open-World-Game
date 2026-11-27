@@ -88,7 +88,7 @@ func _run() -> void:
 		for batch in [horizon_pines,horizon_broadleaf]:
 			for i in range(batch.multimesh.instance_count):
 				var p: Vector3 = batch.multimesh.get_instance_transform(i).origin
-				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=145.0:
+				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=205.0:
 					outside = false
 		_check(outside, "Horizon woodland stays outside playable rectangle")
 		var woodland_roots := landscape.get_node("WoodlandRoots") as MultiMeshInstance3D
@@ -1078,6 +1078,14 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
+	_check(country.SOUTH_END==200.0 and country.AREA==24000.0 and country.southwood_tree_count==48, "Southwood expands playable terrain and adds 48 trees")
+	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
+	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
+	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
+	_check(session_world.road_network.is_road(Vector2(0,150)) and country.contains_position(Vector3(30,0,180)) and session_world.landscape._hill_height(0,190)<0.0, "Road crosses former boundary and backdrop stays below Southwood")
+	var southwood_snapshot: Dictionary = slot.capture(session_world)
+	southwood_snapshot.player.position = [30.0,0.05,180.0]
+	_check(slot.validate(southwood_snapshot,session_world), "New southern coordinates accepted by local save validation")
 	var soil_material := session_world._material(Color("#655645")) as ShaderMaterial
 	var gravel_material := session_world._material(Color("#8c8370")) as ShaderMaterial
 	_check(soil_material!=null and gravel_material!=null and int(soil_material.get_shader_parameter("surface_kind"))==7 and int(gravel_material.get_shader_parameter("surface_kind"))==8, "Farm soil and gravel use separate material profiles")
@@ -1272,7 +1280,7 @@ func _run() -> void:
 	blocked_pond_car.car.position = [51.0,0.02,126.0]
 	_check(not slot._safe_positions(blocked_pond_car,session_world), "Vehicle saves inside the pond patch are rejected")
 	var beyond_country: Dictionary = slot.capture(session_world)
-	beyond_country.player.position = [0.0,0.05,150.0]
+	beyond_country.player.position = [0.0,0.05,210.0]
 	_check(not slot.validate(beyond_country,session_world), "Out-of-bounds country position rejected")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
