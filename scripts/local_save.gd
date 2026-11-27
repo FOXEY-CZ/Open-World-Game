@@ -1,0 +1,175 @@
+extends RefCounted
+## Local prototype save only; never trusted by future public servers.
+const VERSION := 1
+const DEFAULT_PATH := "user://personal_world.json"
+const MAX_BYTES := 65536
+var path := DEFAULT_PATH
+var message := ""
+
+func _vec(v: Vector3) -> Array:
+	return [v.x,v.y,v.z]
+
+func _number(value: Variant, low: float, high: float) -> bool:
+	return (value is int or value is float) and is_finite(float(value)) and float(value)>=low and float(value)<=high
+
+func _integer(value: Variant, low: int, high: int) -> bool:
+	return _number(value,low,high) and float(value)==floor(float(value))
+
+func _vector(value: Variant, lo: Vector3, hi: Vector3) -> bool:
+	return value is Array and value.size()==3 and _number(value[0],lo.x,hi.x) and _number(value[1],lo.y,hi.y) and _number(value[2],lo.z,hi.z)
+
+func _to_vec(value: Array) -> Vector3:
+	return Vector3(float(value[0]),float(value[1]),float(value[2]))
+
+func capture(world) -> Dictionary:
+	return {
+		"version": VERSION,
+		"player": {"position":_vec(world.player.global_position),"yaw":wrapf(world.player.rotation.y,-PI,PI),"pitch":world.player.pitch,"first_person":world.player.first_person,"outfit":world.player.thermal.outfit,"exposure":world.player.thermal.exposure},
+		"car": {"position":_vec(world.car.global_position),"yaw":wrapf(world.car.rotation.y,-PI,PI),"lights":world.car.headlights_on},
+		"clock": {"day":world.world_clock.day,"hour":world.world_clock.hour},
+		"weather": {"profile":world.weather.target_name,"state":_vec(world.weather.state),"wetness":world.weather.wetness,"snow":world.weather.snow_cover,"remaining":world.weather.remaining,"wind_time":world.weather.wind_time,"random_state":str(world.weather.random.state)}
+	}
+
+func validate(data: Variant, world) -> bool:
+	if not data is Dictionary or not _integer(data.get("version"),VERSION,VERSION):
+		return false
+	for key in ["player","car","clock","weather"]:
+		if not data.get(key) is Dictionary:
+			return false
+	var p: Dictionary = data.player
+	var c: Dictionary = data.car
+	var t: Dictionary = data.clock
+	var w: Dictionary = data.weather
+	var low := Vector3(-78.0,-0.1,-48.0)
+	var high := Vector3(78.0,0.5,48.0)
+	if not _vector(p.get("position"),low,high) or not _vector(c.get("position"),low,high):
+		return false
+	if not _number(p.get("yaw"),-PI-0.01,PI+0.01) or not _number(c.get("yaw"),-PI-0.01,PI+0.01) or not _number(p.get("pitch"),-1.25,1.1):
+		return false
+	if not p.get("first_person") is bool or not c.get("lights") is bool or not _integer(p.get("outfit"),0,2) or not _number(p.get("exposure"),-1.0,1.0):
+		return false
+	if not _integer(t.get("day"),1,10000000) or not _number(t.get("hour"),0.0,24.0) or float(t.hour)>=24.0:
+		return false
+	if not w.get("profile") is String or not world.weather.PROFILES.has(w.profile):
+		return false
+	if not _vector(w.get("state"),Vector3.ZERO,Vector3.ONE) or not _number(w.get("wetness"),0.0,1.0) or not _number(w.get("snow"),0.0,1.0):
+		return false
+	if not _number(w.get("remaining"),0.0,360.0) or not _number(w.get("wind_time"),0.0,1000000000.0):
+		return false
+	return w.get("random_state") is String and w.random_state.length()<=20 and w.random_state.is_valid_int() and str(w.random_state.to_int())==w.random_state
+
+func _read(file_path: String, world) -> Dictionary:
+	if not FileAccess.file_exists(file_path):
+		return {}
+	var file := FileAccess.open(file_path,FileAccess.READ)
+	if file==null or file.get_length()>MAX_BYTES:
+		return {}
+	var data: Variant = JSON.parse_string(file.get_as_text())
+	return data if validate(data,world) else {}
+
+func _safe_positions(data: Dictionary, world) -> bool:
+	var p := _to_vec(data.player.position)
+	var c := _to_vec(data.car.position)
+	p.y = 0.05
+	c.y = 0.02
+	var car_basis := Basis(Vector3.UP,float(data.car.yaw))
+	var relative := car_basis.inverse()*(p-c)
+	if absf(relative.x)<1.25 and absf(relative.z)<2.52:
+		return false
+	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.exclude = [world.player.get_rid(),world.car.get_rid()]
+	query.collision_mask = 3
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.32
+	capsule.height = 1.8
+	query.shape = capsule
+	query.transform = Transform3D(Basis.IDENTITY,p+Vector3(0,0.93,0))
+	if not space.intersect_shape(query,1).is_empty():
+		return false
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.82,1.35,4.35)
+	query.shape = box
+	query.transform = Transform3D(car_basis,c+Vector3(0,0.70,0))
+	return space.intersect_shape(query,1).is_empty()
+
+func save_world(world) -> bool:
+	if world.player.driving or not world.player.is_on_floor() or absf(world.car.speed)>0.1:
+		message = "Stop and stand on solid ground before saving"
+		return false
+	var data := capture(world)
+	if not validate(data,world) or not _safe_positions(data,world):
+		message = "Cannot save here; move to an open area"
+		return false
+	var temp := path+".tmp"
+	var file := FileAccess.open(temp,FileAccess.WRITE)
+	if file==null:
+		message = "Save could not be opened"
+		return false
+	file.store_string(JSON.stringify(data))
+	file.flush()
+	var write_error := file.get_error()
+	file.close()
+	if write_error!=OK or _read(temp,world).is_empty():
+		message = "Save write failed"
+		return false
+	# Keep the last valid snapshot, never replace it with a malformed primary.
+	if not _read(path,world).is_empty():
+		if DirAccess.copy_absolute(path,path+".bak")!=OK:
+			message = "Backup failed; previous save retained"
+			return false
+	if DirAccess.rename_absolute(temp,path)!=OK:
+		message = "Save replacement failed"
+		return false
+	message = "Personal world saved"
+	return true
+
+func load_world(world) -> bool:
+	var data := _read(path,world)
+	var recovered := false
+	if data.is_empty():
+		data = _read(path+".bak",world)
+		recovered = not data.is_empty()
+	if data.is_empty():
+		message = "No valid personal world save"
+		return false
+	if not _safe_positions(data,world):
+		message = "Saved position is blocked; load not applied"
+		return false
+	# Validate everything before changing the live world. Never restore motion.
+	world.car.set_occupied(false)
+	world.player.set_driving(false)
+	world.player.global_position = _to_vec(data.player.position)
+	world.player.global_position.y = 0.05
+	world.player.rotation.y = float(data.player.yaw)
+	world.player.pitch = float(data.player.pitch)
+	world.player.first_person = data.player.first_person
+	world.player.velocity = Vector3.ZERO
+	world.player.touch_move = Vector2.ZERO
+	world.player.touch_sprint = false
+	world.player.jump_requested = false
+	world.player._apply_camera()
+	world.player.thermal.set_outfit(int(data.player.outfit))
+	world.player.thermal.exposure = float(data.player.exposure)
+	world.car.global_position = _to_vec(data.car.position)
+	world.car.global_position.y = 0.02
+	world.car.rotation.y = float(data.car.yaw)
+	world.car.speed = 0.0
+	world.car.velocity = Vector3.ZERO
+	world.car.set_headlights(data.car.lights)
+	world.car.set_indicator(0)
+	world.world_clock.day = int(data.clock.day)
+	world.world_clock.hour = float(data.clock.hour)
+	world.weather.target_name = data.weather.profile
+	world.weather.state = _to_vec(data.weather.state)
+	world.weather.wetness = float(data.weather.wetness)
+	world.weather.snow_cover = float(data.weather.snow)
+	world.weather.remaining = float(data.weather.remaining)
+	world.weather.wind_time = float(data.weather.wind_time)
+	world.weather.random.state = data.weather.random_state.to_int()
+	world.climate.refresh()
+	world.weather._apply()
+	world.landscape.set_snow_cover(world.weather.snow_cover)
+	world.player.thermal.advance(0.0,world.climate.temperature_c,world.weather.wind.length(),world.weather.rain_intensity(),false)
+	message = "Backup restored" if recovered else "Personal world loaded"
+	return true
