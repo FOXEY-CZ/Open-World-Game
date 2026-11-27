@@ -503,7 +503,9 @@ func _build_hud() -> void:
 
 func _physics_process(_delta: float) -> void:
 	junction_control.update_traffic(traffic)
+	car.set_road_conditions(weather.wetness,weather.state.z)
 	for npc_car in traffic:
+		npc_car.set_road_conditions(weather.wetness,weather.state.z)
 		npc_car.update_automatic_lights(maxf(world_clock.street_light_level,maxf(weather.state.y,weather.state.z)),world_clock.observer_position)
 	var npc := nearby_pedestrian()
 	nearby_name = npc.display_name if npc != null else ""
@@ -533,12 +535,14 @@ func _process(_delta: float) -> void:
 		var mode := "FPS" if player.first_person else "TPS"
 		if player.driving:
 			mode = "%s  |  %d km/h" % ["COCKPIT" if car.cockpit_view else "DRIVE", roundi(absf(car.speed) * 3.6)]
+			if car.road_wetness>0.3:
+				mode += " | WET ROAD"
 			hint = "WASD: drive | Space: brake | Shift: handbrake | L: lights | Q/R: indicators | H: hazards | V: view | E: exit" if not DisplayServer.is_touchscreen_available() else "Left drag: steer/drive | brake | handbrake | lights | FPS/TPS | Enter/Exit"
 		else:
 			hint += " | E: enter car"
 			if not nearby_name.is_empty():
 				hint += " | F: greet %s" % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.21  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), weather.display_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.22  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), weather.display_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
