@@ -1,0 +1,234 @@
+extends Node
+## Session controls are always processed; the game world is pausable.
+const WorldScene = preload("res://scenes/prototype.tscn")
+const AUTOSAVE_SECONDS := 120.0
+var world
+var menu_state := "title"
+var save_authorized := false
+var autosave_elapsed := 0.0
+var autosave_enabled := true
+var overlay: Control
+var heading: Label
+var detail: Label
+var buttons: VBoxContainer
+var pending_load := false
+var load_frames := 0
+var startup_check := false
+var touch_pause: Button
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	startup_check = "--verify-startup" in OS.get_cmdline_user_args()
+	_make_world()
+	_build_menu()
+	if startup_check:
+		start_new()
+	else:
+		show_title()
+
+func _make_world() -> void:
+	world = WorldScene.instantiate()
+	world.process_mode = Node.PROCESS_MODE_PAUSABLE
+	world.session = self
+	add_child(world)
+
+func _build_menu() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 20
+	add_child(layer)
+	overlay = Control.new()
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(overlay)
+	var shade := ColorRect.new()
+	shade.color = Color(0.035,0.055,0.075,0.87)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(shade)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left","right","top","bottom"]:
+		margin.add_theme_constant_override("margin_"+side,36)
+	overlay.add_child(margin)
+	var center := CenterContainer.new()
+	margin.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(440,0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#192833")
+	style.border_color = Color("#536e77")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(12)
+	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
+		style.set_content_margin(side,28)
+	panel.add_theme_stylebox_override("panel",style)
+	center.add_child(panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation",10)
+	panel.add_child(content)
+	var brand := Label.new()
+	brand.text = "ROADS YET UNKNOWN"
+	brand.add_theme_font_size_override("font_size",32)
+	brand.add_theme_color_override("font_color",Color("#e9e1d0"))
+	content.add_child(brand)
+	heading = Label.new()
+	heading.add_theme_font_size_override("font_size",19)
+	heading.add_theme_color_override("font_color",Color("#a8c9c8"))
+	content.add_child(heading)
+	detail = Label.new()
+	detail.custom_minimum_size = Vector2(380,0)
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(detail)
+	buttons = VBoxContainer.new()
+	buttons.add_theme_constant_override("separation",8)
+	content.add_child(buttons)
+	var footer := Label.new()
+	footer.text = "FOXEY GAMES  /  PERSONAL WORLD  /  0.0.28"
+	footer.add_theme_font_size_override("font_size",12)
+	footer.add_theme_color_override("font_color",Color("#91a3aa"))
+	content.add_child(footer)
+	touch_pause = Button.new()
+	touch_pause.text = "Menu"
+	touch_pause.position = Vector2(20,185)
+	touch_pause.pressed.connect(pause_game)
+	touch_pause.visible = false
+	layer.add_child(touch_pause)
+
+func _button(label: String, action: Callable, disabled: bool = false) -> Button:
+	var button := Button.new()
+	button.text = label
+	button.custom_minimum_size = Vector2(0,40)
+	button.disabled = disabled
+	button.pressed.connect(action)
+	buttons.add_child(button)
+	return button
+
+func _clear_buttons() -> void:
+	for child in buttons.get_children():
+		buttons.remove_child(child)
+		child.queue_free()
+
+func has_save() -> bool:
+	return FileAccess.file_exists(world.local_save.path) or FileAccess.file_exists(world.local_save.path+".bak")
+
+func _set_menu(state: String, title: String, description: String) -> void:
+	menu_state = state
+	get_tree().paused = true
+	overlay.show()
+	touch_pause.hide()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	heading.text = title
+	detail.text = description
+	_clear_buttons()
+
+func show_title(note: String = "") -> void:
+	_set_menu("title","Personal world",note if not note.is_empty() else "Your world. Your choices. Your story.")
+	_button("Continue",request_continue,not has_save())
+	_button("New game",start_new)
+	_button("Quit",func(): get_tree().quit())
+
+func start_new() -> void:
+	# Do not delete or overwrite old data on starting a new session.
+	save_authorized = not has_save()
+	autosave_elapsed = 0.0
+	resume_game()
+
+func request_continue() -> void:
+	if not has_save():
+		show_title("No saved world found.")
+		return
+	pending_load = true
+	load_frames = 3
+	menu_state = "loading"
+	heading.text = "Loading personal world"
+	detail.text = "Checking the saved location..."
+	_clear_buttons()
+	get_tree().paused = false
+
+func resume_game() -> void:
+	menu_state = "playing"
+	overlay.hide()
+	get_tree().paused = false
+	touch_pause.visible = DisplayServer.is_touchscreen_available()
+	if DisplayServer.get_name()!="headless" and not DisplayServer.is_touchscreen_available():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func pause_game() -> void:
+	if menu_state!="playing":
+		return
+	world.player.touch_move = Vector2.ZERO
+	world.player.touch_sprint = false
+	world.player.jump_requested = false
+	world.car.drive_axis = Vector2.ZERO
+	world.car.brake = false
+	world.car.handbrake = false
+	world.move_finger = -1
+	world.look_finger = -1
+	_show_pause()
+
+func _show_pause(note: String = "") -> void:
+	var text := "Simulation paused. Your world is safe."
+	if not save_authorized:
+		text = "Existing save protected. Saving this new world requires confirmation."
+	_set_menu("pause","Paused",note if not note.is_empty() else text)
+	_button("Resume",resume_game)
+	_button("Save world",request_manual_save)
+	_button("Load saved world",request_continue,not has_save())
+	_button("Autosave: "+("On" if autosave_enabled else "Off"),func():
+		autosave_enabled = not autosave_enabled
+		_show_pause())
+	_button("Return to title",confirm_title)
+
+func request_manual_save() -> void:
+	if not save_authorized and has_save():
+		_set_menu("confirm_save","Replace saved world?","This will replace the previous personal world. The previous valid snapshot is retained as a backup.")
+		_button("Replace and save",func(): 
+			save_authorized = true
+			world.save_request = 1
+			resume_game())
+		_button("Cancel",_show_pause)
+		return
+	save_authorized = true
+	world.save_request = 1
+	resume_game()
+
+func confirm_title() -> void:
+	_set_menu("confirm_title","Return to title?","Unsaved changes will be lost. Your existing save will remain untouched.")
+	_button("Return to title",func():
+		get_tree().paused = false
+		get_tree().reload_current_scene())
+	_button("Cancel",_show_pause)
+
+func can_save() -> bool:
+	return save_authorized or not has_save()
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_ESCAPE:
+		if menu_state=="playing":
+			pause_game()
+		elif menu_state=="pause":
+			resume_game()
+		elif menu_state in ["confirm_save","confirm_title"]:
+			_show_pause()
+		get_viewport().set_input_as_handled()
+
+func _physics_process(delta: float) -> void:
+	if pending_load:
+		load_frames -= 1
+		if load_frames<=0:
+			pending_load = false
+			if world.local_save.load_world(world):
+				save_authorized = true
+				autosave_elapsed = 0.0
+				resume_game()
+			else:
+				_show_pause(world.local_save.message)
+		return
+	if menu_state!="playing" or startup_check or not autosave_enabled or not save_authorized:
+		return
+	autosave_elapsed += delta
+	if autosave_elapsed>=AUTOSAVE_SECONDS:
+		# Retry at a later safe point rather than forcing a save while driving.
+		if not world.player.driving and world.player.is_on_floor() and absf(world.car.speed)<0.1 and world.local_save.save_world(world):
+			autosave_elapsed = 0.0
+			world.save_feedback = 5.0
+		else:
+			autosave_elapsed = AUTOSAVE_SECONDS-10.0
