@@ -88,7 +88,7 @@ func _run() -> void:
 		for batch in [horizon_pines,horizon_broadleaf]:
 			for i in range(batch.multimesh.instance_count):
 				var p: Vector3 = batch.multimesh.get_instance_transform(i).origin
-				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=205.0:
+				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=265.0:
 					outside = false
 		_check(outside, "Horizon woodland stays outside playable rectangle")
 		var woodland_roots := landscape.get_node("WoodlandRoots") as MultiMeshInstance3D
@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==7 and country.tree_count==24, "Seven country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==8 and country.tree_count==24, "Eight country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1078,7 +1078,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==200.0 and country.AREA==24000.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==260.0 and country.AREA==33600.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1086,6 +1086,53 @@ func _run() -> void:
 	var southwood_snapshot: Dictionary = slot.capture(session_world)
 	southwood_snapshot.player.position = [30.0,0.05,180.0]
 	_check(slot.validate(southwood_snapshot,session_world), "New southern coordinates accepted by local save validation")
+	_check(country.ridge_forest_tree_count==72 and country.contains_position(Vector3(14,0,245)), "Ridge forest expands southern playable area")
+	_check(is_equal_approx(country.ridge_forest_height(28,200),country.southwood_height(28,200)), "Ridge terrain matches old boundary height")
+	var forest_ridge_ray := PhysicsRayQueryParameters3D.create(Vector3(14,5,230),Vector3(14,-2,230),4)
+	var forest_ridge_hit: Dictionary = country_space.intersect_ray(forest_ridge_ray)
+	_check(not forest_ridge_hit.is_empty() and absf(forest_ridge_hit.position.y-country.ridge_forest_height(14,230))<0.03, "Ridge terrain has physical collision")
+	_check(country.driving_surface_at(Vector2(14,230))=="gravel" and session_world.landscape._hill_height(0,250)<0.0, "Ridge trail surface and backdrop follow new boundary")
+	var ridge_snapshot: Dictionary = slot.capture(session_world)
+	ridge_snapshot.player.position = [14.0,0.05,230.0]
+	_check(slot.validate(ridge_snapshot,session_world), "Ridge coordinates accepted by save validation")
+	var lookout_entrance := PhysicsRayQueryParameters3D.create(Vector3(27,2.7,246),Vector3(29,2.7,246),1)
+	var lookout_wall_ray := PhysicsRayQueryParameters3D.create(Vector3(31,2.7,242),Vector3(31,2.7,244),1)
+	_check(country.lookout_wall_count==10 and country_space.intersect_ray(lookout_entrance).is_empty() and not country_space.intersect_ray(lookout_wall_ray).is_empty(), "Lookout has open entrance and solid timber walls")
+	_check(country.ridge_detail_count==34 and country.driving_surface_at(Vector2(22,245))=="gravel", "Lookout has rock and deadwood details and connected path")
+	country.update_discovery(0.0,Vector3(32,1.70,246),false)
+	_check(not country.lookout_discovered, "Lookout discovery requires on-foot arrival")
+	country.update_discovery(0.0,Vector3(32,1.70,246),true)
+	_check(country.lookout_discovered and country.discovery_name=="Southwood Lookout", "Lookout discovery notification registers")
+	var ridge_pines := country.get_node("RidgeForestCrowns") as MultiMeshInstance3D
+	var ridge_leaves := country.get_node("RidgeBroadleafCrowns") as MultiMeshInstance3D
+	_check(ridge_pines.multimesh.instance_count==48 and ridge_leaves.multimesh.instance_count==24, "Ridge mixes conifer and broadleaf crowns")
+	var ridge_grass := country.get_node("RidgeGrass") as MultiMeshInstance3D
+	var ridge_shrubs := country.get_node("RidgeShrubs") as MultiMeshInstance3D
+	var ridge_fungi := country.get_node("RidgeFungi") as MultiMeshInstance3D
+	_check(country.ridge_understory_count==384 and ridge_grass.multimesh.instance_count==240, "Ridge adds batched understory")
+	var ridge_clear := true
+	for batch in [ridge_grass,ridge_shrubs,ridge_fungi]:
+		for i in range(batch.multimesh.instance_count):
+			var at: Vector3 = batch.multimesh.get_instance_transform(i).origin
+			if not country._ridge_detail_allowed(Vector2(at.x,at.z)):
+				ridge_clear = false
+	_check(ridge_clear, "Ridge vegetation avoids paths and lookout")
+	country.set_nature_quality(0)
+	_check(ridge_grass.multimesh.visible_instance_count==80 and ridge_shrubs.multimesh.visible_instance_count==32 and ridge_fungi.multimesh.visible_instance_count==16, "Low graphics reduces ridge understory")
+	country.set_nature_quality(2)
+	_check(ridge_grass.multimesh.visible_instance_count==240 and ridge_fungi.multimesh.visible_instance_count==48, "High graphics restores ridge understory")
+	_check(country.ridge_bird_audio.stream is AudioStreamWAV and country.ridge_bird_audio.max_distance==23.0, "Ridge has bounded synthesized spatial bird audio")
+	_check(slot.capture(session_world).exploration.lookout_discovered, "Lookout discovery is captured by local save")
+	var creek_floor_ray := PhysicsRayQueryParameters3D.create(Vector3(-26,5,220),Vector3(-26,-1,220),4)
+	var creek_floor_hit: Dictionary = country_space.intersect_ray(creek_floor_ray)
+	_check(not creek_floor_hit.is_empty() and absf(creek_floor_hit.position.y-country.ridge_forest_height(-26,220))<0.03, "Creek has physical shallow bed")
+	_check(country.creek_depth_at(Vector3(-26,country.ridge_forest_height(-26,220),220))>0.35 and country.creek_depth_at(Vector3(-20,0,220))==0.0, "Creek depth limited to shallow channel")
+	var creek_bridge_ray := PhysicsRayQueryParameters3D.create(Vector3(-26,5,230),Vector3(-26,-1,230),4)
+	var creek_bridge_hit: Dictionary = country_space.intersect_ray(creek_bridge_ray)
+	_check(not creek_bridge_hit.is_empty() and absf(creek_bridge_hit.position.y-country.creek_level(230)-0.25)<0.03, "Bridge deck has ground collision above creek")
+	_check(country.creek_depth_at(Vector3(-26,country.creek_level(230)+0.25,230))==0.0, "Bridge stays dry above creek")
+	_check(country.creek_bank_rock_count==64 and country.driving_surface_at(Vector2(-10,230))=="gravel", "Creek banks and connected path constructed")
+	_check(country.creek_audio.stream is AudioStreamWAV and country.creek_audio.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD, "Creek uses bounded looping spatial audio")
 	var shelter_door := PhysicsRayQueryParameters3D.create(Vector3(-24,1,171),Vector3(-24,1,175),1)
 	var shelter_baffle := PhysicsRayQueryParameters3D.create(Vector3(-24,1,176),Vector3(-24,1,180),1)
 	_check(country.shelter_wall_count==9 and country_space.intersect_ray(shelter_door).is_empty() and not country_space.intersect_ray(shelter_baffle).is_empty(), "Shelter entrance is open and internal baffle is solid")
@@ -1303,7 +1350,7 @@ func _run() -> void:
 	blocked_pond_car.car.position = [51.0,0.02,126.0]
 	_check(not slot._safe_positions(blocked_pond_car,session_world), "Vehicle saves inside the pond patch are rejected")
 	var beyond_country: Dictionary = slot.capture(session_world)
-	beyond_country.player.position = [0.0,0.05,210.0]
+	beyond_country.player.position = [0.0,0.05,270.0]
 	_check(not slot.validate(beyond_country,session_world), "Out-of-bounds country position rejected")
 	touch_player.global_position = Vector3(-11,0.12,174)
 	touch_player.rotation.y = PI
@@ -1339,6 +1386,21 @@ func _run() -> void:
 	touch_player.touch_move = Vector2.ZERO
 	print("Cellar ascent diagnostic: position=",touch_player.global_position," velocity=",touch_player.velocity," floor=",touch_player.is_on_floor()," terrain_lip=",country.southwood_height(-11.0,176.0))
 	_check(cellar_exited, "Player walks back up ramp to surface")
+	var radio_door_ray := PhysicsRayQueryParameters3D.create(Vector3(-11,-1.7,188),Vector3(-11,-1.7,190),1)
+	_check(not country.cellar_door_open and not country_space.intersect_ray(radio_door_ray).is_empty(), "Closed security door physically blocks radio room")
+	_check(not country.open_cellar_door(Vector3(-11,0,188),true) and not country.open_cellar_door(Vector3(-11,-2.95,188),false) and not country.open_cellar_door(Vector3(-11,-2.95,185),true), "Door interaction requires nearby underground pedestrian")
+	_check(country.open_cellar_door(Vector3(-11,-2.95,188),true) and country.cellar_door_open, "Security door opens from access corridor")
+	_check(country.cellar_door_progress<1.0 and country.cellar_door_audio.stream is AudioStreamWAV, "Opening begins with synthesized spatial audio and unfinished movement")
+	await _frames(30)
+	_check(country.cellar_door_progress>0.0 and country.cellar_door_progress<1.0 and country.cellar_door.position.x>country.CELLAR_DOOR_CENTER.x, "Security door slides progressively")
+	await _frames(55)
+	_check(country.cellar_door_progress==1.0 and country_space.intersect_ray(radio_door_ray).is_empty(), "Opened door clears physical passage")
+	_check(country.cellar_emergency_lights.size()==2 and not country.cellar_emergency_lights[0].shadow_enabled and country.cellar_emergency_lights[0].light_energy>0.0, "Cellar has two bounded shadow-free emergency lights")
+	var door_snapshot: Dictionary = slot.capture(session_world)
+	_check(door_snapshot.exploration.cellar_door_open and slot.validate(door_snapshot,session_world), "Save stores opened security door")
+	var invalid_door: Dictionary = door_snapshot.duplicate(true)
+	invalid_door.exploration.cellar_door_open = 1
+	_check(not slot.validate(invalid_door,session_world), "Malformed door save flag rejected")
 	var transmitter_near := Vector3(-9,-2.95,190.8)
 	_check(not country.read_cellar(Vector3(-9,0.05,190.8),true) and not country.read_cellar(transmitter_near,false), "Transmitter cannot be inspected from surface or vehicle")
 	_check(not country.read_cellar(Vector3(-11,-2.95,185),true), "Transmitter requires close proximity")
@@ -1351,6 +1413,44 @@ func _run() -> void:
 	var transmitter_saved: bool = slot.save_world(session_world)
 	country.restore_exploration(false,false)
 	_check(transmitter_saved and slot.load_world(session_world) and country.cellar_note_found and country.cellar_remaining==0.0, "Transmitter clue restores without repeating notification")
+	_check(country.cellar_door_open and country.cellar_door_progress==1.0 and is_equal_approx(country.cellar_door.position.x,country.CELLAR_DOOR_CENTER.x+2.0), "Opened door restores from save")
+	var archive_ray := PhysicsRayQueryParameters3D.create(Vector3(-8,-1.7,191),Vector3(2,-1.7,191),1)
+	_check(not country.archive_panel_open and not country_space.intersect_ray(archive_ray).is_empty(), "Concealed panel physically blocks corridor")
+	_check(not country.open_archive_panel(Vector3(-7,0,191),true) and not country.open_archive_panel(Vector3(-7,-2.95,191),false), "Secret mechanism requires nearby underground pedestrian")
+	_check(country.open_archive_panel(Vector3(-7,-2.95,191),true), "Wall mechanism opens concealed panel")
+	await _frames(3)
+	_check(country_space.intersect_ray(archive_ray).is_empty(), "Hidden corridor is physically unobstructed")
+	touch_player.global_position = Vector3(-7,-2.95,191)
+	touch_player.rotation.y = -PI/2.0
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	touch_player.touch_move = Vector2(0,-1)
+	var archive_entered := false
+	for i in range(360):
+		await physics_frame
+		if touch_player.global_position.x>2.0 and touch_player.global_position.y< -2.8 and touch_player.is_on_floor():
+			archive_entered = true
+			break
+	touch_player.touch_move = Vector2.ZERO
+	await _frames(12)
+	_check(archive_entered, "Player walks through hidden corridor into archive")
+	var archive_near := Vector3(7.5,-2.95,190.8)
+	_check(not country.read_archive(Vector3(7.5,0.05,190.8),true) and not country.read_archive(archive_near,false), "Archive document is inaccessible from surface or vehicle")
+	_check(country.read_archive(archive_near,true) and country.archive_note_found, "Archive reveals fifth story clue")
+	var archive_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(-11,0.1,174)
+	country.restore_exploration(false,false)
+	_check(archive_saved and slot.load_world(session_world) and touch_player.global_position.x>2.0 and touch_player.global_position.y< -2.8 and country.archive_note_found and country.archive_remaining==0.0, "Archive position and clue restore from local save")
+	var archive_invalid: Dictionary = slot.capture(session_world)
+	archive_invalid.exploration.archive_note_found = 1
+	_check(not slot.validate(archive_invalid,session_world), "Malformed archive clue flag rejected")
+	_check(country.archive_panel_open and slot.capture(session_world).exploration.archive_panel_open, "Secret panel state persists")
+	var journal_entries: Array[String] = country.journal_entries()
+	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=5, "Journal includes found clues without duplicates")
+	country.restore_exploration(false,false)
+	_check(country.journal_entries().is_empty() and not country.archive_panel_open, "Fresh exploration hides all undiscovered clues")
+	_check(country.open_archive_panel(Vector3(-4.8,-2.95,191),true), "Concealed panel can open from archive side")
+	_check(slot.load_world(session_world) and country.journal_entries()==journal_entries, "Journal restores from saved discovery flags")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

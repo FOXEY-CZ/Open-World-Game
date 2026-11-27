@@ -1,10 +1,10 @@
 extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
-const SOUTH_END := 200.0
+const SOUTH_END := 260.0
 const WIDTH := 160.0
-const AREA := 24000.0
+const AREA := 33600.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -25,6 +25,23 @@ var relay_tower_legs := 0
 var tree_count := 0
 var southwood_tree_count := 0
 var southwood_rock_count := 0
+var ridge_forest_tree_count := 0
+const LOOKOUT_SITE := Rect2(26,242,12,8)
+const LOOKOUT_LEVEL := 1.65
+var lookout_discovered := false
+var lookout_wall_count := 0
+var ridge_detail_count := 0
+var ridge_understory_count := 0
+var ridge_bird_audio: AudioStreamPlayer3D
+var ridge_bird_timer := 4.0
+var ridge_bird_random := RandomNumberGenerator.new()
+const CreekShader = preload("res://shaders/creek_water.gdshader")
+const CREEK_X := -26.0
+const CREEK_START := 208.0
+const CREEK_END := 252.0
+var creek_audio: AudioStreamPlayer3D
+var creek_bridge: MeshInstance3D
+var creek_bank_rock_count := 0
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -41,6 +58,23 @@ const CELLAR_TRANSMITTER := Vector3(-9,-2.05,192)
 const CELLAR_TEXT := "Transmitter log: The distress call was scheduled to repeat. Someone sealed the original recording below Shelter 07."
 var cellar_note_found := false
 var cellar_remaining := 0.0
+const CELLAR_DOOR_CENTER := Vector3(-11,-1.85,189)
+var cellar_door: Node3D
+var cellar_door_body: StaticBody3D
+var cellar_door_open := false
+var cellar_door_progress := 0.0
+const CELLAR_DOOR_DURATION := 1.15
+var cellar_door_audio: AudioStreamPlayer3D
+var cellar_emergency_lights: Array[OmniLight3D] = []
+const ARCHIVE_CUTOUT := Rect2(-6,186,16,8)
+const ARCHIVE_DOCUMENT := Vector3(7.5,-2.05,192)
+const ARCHIVE_TEXT := "Archive file: Shelter 07 was not a rescue station. It was monitoring a signal from beyond the southern forest."
+var archive_note_found := false
+var archive_remaining := 0.0
+const ARCHIVE_PANEL_CENTER := Vector3(-5.85,-1.55,191)
+var archive_panel: Node3D
+var archive_panel_body: StaticBody3D
+var archive_panel_open := false
 var crop_count := 0
 var nature_detail_count := 0
 var farm_track_count := 0
@@ -73,8 +107,8 @@ func build(game_world) -> void:
 	# Seamless extension of the existing southern approach; no new NPC routes yet.
 	world.road_network._segment(box,Vector2(0,49),Vector2(0,164),0.0,0.0)
 	for x in [-79.5,79.5]:
-		box.call(Vector3(x,0.8,125),Vector3(0.25,1.7,151),Color("#70746a"),true)
-	box.call(Vector3(0,0.8,199.5),Vector3(160,1.7,0.25),Color("#70746a"),true)
+		box.call(Vector3(x,1.8,155),Vector3(0.25,3.8,211),Color("#70746a"),true)
+	box.call(Vector3(0,1.8,259.5),Vector3(160,3.8,0.25),Color("#70746a"),true)
 	_service_stop()
 	_farm()
 	_rest_area()
@@ -91,9 +125,14 @@ func build(game_world) -> void:
 	_build_pond_splash()
 	_build_nature_details()
 	_build_southwood()
+	_build_ridge_forest()
+	_build_ridge_lookout()
+	_build_ridge_understory()
+	_build_creek()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
+	_build_archive()
 	# Original, non-real-world direction sign.
 	box.call(Vector3(7,1.1,56),Vector3(0.10,2.2,0.10),Color("#727779"),true)
 	box.call(Vector3(7,2.25,56),Vector3(3.0,0.9,0.10),Color("#36594e"))
@@ -362,6 +401,14 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	relay_remaining = maxf(0.0,relay_remaining-delta)
 	post_remaining = maxf(0.0,post_remaining-delta)
 	cellar_remaining = maxf(0.0,cellar_remaining-delta)
+	advance_cellar_door(delta)
+	archive_remaining = maxf(0.0,archive_remaining-delta)
+	_update_ridge_audio(delta,point,on_foot)
+	_update_creek_audio(point,on_foot)
+	if not lookout_discovered and on_foot and LOOKOUT_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-LOOKOUT_LEVEL)<1.0:
+		lookout_discovered = true
+		discovery_name = "Southwood Lookout"
+		discovery_remaining = 5.0
 	if not post_discovered and on_foot and POST_SITE.has_point(Vector2(point.x,point.z)):
 		post_discovered = true
 		discovery_name = "Southwood Listening Post"
@@ -386,7 +433,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -399,6 +446,11 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	post_remaining = 0.0
 	cellar_note_found = cellar_read
 	cellar_remaining = 0.0
+	set_cellar_door_open(door_open)
+	archive_note_found = archive_read
+	archive_remaining = 0.0
+	set_archive_panel_open(panel_open)
+	lookout_discovered = lookout_seen
 
 func _rest_details() -> void:
 	# Small picnic shelter beside the existing tables; keep parking clear.
@@ -798,8 +850,8 @@ func _build_nature_details() -> void:
 func set_nature_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
 	drops_per_step = [4,8,12][q]
-	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36]]
-	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones"]
+	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36],[80,160,240],[32,64,96],[16,32,48]]
+	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones","RidgeGrass","RidgeShrubs","RidgeFungi"]
 	for i in range(names.size()):
 		var node := get_node_or_null(names[i]) as MultiMeshInstance3D
 		if node != null:
@@ -825,7 +877,7 @@ func _build_southwood() -> void:
 	surface.set_material(world._material(Color("#59644b")))
 	for x in range(-80,80,2):
 		for z in range(140,200,2):
-			if Rect2(x,z,2,2).intersects(CELLAR_CUTOUT):
+			if Rect2(x,z,2,2).intersects(CELLAR_CUTOUT) or Rect2(x,z,2,2).intersects(ARCHIVE_CUTOUT):
 				continue
 			var a := Vector3(x,southwood_height(x,z),z)
 			var b := Vector3(x+2,southwood_height(x+2,z),z)
@@ -887,8 +939,10 @@ func _build_southwood() -> void:
 			z += 8.0
 		if side<0.0 and SHELTER_SITE.grow(3.0).has_point(Vector2(x,z)):
 			x = -42.0-float(i%3)*3.0
-		if CELLAR_CUTOUT.grow(3.0).has_point(Vector2(x,z)):
+		if CELLAR_CUTOUT.grow(3.0).has_point(Vector2(x,z)) or ARCHIVE_CUTOUT.grow(3.0).has_point(Vector2(x,z)):
 			x = -38.0-float(i%3)*3.0
+		if z>=162.0 and absf(x-14.0)<4.0:
+			x = 21.0
 		var p := Vector3(x,southwood_height(x,z),z)
 		var h := random.randf_range(5.5,9.0)
 		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(h*0.07,h*0.85,h*0.07)),p+Vector3.UP*h*0.425))
@@ -908,6 +962,427 @@ func _build_southwood() -> void:
 		batch.multimesh = group
 		add_child(batch)
 	southwood_tree_count = 48
+
+func ridge_forest_height(x: float,z: float) -> float:
+	# Continuous height at the former southern boundary; keep the trail gentle.
+	var start_height := southwood_height(x,200.0)
+	var hill := 0.45+2.55*(0.5+0.5*sin(x*0.095+z*0.065))*(0.5+0.5*cos(z*0.12-x*0.05))
+	hill *= smoothstep(3.0,12.0,absf(x-14.0))
+	var base := lerpf(start_height,hill,smoothstep(200.0,216.0,z))
+	var site_distance := Vector2(maxf(absf(x-32.0)-6.0,0.0),maxf(absf(z-246.0)-4.0,0.0)).length()
+	base = lerpf(LOOKOUT_LEVEL,base,smoothstep(0.0,8.0,site_distance))
+	# Channel and banks share the existing physical two-meter terrain grid.
+	var distance := absf(x-CREEK_X)
+	var level := creek_level(z)
+	var channel := lerpf(level-0.42,level+0.12,clampf(distance/2.0,0.0,1.0))
+	if distance>2.0:
+		channel = lerpf(level+0.12,level+0.24,clampf((distance-2.0)/2.0,0.0,1.0))
+	var length_blend := smoothstep(200.0,CREEK_START,z)*(1.0-smoothstep(CREEK_END,260.0,z))
+	return lerpf(base,channel,length_blend*(1.0-smoothstep(4.0,8.0,distance)))
+
+func _ridge_height_at(x: float,z: float) -> float:
+	return southwood_height(x,z) if z<=200.0 else ridge_forest_height(x,z)
+
+func _build_ridge_forest() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world._material(Color("#59644b")))
+	for x in range(-80,80,2):
+		for z in range(200,260,2):
+			var a := Vector3(x,ridge_forest_height(x,z),z)
+			var b := Vector3(x+2,ridge_forest_height(x+2,z),z)
+			var c := Vector3(x,ridge_forest_height(x,z+2),z+2)
+			var d := Vector3(x+2,ridge_forest_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var mesh_node := MeshInstance3D.new()
+	mesh_node.name = "SouthwoodRidgeTerrain"
+	mesh_node.mesh = terrain
+	add_child(mesh_node)
+	var body := StaticBody3D.new()
+	body.name = "SouthwoodRidgeCollider"
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	# The four-meter gravel trail follows exactly the existing two-meter grid,
+	# bypassing the archive roof and connecting to the service track at z=164.
+	var trail := SurfaceTool.new()
+	trail.begin(Mesh.PRIMITIVE_TRIANGLES)
+	trail.set_material(world._material(Color("#8c8370")))
+	for x in range(12,16,2):
+		for z in range(164,246,2):
+			var a := Vector3(x,_ridge_height_at(x,z)+0.035,z)
+			var b := Vector3(x+2,_ridge_height_at(x+2,z)+0.035,z)
+			var c := Vector3(x,_ridge_height_at(x,z+2)+0.035,z+2)
+			var d := Vector3(x+2,_ridge_height_at(x+2,z+2)+0.035,z+2)
+			for vertex in [a,b,c,b,d,c]:
+				trail.add_vertex(vertex)
+	trail.generate_normals()
+	var trail_node := MeshInstance3D.new()
+	trail_node.name = "SouthwoodRidgeTrail"
+	trail_node.mesh = trail.commit()
+	add_child(trail_node)
+	driving_surfaces.append({"rect":Rect2(12,164,4,82),"kind":"gravel"})
+	# Deterministic forest rows, with a clear trail and future landmark clearing.
+	var random := RandomNumberGenerator.new()
+	random.seed = 53053
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	var broadleaf := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	broadleaf.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	broadleaf.mesh = world.landscape._horizon_tree_mesh(1)
+	trunks.instance_count = 72
+	crowns.instance_count = 48
+	broadleaf.instance_count = 24
+	var pine_index := 0
+	var leaf_index := 0
+	for i in range(72):
+		var x := -69.0+float(i%12)*12.0+random.randf_range(-4.2,4.2)
+		var z := 205.0+float(floori(float(i)/12.0))*9.5+random.randf_range(-3.6,3.6)
+		if absf(x-14.0)<6.0:
+			x = 6.0 if x<14.0 else 22.0
+		if LOOKOUT_SITE.grow(4.0).has_point(Vector2(x,z)) or (x>=13.0 and x<=28.0 and absf(z-245.0)<3.0):
+			z = 225.0+random.randf_range(-4.0,4.0)
+		if absf(x-CREEK_X)<5.0:
+			x = -36.0 if x<CREEK_X else -17.0
+		if x>=-23.0 and x<=16.0 and absf(z-230.0)<3.5:
+			z = 235.0 if z>=230.0 else 224.0
+		var at := Vector3(x,ridge_forest_height(x,z),z)
+		var leafy := i%3==0
+		var h := random.randf_range(4.5,8.5) if leafy else random.randf_range(5.5,11.0)
+		var width := h*(0.095 if leafy else 0.07)
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(width,h*0.85,width)),at+Vector3.UP*h*0.425))
+		var crown_width := h*(0.76 if leafy else 0.55)
+		var pose := Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(crown_width,h*0.8,crown_width)),at+Vector3.UP*h*0.64)
+		if leafy:
+			broadleaf.set_instance_transform(leaf_index,pose)
+			leaf_index += 1
+		else:
+			crowns.set_instance_transform(pine_index,pose)
+			pine_index += 1
+		var trunk_body := StaticBody3D.new()
+		trunk_body.position = at+Vector3.UP*h*0.425
+		var shape := CylinderShape3D.new()
+		shape.radius = width*0.5
+		shape.height = h*0.85
+		var trunk_collision := CollisionShape3D.new()
+		trunk_collision.shape = shape
+		trunk_body.add_child(trunk_collision)
+		add_child(trunk_body)
+	for group in [trunks,crowns,broadleaf]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = "RidgeForestTrunks" if group==trunks else ("RidgeForestCrowns" if group==crowns else "RidgeBroadleafCrowns")
+		batch.multimesh = group
+		add_child(batch)
+	ridge_forest_tree_count = 72
+
+func _ridge_detail_allowed(point: Vector2) -> bool:
+	return absf(point.x-14.0)>3.5 and not LOOKOUT_SITE.grow(2.0).has_point(point) and not Rect2(12,242,17,6).has_point(point) and absf(point.x-CREEK_X)>4.5 and not Rect2(-31,226,48,8).has_point(point)
+
+func _build_ridge_understory() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 55055
+	var grass := world.landscape.get_node("VergeGrass") as MultiMeshInstance3D
+	var sources: Array[Mesh] = [grass.multimesh.mesh,world.landscape._mesh("leaf_dark"),world.landscape._woodland_mushroom_mesh()]
+	var names := ["RidgeGrass","RidgeShrubs","RidgeFungi"]
+	var counts := [240,96,48]
+	for kind in range(3):
+		var group := MultiMesh.new()
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.mesh = sources[kind]
+		group.instance_count = counts[kind]
+		for i in range(group.instance_count):
+			var x := random.randf_range(-75.0,75.0)
+			var z := random.randf_range(202.0,256.0)
+			# Keep every quality prefix distributed over the region.
+			if not _ridge_detail_allowed(Vector2(x,z)):
+				x = random.randf_range(-73.0,-39.0)
+			var scale := random.randf_range(0.65,1.30)
+			var size := Vector3.ONE*scale
+			var offset := 0.02
+			if kind==1:
+				size = Vector3(1.0,0.65,0.85)*scale
+				offset = size.y*0.38
+			var at := Vector3(x,ridge_forest_height(x,z)+offset,z)
+			group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
+		var batch := MultiMeshInstance3D.new()
+		batch.name = names[kind]
+		batch.multimesh = group
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+		ridge_understory_count += group.instance_count
+	ridge_bird_random.seed = 55056
+	ridge_bird_audio = AudioStreamPlayer3D.new()
+	ridge_bird_audio.name = "RidgeBirdAudio"
+	ridge_bird_audio.stream = _make_ridge_bird_sound()
+	ridge_bird_audio.unit_size = 3.0
+	ridge_bird_audio.max_distance = 23.0
+	ridge_bird_audio.volume_db = -20.0
+	add_child(ridge_bird_audio)
+
+func _update_ridge_audio(delta: float, point: Vector3, on_foot: bool) -> void:
+	if not is_instance_valid(ridge_bird_audio):
+		return
+	if not on_foot or point.z<202.0 or point.y<0.0:
+		ridge_bird_audio.stop()
+		ridge_bird_timer = 4.0
+		return
+	ridge_bird_timer -= maxf(delta,0.0)
+	if ridge_bird_timer<=0.0:
+		var side := -1.0 if ridge_bird_random.randf()<0.5 else 1.0
+		ridge_bird_audio.position = Vector3(clampf(point.x+side*9.0,-75.0,75.0),point.y+4.0,clampf(point.z+5.0,202.0,256.0))
+		ridge_bird_audio.play()
+		ridge_bird_timer = ridge_bird_random.randf_range(8.0,19.0)
+
+func _make_ridge_bird_sound() -> AudioStreamWAV:
+	# Original synthesized two-note chirp, not a sampled bird recording.
+	var samples := PackedByteArray()
+	samples.resize(22050*2)
+	for i in range(22050):
+		var t := float(i)/22050.0
+		var value := 0.0
+		for start in [0.08,0.43]:
+			var u: float = t-start
+			if u>=0.0 and u<0.18:
+				var envelope := sin(PI*u/0.18)
+				var phase := TAU*(1650.0*u+1450.0*u*u)
+				value += sin(phase)*envelope*0.55
+		samples.encode_s16(i*2,roundi(clampf(value,-1.0,1.0)*24000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.data = samples
+	return stream
+
+func creek_level(z: float) -> float:
+	return 0.88-0.36*clampf((z-CREEK_START)/(CREEK_END-CREEK_START),0.0,1.0)
+
+func creek_depth_at(point: Vector3) -> float:
+	if point.z<CREEK_START or point.z>CREEK_END or absf(point.x-CREEK_X)>1.56:
+		return 0.0
+	return maxf(0.0,creek_level(point.z)-point.y)
+
+func _build_creek() -> void:
+	var material := ShaderMaterial.new()
+	material.shader = CreekShader
+	var water := SurfaceTool.new()
+	water.begin(Mesh.PRIMITIVE_TRIANGLES)
+	water.set_material(material)
+	for z in range(208,252,2):
+		var a := Vector3(CREEK_X-1.56,creek_level(z),z)
+		var b := Vector3(CREEK_X+1.56,creek_level(z),z)
+		var c := Vector3(CREEK_X-1.56,creek_level(z+2),z+2)
+		var d := Vector3(CREEK_X+1.56,creek_level(z+2),z+2)
+		for vertex in [a,b,c,b,d,c]:
+			water.set_uv(Vector2((vertex.x-CREEK_X+1.56)/3.12,(vertex.z-CREEK_START)/4.0))
+			water.add_vertex(vertex)
+	water.generate_normals()
+	var water_node := MeshInstance3D.new()
+	water_node.name = "RidgeCreekWater"
+	water_node.mesh = water.commit()
+	water_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water_node)
+	# Deck height matches the two banks, with collision on the terrain layer
+	# so walking and safe-position raycasts agree about the bridge surface.
+	var deck := creek_level(230.0)+0.25
+	creek_bridge = _cellar_surface("RidgeCreekBridge",Vector3(-30,deck,228),Vector3(-22,deck,228),Vector3(-30,deck,232),Vector3(-22,deck,232),"#655645")
+	for i in range(20):
+		_box(Vector3(-29.8+float(i)*0.4,deck+0.014,230),Vector3(0.36,0.028,3.8),"#87715a")
+	for z in [228.12,231.88]:
+		_box(Vector3(-26,deck+0.76,z),Vector3(8,0.13,0.14),"#655645",true)
+		for x in [-29.8,-27.9,-26.0,-24.1,-22.2]:
+			_box(Vector3(x,deck+0.38,z),Vector3(0.13,0.76,0.13),"#655645",true)
+	# A connecting path follows existing ground triangles and stops at bridge lip.
+	var path := SurfaceTool.new()
+	path.begin(Mesh.PRIMITIVE_TRIANGLES)
+	path.set_material(world._material(Color("#8c8370")))
+	for x in range(-22,14,2):
+		var a := Vector3(x,ridge_forest_height(x,228)+0.035,228)
+		var b := Vector3(x+2,ridge_forest_height(x+2,228)+0.035,228)
+		var c := Vector3(x,ridge_forest_height(x,232)+0.035,232)
+		var d := Vector3(x+2,ridge_forest_height(x+2,232)+0.035,232)
+		var m := Vector3(x,ridge_forest_height(x,230)+0.035,230)
+		var n := Vector3(x+2,ridge_forest_height(x+2,230)+0.035,230)
+		for vertex in [a,b,m,b,n,m,m,n,c,n,d,c]:
+			path.add_vertex(vertex)
+	path.generate_normals()
+	var path_node := MeshInstance3D.new()
+	path_node.name = "CreekFootpath"
+	path_node.mesh = path.commit()
+	add_child(path_node)
+	driving_surfaces.append({"rect":Rect2(-22,228,36,4),"kind":"gravel"})
+	# Bank stones are decorative, batched and kept clear of the bridge.
+	var random := RandomNumberGenerator.new()
+	random.seed = 56056
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 8
+	rock.rings = 4
+	rock.material = world._material(Color("#77766d"))
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = rock
+	group.instance_count = 64
+	for i in range(64):
+		var side := -1.0 if i%2==0 else 1.0
+		var z := 208.0+float(floori(float(i)/2.0))*1.38+random.randf_range(-0.4,0.4)
+		if absf(z-230.0)<3.0:
+			z += 7.0
+		var x := CREEK_X+side*random.randf_range(1.7,2.7)
+		var size := Vector3(random.randf_range(0.4,0.9),random.randf_range(0.22,0.52),random.randf_range(0.4,0.9))
+		var at := Vector3(x,ridge_forest_height(x,z)+size.y*0.2,z)
+		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "CreekBankStones"
+	batch.multimesh = group
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	creek_bank_rock_count = group.instance_count
+	creek_audio = AudioStreamPlayer3D.new()
+	creek_audio.name = "CreekWaterAudio"
+	creek_audio.stream = _make_creek_sound()
+	creek_audio.unit_size = 3.0
+	creek_audio.max_distance = 22.0
+	creek_audio.volume_db = -23.0
+	add_child(creek_audio)
+
+func _update_creek_audio(point: Vector3,on_foot: bool) -> void:
+	if not is_instance_valid(creek_audio):
+		return
+	var z := clampf(point.z,CREEK_START,CREEK_END)
+	var at := Vector3(CREEK_X,creek_level(z),z)
+	if not on_foot or point.distance_to(at)>22.0:
+		if creek_audio.playing:
+			creek_audio.stop()
+		return
+	creek_audio.position = at
+	if not creek_audio.playing:
+		creek_audio.play()
+
+func _make_creek_sound() -> AudioStreamWAV:
+	# Two-second deterministic filtered noise loop with seam crossfade.
+	var random := RandomNumberGenerator.new()
+	random.seed = 56057
+	var count := 44100
+	var crossfade := 1024
+	var values := PackedFloat32Array()
+	values.resize(count+crossfade)
+	var slow := 0.0
+	var fast := 0.0
+	for i in range(values.size()):
+		var noise := random.randf_range(-1.0,1.0)
+		slow = lerpf(slow,noise,0.035)
+		fast = lerpf(fast,noise,0.38)
+		var t := float(i)/22050.0
+		values[i] = (fast-slow)*0.48*(0.78+0.22*sin(TAU*2.0*t))
+	var samples := PackedByteArray()
+	samples.resize(count*2)
+	for i in range(count):
+		var value := values[i+crossfade]
+		if i>=count-crossfade:
+			var blend := float(i-count+crossfade)/float(crossfade-1)
+			value = lerpf(value,values[i-count+crossfade],blend)
+		samples.encode_s16(i*2,roundi(clampf(value,-1.0,1.0)*24000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = count
+	stream.data = samples
+	return stream
+
+func _lookout_wall(p: Vector3,s: Vector3) -> void:
+	_box(p,s,"#655645",true)
+	lookout_wall_count += 1
+
+func _build_ridge_lookout() -> void:
+	# Two-meter footpath precisely follows the collision mesh grid.
+	var path := SurfaceTool.new()
+	path.begin(Mesh.PRIMITIVE_TRIANGLES)
+	path.set_material(world._material(Color("#8c8370")))
+	for x in range(14,28,2):
+		var a := Vector3(x,ridge_forest_height(x,244)+0.04,244)
+		var b := Vector3(x+2,ridge_forest_height(x+2,244)+0.04,244)
+		var c := Vector3(x,ridge_forest_height(x,246)+0.04,246)
+		var d := Vector3(x+2,ridge_forest_height(x+2,246)+0.04,246)
+		for vertex in [a,b,c,b,d,c]:
+			path.add_vertex(vertex)
+	path.generate_normals()
+	var path_node := MeshInstance3D.new()
+	path_node.name = "LookoutFootpath"
+	path_node.mesh = path.commit()
+	add_child(path_node)
+	driving_surfaces.append({"rect":Rect2(14,244,14,2),"kind":"gravel"})
+	# Ground-level timber lookout, open entrance and south-facing observation window.
+	var y := LOOKOUT_LEVEL
+	_box(Vector3(32,y+0.025,246),Vector3(8,0.05,6),"#a5a29a")
+	_lookout_wall(Vector3(32,y+1.4,243),Vector3(8,2.8,0.22))
+	_lookout_wall(Vector3(36,y+1.4,246),Vector3(0.22,2.8,6))
+	for z in [244.0,248.0]:
+		_lookout_wall(Vector3(28,y+1.4,z),Vector3(0.22,2.8,2))
+	_lookout_wall(Vector3(28,y+2.6,246),Vector3(0.22,0.4,2))
+	_lookout_wall(Vector3(32,y+0.45,249),Vector3(8,0.9,0.22))
+	_lookout_wall(Vector3(32,y+2.55,249),Vector3(8,0.5,0.22))
+	for x in [28.2,32.0,35.8]:
+		_lookout_wall(Vector3(x,y+1.65,249),Vector3(0.20,1.5,0.22))
+	_box(Vector3(32,y+2.95,246),Vector3(8.7,0.3,6.7),"#454b4d",true)
+	for z in [243.4,248.6]:
+		_box(Vector3(32,y+2.78,z),Vector3(8.2,0.14,0.14),"#87715a")
+	_box(Vector3(32,y+1.02,248.7),Vector3(7.7,0.16,0.48),"#87715a")
+	_box(Vector3(35,y+0.38,244.4),Vector3(1.2,0.76,0.8),"#655645",true)
+	_box(Vector3(30,y+0.47,243.6),Vector3(2.1,0.12,0.45),"#87715a")
+	_sign_text("SOUTHWOOD LOOKOUT",Vector3(32,y+2.65,249.14),0.0,0.006)
+	# Small rock and deadwood clusters away from trail and entrances.
+	var random := RandomNumberGenerator.new()
+	random.seed = 54054
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 8
+	rock.rings = 4
+	rock.material = world._material(Color("#77766d"))
+	var rocks := MultiMesh.new()
+	rocks.transform_format = MultiMesh.TRANSFORM_3D
+	rocks.mesh = rock
+	rocks.instance_count = 28
+	for i in range(28):
+		var x := 42.0+float(i%7)*4.0+random.randf_range(-1.0,1.0)
+		var z := 222.0+float(floori(float(i)/7.0))*8.0+random.randf_range(-1.0,1.0)
+		var size := Vector3(random.randf_range(0.7,2.0),random.randf_range(0.45,1.4),random.randf_range(0.8,2.0))
+		var at := Vector3(x,ridge_forest_height(x,z)+size.y*0.25,z)
+		rocks.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "RidgeLookoutRocks"
+	batch.multimesh = rocks
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	for i in range(6):
+		var x := -39.0-float(i%3)*10.0
+		var z := 216.0+float(i)*6.5
+		var log := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.16
+		mesh.bottom_radius = 0.22
+		mesh.height = 3.4
+		mesh.radial_segments = 8
+		mesh.material = world._material(Color("#655645"))
+		log.mesh = mesh
+		log.position = Vector3(x,ridge_forest_height(x,z)+0.19,z)
+		log.rotation.z = PI*0.5
+		add_child(log)
+	ridge_detail_count = 34
 
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.
@@ -1006,10 +1481,10 @@ func _build_shelter() -> void:
 	_box(Vector3(-27.2,0.45,185.8),Vector3(1.0,0.9,0.75),"#655645",true)
 	_box(Vector3(-25.6,0.35,185.8),Vector3(0.9,0.7,0.7),"#655645",true)
 
-func _cellar_surface(node_name: String, a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> MeshInstance3D:
+func _cellar_surface(node_name: String, a: Vector3,b: Vector3,c: Vector3,d: Vector3, color: String = "#77766d") -> MeshInstance3D:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_material(world._material(Color("#77766d")))
+	surface.set_material(world._material(Color(color)))
 	for vertex in [a,b,c,b,d,c]:
 		surface.add_vertex(vertex)
 	surface.generate_normals()
@@ -1031,8 +1506,11 @@ func _build_cellar() -> void:
 	# The ramp descends three meters over eight meters.
 	cellar_ramp = _cellar_surface("CellarRamp",Vector3(-16,0,176),Vector3(-6,0,176),Vector3(-16,-3,184),Vector3(-6,-3,184))
 	cellar_floor = _cellar_surface("CellarFloor",Vector3(-16,-3,184),Vector3(-6,-3,184),Vector3(-16,-3,194),Vector3(-6,-3,194))
-	for x in [-15.85,-6.15]:
-		_box(Vector3(x,-1.3,185),Vector3(0.30,3.8,18),"#454b4d",true)
+	_box(Vector3(-15.85,-1.3,185),Vector3(0.30,3.8,18),"#454b4d",true)
+	# East wall aperture from z=190 to 192 connects to the hidden corridor.
+	_box(Vector3(-6.15,-1.3,183),Vector3(0.30,3.8,14),"#454b4d",true)
+	_box(Vector3(-6.15,-1.3,193),Vector3(0.30,3.8,2),"#454b4d",true)
+	_box(Vector3(-6.15,-0.18,191),Vector3(0.30,0.36,2),"#454b4d",true)
 	_box(Vector3(-11,-1.5,193.85),Vector3(10,3.0,0.3),"#454b4d",true)
 	_box(Vector3(-11,-0.12,189),Vector3(10,0.24,10),"#454b4d",true)
 	# Vehicle-only perimeter; pedestrians can enter the ramp.
@@ -1047,6 +1525,54 @@ func _build_cellar() -> void:
 		barrier.add_child(collider)
 		add_child(barrier)
 	_box(Vector3(-14,-2.5,192),Vector3(1.3,1.0,0.9),"#655645",true)
+	# Partition the existing chamber into an access corridor and radio room.
+	for x in [-13.8,-8.2]:
+		_box(Vector3(x,-1.56,189),Vector3(3.8,2.88,0.22),"#454b4d",true)
+	_box(Vector3(-11,-0.41,189),Vector3(1.8,0.58,0.22),"#454b4d",true)
+	var leaf := _box(CELLAR_DOOR_CENTER,Vector3(1.78,2.30,0.18),"#676d70",true)
+	cellar_door = leaf.get_parent() as Node3D
+	cellar_door.name = "CellarSecurityDoor"
+	cellar_door_body = cellar_door.get_child(1) as StaticBody3D
+	for side in [-1.0,1.0]:
+		var handle := MeshInstance3D.new()
+		var handle_mesh := BoxMesh.new()
+		handle_mesh.size = Vector3(0.23,0.08,0.10)
+		handle_mesh.material = world._material(Color("#292e31"))
+		handle.mesh = handle_mesh
+		handle.position = Vector3(-0.65,-0.1,side*0.14)
+		cellar_door.add_child(handle)
+	_sign_text("RADIO ROOM",Vector3(-11,-0.48,188.87),PI,0.005)
+	cellar_door_audio = AudioStreamPlayer3D.new()
+	cellar_door_audio.name = "SecurityDoorAudio"
+	cellar_door_audio.position = CELLAR_DOOR_CENTER
+	cellar_door_audio.stream = _make_cellar_door_sound()
+	cellar_door_audio.unit_size = 2.0
+	cellar_door_audio.max_distance = 13.0
+	cellar_door_audio.volume_db = -12.0
+	add_child(cellar_door_audio)
+	# Two static, shadow-free lights: limited cost and no power-management chore.
+	for fixture in [Vector3(-11,-0.36,186.1),Vector3(-11,-0.36,191.2)]:
+		_box(fixture,Vector3(0.50,0.17,0.24),"#454b4d")
+		var lens := MeshInstance3D.new()
+		var lens_mesh := BoxMesh.new()
+		lens_mesh.size = Vector3(0.36,0.07,0.15)
+		var lens_mat := StandardMaterial3D.new()
+		lens_mat.albedo_color = Color("#d77c39")
+		lens_mat.emission_enabled = true
+		lens_mat.emission = Color("#ff9a51")
+		lens_mat.emission_energy_multiplier = 0.7
+		lens_mesh.material = lens_mat
+		lens.mesh = lens_mesh
+		lens.position = fixture-Vector3(0,0.10,0)
+		add_child(lens)
+		var lamp := OmniLight3D.new()
+		lamp.position = fixture-Vector3(0,0.25,0)
+		lamp.light_color = Color("#ffab72")
+		lamp.light_energy = 0.28
+		lamp.omni_range = 4.0
+		lamp.shadow_enabled = false
+		add_child(lamp)
+		cellar_emergency_lights.append(lamp)
 	# Workbench, original transmitter, dials, cable and stored equipment.
 	_box(Vector3(-9,-2.28,192),Vector3(2.6,0.14,0.85),"#655645",true)
 	for x in [-10.1,-7.9]:
@@ -1063,6 +1589,153 @@ func _build_cellar() -> void:
 	_box(Vector3(-15.4,1.4,175.6),Vector3(0.10,2.8,0.10),"#676d70")
 	_sign_text("LOWER ACCESS",Vector3(-15.4,2.5,175.5),PI,0.006)
 
+func _build_archive() -> void:
+	# Continuous physical floor under a covered cutout. The narrow passage
+	# connects the existing radio room to the east-side archive, without teleport.
+	_cellar_surface("ArchiveFloor",Vector3(-6,-3,186),Vector3(10,-3,186),Vector3(-6,-3,194),Vector3(10,-3,194))
+	_box(Vector3(2,-0.12,190),Vector3(16,0.24,8),"#454b4d",true)
+	_box(Vector3(2,0.035,190),Vector3(16,0.07,8),"#59644b")
+	for z in [186.15,193.85]:
+		_box(Vector3(2,-1.5,z),Vector3(16,3,0.30),"#454b4d",true)
+	_box(Vector3(9.85,-1.5,190),Vector3(0.30,3,8),"#454b4d",true)
+	# Passage north/south walls enclose unused voids beneath the roof.
+	for z in [189.85,192.15]:
+		_box(Vector3(-3,-1.5,z),Vector3(6,3,0.30),"#454b4d",true)
+	for z in [188,193]:
+		var extent := 4.0 if z==188 else 2.0
+		_box(Vector3(0,-1.5,z),Vector3(0.30,3,extent),"#454b4d",true)
+	# Concealed concrete-faced sliding panel, with physical leaf collision.
+	var panel_mesh := _box(ARCHIVE_PANEL_CENTER,Vector3(0.18,2.88,1.98),"#454b4d",true)
+	archive_panel = panel_mesh.get_parent() as Node3D
+	archive_panel.name = "ArchiveSecretPanel"
+	archive_panel_body = archive_panel.get_child(1) as StaticBody3D
+	for side in [-1.0,1.0]:
+		_box(Vector3(-5.85+side*0.25,-1.65,189.65),Vector3(0.10,0.22,0.19),"#676d70")
+		_box(Vector3(-5.85+side*0.31,-1.65,189.65),Vector3(0.03,0.08,0.08),"#b36d39")
+	# A desk and paper file with shelving away from the access path.
+	_box(Vector3(7.5,-2.23,192),Vector3(2.4,0.14,0.85),"#655645",true)
+	for x in [6.5,8.5]:
+		_box(Vector3(x,-2.65,192),Vector3(0.12,0.70,0.65),"#676d70",true)
+	_box(ARCHIVE_DOCUMENT,Vector3(0.32,0.035,0.42),"#e0d6b7")
+	for y in [-2.7,-2.05,-1.4]:
+		_box(Vector3(9.3,y,188.5),Vector3(0.65,0.09,2.1),"#676d70",true)
+		for z in [188.0,188.7,189.3]:
+			_box(Vector3(9.3,y+0.20,z),Vector3(0.38,0.32,0.30),"#87715a")
+	_box(Vector3(2,-2.55,187),Vector3(0.9,0.9,0.8),"#655645",true)
+	# A small warm emergency fixture makes the document visible without chores.
+	var lamp := OmniLight3D.new()
+	lamp.name = "ArchiveEmergencyLight"
+	lamp.position = Vector3(6,-0.5,190)
+	lamp.light_color = Color("#ffb178")
+	lamp.light_energy = 0.35
+	lamp.omni_range = 5.0
+	lamp.shadow_enabled = false
+	add_child(lamp)
+	# Vehicle-only perimeter; roof remains accessible on foot.
+	for entry in [[Vector3(2,0.5,186),Vector3(16,1,0.15)],[Vector3(2,0.5,194),Vector3(16,1,0.15)],[Vector3(10,0.5,190),Vector3(0.15,1,8)]]:
+		var barrier := StaticBody3D.new()
+		barrier.collision_layer = 8
+		barrier.position = entry[0]
+		var collider := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = entry[1]
+		collider.shape = shape
+		barrier.add_child(collider)
+		add_child(barrier)
+
+func set_archive_panel_open(open: bool) -> void:
+	archive_panel_open = open
+	if is_instance_valid(archive_panel):
+		archive_panel.position = ARCHIVE_PANEL_CENTER + (Vector3(0,0,2.15) if open else Vector3.ZERO)
+
+func can_open_archive_panel(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and not archive_panel_open and point.y < -2.5 and absf(point.x-ARCHIVE_PANEL_CENTER.x)<1.6 and absf(point.z-ARCHIVE_PANEL_CENTER.z)<1.5
+
+func open_archive_panel(point: Vector3,on_foot: bool) -> bool:
+	if not can_open_archive_panel(point,on_foot):
+		return false
+	set_archive_panel_open(true)
+	return true
+
+func journal_entries() -> Array[String]:
+	var entries: Array[String] = []
+	if ranger_note_found:
+		entries.append(RANGER_NOTE_TEXT)
+	if relay_note_found:
+		entries.append(RELAY_TEXT)
+	if post_note_found:
+		entries.append(POST_TEXT)
+	if cellar_note_found:
+		entries.append(CELLAR_TEXT)
+	if archive_note_found:
+		entries.append(ARCHIVE_TEXT)
+	return entries
+
+func underground_contains(point: Vector2, margin: float = 0.0) -> bool:
+	return CELLAR_CUTOUT.grow(margin).has_point(point) or ARCHIVE_CUTOUT.grow(margin).has_point(point)
+
+func can_read_archive(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and point.y < -2.5 and ARCHIVE_CUTOUT.has_point(Vector2(point.x,point.z)) and point.distance_to(ARCHIVE_DOCUMENT)<1.9
+
+func read_archive(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_archive(point,on_foot):
+		return false
+	archive_note_found = true
+	archive_remaining = 12.0
+	return true
+
+func set_cellar_door_open(open: bool) -> void:
+	# Save restoration is immediate and silent.
+	cellar_door_open = open
+	cellar_door_progress = 1.0 if open else 0.0
+	if is_instance_valid(cellar_door_audio):
+		cellar_door_audio.stop()
+	_apply_cellar_door_pose()
+
+func _apply_cellar_door_pose() -> void:
+	if is_instance_valid(cellar_door):
+		cellar_door.position = CELLAR_DOOR_CENTER + Vector3(2.0*smoothstep(0.0,1.0,cellar_door_progress),0,0)
+
+func advance_cellar_door(delta: float) -> void:
+	if cellar_door_open and cellar_door_progress < 1.0:
+		cellar_door_progress = minf(1.0,cellar_door_progress+maxf(delta,0.0)/CELLAR_DOOR_DURATION)
+		_apply_cellar_door_pose()
+
+func _make_cellar_door_sound() -> AudioStreamWAV:
+	# Original synthesized metal rumble and two latch transients.
+	var random := RandomNumberGenerator.new()
+	random.seed = 707049
+	var samples := PackedByteArray()
+	var count := roundi(22050.0*CELLAR_DOOR_DURATION)
+	samples.resize(count*2)
+	var filtered := 0.0
+	for i in range(count):
+		var t := float(i)/22050.0
+		filtered = lerpf(filtered,random.randf_range(-1.0,1.0),0.16)
+		var envelope := sin(PI*clampf(t/CELLAR_DOOR_DURATION,0.0,1.0))
+		var latch := exp(-t*48.0)*sin(TAU*170.0*t)
+		var end_t := maxf(0.0,t-1.0)
+		var end_latch := exp(-end_t*35.0)*sin(TAU*115.0*end_t) if t>=1.0 else 0.0
+		var value := (filtered*0.52+sin(TAU*57.0*t)*0.14)*envelope+latch*0.22+end_latch*0.25
+		samples.encode_s16(i*2,roundi(clampf(value,-1.0,1.0)*24000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.data = samples
+	return stream
+
+func can_open_cellar_door(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and not cellar_door_open and point.y < -2.5 and absf(point.x-CELLAR_DOOR_CENTER.x)<1.5 and absf(point.z-CELLAR_DOOR_CENTER.z)<1.5
+
+func open_cellar_door(point: Vector3,on_foot: bool) -> bool:
+	if not can_open_cellar_door(point,on_foot):
+		return false
+	cellar_door_open = true
+	if is_instance_valid(cellar_door_audio):
+		cellar_door_audio.play()
+	return true
+
 func can_read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return on_foot and point.y < -2.5 and CELLAR_CUTOUT.has_point(Vector2(point.x,point.z)) and point.distance_to(CELLAR_TRANSMITTER)<1.9
 
@@ -1074,4 +1747,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=198.0
+	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=258.0

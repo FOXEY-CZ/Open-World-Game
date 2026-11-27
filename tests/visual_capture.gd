@@ -576,12 +576,102 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("82-cellar-interior.png")):
 		quit(1)
 		return
+	shelter_player.global_position = Vector3(-11,-2.95,186.8)
+	shelter_player.rotation.y = PI
+	shelter_player.pitch = 0.0
+	shelter_player._apply_camera()
+	if not await _save_frame(folder.path_join("84-radio-room-closed.png")):
+		quit(1)
+		return
+	session.world.country.open_cellar_door(Vector3(-11,-2.95,188),true)
+	# Capture script pauses gameplay: advance the actual animation explicitly.
+	session.world.country.advance_cellar_door(0.50)
+	if not await _save_frame(folder.path_join("86-radio-room-opening.png")):
+		quit(1)
+		return
+	session.world.country.advance_cellar_door(1.0)
+	if not await _save_frame(folder.path_join("85-radio-room-open.png")):
+		quit(1)
+		return
 	shelter_player.global_position = Vector3(-9,-2.95,190.6)
 	shelter_player.rotation.y = PI
 	shelter_player.pitch = -0.22
 	shelter_player._apply_camera()
 	session.world.country.read_cellar(shelter_player.global_position,true)
 	if not await _save_frame(folder.path_join("83-cellar-transmitter.png")):
+		quit(1)
+		return
+	if shelter_player.flashlight_on:
+		shelter_player.toggle_flashlight()
+	if not await _save_frame(folder.path_join("87-cellar-emergency-light.png")):
+		quit(1)
+		return
+	if not shelter_player.flashlight_on:
+		shelter_player.toggle_flashlight()
+	shelter_player.global_position = Vector3(-8,-2.95,191)
+	shelter_player.rotation.y = -PI/2.0
+	shelter_player.pitch = 0.0
+	shelter_player._apply_camera()
+	if not await _save_frame(folder.path_join("90-secret-panel.png")):
+		quit(1)
+		return
+	session.world.country.open_archive_panel(Vector3(-7,-2.95,191),true)
+	if not await _save_frame(folder.path_join("88-hidden-corridor.png")):
+		quit(1)
+		return
+	shelter_player.global_position = Vector3(7.5,-2.95,190.8)
+	shelter_player.rotation.y = PI
+	shelter_player.pitch = -0.22
+	shelter_player._apply_camera()
+	session.world.country.read_archive(shelter_player.global_position,true)
+	if not await _save_frame(folder.path_join("89-underground-archive.png")):
+		quit(1)
+		return
+	session.show_journal(0)
+	if not await _save_frame(folder.path_join("91-story-journal.png")):
+		quit(1)
+		return
+	session.resume_game()
+	paused = true
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(14,9,204)
+	quality_camera.look_at(Vector3(14,1.5,240))
+	if not await _save_frame(folder.path_join("92-southwood-ridge.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(14,1.8,225)
+	quality_camera.look_at(Vector3(14,1.4,245))
+	if not await _save_frame(folder.path_join("93-ridge-trail.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(23,4.0,240)
+	quality_camera.look_at(Vector3(32,3.0,246))
+	if not await _save_frame(folder.path_join("94-southwood-lookout.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(30,3.2,246)
+	quality_camera.look_at(Vector3(33,2.8,252))
+	if not await _save_frame(folder.path_join("95-lookout-interior.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-18,3.2,221)
+	quality_camera.look_at(Vector3(-32,2.0,237))
+	if not await _save_frame(folder.path_join("96-ridge-mixed-forest.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-18,1.2,230)
+	quality_camera.look_at(Vector3(-23,0.9,235))
+	if not await _save_frame(folder.path_join("97-ridge-understory.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-20,4.0,220)
+	quality_camera.look_at(Vector3(-26,0.7,231))
+	if not await _save_frame(folder.path_join("98-ridge-creek.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-20,2.6,230)
+	quality_camera.look_at(Vector3(-30,1.1,230))
+	if not await _save_frame(folder.path_join("99-creek-bridge.png")):
 		quit(1)
 		return
 	paused = false

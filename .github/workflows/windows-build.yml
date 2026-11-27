@@ -149,6 +149,22 @@ jobs:
           test -s visual-capture/81-cellar-entrance.png
           test -s visual-capture/82-cellar-interior.png
           test -s visual-capture/83-cellar-transmitter.png
+          test -s visual-capture/84-radio-room-closed.png
+          test -s visual-capture/85-radio-room-open.png
+          test -s visual-capture/86-radio-room-opening.png
+          test -s visual-capture/87-cellar-emergency-light.png
+          test -s visual-capture/88-hidden-corridor.png
+          test -s visual-capture/89-underground-archive.png
+          test -s visual-capture/90-secret-panel.png
+          test -s visual-capture/91-story-journal.png
+          test -s visual-capture/92-southwood-ridge.png
+          test -s visual-capture/93-ridge-trail.png
+          test -s visual-capture/94-southwood-lookout.png
+          test -s visual-capture/95-lookout-interior.png
+          test -s visual-capture/96-ridge-mixed-forest.png
+          test -s visual-capture/97-ridge-understory.png
+          test -s visual-capture/98-ridge-creek.png
+          test -s visual-capture/99-creek-bridge.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

@@ -522,7 +522,7 @@ func _physics_process(_delta: float) -> void:
 	else:
 		save_feedback = maxf(0.0,save_feedback-_delta)
 	junction_control.update_traffic(traffic)
-	player.water_depth = 0.0 if player.driving else country.pond_depth_at(player.global_position)
+	player.water_depth = 0.0 if player.driving else maxf(country.pond_depth_at(player.global_position),country.creek_depth_at(player.global_position))
 	country.update_pond_ripples(_delta,player.global_position,not player.driving and player.is_on_floor())
 	country.update_discovery(_delta,player.global_position,not player.driving)
 	player.thermal.advance(_delta,climate.temperature_c,weather.wind.length(),weather.rain_intensity(),player.driving)
@@ -543,7 +543,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving):
+		if not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving):
 			interact_vehicle()
 	if not startup_check:
 		return
@@ -591,8 +591,16 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label("Inspect relay" if touch_mode() else "E: inspect relay")
 		if country.can_read_post(player.global_position,not player.driving):
 			hud.text += "\n"+language.label("Inspect receiver" if touch_mode() else "E: inspect receiver")
+		if country.can_open_cellar_door(player.global_position,not player.driving):
+			hud.text += "\n"+language.label("Open security door" if touch_mode() else "E: open security door")
 		if country.can_read_cellar(player.global_position,not player.driving):
 			hud.text += "\n"+language.label("Inspect transmitter" if touch_mode() else "E: inspect transmitter")
+		if country.can_open_archive_panel(player.global_position,not player.driving):
+			hud.text += "\n"+language.label("Inspect wall mechanism" if touch_mode() else "E: inspect wall mechanism")
+		if country.can_read_archive(player.global_position,not player.driving):
+			hud.text += "\n"+language.label("Read archive file" if touch_mode() else "E: read archive file")
+		if country.archive_remaining>0.0:
+			hud.text += "\n"+language.label(country.ARCHIVE_TEXT)
 		if country.cellar_remaining>0.0:
 			hud.text += "\n"+language.label(country.CELLAR_TEXT)
 		if country.post_remaining>0.0:
