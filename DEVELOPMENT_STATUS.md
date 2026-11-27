@@ -36,6 +36,15 @@
 - Checked prior workflow commit via available status and workflow endpoints: both returned empty results; the workflow endpoint is limited to pull-request runs, so push-run outcome is unknown. No engine execution or verified screenshots available in this environment.
 - Next: run/inspect visual capture and smoke results, fix runtime/shader issues before expanding the map. Validate Mobile rendering and performance on real devices.
 
+## 0.0.5 — Articulated player and camera refinement (2026-11-27)
+
+- Added `scripts/player_avatar.gd`: original procedural placeholder humanoid made from rounded meshes, with separate hip, torso, head, upper/lower arm and leg joints and shared materials.
+- Locomotion poses follow actual movement speed, with idle blending, walk/run cycles, opposite arm swing, knee flexion, airborne pose and reverse gait phase. Not skeletal skinning, motion capture or a final realistic model.
+- Player now uses the articulated avatar while preserving FPS/TPS visibility behavior and gameplay capsule. Spring arm uses a small sphere collision shape instead of a thin ray; jump is triggered by a new press, not continuous holding; touch devices do not capture mouse on click.
+- Extended smoke assertions for articulated joints, movement animation blend, sprint and return to idle.
+- Available GitHub CI status lookup for previous 0.0.4 workflow commit returned no statuses or PR workflow runs; push-run outcome remains unknown. Local Godot binary absent; animation, screenshots, physics behavior and performance are unverified. No exports or multiplayer.
+- Next: verify CI and actual game screenshot artifacts, then replace placeholder avatar/environment with detailed production-oriented assets and validate PC/mobile performance.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
