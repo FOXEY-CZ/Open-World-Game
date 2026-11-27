@@ -1,0 +1,45 @@
+extends SceneTree
+
+func _initialize() -> void:
+	call_deferred("_capture")
+
+func _capture() -> void:
+	var scene := load("res://scenes/prototype.tscn") as PackedScene
+	if scene == null:
+		quit(1)
+		return
+	var world := scene.instantiate()
+	root.add_child(world)
+	var player = world.get_node("Player")
+	var folder := ProjectSettings.globalize_path("res://visual-capture")
+	DirAccess.make_dir_recursive_absolute(folder)
+	for i in range(90):
+		await physics_frame
+	if not await _save_frame(folder.path_join("01-third-person.png")):
+		quit(1)
+		return
+	player.toggle_camera()
+	player.rotation.y = -0.65
+	if not await _save_frame(folder.path_join("02-first-person.png")):
+		quit(1)
+		return
+	var camera := Camera3D.new()
+	world.add_child(camera)
+	camera.global_position = Vector3(27, 14, 23)
+	camera.look_at(Vector3(0, 1, -8))
+	camera.make_current()
+	if not await _save_frame(folder.path_join("03-overview.png")):
+		quit(1)
+		return
+	quit(0)
+
+func _save_frame(path: String) -> bool:
+	for i in range(10):
+		await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	if image == null or image.is_empty():
+		push_error("No rendered image: " + path)
+		return false
+	var result := image.save_png(path)
+	print("Capture: ", path, " result: ", result)
+	return result == OK
