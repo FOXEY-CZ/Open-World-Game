@@ -582,7 +582,7 @@ func refresh_hud() -> void:
 			if not nearby_name.is_empty() and not touch_mode():
 				hint += " | "+language.label("F: greet %s") % nearby_name
 		if not touch_mode() and session!=null:
-			hint += " | "+language.label("J: journal")
+			hint += " | "+language.label("J: journal")+" | "+language.label("M: map")
 		hud.text = "ROADS YET UNKNOWN  |  %s  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [str(ProjectSettings.get_setting("application/config/version")),world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		if save_feedback>0.0:
@@ -605,6 +605,12 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label(country.RELAY_TEXT)
 		if country.note_remaining>0.0:
 			hud.text += "\n"+language.label(country.RANGER_NOTE_TEXT)
+		if session!=null and is_instance_valid(session.world_map):
+			var waypoint: Dictionary = session.world_map.waypoint()
+			if not waypoint.is_empty():
+				var target: Vector2 = waypoint.point
+				var distance := Vector2(player.global_position.x,player.global_position.z).distance_to(target)
+				hud.text += "\n"+language.label("Waypoint")+": "+language.label(str(waypoint.name))+" — %d m" % roundi(distance)
 		if country.discovery_remaining>0.0:
 			hud.text += "\n"+language.label("Location discovered")+": "+language.label(country.discovery_name)
 
