@@ -169,6 +169,8 @@ func request_continue() -> void:
 
 func resume_game() -> void:
 	menu_state = "playing"
+	world_map.hide()
+	world_map.refresh()
 	world.refresh_hud()
 	world.hud_layer.show()
 	if world.player.driving:
