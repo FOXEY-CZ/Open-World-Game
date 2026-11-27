@@ -141,6 +141,13 @@
 - Commit 45bbe7d9994c2152bca972ba5a648f0a33f2ec51 adds four landscape assertions (module presence, 48 local batched trunks, distant forest batches, playable corner clearance) to the existing 13 gameplay tests. Total expected: 17.
 - New results pending. Main remains at verified 0.0.7; do not merge until rendered smoke, screenshots, export and Windows startup have been reviewed.
 
+## 0.0.8 — Verified landscape and merge (2026-11-27)
+
+- PR #2 run 46016813727 completed successfully: 17/17 assertions, actual Compatibility renderer screenshots, Windows x64 export, checksum and Windows headless startup passed. The single known dummy renderer teardown warning remains after readiness markers.
+- Merged PR #2 at 8f7947c37e203efe658241453a3b0f1923421fb0. Windows artifact 15206233637 and screenshots 15206303304 expire 2026-12-04.
+- Inspected actual overview screenshot: hills and mixed conifer/deciduous silhouettes visible, horizon no longer entirely flat; trees are still stylized primitives, terrain and building surfaces overly bright, distant forest sparse. Screenshot reports 5 FPS with CPU software rendering; not a measured improvement on physical GPU.
+- Next: improve material color response and architectural surfaces, use better authored character/vegetation assets, and compare real captures. Physical Windows graphics/input, Android and multiplayer remain unverified/unimplemented.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
