@@ -287,6 +287,12 @@
 - No intersection priority, lane changes, dynamic route choice, general steering physics, exhaustive traffic interaction tests or real device benchmark yet. Curves currently support the approved rectangular right-turn loops; not a general lane-routing algorithm.
 - Version 0.0.17 on feature/traffic-loops-017; main remains verified 0.0.16. Android, production assets and multiplayer outstanding.
 
+## 0.0.17 — Typed route initialization fix (2026-11-27)
+
+- Initial PR #11 run 46036749750 failed at runtime when assigning a ternary untyped Array to Array[String]; traffic population was not spawned, and the smoke test attempted an invalid index.
+- Commit 3e40df09c0b7ec05c72cabc3ee7a1f58a41fbdf2 explicitly initializes the typed array and uses assign() in each branch. Commit 670b9263b440445eacd31a46ea9654572e77d32d makes the smoke test exit cleanly if the traffic population is missing.
+- New CI run required; curve traversal, 74 assertions, tenth screenshot and Windows export/startup are not yet verified. Main remains 0.0.16.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
