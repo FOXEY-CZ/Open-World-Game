@@ -595,6 +595,11 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("85-investigation-journal.png")):
 		quit(1)
 		return
+	session.show_map("playing")
+	session.world_map.select_waypoint("shelter")
+	if not await _save_frame(folder.path_join("86-world-map.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
