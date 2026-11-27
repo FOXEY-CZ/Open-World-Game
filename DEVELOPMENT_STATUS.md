@@ -257,6 +257,14 @@
 - Inspected actual extracted 08-traffic.png: both autonomous cars, player car and pedestrians visible; cars remain in their lanes. Primitive geometry, exposed vehicle trim, abrupt boundary wall and single straight road remain conspicuous. Capture reports 7 FPS with CPU software graphics, not actual GPU performance.
 - Next: extend playable road network with connected streets, intersections and additional blocks. Replace endpoint recycling with connected route traversal incrementally while preserving existing player/NPC regression coverage. No Android export, production assets, multiplayer or physical-device performance verification yet.
 
+## 0.0.16 — Connected residential road network (2026-11-27)
+
+- Expanded playable rectangle from 120 x 100m to 160 x 100m (12,000 to 16,000 m², +33%). Preserved north/south boundaries and existing eight houses, player spawn, NPC routes and vehicle tests. Added six houses (14 total), three on each outer side street.
+- New road_network.gd defines six junction nodes, seven connected bidirectional edges, two residential loops and short main road approaches. Generates segmented asphalt, sidewalks, corner tiles, lane markings and road-surface query; connected() performs graph reachability. Existing crossings moved ahead of junctions; moved furniture/trees away from new road space. Terrain backdrop adjusted for wider map.
+- Eight new assertions (69 expected total) validate graph, road coverage, residential exclusion and actual player vehicle entry/drive/exit on cross street. Ninth real screenshot from elevated camera required in CI.
+- Existing straight-road AI traffic is deliberately unchanged, still recycles at endpoints; connected road graph is the basis for future route traversal, turning and right-of-way. No traffic signs, new pedestrian routes, building interiors, streaming or actual town-scale map yet.
+- Version 0.0.16 on feature/road-network-016 pending rendered tests/export and visual review; main remains verified 0.0.15. Physical-device performance, Android and multiplayer remain outstanding.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
