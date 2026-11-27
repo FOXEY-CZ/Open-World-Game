@@ -198,6 +198,14 @@
 - Extracted and inspected 05-driving.png: chase camera and speed HUD visible, car positioned on the road. Body is visibly blocky and windows opaque; screenshot taken at rest, movement verified separately by assertions. 7 FPS is software rendering, not real GPU performance.
 - Next: reshape body geometry and add a real visible cockpit, switchable driver camera and steering wheel; keep current kinematic driving baseline. No physical Windows graphics/input test, Android export or multiplayer yet.
 
+## 0.0.12 — Vehicle exterior and cockpit (2026-11-27)
+
+- Added original tapered, chamfered procedural body shell with eight longitudinal sections, separate transparent front/rear/side glazing, pillars, roof, handles and trim. Existing box collider and kinematic motion unchanged; wheel arch cutouts and production-quality meshes remain absent.
+- Added front and rear seats, dashboard, center console, steering wheel with torus rim and live digital speed display. Steering wheel follows input, speed text reflects the simulated speed. Separated wheel steering hubs from spinning rotors.
+- Added driver camera at left-hand driving position. V or the FPS/TPS touch button switches cockpit/chase camera while occupied; entering defaults to chase view and exiting restores on-foot camera. No free-look, seated driver, operational mirrors or door animations yet.
+- Five new assertions for cockpit components, camera switches, speed display and steering wheel; expected total 39. Sixth real render capture 06-cockpit.png required in Windows CI.
+- Version bumped to 0.0.12 on feature/cockpit-012. Material transparency, cockpit visibility, visual quality and runtime compatibility pending actual render/build review. Main remains verified 0.0.11. Physical GPU performance and mobile input untested.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
