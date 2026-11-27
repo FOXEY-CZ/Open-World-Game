@@ -82,9 +82,9 @@ func _draw() -> void:
 			text_at = at+Vector2(-font.get_string_size(short_name,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x-8,-5)
 		draw_string(font,text_at,short_name,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff5e3"))
 	var car_at := project_point(Vector2(world.car.global_position.x,world.car.global_position.z))
-	var player_at := project_point(Vector2(world.player.global_position.x,world.player.global_position.z))
+	var player_at := car_at if world.player.driving else project_point(Vector2(world.player.global_position.x,world.player.global_position.z))
 	draw_rect(Rect2(car_at-Vector2(4,4),Vector2(8,8)),Color("#f0b963"))
-	var facing := -world.player.global_transform.basis.z
+	var facing: Vector3 = -world.player.global_transform.basis.z
 	if world.player.driving:
 		facing = -world.car.global_transform.basis.z
 	var direction := Vector2(facing.x,facing.z).normalized()
