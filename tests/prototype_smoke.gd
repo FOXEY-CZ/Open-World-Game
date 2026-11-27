@@ -64,6 +64,11 @@ func _run() -> void:
 	if landscape != null:
 		var near_trunks := landscape.get_node_or_null("bark_near") as MultiMeshInstance3D
 		_check(near_trunks != null and near_trunks.multimesh != null and near_trunks.multimesh.instance_count == 48, "48 local tree trunks batched")
+		var detailed_crowns := true
+		for crown_name in ["pine_near","leaf_dark_near","leaf_light_near"]:
+			var crown := landscape.get_node_or_null(crown_name) as MultiMeshInstance3D
+			detailed_crowns = detailed_crowns and crown!=null and crown.multimesh.mesh is ArrayMesh
+		_check(detailed_crowns, "Nearby crown batches use irregular custom meshes")
 		var limbs := landscape.get_node_or_null("limb_near") as MultiMeshInstance3D
 		_check(limbs!=null and limbs.multimesh.instance_count==96 and limbs.multimesh.mesh==near_trunks.multimesh.mesh, "96 nearby branch forks reuse the trunk mesh in one batch")
 		var far_trunks := landscape.get_node_or_null("bark_far") as MultiMeshInstance3D
@@ -1129,12 +1134,18 @@ func _run() -> void:
 	await _frames(65)
 	_check(touch_player.is_on_floor() and absf(touch_player.global_position.y+0.65)<0.10 and touch_player.water_depth>0.60, "Player stands on actual pond bottom and detects water depth")
 	_check(country.pond_ripple_count>0, "Entering shallow water triggers surface ripple")
+	_check(country.splash_count==country.pond_ripple_count and country.splash_drops.multimesh.instance_count==24 and country.splash_audio.stream is AudioStreamWAV, "Wading entry triggers bounded splash pool and generated audio")
+	country.set_nature_quality(0)
+	_check(country.drops_per_step==4, "Low graphics limits splash droplets")
+	country.set_nature_quality(2)
+	_check(country.drops_per_step==12, "High graphics restores splash droplets")
 	var before_water_steps: int = country.pond_ripple_count
 	touch_player.rotation.y = 0.0
 	touch_player.touch_move = Vector2(0,-1)
 	await _frames(55)
 	touch_player.touch_move = Vector2.ZERO
 	_check(country.pond_ripple_count>before_water_steps, "Actual wading movement generates additional ripples")
+	_check(country.splash_count==country.pond_ripple_count, "Each wading ripple triggers one splash event")
 	var pond_saved: bool = slot.save_world(session_world)
 	touch_player.global_position = Vector3(40,0.05,126)
 	_check(pond_saved and slot.load_world(session_world) and touch_player.global_position.y<-0.50, "Local save restores shallow pond bottom position")

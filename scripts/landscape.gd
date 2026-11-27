@@ -214,12 +214,49 @@ func _tree(p: Vector3, h: float, style: int, solid: bool) -> void:
 				var rotation := Basis(Quaternion(Vector3.UP,delta.normalized()))
 				_part("limb",(start+end)*0.5,Vector3(h*0.040,length,h*0.040),rotation,false)
 
+func _near_crown_mesh(key: String) -> ArrayMesh:
+	# Irregular branch clusters instead of smooth spheres or simple cones.
+	# Keep the existing unit bounds and foliage materials.
+	var profile: Array[Vector2]
+	if key=="pine":
+		profile = [Vector2(-0.50,0.06),Vector2(-0.42,0.50),Vector2(-0.25,0.32),Vector2(-0.12,0.31),Vector2(0.10,0.18),Vector2(0.29,0.12),Vector2(0.50,0.0)]
+	else:
+		profile = [Vector2(-0.50,0.0),Vector2(-0.38,0.29),Vector2(-0.22,0.44),Vector2(-0.05,0.50),Vector2(0.13,0.45),Vector2(0.31,0.33),Vector2(0.44,0.17),Vector2(0.50,0.0)]
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(_mesh(key).material)
+	var rings: Array = []
+	for row in range(profile.size()):
+		var ring: Array[Vector3] = []
+		for side in range(14):
+			var angle := float(side)*TAU/14.0
+			var variation := 0.87+0.12*sin(angle*5.0+row*1.1)+0.08*cos(angle*3.0-row*0.8)
+			var radius := minf(0.50,profile[row].y*variation)
+			var y := profile[row].x
+			if row>0 and row<profile.size()-1:
+				y += 0.035*sin(angle*4.0+row*0.7)
+			ring.append(Vector3(cos(angle)*radius,y,sin(angle)*radius))
+		rings.append(ring)
+	for row in range(rings.size()-1):
+		for side in range(14):
+			var next := (side+1)%14
+			if profile[row].y>0.0:
+				for vertex in [rings[row][side],rings[row][next],rings[row+1][side]]:
+					surface.add_vertex(vertex)
+			if profile[row+1].y>0.0:
+				for vertex in [rings[row][next],rings[row+1][next],rings[row+1][side]]:
+					surface.add_vertex(vertex)
+	surface.generate_normals()
+	surface.index()
+	return surface.commit()
+
 func _flush() -> void:
 	for key in batches:
 		var transforms: Array = batches[key]
 		var group := MultiMesh.new()
 		group.transform_format = MultiMesh.TRANSFORM_3D
-		group.mesh = _mesh(key.trim_suffix("_far").trim_suffix("_near"))
+		var mesh_key: String = key.trim_suffix("_far").trim_suffix("_near")
+		group.mesh = _near_crown_mesh(mesh_key) if key.ends_with("_near") and mesh_key in ["pine","leaf_dark","leaf_light"] else _mesh(mesh_key)
 		group.instance_count = transforms.size()
 		for i in range(transforms.size()):
 			group.set_instance_transform(i, transforms[i])
