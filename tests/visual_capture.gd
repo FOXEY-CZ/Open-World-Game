@@ -333,6 +333,17 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("44-alder-farm.png")):
 		quit(1)
 		return
+	session.world.car.global_position = Vector3(10.3,0.02,77)
+	session.world.car.rotation.y = 0.0
+	session.world.car.fuel_liters = 12.5
+	session.world.player.set_driving(true)
+	session.world.car.set_occupied(true)
+	session.world.hud_layer.show()
+	session.world.touch_controls.show()
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("45-fuel-station.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
