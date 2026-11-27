@@ -70,6 +70,13 @@
 - Kept game version 0.0.7 because gameplay is unchanged; added build instructions and ignored generated output. Windows executable is unsigned and actual export/startup is unverified. Local executable search again found no Godot; connector lacks arbitrary push run listing/dispatch. No verified EXE or screenshots yet.
 - Next: inspect Windows build result and any import/smoke/export failures; run successful artifact on Windows before additional gameplay work. Android export is still pending.
 
+## 0.0.7 — Windows verification branch (2026-11-27)
+
+- Local checks confirmed no Godot executable or GDScript linter in PATH; GitHub release download failed DNS resolution. Previous Windows build commit returned no combined statuses or accessible PR workflow runs; original push-run outcome unknown.
+- Opened private PR #1 from `verify/windows-prototype` to main, adding PR-triggered Windows export validation, diagnostic log artifacts even on failed runs, and a Windows runner that verifies the exported executable checksum and attempts a bounded headless launch, checking exit code and logs.
+- PR head commit: 94bc58b0eab03f6bf021a216b027e9ec2096000d. First PR workflow lookup returned no runs. Changes are unmerged pending validation. No verified build, Windows launch or actual screenshot yet. No new repository and no gameplay version bump.
+- Next: inspect PR checks/run IDs, correct observed errors, and merge validation infrastructure only after reviewing results. Headless checks do not establish graphical correctness or input behavior.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
