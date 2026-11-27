@@ -78,6 +78,11 @@ func _run() -> void:
 				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=145.0:
 					outside = false
 		_check(outside, "Horizon woodland stays outside playable rectangle")
+		var woodland_roots := landscape.get_node("WoodlandRoots") as MultiMeshInstance3D
+		var woodland_deadwood := landscape.get_node("WoodlandDeadwood") as MultiMeshInstance3D
+		var woodland_ferns := landscape.get_node("WoodlandFerns") as MultiMeshInstance3D
+		_check(landscape.woodland_detail_count==336 and woodland_roots.multimesh.instance_count==144 and woodland_deadwood.multimesh.instance_count==48 and woodland_ferns.multimesh.instance_count==144, "336 woodland details in three batches")
+		_check(woodland_roots.multimesh.mesh==near_trunks.multimesh.mesh and woodland_deadwood.multimesh.mesh==near_trunks.multimesh.mesh, "Roots and deadwood share existing bark mesh")
 		var pine_mesh := horizon_pines.multimesh.mesh as ArrayMesh
 		var leaf_mesh := horizon_broadleaf.multimesh.mesh as ArrayMesh
 		_check(pine_mesh!=null and leaf_mesh!=null and pine_mesh.surface_get_array_index_len(0)==540 and leaf_mesh.surface_get_array_index_len(0)==420, "Custom horizon crowns retain compact triangle budgets")
@@ -851,6 +856,8 @@ func _run() -> void:
 	session.change_device_options(0,0,0)
 	var horizon_batch := session_world.landscape.get_node("HorizonPines") as MultiMeshInstance3D
 	_check(horizon_batch.multimesh.visible_instance_count==40, "Low quality limits horizon forest density")
+	var fern_budget_batch := session_world.landscape.get_node("WoodlandFerns") as MultiMeshInstance3D
+	_check(fern_budget_batch.multimesh.visible_instance_count==48, "Low quality limits woodland floor density")
 	var sun: DirectionalLight3D = session_world.get_node("Sun")
 	var grass: MultiMeshInstance3D = session_world.landscape.get_node("VergeGrass")
 	_check(not sun.shadow_enabled and grass.multimesh.visible_instance_count==120 and session_world.weather.rain.amount==100 and session_world.weather.snow.amount==60, "Low quality reduces actual graphics budgets")
@@ -864,6 +871,7 @@ func _run() -> void:
 	session.change_device_options(1,1,2)
 	_check(sun.shadow_enabled and is_equal_approx(sun.directional_shadow_max_distance,55.0) and grass.multimesh.visible_instance_count==280 and horizon_batch.multimesh.visible_instance_count==80 and Engine.max_fps==60, "Balanced settings apply intermediate budget")
 	session.change_device_options(2,2,1)
+	_check(fern_budget_batch.multimesh.visible_instance_count==144, "High quality restores woodland floor density")
 	_check(sun.shadow_enabled and grass.multimesh.visible_instance_count==480 and horizon_batch.multimesh.visible_instance_count==120 and session_world.weather.rain.amount==320 and session_world.weather.snow.amount==180 and Engine.max_fps==0 and is_equal_approx(session_world.player.look_sensitivity,1.0), "Default settings restore original budgets")
 	session.language.set_locale("cs",false)
 	session.show_device_settings()
