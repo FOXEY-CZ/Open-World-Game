@@ -342,7 +342,11 @@ func _build_hud() -> void:
 		var view := Button.new()
 		view.text = "FPS / TPS"
 		view.position = Vector2(155, 70)
-		view.pressed.connect(func(): player.toggle_camera())
+		view.pressed.connect(func():
+			if player.driving:
+				car.toggle_view()
+			else:
+				player.toggle_camera())
 		layer.add_child(view)
 		var run := CheckButton.new()
 		run.text = "Run / Běh"
@@ -370,14 +374,18 @@ func _process(_delta: float) -> void:
 		var hint := "Left drag: move | Right drag: look" if DisplayServer.is_touchscreen_available() else "WASD | Shift | Space | V: FPS/TPS | Esc: mouse"
 		var mode := "FPS" if player.first_person else "TPS"
 		if player.driving:
-			mode = "DRIVE  |  %d km/h" % roundi(absf(car.speed) * 3.6)
-			hint = "WASD: drive | Space: brake | E: exit" if not DisplayServer.is_touchscreen_available() else "Left drag: steer/drive | brake | Enter/Exit"
+			mode = "%s  |  %d km/h" % ["COCKPIT" if car.cockpit_view else "DRIVE", roundi(absf(car.speed) * 3.6)]
+			hint = "WASD: drive | Space: brake | V: view | E: exit" if not DisplayServer.is_touchscreen_available() else "Left drag: steer/drive | brake | FPS/TPS | Enter/Exit"
 		else:
 			hint += " | E: enter car"
-		hud.text = "ROADS YET UNKNOWN  |  0.0.11  |  %s  |  %d FPS\n%s\n%s" % [mode, Engine.get_frames_per_second(), hint, interaction_message]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.12  |  %s  |  %d FPS\n%s\n%s" % [mode, Engine.get_frames_per_second(), hint, interaction_message]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_V and player.driving:
+		car.toggle_view()
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E:
 		interaction_requested = true
