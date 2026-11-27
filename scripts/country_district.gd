@@ -7,6 +7,7 @@ var world
 var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area"]
 var tree_count := 0
 var crop_count := 0
+var nature_detail_count := 0
 
 func build(game_world) -> void:
 	world = game_world
@@ -24,6 +25,7 @@ func build(game_world) -> void:
 	_service_details()
 	_farm_details()
 	_rest_details()
+	_build_nature_details()
 	# Original, non-real-world direction sign.
 	box.call(Vector3(7,1.1,56),Vector3(0.10,2.2,0.10),Color("#727779"),true)
 	box.call(Vector3(7,2.25,56),Vector3(3.0,0.9,0.10),Color("#36594e"))
@@ -191,6 +193,54 @@ func _build_trees() -> void:
 		batch.multimesh = mm
 		add_child(batch)
 	tree_count = 24
+
+func _build_nature_details() -> void:
+	# Decorative ground cover in two unused meadow strips, outside roads,
+	# fields, car parks and existing tree trunks. Shared seasonal materials.
+	var grass := world.landscape.get_node("VergeGrass") as MultiMeshInstance3D
+	var stone := SphereMesh.new()
+	stone.radius = 0.5
+	stone.height = 1.0
+	stone.radial_segments = 7
+	stone.rings = 4
+	stone.material = world._material(Color("#77766d"))
+	var sources: Array[Mesh] = [grass.multimesh.mesh,world.landscape._mesh("leaf_dark"),stone]
+	var counts := [360,48,36]
+	var names := ["MeadowGrass","MeadowShrubs","MeadowStones"]
+	var random := RandomNumberGenerator.new()
+	random.seed = 36036
+	for kind in range(3):
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.mesh = sources[kind]
+		batch.instance_count = counts[kind]
+		for i in range(batch.instance_count):
+			var x := random.randf_range(42.0,56.0) if i%2==0 else random.randf_range(-60.0,-56.0)
+			var p := Vector3(x,0.015,random.randf_range(56.0,133.0))
+			var scale := random.randf_range(0.65,1.25)
+			var size := Vector3.ONE*scale
+			if kind==1:
+				size = Vector3(0.8,0.52,0.75)*scale
+				p.y = size.y*0.43
+			elif kind==2:
+				size = Vector3(0.65,0.30,0.48)*scale
+				p.y = size.y*0.38
+			batch.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),p))
+		var node := MultiMeshInstance3D.new()
+		node.name = names[kind]
+		node.multimesh = batch
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		nature_detail_count += batch.instance_count
+
+func set_nature_quality(quality: int) -> void:
+	var q := clampi(quality,0,2)
+	var limits := [[90,210,360],[16,32,48],[12,24,36]]
+	var names := ["MeadowGrass","MeadowShrubs","MeadowStones"]
+	for i in range(3):
+		var node := get_node_or_null(names[i]) as MultiMeshInstance3D
+		if node != null:
+			node.multimesh.visible_instance_count = limits[i][q]
 
 func contains_position(p: Vector3) -> bool:
 	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=138.0
