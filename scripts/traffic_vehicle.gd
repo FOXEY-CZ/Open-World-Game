@@ -41,6 +41,12 @@ func _heading(distance: float) -> float:
 	var forward := _tangent(distance)
 	return atan2(-forward.x,-forward.z)
 
+func weather_speed_factor() -> float:
+	return minf(lerpf(1.0,0.75,road_wetness),lerpf(1.0,0.55,visibility_loss))
+
+func stopping_look_distance() -> float:
+	return maxf(2.0,speed*0.45+speed*speed/(12.0*grip)+1.0)
+
 func _physics_process(delta: float) -> void:
 	if not traffic_active or route == null or route.get_baked_length() <= 0.0:
 		return
@@ -50,13 +56,13 @@ func _physics_process(delta: float) -> void:
 	var ahead := _tangent(route_distance+7.0)
 	var bend := forward.cross(ahead).y
 	set_indicator(1 if bend < -0.07 else (-1 if bend > 0.07 else 0))
-	var limit := minf(cruise_speed,2.8) if turning else cruise_speed
-	var look_distance := maxf(2.0,speed*0.45+speed*speed/12.0+1.0)
+	var limit := (minf(cruise_speed,2.8) if turning else cruise_speed)*weather_speed_factor()
+	var look_distance := stopping_look_distance()
 	var look_motion := _sample(route_distance+look_distance)-global_position
 	blocked = test_move(global_transform,look_motion)
 	var target := 0.0 if blocked or yielding else limit
 	var slowing := target < speed-0.05
-	speed = move_toward(speed,target,delta*(7.0 if slowing else 2.6))
+	speed = move_toward(speed,target,delta*(7.0 if slowing else 2.6)*grip)
 	var next_distance := route_distance+speed*delta
 	var next_position := _sample(next_distance)
 	var next_yaw := _heading(next_distance)
