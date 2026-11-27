@@ -255,7 +255,10 @@ func _lamp(at: Vector3, dimensions: Vector3, mat: StandardMaterial3D) -> void:
 func toggle_headlights() -> void:
 	if not occupied:
 		return
-	headlights_on = not headlights_on
+	set_headlights(not headlights_on)
+
+func set_headlights(enabled: bool) -> void:
+	headlights_on = enabled
 	headlamp_material.emission_energy_multiplier = 2.0 if headlights_on else 0.0
 	for lamp in headlamps:
 		lamp.visible = headlights_on
