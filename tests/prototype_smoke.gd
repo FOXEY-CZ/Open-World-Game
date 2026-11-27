@@ -988,6 +988,31 @@ func _run() -> void:
 	touch_player.global_position = Vector3(0,0.05,16)
 	touch_car.global_position = Vector3(7.25,0.02,18)
 	_check(slot.load_world(session_world) and touch_player.global_position.z>109.9 and touch_car.global_position.z>119.9, "Local save restores both positions in the extension")
+	# Walk up and down the actual mesh, not just teleport to its summit.
+	touch_player.global_position = Vector3(50,0.05,94)
+	touch_player.rotation.y = PI
+	touch_player.velocity = Vector3.ZERO
+	await _frames(8)
+	touch_player.touch_move = Vector2(0,-1)
+	var climbed := false
+	for i in range(240):
+		await physics_frame
+		if touch_player.global_position.y>0.95 and touch_player.is_on_floor():
+			climbed = true
+			break
+		if touch_player.global_position.z>108.0:
+			break
+	touch_player.touch_move = Vector2.ZERO
+	_check(climbed, "Player climbs the actual meadow slope on foot")
+	touch_player.touch_move = Vector2(0,-1)
+	var descended := false
+	for i in range(240):
+		await physics_frame
+		if touch_player.global_position.z>109.0 and touch_player.global_position.y<0.15 and touch_player.is_on_floor():
+			descended = true
+			break
+	touch_player.touch_move = Vector2.ZERO
+	_check(descended, "Player walks down the meadow slope to level ground")
 	# Ground height and save roundtrip at the pedestrian terrain benchmark.
 	touch_player.global_position = Vector3(50,1.4,102)
 	touch_player.velocity = Vector3.ZERO
