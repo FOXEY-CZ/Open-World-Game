@@ -191,6 +191,13 @@
 - Branch commit 3dad50a1ad6df1ad81afca0cd368e66887305272 casts the drag event to InputEventScreenDrag and declares Vector2 explicitly. Desktop and touch interaction requests now execute at the next physics tick, rather than querying exit clearance directly from input callbacks.
 - Nine vehicle assertions and the fifth driving screenshot remain pending. Main remains verified 0.0.10. Review the new run before merge.
 
+## 0.0.11 — Verified first vehicle and merge (2026-11-27)
+
+- PR #5 run 46030623392 passed all 34 gameplay, landscape, material, character and vehicle assertions. Five actual OpenGL Compatibility screenshots, Windows x64 export, checksum and Windows headless startup passed. One known dummy renderer teardown warning remains after readiness markers.
+- Merged PR #5 into main at cf4c40cca3660aac4179725581c3268bf4d8d40e. Windows artifact 15213149249 and screenshots 15213154383 expire 2026-12-04.
+- Extracted and inspected 05-driving.png: chase camera and speed HUD visible, car positioned on the road. Body is visibly blocky and windows opaque; screenshot taken at rest, movement verified separately by assertions. 7 FPS is software rendering, not real GPU performance.
+- Next: reshape body geometry and add a real visible cockpit, switchable driver camera and steering wheel; keep current kinematic driving baseline. No physical Windows graphics/input test, Android export or multiplayer yet.
+
 ## Approved creative direction (2026-11-27)
 - A fictional modern open world combining civilization, wilderness, survival, action and story adventures.
 - Both singleplayer and multiplayer in the same game, with shared gameplay foundations.
