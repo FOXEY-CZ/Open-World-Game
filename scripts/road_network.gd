@@ -44,16 +44,16 @@ func _segment(box: Callable,a: Vector2,b: Vector2,trim_a: float,trim_b: float) -
 	var vertical := absf(axis.y)>0.5
 	_asphalt(box,center,Vector2(8,length) if vertical else Vector2(length,8))
 	for side in [-1.0,1.0]:
-		var curb := center+across*side*5.0
+		var curb: Vector2 = center+across*float(side)*5.0
 		# Sidewalks stop two metres short of junction squares, where corner tiles connect.
 		var walk_start := a+axis*(trim_a+2.0 if trim_a>0.0 else 0.0)
 		var walk_end := b-axis*(trim_b+2.0 if trim_b>0.0 else 0.0)
 		var walk_length := (walk_end-walk_start).dot(axis)
 		if walk_length>0.1:
-			curb = (walk_start+walk_end)*0.5+across*side*5.0
+			curb = (walk_start+walk_end)*0.5+across*float(side)*5.0
 			box.call(Vector3(curb.x,0.006,curb.y),Vector3(2,0.012,walk_length) if vertical else Vector3(walk_length,0.012,2),Color("#a5a29a"))
 		if length>3.0:
-			var line := center+across*side*3.75
+			var line: Vector2 = center+across*float(side)*3.75
 			box.call(Vector3(line.x,0.016,line.y),Vector3(0.10,0.006,length-1.0) if vertical else Vector3(length-1.0,0.006,0.10),Color("#c2c1b6"))
 	for i in range(1,int(length/6.0)+1):
 		var distance := float(i)*6.0-3.0
