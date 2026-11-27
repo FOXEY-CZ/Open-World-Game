@@ -44,7 +44,7 @@ func _make_world() -> void:
 	add_child(world)
 	title_camera = Camera3D.new()
 	world.add_child(title_camera)
-	title_camera.global_position = Vector3(12,5.5,35)
+	title_camera.global_position = Vector3(0,8.5,28)
 	title_camera.look_at(Vector3(0,1.8,-10))
 	title_camera.fov = 68.0
 
@@ -137,6 +137,7 @@ func _set_menu(state: String, title: String, description: String) -> void:
 	_clear_buttons()
 
 func show_title(note: String = "") -> void:
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.30"
 	title_camera.make_current()
 	_set_menu("title","Personal world",note if not note.is_empty() else "Your world. Your choices. Your story.")
 	_button("Continue",request_continue,not has_save())
