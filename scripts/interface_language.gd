@@ -42,7 +42,7 @@ const CZECH := {
 	"Location discovered": "Objevena nová lokace",
 	"Read log": "Přečíst",
 	"Flashlight": "Baterka",
-	"T: flashlight": "T: baterka",
+	"L: flashlight": "L: baterka",
 	"Old Pine Relay": "Vysílač Old Pine",
 	"Inspect": "Prozkoumat",
 	"Inspect relay": "Prozkoumat vysílač",
