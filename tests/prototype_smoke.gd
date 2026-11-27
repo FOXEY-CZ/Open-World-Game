@@ -182,7 +182,7 @@ func _run() -> void:
 		car.drive_axis = Vector2(0, -1)
 		await _frames(60)
 		_check(car.speed > 3.0 and car.global_position.distance_to(car_start) > 1.0, "Vehicle accelerates and moves")
-		_check(car.speed_display.text == "%d km/h" % roundi(absf(car.speed) * 3.6), "Cockpit speed display follows speed")
+		_check(car.speed_display.text == "%d km/h | %d%%" % [roundi(absf(car.speed)*3.6),roundi(car.fuel_fraction()*100.0)], "Cockpit speed display follows speed")
 		_check(not world.interact_vehicle() and player.driving, "Moving vehicle blocks exit")
 		var heading: float = car.rotation.y
 		car.drive_axis = Vector2(0.7, -0.5)
