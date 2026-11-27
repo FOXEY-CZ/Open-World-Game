@@ -544,6 +544,26 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("77-receiver-interior.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-21,2.4,166)
+	quality_camera.look_at(Vector3(-24,1.4,174))
+	if not await _save_frame(folder.path_join("78-southwood-shelter.png")):
+		quit(1)
+		return
+	var shelter_player = session.world.player
+	shelter_player.global_position = Vector3(-22,0.05,180)
+	shelter_player.rotation.y = PI
+	shelter_player.pitch = -0.12
+	shelter_player.first_person = true
+	shelter_player._apply_camera()
+	if shelter_player.flashlight_on:
+		shelter_player.toggle_flashlight()
+	if not await _save_frame(folder.path_join("79-shelter-dark.png")):
+		quit(1)
+		return
+	shelter_player.toggle_flashlight()
+	if not await _save_frame(folder.path_join("80-shelter-flashlight.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
