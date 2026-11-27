@@ -773,6 +773,31 @@ func _run() -> void:
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
+	# Preferences use a separate isolated file, not the real user's settings.
+	session.language.path = "user://ryu_language_smoke_%d.cfg" % Time.get_ticks_usec()
+	session.language.set_locale("en",false)
+	session.show_title()
+	_check(session.heading.text=="Personal world" and session.buttons.get_child(0).text=="Continue", "English title menu")
+	session.show_settings("title")
+	session.change_language("cs")
+	_check(session.menu_state=="settings" and session.heading.text=="Nastavení" and session.language.locale=="cs", "Czech selected immediately in settings")
+	session._leave_settings()
+	_check(session.heading.text=="Osobní svět" and session.buttons.get_child(0).text=="Pokračovat" and session.buttons.get_child(1).text=="Nová hra", "Czech title menu labels")
+	var reopened = session.LanguageScript.new()
+	reopened.path = session.language.path
+	reopened.load_preferences()
+	_check(reopened.locale=="cs" and reopened.label("Snow")=="Sníh", "Language preference survives recreation")
+	_check(not reopened.set_locale("xx") and reopened.locale=="cs" and reopened.label("unknown_key")=="unknown_key", "Unsupported language rejected and unknown strings fall back")
+	session.start_new()
+	await _frames(3)
+	_check(session_world.hud.text.contains("Léto") and session_world.hud.text.contains("O: oblečení"), "Live HUD reflects Czech localization")
+	session.pause_game()
+	session.show_settings("pause")
+	session.change_language("en")
+	session._leave_settings()
+	_check(paused and session.menu_state=="pause" and session.heading.text=="Paused" and session.language.locale=="en", "Settings returns to pause and restores English")
+	DirAccess.remove_absolute(session.language.path)
+	session.resume_game()
 	session.queue_free()
 	await process_frame
 	print("Prototype smoke: ", failures.size(), " failures")
