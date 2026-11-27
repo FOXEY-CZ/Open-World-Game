@@ -505,6 +505,12 @@
 - Reviewed real 0.0.33 captures 42–44 from artifact 15226784466: road/landmarks visible, but distant terrain is overbright and sparse, roofs and trees remain primitive. 0.0.34 Android run 46058585078 exported APK with versionName 0.0.34 and versionCode 34 but failed manifest verification because workflow hard-coded 0.0.33. Replace hard-coded version with project/preset-derived version and code checks; retest pending. Windows run 46058585162 was still in progress at review.
 - Next: inspect fresh CI and actual countryside frames, then improve appearance and terrain/asset pipeline.
 
+## 0.0.35 — Horizon landscape (2026-11-27)
+
+- 0.0.35 adds 240 distant tree silhouettes in two shadow-free MultiMesh batches with deterministic placement beyond the playable rectangle; Low/Balanced/High render 80/160/240 additional trees. Refined rolling backdrop heights and vertex color variation, while retaining flat playable ground and existing collisions. Three additional assertions (234 expected total); existing countryside renders cover the horizon. No new playable land, no authored final vegetation assets, and no measured device performance. Branch depends on unmerged 0.0.34 and is not yet validated.
+- Android 0.0.34 retest 46058761416 succeeded, signed development APK artifact 15227044162. Windows run 46058761287 still pending at review.
+- Added required captures 45–46 from the same southern viewpoint for low/high horizon density comparison. CI will require both PNGs. Open a separate PR for 0.0.35 against main so CI can run without interrupting 0.0.34; merge only after its prerequisite and checks are verified.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)
