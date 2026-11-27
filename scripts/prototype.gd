@@ -543,7 +543,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not country.read_ranger_note(player.global_position,not player.driving):
+		if not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving):
 			interact_vehicle()
 	if not startup_check:
 		return
@@ -587,10 +587,14 @@ func refresh_hud() -> void:
 			hud.text += " | " + language.label(local_save.message)
 		if country.can_read_ranger_note(player.global_position,not player.driving):
 			hud.text += "\n"+language.label("Read ranger log" if touch_mode() else "E: read ranger log")
+		if country.can_read_relay(player.global_position,not player.driving):
+			hud.text += "\n"+language.label("Inspect relay" if touch_mode() else "E: inspect relay")
+		if country.relay_remaining>0.0:
+			hud.text += "\n"+language.label(country.RELAY_TEXT)
 		if country.note_remaining>0.0:
 			hud.text += "\n"+language.label(country.RANGER_NOTE_TEXT)
 		if country.discovery_remaining>0.0:
-			hud.text += "\n"+language.label("Location discovered")+": "+language.label("Old Pine Ranger Station")
+			hud.text += "\n"+language.label("Location discovered")+": "+language.label(country.discovery_name)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
