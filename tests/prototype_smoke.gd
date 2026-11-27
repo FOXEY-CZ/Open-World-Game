@@ -389,5 +389,71 @@ func _run() -> void:
 	_check(weather.target_name!="Clear" and weather.remaining>=180.0 and weather.remaining<=360.0, "Seeded weather scheduler chooses a new profile")
 	weather.set_weather("Clear",true)
 	clock.set_hour(10.0)
+	weather.automatic = false
+	weather.set_weather("Clear",true)
+	weather.wetness = 0.0
+	for npc_car in [north,south]:
+		npc_car.traffic_active = false
+		npc_car.collision_layer = 0
+		npc_car.collision_mask = 0
+		npc_car.hide()
+	player.global_position = Vector3(0,0.05,-15)
+	player.velocity = Vector3.ZERO
+	var stopping_distances: Array[float] = []
+	var clean_stops := true
+	for sample in [0.0,0.9]:
+		weather.wetness = float(sample)
+		weather._apply()
+		car.set_occupied(true)
+		car.global_position = Vector3(0,0.02,20)
+		car.rotation.y = 0.0
+		car.speed = 0.0
+		await _frames(3)
+		car.speed = 10.0
+		car.brake = true
+		var initial_impacts: int = car.impact_count
+		var origin: Vector3 = car.global_position
+		await _frames(120)
+		stopping_distances.append(car.global_position.distance_to(origin))
+		clean_stops = clean_stops and absf(car.speed)<0.05 and car.impact_count==initial_impacts
+	_check(clean_stops and stopping_distances[0]>2.5 and stopping_distances[0]<4.0, "Dry and wet braking both stop without collision")
+	_check(stopping_distances[1]>stopping_distances[0]*1.4 and stopping_distances[1]<7.0, "Wet road increases actual stopping distance")
+	print("Stopping distance dry/wet at 36 km/h: ",stopping_distances)
+	_check(car.grip<0.7 and car.steering_grip()<0.8, "Wet road reduces braking and steering grip")
+	car.set_occupied(false)
+	car.global_position = Vector3(7.25,0.02,18)
+	north.set_road_conditions(0.0,0.0)
+	north.speed = 6.0
+	var dry_look: float = north.stopping_look_distance()
+	north.set_road_conditions(0.9,1.0)
+	_check(north.stopping_look_distance()>dry_look and north.weather_speed_factor()<0.6, "NPC anticipates longer braking and reduces target speed")
+	north.collision_layer = 1
+	north.collision_mask = 3
+	north.traffic_active = true
+	north.show()
+	world.junction_control.owners.clear()
+	weather.wetness = 0.0
+	weather.set_weather("Clear",true)
+	north.reset_route_position(Vector3(2,0.02,25))
+	await _frames(180)
+	var dry_cruise: float = north.speed
+	weather.wetness = 0.9
+	weather.set_weather("Fog",true)
+	north.reset_route_position(Vector3(2,0.02,25))
+	await _frames(180)
+	_check(dry_cruise>5.5 and north.speed>2.0 and north.speed<dry_cruise*0.65, "Autonomous vehicle drives slower in dense fog")
+	weather.set_weather("Rain",true)
+	weather.advance(10.0)
+	weather._apply()
+	var wind_before: Vector3 = weather.wind
+	_check(wind_before.length()>3.0 and weather.rain.direction.y<0.0 and absf(weather.rain.direction.x)>0.1 and weather.rain.particle_flag_align_y, "Wind tilts velocity-aligned rain streaks")
+	weather.advance(10.0)
+	weather._apply()
+	_check(weather.wind.distance_to(wind_before)>0.1, "Wind gusts and direction evolve")
+	weather.set_weather("Clear",true)
+	weather.wetness = 0.0
+	weather._apply()
+	await _frames(3)
+	_check(is_equal_approx(car.grip,1.0) and is_equal_approx(north.weather_speed_factor(),1.0), "Dry clear conditions restore normal vehicle handling")
 	print("Prototype smoke: ", failures.size(), " failures")
 	quit(0 if failures.is_empty() else 1)
