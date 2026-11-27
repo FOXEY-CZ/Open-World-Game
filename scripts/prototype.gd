@@ -10,6 +10,8 @@ var move_origin := Vector2.ZERO
 var rng := RandomNumberGenerator.new()
 var materials: Dictionary = {}
 var box_meshes: Dictionary = {}
+var headless_physics_frames := 0
+var startup_check := false
 
 func _ready() -> void:
 	rng.seed = 27
@@ -19,6 +21,9 @@ func _ready() -> void:
 	player.position = Vector3(0, 1, 16)
 	add_child(player)
 	_build_hud()
+	startup_check = "--verify-startup" in OS.get_cmdline_user_args()
+	if startup_check:
+		print("RYU_STARTUP_READY")
 
 func _material(color: Color) -> Material:
 	if not materials.has(color):
@@ -244,8 +249,8 @@ func _gable(p: Vector3, z: float, color: Color) -> void:
 		surface.add_vertex(vertex)
 	surface.generate_normals()
 	var instance := MeshInstance3D.new()
+	surface.set_material(_material(color))
 	instance.mesh = surface.commit()
-	instance.material_override = _material(color)
 	instance.position = p
 	add_child(instance)
 
@@ -308,6 +313,18 @@ func _build_hud() -> void:
 		run.position = Vector2(280, 70)
 		run.toggled.connect(func(on: bool): player.touch_sprint = on)
 		layer.add_child(run)
+
+func _physics_process(_delta: float) -> void:
+	if not startup_check:
+		return
+	headless_physics_frames += 1
+	if headless_physics_frames == 90:
+		if not is_instance_valid(player) or not player.is_on_floor():
+			push_error("RYU startup: player failed to settle")
+			get_tree().quit(1)
+			return
+		print("RYU_STARTUP_PHYSICS_OK")
+		get_tree().quit(0)
 
 func _process(_delta: float) -> void:
 	if is_instance_valid(hud):

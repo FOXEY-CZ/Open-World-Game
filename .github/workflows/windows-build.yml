@@ -1,6 +1,16 @@
 name: Windows prototype build
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'project.godot'
+      - 'scripts/**'
+      - 'scenes/**'
+      - 'shaders/**'
+      - 'tests/**'
+      - 'export_presets.cfg'
+      - '.github/workflows/windows-build.yml'
   push:
     branches: [main]
     paths:
@@ -33,15 +43,38 @@ jobs:
           unzip -q /tmp/templates.tpz templates/windows_release_x86_64.exe -d /tmp/godot-templates
           cp /tmp/godot-templates/templates/windows_release_x86_64.exe "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
           "$GODOT" --version
+      - name: Install software graphics
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri
       - name: Import and test game
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
         shell: bash
         run: |
           set -euo pipefail
           "$GODOT" --headless --path . --editor --import 2>&1 | tee /tmp/import.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log; then exit 1; fi
-          timeout 45s "$GODOT" --headless --path . --script res://tests/prototype_smoke.gd 2>&1 | tee /tmp/smoke.log
+          timeout 120s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 960x540 --script res://tests/prototype_smoke.gd 2>&1 | tee /tmp/smoke.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/smoke.log; then exit 1; fi
           grep -F 'Prototype smoke: 0 failures' /tmp/smoke.log
+      - name: Capture actual game frames
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 150s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --script res://tests/visual_capture.gd 2>&1 | tee /tmp/capture.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/capture.log; then exit 1; fi
+          test -s visual-capture/01-third-person.png
+          test -s visual-capture/02-first-person.png
+          test -s visual-capture/03-overview.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: godot-screenshots-compatibility
+          path: visual-capture/*.png
+          retention-days: 7
+          if-no-files-found: error
       - name: Export Windows x86_64
         shell: bash
         run: |
@@ -55,10 +88,73 @@ jobs:
           printf 'Roads Yet Unknown - private unsigned development build\nWASD move | Mouse look | Shift sprint | Space jump | V FPS/TPS | Esc release mouse\nWindows x86_64 with Vulkan-capable graphics required for the selected renderer.\n' > build/windows/START_HERE.txt
           cd build/windows
           sha256sum RoadsYetUnknown.exe > SHA256SUMS.txt
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-build-diagnostics
+          path: |
+            /tmp/import.log
+            /tmp/smoke.log
+            /tmp/export.log
+            /tmp/capture.log
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload Windows prototype
         uses: actions/upload-artifact@v4
         with:
           name: RoadsYetUnknown-Windows-x64
           path: build/windows/
           if-no-files-found: error
+          retention-days: 7
+  windows-launch:
+    needs: export
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: RoadsYetUnknown-Windows-x64
+          path: prototype
+      - name: Launch exported executable in headless mode
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD 'prototype/RoadsYetUnknown.exe'
+          $log = Join-Path $PWD 'windows-launch.log'
+          $expected = ((Get-Content 'prototype/SHA256SUMS.txt') -split '\s+')[0]
+          if ((Get-FileHash $exe -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
+          $process = Start-Process -FilePath $exe -ArgumentList @('--headless', '--log-file', $log, '--', '--verify-startup') -PassThru
+          if (-not $process.WaitForExit(60000)) {
+            Stop-Process -Id $process.Id -Force
+            throw 'Windows launch timed out'
+          }
+          if ($process.ExitCode -ne 0) { throw "Windows exit code: $($process.ExitCode)" }
+          if (-not (Test-Path $log)) { throw 'No Godot launch log' }
+          Get-Content $log
+          $lines = @(Get-Content $log)
+          $ready = [array]::IndexOf($lines, 'RYU_STARTUP_READY')
+          $physics = [array]::IndexOf($lines, 'RYU_STARTUP_PHYSICS_OK')
+          if ($ready -lt 0 -or $physics -le $ready) { throw 'Startup or physics readiness marker missing' }
+          $dummyShutdownCount = 0
+          for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -notmatch 'SCRIPT ERROR|Parse Error|ERROR:') { continue }
+            $knownMessage = $lines[$i].Trim() -in @('USER ERROR: Parameter "m" is null.', 'ERROR: Parameter "m" is null.')
+            if ($i -gt $physics -and $knownMessage -and ($i + 1) -lt $lines.Count) {
+              if ($lines[$i + 1].Trim() -eq 'at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)') {
+                $dummyShutdownCount++
+                continue
+              }
+            }
+            throw "Unexpected engine error: $($lines[$i])"
+          }
+          if ($dummyShutdownCount -gt 1) { throw "Dummy renderer error count increased: $dummyShutdownCount" }
+          if ($dummyShutdownCount -eq 1) { Write-Warning 'Known single dummy renderer shutdown diagnostic remains; real rendering is checked separately.' }
+          Write-Host 'Windows startup and physics readiness verified in headless mode.'
+      - name: Upload Windows launch log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-launch-diagnostics
+          path: windows-launch.log
+          if-no-files-found: ignore
           retention-days: 7
