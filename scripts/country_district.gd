@@ -4,7 +4,7 @@ const SOUTH_END := 320.0
 const WIDTH := 160.0
 const AREA := 43200.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -93,6 +93,15 @@ const QUARRY_TUNNEL_FLOOR_LEVEL := -2.0
 var quarry_tunnel_ramp: MeshInstance3D
 var quarry_tunnel_floor: MeshInstance3D
 var quarry_tunnel_lights: Array[OmniLight3D] = []
+const MINE_GALLERY_CUTOUT := Rect2(54,304,16,10)
+const MINE_TECH_CUTOUT := Rect2(62,294,8,10)
+const MINE_REPORT := Vector3(68.0,-1.10,296.5)
+const MINE_REPORT_TEXT := "Mine inspection log: The receiver responds to an unknown installation below the old shaft. Access to the signal chamber was sealed."
+var mine_report_found := false
+var mine_report_remaining := 0.0
+var mine_rail_tie_count := 0
+var mine_cart_count := 0
+var mine_support_count := 0
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -188,6 +197,7 @@ func build(game_world) -> void:
 	_build_quarry_office()
 	_build_pump_station()
 	_build_quarry_tunnel()
+	_build_mine_gallery()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -465,6 +475,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	cave_remaining = maxf(0.0,cave_remaining-delta)
 	quarry_report_remaining = maxf(0.0,quarry_report_remaining-delta)
 	pump_receiver_remaining = maxf(0.0,pump_receiver_remaining-delta)
+	mine_report_remaining = maxf(0.0,mine_report_remaining-delta)
 	if not pump_station_seen and on_foot and PUMP_STATION_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-PUMP_STATION_LEVEL)<0.6:
 		pump_station_seen = true
 		discovery_name = "Old Pumping Station"
@@ -503,7 +514,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -526,6 +537,8 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	quarry_report_found = quarry_report_read
 	pump_station_seen = pump_seen
 	pump_receiver_found = pump_read
+	mine_report_found = mine_read
+	mine_report_remaining = 0.0
 	pump_receiver_remaining = 0.0
 	quarry_report_remaining = 0.0
 	cave_remaining = 0.0
@@ -1684,7 +1697,10 @@ func quarry_height(x: float,z: float) -> float:
 	var pump_distance := Vector2(maxf(absf(x+12.0)-8.0,0.0),maxf(absf(z-268.0)-4.0,0.0)).length()
 	base = lerpf(PUMP_STATION_LEVEL,base,smoothstep(0.0,3.0,pump_distance))
 	var tunnel_distance := Vector2(maxf(absf(x-49.0)-5.0,0.0),maxf(absf(z-304.0)-12.0,0.0)).length()
-	return lerpf(QUARRY_TUNNEL_ENTRY_LEVEL,base,smoothstep(0.0,6.0,tunnel_distance))
+	base = lerpf(QUARRY_TUNNEL_ENTRY_LEVEL,base,smoothstep(0.0,6.0,tunnel_distance))
+	var gallery_distance := Vector2(maxf(absf(x-62.0)-8.0,0.0),maxf(absf(z-309.0)-5.0,0.0)).length()
+	var tech_distance := Vector2(maxf(absf(x-66.0)-4.0,0.0),maxf(absf(z-299.0)-5.0,0.0)).length()
+	return lerpf(QUARRY_TUNNEL_ENTRY_LEVEL,base,smoothstep(0.0,4.0,minf(gallery_distance,tech_distance)))
 
 func _build_quarry() -> void:
 	var surface := SurfaceTool.new()
@@ -1692,7 +1708,7 @@ func _build_quarry() -> void:
 	surface.set_material(world._material(Color("#77766d")))
 	for x in range(-80,80,2):
 		for z in range(260,320,2):
-			if Rect2(x,z,2,2).intersects(QUARRY_TUNNEL_CUTOUT):
+			if Rect2(x,z,2,2).intersects(QUARRY_TUNNEL_CUTOUT) or Rect2(x,z,2,2).intersects(MINE_GALLERY_CUTOUT) or Rect2(x,z,2,2).intersects(MINE_TECH_CUTOUT):
 				continue
 			var a := Vector3(x,quarry_height(x,z),z)
 			var b := Vector3(x+2,quarry_height(x+2,z),z)
@@ -1766,7 +1782,7 @@ func _build_quarry() -> void:
 		if Rect2(-25,274,25,18).has_point(Vector2(x,z)):
 			x = -36.0-random.randf_range(0.0,6.0)
 		if QUARRY_TUNNEL_CUTOUT.grow(4.0).has_point(Vector2(x,z)):
-			x = 63.0+random.randf_range(0.0,5.0)
+			x = 74.0+random.randf_range(0.0,2.0)
 		var size := Vector3(random.randf_range(0.9,3.2),random.randf_range(0.5,1.8),random.randf_range(0.8,2.8))
 		var at := Vector3(x,quarry_height(x,z)+size.y*0.28,z)
 		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
@@ -2138,8 +2154,11 @@ func _build_quarry_tunnel() -> void:
 	quarry_tunnel_ramp = _cellar_surface("QuarryAccessRamp",Vector3(44,top,294),Vector3(54,top,294),Vector3(44,low,304),Vector3(54,low,304))
 	quarry_tunnel_floor = _cellar_surface("LowerQuarryFloor",Vector3(44,low,304),Vector3(54,low,304),Vector3(44,low,314),Vector3(54,low,314))
 	# Concrete retaining walls, continuous at the covered passage.
-	for x in [44.15,53.85]:
-		_box(Vector3(x,0.0,304),Vector3(0.30,4.0,20),"#676d70",true)
+	_box(Vector3(44.15,0.0,304),Vector3(0.30,4.0,20),"#676d70",true)
+	# East wall split around the new four-meter mine gallery opening.
+	_box(Vector3(53.85,0.0,301),Vector3(0.30,4.0,14),"#676d70",true)
+	_box(Vector3(53.85,0.0,313),Vector3(0.30,4.0,2),"#676d70",true)
+	_box(Vector3(53.85,0.88,310),Vector3(0.30,0.24,4),"#676d70",true)
 	_box(Vector3(49,-0.5,313.85),Vector3(10,3.0,0.30),"#454b4d",true)
 	_box(Vector3(49,0.87,309),Vector3(10,0.26,10),"#77766d",true)
 	# Vehicle-only perimeter prevents cars from entering the ramp and trench.
@@ -2186,6 +2205,8 @@ func _build_quarry_tunnel() -> void:
 	# Old electrical conduits and support frames, mounted beside the passage.
 	for z in [305.0,309.0,312.0]:
 		for x in [44.48,53.52]:
+			if x>50.0 and z>=309.0:
+				continue
 			_box(Vector3(x,low+1.30,z),Vector3(0.25,2.60,0.25),"#655645",true)
 		_box(Vector3(49,0.52,z),Vector3(9.2,0.16,0.23),"#655645")
 	for x in [44.8,53.2]:
@@ -2204,6 +2225,104 @@ func _build_quarry_tunnel() -> void:
 		lamp.shadow_enabled = false
 		add_child(lamp)
 		quarry_tunnel_lights.append(lamp)
+
+func _build_mine_gallery() -> void:
+	var low := QUARRY_TUNNEL_FLOOR_LEVEL
+	# Both annexes have the same continuous walkable floor as the access room.
+	_cellar_surface("MineGalleryFloor",Vector3(54,low,304),Vector3(70,low,304),Vector3(54,low,314),Vector3(70,low,314),"#655645")
+	_cellar_surface("MineTechnicalFloor",Vector3(62,low,294),Vector3(70,low,294),Vector3(62,low,304),Vector3(70,low,304),"#77766d")
+	# Shared north boundary has an open four-meter passage x=64..68.
+	for spec in [[Vector3(62,-0.5,313.85),Vector3(16,3,0.30)],[Vector3(69.85,-0.5,309),Vector3(0.30,3,10)],[Vector3(54.15,-0.5,306),Vector3(0.30,3,4)],[Vector3(54.15,-0.5,313),Vector3(0.30,3,2)],[Vector3(59,-0.5,304.15),Vector3(10,3,0.30)],[Vector3(69,-0.5,304.15),Vector3(2,3,0.30)],[Vector3(62.15,-0.5,299),Vector3(0.30,3,10)],[Vector3(69.85,-0.5,299),Vector3(0.30,3,10)],[Vector3(66,-0.5,294.15),Vector3(8,3,0.30)]]:
+		_box(spec[0],spec[1],"#615e56",true)
+	_box(Vector3(62,0.87,309),Vector3(16,0.26,10),"#77766d",true)
+	_box(Vector3(66,0.87,299),Vector3(8,0.26,10),"#77766d",true)
+	# Decorative angular rock faces and timber supports stay outside the aisle.
+	for x in [56.0,60.0,64.0,68.0]:
+		_box(Vector3(x,low+1.30,313.50),Vector3(0.23,2.60,0.28),"#655645",true)
+		if x!=64.0 and x!=68.0:
+			_box(Vector3(x,low+1.30,304.50),Vector3(0.23,2.60,0.28),"#655645",true)
+		_box(Vector3(x,0.54,309),Vector3(0.26,0.18,8.9),"#655645")
+		mine_support_count += 1
+	var random := RandomNumberGenerator.new()
+	random.seed = 65065
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 6
+	rock.rings = 3
+	rock.material = world._material(Color("#514d46"))
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = rock
+	group.instance_count = 32
+	for i in range(32):
+		var x := 55.0+float(i%16)*0.90
+		var z := 313.3 if i<16 else 304.7
+		if i>=16 and x>63.5:
+			x = 56.0+random.randf_range(0.0,5.5)
+		var size := Vector3(random.randf_range(0.6,1.3),random.randf_range(1.0,2.0),random.randf_range(0.45,0.75))
+		var at := Vector3(x,low+size.y*0.50,z)
+		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "MineWallRockDetails"
+	batch.multimesh = group
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	# Low rails and sleepers are visual only; no trip or rigid-body simulation.
+	for z in [309.45,310.55]:
+		_box(Vector3(62,low+0.07,z),Vector3(15.6,0.12,0.08),"#676d70")
+	for i in range(26):
+		_box(Vector3(54.5+float(i)*0.60,low+0.025,310),Vector3(0.19,0.05,1.75),"#655645")
+		mine_rail_tie_count += 1
+	# Parked ore cart off the center track, with solid chassis and sides.
+	var cart := Vector3(59.5,low,306.2)
+	_box(cart+Vector3(0,0.35,0),Vector3(1.9,0.20,1.10),"#454b4d",true)
+	_box(cart+Vector3(0,0.61,0),Vector3(1.8,0.32,1.05),"#875c45",true)
+	for z in [-0.56,0.56]:
+		_box(cart+Vector3(0,0.91,z),Vector3(1.8,0.40,0.10),"#875c45",true)
+	for x in [-0.85,0.85]:
+		_box(cart+Vector3(x,0.91,0),Vector3(0.10,0.40,1.10),"#875c45",true)
+	for x in [-0.60,0.60]:
+		for z in [-0.50,0.50]:
+			var wheel := CylinderMesh.new()
+			wheel.top_radius = 0.22
+			wheel.bottom_radius = 0.22
+			wheel.height = 0.11
+			wheel.radial_segments = 10
+			wheel.material = world._material(Color("#292e31"))
+			var node := MeshInstance3D.new()
+			node.mesh = wheel
+			node.position = cart+Vector3(x,0.22,z)
+			node.rotation.x = PI*0.5
+			add_child(node)
+	mine_cart_count = 1
+	# The technical room holds a passive inspection console and paper record.
+	_box(Vector3(68,low+0.42,296.5),Vector3(1.5,0.84,1.1),"#454b4d",true)
+	_box(MINE_REPORT,Vector3(0.34,0.025,0.46),"#e0d6b7")
+	_box(Vector3(68.45,low+1.10,296.65),Vector3(0.38,0.42,0.62),"#676d70")
+	_box(Vector3(68.22,low+1.15,296.65),Vector3(0.04,0.15,0.34),"#43555f")
+	_box(Vector3(63.0,low+0.95,296.0),Vector3(1.1,1.9,1.0),"#676d70",true)
+	_sign_text("INSPECTION 05",Vector3(66,0.53,304.02),0.0,0.006)
+	# Shadow-free fixtures, main route remains dim.
+	for at in [Vector3(57,0.40,310),Vector3(66,0.40,305),Vector3(66,0.40,297)]:
+		var lamp := OmniLight3D.new()
+		lamp.name = "MineEmergencyLight"
+		lamp.position = at
+		lamp.light_color = Color("#ffab72")
+		lamp.light_energy = 0.19
+		lamp.omni_range = 4.0
+		lamp.shadow_enabled = false
+		add_child(lamp)
+
+func can_read_mine_report(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and point.y< -1.5 and MINE_TECH_CUTOUT.has_point(Vector2(point.x,point.z)) and point.distance_to(MINE_REPORT)<1.9
+
+func read_mine_report(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_mine_report(point,on_foot):
+		return false
+	mine_report_found = true
+	mine_report_remaining = 12.0
+	return true
 
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.
@@ -2496,10 +2615,12 @@ func journal_entries() -> Array[String]:
 		entries.append(QUARRY_REPORT_TEXT)
 	if pump_receiver_found:
 		entries.append(PUMP_RECEIVER_TEXT)
+	if mine_report_found:
+		entries.append(MINE_REPORT_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:
-	return CELLAR_CUTOUT.grow(margin).has_point(point) or ARCHIVE_CUTOUT.grow(margin).has_point(point) or QUARRY_TUNNEL_CUTOUT.grow(margin).has_point(point)
+	return CELLAR_CUTOUT.grow(margin).has_point(point) or ARCHIVE_CUTOUT.grow(margin).has_point(point) or QUARRY_TUNNEL_CUTOUT.grow(margin).has_point(point) or MINE_GALLERY_CUTOUT.grow(margin).has_point(point) or MINE_TECH_CUTOUT.grow(margin).has_point(point)
 
 func can_read_archive(point: Vector3,on_foot: bool) -> bool:
 	return on_foot and point.y < -2.5 and ARCHIVE_CUTOUT.has_point(Vector2(point.x,point.z)) and point.distance_to(ARCHIVE_DOCUMENT)<1.9

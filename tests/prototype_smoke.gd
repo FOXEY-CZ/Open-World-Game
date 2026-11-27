@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==12 and country.tree_count==24, "Twelve country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==13 and country.tree_count==24, "Thirteen country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1486,7 +1486,7 @@ func _run() -> void:
 	_check(not slot.validate(archive_invalid,session_world), "Malformed archive clue flag rejected")
 	_check(country.archive_panel_open and slot.capture(session_world).exploration.archive_panel_open, "Secret panel state persists")
 	var journal_entries: Array[String] = country.journal_entries()
-	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=8, "Journal includes found clues without duplicates")
+	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=9, "Journal includes found clues without duplicates")
 	country.restore_exploration(false,false)
 	_check(country.journal_entries().is_empty() and not country.archive_panel_open, "Fresh exploration hides all undiscovered clues")
 	_check(country.open_archive_panel(Vector3(-4.8,-2.95,191),true), "Concealed panel can open from archive side")
@@ -1599,6 +1599,36 @@ func _run() -> void:
 			break
 	touch_player.touch_move = Vector2.ZERO
 	_check(tunnel_exited, "Player physically climbs quarry access ramp back to surface")
+	var mine_entry_ray := PhysicsRayQueryParameters3D.create(Vector3(52,-0.8,310),Vector3(57,-0.8,310),1)
+	var mine_branch_ray := PhysicsRayQueryParameters3D.create(Vector3(66,-0.8,307),Vector3(66,-0.8,301),1)
+	_check(country_space.intersect_ray(mine_entry_ray).is_empty() and country_space.intersect_ray(mine_branch_ray).is_empty(), "Mine gallery and branch entrances remain physically open")
+	var mine_floor_ray := PhysicsRayQueryParameters3D.create(Vector3(66,4,300),Vector3(66,-3,300),4)
+	var mine_floor_hit: Dictionary = country_space.intersect_ray(mine_floor_ray)
+	_check(not mine_floor_hit.is_empty() and absf(mine_floor_hit.position.y+2.0)<0.03 and country.underground_contains(Vector2(66,300)), "Mine technical room has continuous underground floor")
+	_check(country.mine_rail_tie_count==26 and country.mine_cart_count==1 and country.mine_support_count==4, "Mine rails, parked cart and support details built")
+	touch_player.global_position = Vector3(52,-1.95,310)
+	touch_player.rotation.y = -PI/2.0
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	touch_player.touch_move = Vector2(0,-1)
+	var mine_entered := false
+	for i in range(360):
+		await physics_frame
+		if touch_player.global_position.x>60.0 and touch_player.global_position.y< -1.8 and touch_player.is_on_floor():
+			mine_entered = true
+			break
+	touch_player.touch_move = Vector2.ZERO
+	_check(mine_entered, "Player physically walks from lower access into mine gallery")
+	var mine_near := Vector3(66.6,-1.95,296.5)
+	_check(not country.read_mine_report(mine_near,false) and not country.read_mine_report(Vector3(66.6,1.05,296.5),true), "Mine report requires nearby underground pedestrian")
+	_check(country.read_mine_report(mine_near,true) and country.journal_entries().has(country.MINE_REPORT_TEXT), "Mine inspection log adds ninth story clue")
+	touch_player.global_position = mine_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var mine_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	touch_player.global_position = Vector3(49,1.1,292.5)
+	_check(mine_saved and slot.load_world(session_world) and country.mine_report_found and country.mine_report_remaining==0.0 and touch_player.global_position.y< -1.8, "Mine position and ninth clue restore silently")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

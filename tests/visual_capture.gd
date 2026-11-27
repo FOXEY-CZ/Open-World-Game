@@ -783,6 +783,22 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("119-lower-quarry-flashlight.png")):
 		quit(1)
 		return
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(55.8,-0.3,310)
+	quality_camera.look_at(Vector3(66,-0.7,310))
+	if not await _save_frame(folder.path_join("120-mine-gallery.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(63,-0.3,309)
+	quality_camera.look_at(Vector3(59.5,-1.1,306.2))
+	if not await _save_frame(folder.path_join("121-mine-ore-cart.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(66,-0.3,300.5)
+	quality_camera.look_at(Vector3(68,-1.1,296.5))
+	if not await _save_frame(folder.path_join("122-mine-inspection-room.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
