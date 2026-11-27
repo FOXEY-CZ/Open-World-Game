@@ -98,7 +98,14 @@ const CZECH := {
 	"Slow": "Nízká",
 	"Normal": "Normální",
 	"Fast": "Vysoká",
-	"Restore defaults": "Obnovit výchozí"
+	"Restore defaults": "Obnovit výchozí",
+	"Jump": "Skok",
+	"Brake": "Brzda",
+	"Run": "Běh",
+	"Handbrake": "Ruční brzda",
+	"Enter car": "Nastoupit",
+	"Exit car": "Vystoupit",
+	"Left drag: steer/drive": "Vlevo: řízení a jízda"
 }
 var locale := "en"
 var path := DEFAULT_PATH

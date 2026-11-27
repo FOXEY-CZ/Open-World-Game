@@ -21,7 +21,6 @@ var buttons: VBoxContainer
 var pending_load := false
 var load_frames := 0
 var startup_check := false
-var touch_pause: Button
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -97,16 +96,10 @@ func _build_menu() -> void:
 	buttons.add_theme_constant_override("separation",8)
 	content.add_child(buttons)
 	footer = Label.new()
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.30"
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.31"
 	footer.add_theme_font_size_override("font_size",12)
 	footer.add_theme_color_override("font_color",Color("#91a3aa"))
 	content.add_child(footer)
-	touch_pause = Button.new()
-	touch_pause.text = language.label("Menu")
-	touch_pause.position = Vector2(20,185)
-	touch_pause.pressed.connect(pause_game)
-	touch_pause.visible = false
-	layer.add_child(touch_pause)
 
 func _button(label: String, action: Callable, disabled: bool = false) -> Button:
 	var button := Button.new()
@@ -128,16 +121,17 @@ func has_save() -> bool:
 func _set_menu(state: String, title: String, description: String) -> void:
 	menu_state = state
 	world.hud_layer.hide()
+	if world.touch_mode():
+		world.touch_controls.reset()
 	get_tree().paused = true
 	overlay.show()
-	touch_pause.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	heading.text = language.label(title)
 	detail.text = language.label(description)
 	_clear_buttons()
 
 func show_title(note: String = "") -> void:
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.30"
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.31"
 	title_camera.make_current()
 	_set_menu("title","Personal world",note if not note.is_empty() else "Your world. Your choices. Your story.")
 	_button("Continue",request_continue,not has_save())
@@ -176,13 +170,14 @@ func resume_game() -> void:
 		world.player._apply_camera()
 	overlay.hide()
 	get_tree().paused = false
-	touch_pause.visible = DisplayServer.is_touchscreen_available()
 	if DisplayServer.get_name()!="headless" and not DisplayServer.is_touchscreen_available():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func pause_game() -> void:
 	if menu_state!="playing":
 		return
+	if world.touch_mode():
+		world.touch_controls.reset()
 	world.player.touch_move = Vector2.ZERO
 	world.player.touch_sprint = false
 	world.player.jump_requested = false
@@ -279,8 +274,7 @@ func change_language(value: String) -> void:
 	if not language.set_locale(value):
 		show_settings(settings_return,"Settings could not be saved.")
 		return
-	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.30"
-	touch_pause.text = language.label("Menu")
+	footer.text = "FOXEY GAMES  /  "+language.label("Personal world").to_upper()+"  /  0.0.31"
 	world.refresh_touch_labels()
 	world.refresh_hud()
 	show_settings(settings_return)

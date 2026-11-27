@@ -17,7 +17,8 @@ var local_save := LocalSaveScript.new()
 var session
 const LanguageScript = preload("res://scripts/interface_language.gd")
 var language := LanguageScript.new()
-var touch_labels: Dictionary = {}
+const TouchControlsScript = preload("res://scripts/touch_controls.gd")
+var touch_controls: TouchControlsScript
 var save_request := 0
 var save_feedback := 0.0
 var climate: ClimateScript
@@ -467,79 +468,27 @@ func _build_hud() -> void:
 	hud.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(hud)
 	if DisplayServer.is_touchscreen_available():
-		var jump := Button.new()
-		jump.text = language.label("Jump / Brake")
-		touch_labels[jump] = "Jump / Brake"
-		jump.position = Vector2(20, 100)
-		jump.button_down.connect(func():
-			if player.driving:
-				car.brake = true
-			else:
-				player.jump_requested = true)
-		jump.button_up.connect(func(): car.brake = false)
-		layer.add_child(jump)
-		var interact := Button.new()
-		interact.text = language.label("Enter / Exit")
-		touch_labels[interact] = "Enter / Exit"
-		interact.position = Vector2(410, 100)
-		interact.pressed.connect(func(): interaction_requested = true)
-		layer.add_child(interact)
-		var view := Button.new()
-		view.text = language.label("FPS / TPS")
-		touch_labels[view] = "FPS / TPS"
-		view.position = Vector2(155, 100)
-		view.pressed.connect(func():
-			if player.driving:
-				car.toggle_view()
-			else:
-				player.toggle_camera())
-		layer.add_child(view)
-		var run := CheckButton.new()
-		run.text = language.label("Run / Handbrake")
-		touch_labels[run] = "Run / Handbrake"
-		run.position = Vector2(280, 100)
-		run.toggled.connect(func(on: bool):
-			if player.driving:
-				car.handbrake = on
-			else:
-				player.touch_sprint = on)
-		layer.add_child(run)
-		var lights := Button.new()
-		lights.text = language.label("Lights")
-		touch_labels[lights] = "Lights"
-		lights.position = Vector2(560,100)
-		lights.pressed.connect(func(): car.toggle_headlights())
-		layer.add_child(lights)
-		var talk := Button.new()
-		talk.text = language.label("Talk / Mluvit")
-		touch_labels[talk] = "Talk / Mluvit"
-		talk.position = Vector2(665,100)
-		talk.pressed.connect(func(): greeting_requested = true)
-		layer.add_child(talk)
-		var signals := HBoxContainer.new()
-		signals.position = Vector2(20,140)
-		for entry in [["Left",-1],["Right",1],["Hazard",2]]:
-			var signal_button := Button.new()
-			signal_button.text = language.label(entry[0])
-			touch_labels[signal_button] = entry[0]
-			var signal_mode: int = entry[1]
-			signal_button.pressed.connect(func():
-				if player.driving:
-					car.toggle_indicator(signal_mode))
-			signals.add_child(signal_button)
-		layer.add_child(signals)
-		var outfit := Button.new()
-		outfit.text = language.label("Outfit")
-		touch_labels[outfit] = "Outfit"
-		outfit.pressed.connect(func(): player.thermal.cycle_outfit())
-		signals.add_child(outfit)
-		for action in [["Save",1],["Load",2]]:
-			var save_button := Button.new()
-			save_button.text = language.label(action[0])
-			touch_labels[save_button] = action[0]
-			var request: int = action[1]
-			save_button.pressed.connect(func(): save_request = request)
-			signals.add_child(save_button)
+		build_touch_overlay()
+
+func build_touch_overlay() -> void:
+	if is_instance_valid(touch_controls):
+		return
+	touch_controls = TouchControlsScript.new()
+	touch_controls.name = "TouchControls"
+	hud_layer.add_child(touch_controls)
+	touch_controls.configure(self)
+	hud.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+func touch_mode() -> bool:
+	return is_instance_valid(touch_controls)
+
+func _input(event: InputEvent) -> void:
+	if touch_mode() and touch_controls.handle(event):
+		get_viewport().set_input_as_handled()
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and touch_mode():
+		touch_controls.reset()
 
 func _physics_process(_delta: float) -> void:
 	if save_request!=0:
@@ -592,7 +541,9 @@ func _process(_delta: float) -> void:
 
 func refresh_hud() -> void:
 	if is_instance_valid(hud):
-		var hint := language.label("Left drag: move | Right drag: look") if DisplayServer.is_touchscreen_available() else language.label("WASD | Shift | Space | V: FPS/TPS | Esc: menu")
+		if touch_mode():
+			hud.size.x = maxf(120.0,get_viewport().get_visible_rect().size.x-160.0*touch_controls.layout_scale(get_viewport().get_visible_rect().size)-18.0)
+		var hint := language.label("Left drag: move | Right drag: look") if touch_mode() else language.label("WASD | Shift | Space | V: FPS/TPS | Esc: menu")
 		var mode := "FPS" if player.first_person else "TPS"
 		if player.driving:
 			mode = "%s  |  %d km/h" % [language.label("COCKPIT" if car.cockpit_view else "DRIVE"), roundi(absf(car.speed) * 3.6)]
@@ -600,13 +551,14 @@ func refresh_hud() -> void:
 				mode += " | "+language.label("SNOW")
 			elif car.road_wetness>0.3:
 				mode += " | "+language.label("WET ROAD")
-			hint = language.label("WASD: drive | Space: brake | Shift: handbrake | L: lights | Q/R: indicators | H: hazards | V: view | E: exit") if not DisplayServer.is_touchscreen_available() else language.label("Left drag: steer/drive | brake | handbrake | lights | FPS/TPS | Enter/Exit")
+			hint = language.label("WASD: drive | Space: brake | Shift: handbrake | L: lights | Q/R: indicators | H: hazards | V: view | E: exit") if not touch_mode() else language.label("Left drag: steer/drive")
 		else:
-			hint += " | "+language.label("E: enter car")
-			if not nearby_name.is_empty():
+			if not touch_mode():
+				hint += " | "+language.label("E: enter car")
+			if not nearby_name.is_empty() and not touch_mode():
 				hint += " | "+language.label("F: greet %s") % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.30  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
-		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if DisplayServer.is_touchscreen_available() else "O: outfit | F5: save | F9: load")
+		hud.text = "ROADS YET UNKNOWN  |  0.0.31  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
+		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		if save_feedback>0.0:
 			hud.text += " | " + language.label(local_save.message)
 
@@ -642,32 +594,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		interaction_requested = true
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventScreenTouch:
-		if event.pressed:
-			if event.position.x < get_viewport().get_visible_rect().size.x * 0.5 and move_finger == -1:
-				move_finger = event.index
-				move_origin = event.position
-			elif look_finger == -1:
-				look_finger = event.index
-		else:
-			if event.index == move_finger:
-				move_finger = -1
-				player.touch_move = Vector2.ZERO
-				car.drive_axis = Vector2.ZERO
-			if event.index == look_finger:
-				look_finger = -1
-	elif event is InputEventScreenDrag:
-		if event.index == move_finger:
-			var drag := event as InputEventScreenDrag
-			var axis: Vector2 = ((drag.position - move_origin) / 85.0).limit_length()
-			if player.driving:
-				car.drive_axis = axis
-			else:
-				player.touch_move = axis
-		elif event.index == look_finger:
-			player.look(event.relative)
 
 func refresh_touch_labels() -> void:
-	for control in touch_labels:
-		if is_instance_valid(control):
-			control.text = language.label(touch_labels[control])
+	if touch_mode():
+		touch_controls.queue_redraw()

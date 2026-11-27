@@ -105,6 +105,8 @@ jobs:
           test -s visual-capture/37-graphics-settings.png
           test -s visual-capture/38-low-quality.png
           test -s visual-capture/39-high-quality.png
+          test -s visual-capture/40-mobile-walking.png
+          test -s visual-capture/41-mobile-driving.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
