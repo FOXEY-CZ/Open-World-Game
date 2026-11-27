@@ -23,6 +23,21 @@ var reverse_material: StandardMaterial3D
 var headlamp_material: StandardMaterial3D
 var headlamps: Array[SpotLight3D] = []
 var speed := 0.0
+var road_wetness := 0.0
+var visibility_loss := 0.0
+var grip := 1.0
+
+func set_road_conditions(wetness: float, fog: float) -> void:
+	road_wetness = clampf(wetness,0.0,1.0)
+	visibility_loss = clampf(fog,0.0,1.0)
+	grip = lerpf(1.0,0.58,road_wetness)
+
+func braking_acceleration() -> float:
+	return 15.0*grip
+
+func steering_grip() -> float:
+	return lerpf(1.0,0.72,road_wetness)
+
 var camera: Camera3D
 var driver_camera: Camera3D
 var cockpit_view := false
@@ -352,16 +367,18 @@ func _physics_process(delta: float) -> void:
 	var accel := 5.0 if absf(throttle) > 0.01 else 3.2
 	if parking:
 		target = 0.0
-		accel = 22.0
+		accel = 22.0*grip
 	elif stopping:
 		target = 0.0
-		accel = 15.0
+		accel = braking_acceleration()
 	elif speed * target < 0.0:
-		accel = 9.0
+		accel = 9.0*grip
+	if not stopping and not parking and speed*target>=0.0 and absf(target)>absf(speed):
+		accel *= grip
 	speed = move_toward(speed,target,accel*delta)
 	var steering := axis.x * clampf(absf(speed)/2.0,0.0,1.0) * lerpf(1.4,0.63,absf(speed)/MAX_SPEED)
 	var old_rotation := rotation.y
-	rotate_y(-steering*signf(speed)*delta)
+	rotate_y(-steering*signf(speed)*steering_grip()*delta)
 	# Do not rotate the body into an obstacle; translation remains swept.
 	if test_move(global_transform, Vector3.ZERO):
 		rotation.y = old_rotation
