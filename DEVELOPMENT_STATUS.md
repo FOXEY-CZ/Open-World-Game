@@ -381,6 +381,13 @@
 - Eight additional checks (121 expected total), actual dry/wet stop distance at 10m/s, grip, NPC look distance, live dry/fog speed comparison, gusts and return to dry baseline; capture 21-windy-rain.png. CI and actual visual review pending.
 - Version 0.0.22 in feature/wet-driving-022; main remains 0.0.21. Physical device performance, production assets, Android and multiplayer outstanding.
 
+## 0.0.23 — Wind-responsive vegetation foundation (2026-11-27)
+
+- Added foliage.gdshader with world-space wind displacement, spatially varied oscillation and rooted grass blade weighting. Existing batched foliage and shared shrub materials use this shader; trunks and their collision shapes remain static. Crowns move approximately rather than deform as anatomically connected branches.
+- Added 480 batched, non-colliding three-blade grass clumps along outer residential verges at x +/-58–62m. Six shared foliage materials receive weather wind vector and phase. A shared tint control supports future seasonal visuals, but no automatic seasonal calendar, leaf shedding or snow is implemented.
+- Five additional checks (126 expected total) cover grass batch, shared material count, shader parameter updates, seasonal tint and live weather integration. Two additional required captures 22-verge-grass.png and 23-wind-vegetation.png. Motion requires real-time testing beyond static screenshots; physical GPU/device performance unknown.
+- Branch feature/vegetation-023 based on 0.0.22 feature head c47b5483979765f855e42b388b26fc3364e7f7ba while its Windows startup check was pending. 0.0.22 export run 46047909719 passed all 121 tests and generated 21 frames; measured stop distances at 36 km/h 3.2500m dry / 5.2760m wet. No 0.0.23 CI results yet. Merge only after dependency 0.0.22 is verified.
+
 ## Approved creative direction
 
 - Approved expanded natural-world direction (2026-11-27): do not restrict the fictional country's nature to Scandinavia. Draw from diverse North American, European, Scandinavian and Mediterranean landscapes and other world regions when appropriate. Potential biomes include temperate and conifer forests, grasslands and farmland, rivers and lakes, mountain ranges, canyons, arid/desert areas, fjords, snowy regions, beaches and sunny dry coasts. Each region should have coherent climate, vegetation, geography, architecture and atmosphere, with believable transitions and seasonal behavior. These are long-term creative options, not a requirement to include every biome in the initial map. Preserve the approved first coastal region scope; exact biome distribution and map geography remain open. No terrain assets or biome systems added by this design approval. (2026-11-27)

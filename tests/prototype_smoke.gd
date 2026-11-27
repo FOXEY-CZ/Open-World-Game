@@ -455,5 +455,26 @@ func _run() -> void:
 	weather._apply()
 	await _frames(3)
 	_check(is_equal_approx(car.grip,1.0) and is_equal_approx(north.weather_speed_factor(),1.0), "Dry clear conditions restore normal vehicle handling")
+	_check(landscape.grass_count==480 and landscape.get_node("VergeGrass").multimesh.instance_count==480, "Grass clumps are batched")
+	_check(landscape.foliage_materials.size()==6, "Trees grass and shrubs share six foliage materials")
+	landscape.update_foliage(Vector3(4,0,2),12.5)
+	var wind_valid := true
+	for material in landscape.foliage_materials:
+		if material.get_shader_parameter("wind_vector")!=Vector3(4,0,2) or not is_equal_approx(float(material.get_shader_parameter("wind_phase")),12.5):
+			wind_valid = false
+	_check(wind_valid, "Wind vector and phase reach all foliage materials")
+	landscape.set_seasonal_tint(Color(1.0,0.7,0.4))
+	var tint_valid := true
+	for material in landscape.foliage_materials:
+		if material.get_shader_parameter("seasonal_tint")!=Color(1.0,0.7,0.4):
+			tint_valid = false
+	_check(tint_valid, "Shared foliage tint can support future seasons")
+	landscape.set_seasonal_tint(Color.WHITE)
+	weather.set_weather("Rain",true)
+	weather.advance(5.0)
+	weather._apply()
+	await process_frame
+	await process_frame
+	_check(landscape.foliage_wind.is_equal_approx(weather.wind) and is_equal_approx(landscape.foliage_phase,weather.wind_time), "Live weather drives landscape shader")
 	print("Prototype smoke: ", failures.size(), " failures")
 	quit(0 if failures.is_empty() else 1)

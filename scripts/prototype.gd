@@ -12,6 +12,8 @@ const TrafficSignsScript = preload("res://scripts/traffic_signs.gd")
 const WorldClockScript = preload("res://scripts/world_clock.gd")
 const WeatherScript = preload("res://scripts/weather.gd")
 var weather: WeatherScript
+var landscape: LandscapeScript
+var shrub_materials: Dictionary = {}
 var world_clock: WorldClockScript
 var junction_control: JunctionControlScript
 var traffic_signs: TrafficSignsScript
@@ -155,15 +157,15 @@ func _build_world() -> void:
 		for i in range(3):
 			var z: float = -24.0+24.0*i
 			_house(Vector3(side*51.0,0,z),Color("#d0c8b7") if i==1 else Color("#a18b78"),-side,(i+1)%3)
+	landscape = LandscapeScript.new()
+	landscape.name = "Landscape"
+	add_child(landscape)
 	_build_street_details()
 	# Fences at the ends of the local test area.
 	for z in [-49.5, 49.5]:
 		_box(Vector3(0, 0.8, z), Vector3(160, 1.7, 0.25), Color("#70746a"), true)
 	for x in [-79.5, 79.5]:
 		_box(Vector3(x, 0.8, 0), Vector3(0.25, 1.7, 100), Color("#70746a"), true)
-	var landscape := LandscapeScript.new()
-	landscape.name = "Landscape"
-	add_child(landscape)
 	for z in [-26, -12, 2, 16, 30]:
 		_box(Vector3(-6.3, 2.2, z), Vector3(0.14, 4.4, 0.14), Color("#4c5051"), true)
 		_box(Vector3(-5.65, 4.35, z), Vector3(1.4, 0.16, 0.22), Color("#727779"))
@@ -214,7 +216,10 @@ func _front_garden(p: Vector3, facing: int) -> void:
 			mesh.height = 0.56
 			mesh.radial_segments = 8
 			mesh.rings = 4
-			mesh.material = _material(Color("#536944") if j % 2 == 0 else Color("#40563d"))
+			var color := Color("#536944") if j%2==0 else Color("#40563d")
+			if not shrub_materials.has(color):
+				shrub_materials[color] = landscape.foliage_material(color) if landscape != null else _material(color)
+			mesh.material = shrub_materials[color]
 			shrub.mesh = mesh
 			shrub.position = center + Vector3(0, 0.28, -0.82 + j * 0.82)
 			add_child(shrub)
@@ -530,6 +535,8 @@ func _physics_process(_delta: float) -> void:
 		get_tree().quit(0)
 
 func _process(_delta: float) -> void:
+	if is_instance_valid(landscape) and is_instance_valid(weather):
+		landscape.update_foliage(weather.wind,weather.wind_time)
 	if is_instance_valid(hud):
 		var hint := "Left drag: move | Right drag: look" if DisplayServer.is_touchscreen_available() else "WASD | Shift | Space | V: FPS/TPS | Esc: mouse"
 		var mode := "FPS" if player.first_person else "TPS"
@@ -542,7 +549,7 @@ func _process(_delta: float) -> void:
 			hint += " | E: enter car"
 			if not nearby_name.is_empty():
 				hint += " | F: greet %s" % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.22  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), weather.display_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.23  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [world_clock.time_text(), weather.display_text(), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
