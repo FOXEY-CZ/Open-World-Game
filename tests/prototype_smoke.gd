@@ -490,6 +490,10 @@ func _run() -> void:
 	_check(is_equal_approx(car.grip,1.0) and is_equal_approx(north.weather_speed_factor(),1.0), "Dry clear conditions restore normal vehicle handling")
 	_check(landscape.grass_count==480 and landscape.get_node("VergeGrass").multimesh.instance_count==480, "Grass clumps are batched")
 	_check(landscape.foliage_materials.size()==6, "Trees grass and shrubs share six foliage materials")
+	var tree_bark_material := landscape._mesh("bark").material as ShaderMaterial
+	var tree_needle_material := landscape._mesh("pine").material as ShaderMaterial
+	var tree_leaf_material := landscape._mesh("leaf_dark").material as ShaderMaterial
+	_check(tree_bark_material!=null and tree_bark_material.shader.resource_path=="res://shaders/tree_bark.gdshader" and tree_needle_material.get_shader_parameter("needle_foliage")==true and tree_leaf_material.get_shader_parameter("needle_foliage")==false, "Bark and needle/leaf profiles use shared procedural materials")
 	landscape.update_foliage(Vector3(4,0,2),12.5)
 	var wind_valid := true
 	for material in landscape.foliage_materials:
