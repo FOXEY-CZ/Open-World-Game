@@ -37,12 +37,22 @@ func _run() -> void:
 	_check(player.first_person and player.first_camera.current and not player.avatar.visible, "First-person camera and hidden avatar")
 	player.toggle_camera()
 	_check(not player.first_person and player.third_camera.current and player.avatar.visible, "Third-person camera and visible avatar")
+	_check(player.avatar.thighs.size() == 2 and player.avatar.upper_arms.size() == 2, "Articulated avatar joints")
 	var start: Vector3 = player.position
 	player.touch_move = Vector2(0, -1)
 	await _frames(60)
+	_check(player.avatar.blend > 0.5, "Movement drives avatar animation")
 	player.touch_move = Vector2.ZERO
 	await _frames(15)
 	_check(player.position.z < start.z - 2.0, "Forward movement")
+	player.touch_move = Vector2(0, -1)
+	player.touch_sprint = true
+	await _frames(60)
+	_check(Vector2(player.velocity.x, player.velocity.z).length() > 5.5, "Sprint speed")
+	player.touch_move = Vector2.ZERO
+	player.touch_sprint = false
+	await _frames(30)
+	_check(player.avatar.blend < 0.1, "Avatar returns toward idle")
 	var jump_start: float = player.position.y
 	player.jump_requested = true
 	await _frames(15)
