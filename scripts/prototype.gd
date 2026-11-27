@@ -6,6 +6,8 @@ const LandscapeScript = preload("res://scripts/landscape.gd")
 const VehicleScript = preload("res://scripts/test_vehicle.gd")
 const PedestrianScript = preload("res://scripts/pedestrian.gd")
 const TrafficScript = preload("res://scripts/traffic_vehicle.gd")
+const RoadNetworkScript = preload("res://scripts/road_network.gd")
+var road_network: RoadNetworkScript
 var traffic: Array[TrafficScript] = []
 var pedestrians: Array[PedestrianScript] = []
 var greeting_message := ""
@@ -113,31 +115,30 @@ func _box(p: Vector3, s: Vector3, color: Color, solid: bool = false, rotation_y:
 		root.add_child(body)
 
 func _build_world() -> void:
-	_box(Vector3(0, -0.5, 0), Vector3(120, 1, 100), Color("#59644b"), true)
-	_box(Vector3(0, 0.005, 0), Vector3(8, 0.01, 98), Color("#414348"))
-	for x in [-5.0, 5.0]:
-		_box(Vector3(x, 0.005, 0), Vector3(2, 0.012, 98), Color("#a5a29a"))
-	for z in range(-46, 48, 6):
-		for x in [-5.0, 5.0]:
-			_box(Vector3(x, 0.016, z), Vector3(1.95, 0.006, 0.035), Color("#787871"))
-	for x in [-3.75, 3.75]:
-		_box(Vector3(x, 0.016, 0), Vector3(0.10, 0.006, 97), Color("#c2c1b6"))
-	for z in range(-46, 48, 6):
-		_box(Vector3(0, 0.025, z), Vector3(0.11, 0.015, 2.8), Color("#e5d7a4"))
+	_box(Vector3(0, -0.5, 0), Vector3(160, 1, 100), Color("#59644b"), true)
+	road_network = RoadNetworkScript.new()
+	road_network.name = "RoadNetwork"
+	add_child(road_network)
+	road_network.build(_box)
 	for i in range(4):
 		var z: float = -31.0 + i * 19.0
 		_house(Vector3(-15, 0, z), Color("#b4b2a1") if i % 2 == 0 else Color("#a18b78"), 1, i % 3)
 		_house(Vector3(15, 0, z + 4), Color("#d0c8b7") if i % 2 == 0 else Color("#779090"), -1, (i + 1) % 3)
+	# New outer residential blocks front onto the parallel side streets.
+	for side in [-1,1]:
+		for i in range(3):
+			var z: float = -24.0+24.0*i
+			_house(Vector3(side*51.0,0,z),Color("#d0c8b7") if i==1 else Color("#a18b78"),-side,(i+1)%3)
 	_build_street_details()
 	# Fences at the ends of the local test area.
 	for z in [-49.5, 49.5]:
-		_box(Vector3(0, 0.8, z), Vector3(120, 1.7, 0.25), Color("#70746a"), true)
-	for x in [-59.5, 59.5]:
+		_box(Vector3(0, 0.8, z), Vector3(160, 1.7, 0.25), Color("#70746a"), true)
+	for x in [-79.5, 79.5]:
 		_box(Vector3(x, 0.8, 0), Vector3(0.25, 1.7, 100), Color("#70746a"), true)
 	var landscape := LandscapeScript.new()
 	landscape.name = "Landscape"
 	add_child(landscape)
-	for z in range(-40, 45, 14):
+	for z in [-26, -12, 2, 16, 30]:
 		_box(Vector3(-6.3, 2.2, z), Vector3(0.14, 4.4, 0.14), Color("#4c5051"), true)
 		_box(Vector3(-5.65, 4.35, z), Vector3(1.4, 0.16, 0.22), Color("#727779"))
 		_box(Vector3(-5.05, 4.22, z), Vector3(0.45, 0.12, 0.40), Color("#ded7c3"))
@@ -151,20 +152,21 @@ func _build_street_details() -> void:
 	# Parallel parking bays in the verge, not in the driving lane.
 	for side in [-1, 1]:
 		var x: float = side * 7.25
-		for z in [-39.0, -20.0, -1.0, 18.0, 37.0]:
+		for z in [-20.0, -1.0, 18.0]:
 			_parking_bay(Vector3(x, 0, z))
 	# Street furniture clear of the main pedestrian route.
 	for z in [-16.0, 22.0]:
 		_bench(Vector3(-6.7, 0, z), 1)
 		_bench(Vector3(6.7, 0, z + 4.0), -1)
-	for z in [-42.0, 3.0, 42.0]:
+	for z in [-34.0, 3.0, 34.0]:
 		_bin(Vector3(-6.65, 0, z))
 		_bin(Vector3(6.65, 0, z))
-	# Marked crossing near the north end of the residential street.
-	for i in range(9):
-		_box(Vector3(-3.2 + i * 0.8, 0.043, -44.0), Vector3(0.39, 0.008, 2.7), Color("#e0ded1"))
-	for side in [-1, 1]:
-		_box(Vector3(side * 4.05, 0.012, -44), Vector3(0.34, 0.02, 2.7), Color("#b5a789"))
+	# Crossings before each main-road junction, outside the intersection.
+	for z in [-36.5,36.5]:
+		for i in range(9):
+			_box(Vector3(-3.2 + i * 0.8, 0.043, z), Vector3(0.39, 0.008, 2.7), Color("#e0ded1"))
+		for side in [-1,1]:
+			_box(Vector3(side * 4.05, 0.012, z), Vector3(0.34, 0.02, 2.7), Color("#b5a789"))
 
 func _front_garden(p: Vector3, facing: int) -> void:
 	# Paired planting beds flank the entrance; no fence blocks the path.
@@ -485,7 +487,7 @@ func _process(_delta: float) -> void:
 			hint += " | E: enter car"
 			if not nearby_name.is_empty():
 				hint += " | F: greet %s" % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  0.0.15  |  %s  |  %d FPS\n%s\n%s" % [mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
+		hud.text = "ROADS YET UNKNOWN  |  0.0.16  |  %s  |  %d FPS\n%s\n%s" % [mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else interaction_message]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
