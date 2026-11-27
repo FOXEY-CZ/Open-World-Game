@@ -8,6 +8,7 @@ var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area"]
 var tree_count := 0
 var crop_count := 0
 var nature_detail_count := 0
+var farm_track_count := 0
 
 func build(game_world) -> void:
 	world = game_world
@@ -24,6 +25,7 @@ func build(game_world) -> void:
 	_build_trees()
 	_service_details()
 	_farm_details()
+	_build_farm_tracks()
 	_rest_details()
 	_build_nature_details()
 	# Original, non-real-world direction sign.
@@ -193,6 +195,15 @@ func _build_trees() -> void:
 		batch.multimesh = mm
 		add_child(batch)
 	tree_count = 24
+
+func _build_farm_tracks() -> void:
+	# Two connected level gravel lanes north of the cultivated field.
+	# Surface overlays only; the original ground retains its collision.
+	_box(Vector3(-13,0.016,72.5),Vector3(3.2,0.032,8.0),"#8c8370")
+	_box(Vector3(-32,0.016,77.4),Vector3(41.2,0.032,3.8),"#8c8370")
+	for z in [76.35,78.45]:
+		_box(Vector3(-32,0.019,z),Vector3(40.0,0.038,0.65),"#a49a85")
+	farm_track_count = 2
 
 func _build_nature_details() -> void:
 	# Decorative ground cover in two unused meadow strips, outside roads,
