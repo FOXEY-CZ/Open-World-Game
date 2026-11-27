@@ -201,6 +201,42 @@ func _capture() -> void:
 		if not await _save_frame(folder.path_join(str(sample[1]))):
 			quit(1)
 			return
+	world.world_clock.day = 181
+	world.world_clock.set_hour(10.0)
+	world.weather.set_weather("Rain",true)
+	world.climate.refresh()
+	world.weather.advance(200.0)
+	world.weather._apply()
+	camera.global_position = Vector3(3,3,28)
+	camera.look_at(Vector3(-2,1,-20))
+	camera.fov = 70.0
+	camera.make_current()
+	for i in range(90):
+		await physics_frame
+	if not await _save_frame(folder.path_join("28-snowfall.png")):
+		quit(1)
+		return
+	world.weather.set_weather("Clear",true)
+	world.world_clock.set_hour(12.0)
+	world.climate.refresh()
+	world.weather._apply()
+	camera.global_position = Vector3(58.5,2.1,22.0)
+	camera.look_at(Vector3(67.0,2.2,-4.0))
+	camera.make_current()
+	if not await _save_frame(folder.path_join("29-snowy-woodland.png")):
+		quit(1)
+		return
+	world.world_clock.day = 1
+	world.world_clock.set_hour(15.0)
+	world.climate.refresh()
+	world.weather.advance(60.0)
+	world.weather._apply()
+	camera.global_position = Vector3(3,3,28)
+	camera.look_at(Vector3(-2,1,-20))
+	camera.make_current()
+	if not await _save_frame(folder.path_join("30-thaw.png")):
+		quit(1)
+		return
 	quit(0)
 
 func _save_frame(path: String) -> bool:
