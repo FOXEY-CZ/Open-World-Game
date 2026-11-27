@@ -16,6 +16,21 @@ func _frames(count: int) -> void:
 	for i in range(count):
 		await physics_frame
 
+func _screen_touch(control, finger: int, point: Vector2, pressed: bool, cancelled: bool = false) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = finger
+	event.position = point
+	event.pressed = pressed
+	event.canceled = cancelled
+	control.handle(event)
+
+func _screen_drag(control, finger: int, point: Vector2, relative: Vector2) -> void:
+	var event := InputEventScreenDrag.new()
+	event.index = finger
+	event.position = point
+	event.relative = relative
+	control.handle(event)
+
 func _run() -> void:
 	var scene := load("res://scenes/prototype.tscn") as PackedScene
 	if scene == null:
@@ -828,6 +843,61 @@ func _run() -> void:
 	session.show_device_settings()
 	_check(session.heading.text=="Grafika a ovládání" and session.buttons.get_child(0).text=="Kvalita grafiky: Vysoká", "Graphics settings localized in Czech")
 	DirAccess.remove_absolute(device.path)
+	session.resume_game()
+	session_world.build_touch_overlay()
+	var mobile = session_world.touch_controls
+	var layout_valid := true
+	for screen_size in [Vector2(640,360),Vector2(960,540),Vector2(1280,720),Vector2(1600,720),Vector2(720,1280)]:
+		for driving_mode in [false,true]:
+			var layout: Dictionary = mobile.button_rects(screen_size,driving_mode)
+			var regions: Array = layout.values()
+			for i in range(regions.size()):
+				if not Rect2(Vector2.ZERO,screen_size).encloses(regions[i]):
+					layout_valid = false
+				for j in range(i+1,regions.size()):
+					if regions[i].intersects(regions[j]):
+						layout_valid = false
+	_check(layout_valid, "Touch layouts stay within five viewport sizes without overlapping buttons")
+	var touch_view: Vector2 = mobile.get_viewport_rect().size
+	var foot_buttons: Dictionary = mobile.button_rects(touch_view,false)
+	_check(foot_buttons.has("talk") and foot_buttons.has("outfit") and not foot_buttons.has("lights"), "Walking layout shows contextual actions")
+	var touch_player = session_world.player
+	var touch_car = session_world.car
+	var move_start := Vector2(touch_view.x*0.2,touch_view.y*0.6)
+	var move_end := move_start+Vector2(0,-85.0*mobile.layout_scale(touch_view))
+	_screen_touch(mobile,10,move_start,true)
+	_screen_drag(mobile,10,move_end,move_end-move_start)
+	_check(touch_player.touch_move.y< -0.95 and session_world.move_finger==10, "Touch drag produces full movement axis")
+	_screen_touch(mobile,11,foot_buttons.run.get_center(),true)
+	_check(touch_player.touch_sprint and touch_player.touch_move.y< -0.95 and session_world.move_finger==10, "Independent sprint finger preserves movement")
+	_screen_touch(mobile,10,move_end,false)
+	_check(touch_player.touch_move==Vector2.ZERO and touch_player.touch_sprint, "Releasing movement does not release sprint")
+	_screen_touch(mobile,11,foot_buttons.run.get_center(),false)
+	_check(not touch_player.touch_sprint, "Sprint release clears held state")
+	var look_start := Vector2(touch_view.x*0.75,touch_view.y*0.35)
+	var touch_yaw: float = touch_player.rotation.y
+	_screen_touch(mobile,12,look_start,true)
+	_screen_drag(mobile,12,look_start+Vector2(24,0),Vector2(24,0))
+	_screen_touch(mobile,12,look_start,false)
+	_check(absf(angle_difference(touch_player.rotation.y,touch_yaw))>0.03 and session_world.look_finger==-1, "Independent look finger rotates player and releases")
+	_screen_touch(mobile,13,foot_buttons.jump.get_center(),true)
+	_check(touch_player.jump_requested, "Touch jump queues a jump")
+	touch_player.set_driving(true)
+	touch_car.set_occupied(true)
+	mobile._check_mode()
+	var drive_buttons: Dictionary = mobile.button_rects(touch_view,true)
+	_check(not touch_player.jump_requested and drive_buttons.has("lights") and drive_buttons.has("hazard") and not drive_buttons.has("talk"), "Entering vehicle resets held inputs and switches action set")
+	_screen_touch(mobile,14,move_start,true)
+	_screen_drag(mobile,14,move_end,move_end-move_start)
+	_screen_touch(mobile,15,drive_buttons.jump.get_center(),true)
+	_screen_touch(mobile,16,drive_buttons.run.get_center(),true)
+	_check(touch_car.drive_axis.y< -0.95 and touch_car.brake and touch_car.handbrake, "Three independent touches steer and hold both brakes")
+	_screen_touch(mobile,15,drive_buttons.jump.get_center(),false,true)
+	_check(not touch_car.brake and touch_car.handbrake and touch_car.drive_axis.y< -0.95, "Canceled brake touch releases only its own action")
+	_screen_touch(mobile,17,drive_buttons.menu.get_center(),true)
+	_check(paused and session.menu_state=="pause" and touch_car.drive_axis==Vector2.ZERO and not touch_car.handbrake and mobile.action_fingers.is_empty() and session_world.move_finger==-1, "Touch menu pauses and clears all held input")
+	touch_car.set_occupied(false)
+	touch_player.set_driving(false)
 	session.resume_game()
 	session.queue_free()
 	await process_frame
