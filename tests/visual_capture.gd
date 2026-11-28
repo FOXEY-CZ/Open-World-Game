@@ -1166,6 +1166,23 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("189-pineway-service-menu.png")):
 		quit(1)
 		return
+	session.show_vehicle_profiles()
+	session.select_vehicle_profile("sport")
+	if not await _save_frame(folder.path_join("190-vehicle-variants-menu.png")):
+		quit(1)
+		return
+	session.resume_game()
+	paused = true
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(6.8,3.8,75)
+	quality_camera.look_at(Vector3(10.4,0.9,80))
+	if not await _save_frame(folder.path_join("191-sport-vehicle.png")):
+		quit(1)
+		return
+	session.world.car.set_vehicle_profile("trail")
+	if not await _save_frame(folder.path_join("192-trail-vehicle.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

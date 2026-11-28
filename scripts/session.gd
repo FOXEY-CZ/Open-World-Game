@@ -266,7 +266,7 @@ func use_supply(id: String) -> bool:
 	return used
 
 func show_fuel_station(note: String = "") -> void:
-	if not menu_state in ["playing","fuel_station"] or not world.can_refuel():
+	if not menu_state in ["playing","fuel_station","vehicle_profiles"] or not world.can_refuel():
 		return
 	world.car.drive_axis = Vector2.ZERO
 	world.car.brake = false
@@ -279,10 +279,26 @@ func show_fuel_station(note: String = "") -> void:
 		_button("%s — $%d" % [label,price],func(): purchase_fuel(amount),price<=0 or world.economy.cash<price)
 	var repair_price: int = world.repair_quote()
 	_button("%s — $%d" % [language.label("Repair vehicle"),repair_price],purchase_repair,repair_price<=0 or world.economy.cash<repair_price)
+	_button("Vehicle variants",show_vehicle_profiles)
 	_button("Resume",resume_game)
 	_button("Exit vehicle",func():
 		resume_game()
 		world.interact_vehicle())
+
+func show_vehicle_profiles(note: String = "") -> void:
+	if not menu_state in ["fuel_station","vehicle_profiles"] or not world.can_refuel():
+		return
+	_set_menu("vehicle_profiles","Vehicle variants",world.car.profile_label()+"\n"+language.label("Choose a chassis variant. Fuel, condition and cargo are retained.")+("\n"+language.label(note) if not note.is_empty() else ""))
+	for key in world.car.VEHICLE_PROFILES:
+		var id: String = key
+		var profile: Dictionary = world.car.VEHICLE_PROFILES[id]
+		_button("%s — %d km/h" % [profile.label,roundi(float(profile.speed)*3.6)],func(): select_vehicle_profile(id),id==world.car.vehicle_profile)
+	_button("Back",func(): show_fuel_station())
+
+func select_vehicle_profile(id: String) -> bool:
+	var changed: bool = world.change_vehicle_profile(id)
+	show_vehicle_profiles("Vehicle variant selected" if changed else "Item unavailable")
+	return changed
 
 func purchase_repair() -> bool:
 	var repaired: bool = world.buy_vehicle_repair()
@@ -377,6 +393,8 @@ func _go_back() -> void:
 		_leave_settings()
 	elif menu_state in ["market","fuel_station"]:
 		resume_game()
+	elif menu_state=="vehicle_profiles":
+		show_fuel_station()
 	elif menu_state=="delivery_jobs":
 		show_market()
 	elif menu_state in ["confirm_delivery_cancel","confirm_farm_cancel"]:

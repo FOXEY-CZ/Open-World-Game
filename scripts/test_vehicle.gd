@@ -6,6 +6,46 @@ const FUEL_PER_METER := 0.012
 const RESERVE_SPEED := 2.2
 var fuel := 100.0
 var condition := 100.0
+const VEHICLE_PROFILES := {"standard":{"label":"Pineway Classic","speed":15.0,"acceleration":5.0,"fuel_rate":0.012,"gravel":1.0,"color":"#315b68"},"sport":{"label":"Pineway Sprint","speed":19.0,"acceleration":6.8,"fuel_rate":0.017,"gravel":0.88,"color":"#a63c32"},"trail":{"label":"Pineway Trail","speed":13.0,"acceleration":4.6,"fuel_rate":0.014,"gravel":1.22,"color":"#66764e"}}
+var vehicle_profile := "standard"
+var sport_trim: Node3D
+var trail_trim: Node3D
+
+func profile_label() -> String:
+	return str(VEHICLE_PROFILES[vehicle_profile].label)
+
+func profile_max_speed() -> float:
+	return float(VEHICLE_PROFILES[vehicle_profile].speed)
+
+func profile_acceleration() -> float:
+	return float(VEHICLE_PROFILES[vehicle_profile].acceleration)
+
+func profile_fuel_rate() -> float:
+	return float(VEHICLE_PROFILES[vehicle_profile].fuel_rate)
+
+func profile_surface_grip(surface: String) -> float:
+	var base := float(SURFACE_GRIP.get(surface,1.0))
+	if surface in ["gravel","soil","grass"]:
+		base *= float(VEHICLE_PROFILES[vehicle_profile].gravel)
+	return minf(1.0,base)
+
+func set_vehicle_profile(id: String) -> bool:
+	if traffic_visual or not VEHICLE_PROFILES.has(id):
+		return false
+	vehicle_profile = id
+	if is_instance_valid(sport_trim):
+		sport_trim.visible = id=="sport"
+	if is_instance_valid(trail_trim):
+		trail_trim.visible = id=="trail"
+	set_road_conditions(road_wetness,visibility_loss,road_snow,driving_surface)
+	_refresh_body_paint()
+	return true
+
+func _refresh_body_paint() -> void:
+	var paint := _material(body_color)
+	var profile_color := body_color if traffic_visual else Color(str(VEHICLE_PROFILES[vehicle_profile].color))
+	paint.albedo_color = profile_color.darkened(paint_wetness*0.12+(1.0-condition/100.0)*0.20)
+
 const IMPACT_THRESHOLD := 3.0
 
 func apply_impact_damage(impact_speed: float) -> void:
@@ -14,14 +54,14 @@ func apply_impact_damage(impact_speed: float) -> void:
 	condition = maxf(0.0,condition-minf(35.0,pow(impact_speed-IMPACT_THRESHOLD,1.4)*1.3))
 
 func condition_speed_limit() -> float:
-	return lerpf(3.0,MAX_SPEED,clampf(condition/50.0,0.0,1.0))
+	return lerpf(3.0,profile_max_speed(),clampf(condition/50.0,0.0,1.0))
 
 func fuel_speed_limit() -> float:
-	return RESERVE_SPEED if fuel<=0.0 else minf(MAX_SPEED,condition_speed_limit())
+	return RESERVE_SPEED if fuel<=0.0 else minf(profile_max_speed(),condition_speed_limit())
 
 func consume_fuel(distance: float) -> void:
 	if occupied and not traffic_visual:
-		fuel = maxf(0.0,fuel-maxf(distance,0.0)*FUEL_PER_METER)
+		fuel = maxf(0.0,fuel-maxf(distance,0.0)*profile_fuel_rate())
 
 var body_color := Color("#315b68")
 var traffic_visual := false
@@ -69,7 +109,7 @@ var wiper_pivots: Array[Node3D] = []
 
 func set_road_conditions(wetness: float, fog: float, snow: float = 0.0, surface: String = "asphalt") -> void:
 	driving_surface = surface if SURFACE_GRIP.has(surface) else "asphalt"
-	surface_grip = float(SURFACE_GRIP[driving_surface])
+	surface_grip = float(SURFACE_GRIP[driving_surface]) if traffic_visual else profile_surface_grip(driving_surface)
 	road_wetness = clampf(wetness,0.0,1.0)
 	visibility_loss = clampf(fog,0.0,1.0)
 	road_snow = clampf(snow,0.0,1.0)
@@ -97,7 +137,7 @@ func set_rain_visuals(liquid: float, delta: float) -> void:
 	paint_wetness = move_toward(paint_wetness,target,maxf(delta,0.0)/(8.0 if target>paint_wetness else 90.0))
 	var paint := _material(body_color)
 	paint.roughness = lerpf(0.66,0.23,paint_wetness)
-	paint.albedo_color = body_color.darkened(paint_wetness*0.12+(1.0-condition/100.0)*0.20)
+	_refresh_body_paint()
 	# Surface wetness survives the rain; snow and unpaved terrain do not
 	# use this paved-road spray approximation.
 	spray_strength = smoothstep(0.15,0.75,road_wetness)*smoothstep(2.0,12.0,absf(speed))*(1.0-road_snow) if driving_surface in ["asphalt","concrete"] else 0.0
@@ -295,6 +335,25 @@ func _ready() -> void:
 	for child in get_children():
 		if child is Node3D and child != collider and child != terrain_visual:
 			child.reparent(terrain_visual,true)
+	_build_profile_trim()
+	set_vehicle_profile(vehicle_profile)
+
+func _build_profile_trim() -> void:
+	sport_trim = Node3D.new()
+	sport_trim.name = "SportTrim"
+	terrain_visual.add_child(sport_trim)
+	for x in [-0.20,0.20]:
+		_box(sport_trim,Vector3(x,1.505,0.29),Vector3(0.13,0.016,1.17),Color("#e8e1d4"))
+	_box(sport_trim,Vector3(0,0.44,-2.16),Vector3(1.35,0.09,0.08),Color("#282d30"))
+	trail_trim = Node3D.new()
+	trail_trim.name = "TrailTrim"
+	terrain_visual.add_child(trail_trim)
+	for x in [-0.49,0.49]:
+		_box(trail_trim,Vector3(x,1.55,0.29),Vector3(0.08,0.09,1.06),Color("#303538"))
+	for z in [-0.03,0.61]:
+		_box(trail_trim,Vector3(0,1.60,z),Vector3(1.10,0.07,0.09),Color("#303538"))
+	for side in [-1.0,1.0]:
+		_box(trail_trim,Vector3(side*0.88,0.43,0),Vector3(0.035,0.12,1.65),Color("#303538"))
 
 func _add_headlamp(side: float) -> void:
 	var beam := SpotLight3D.new()
@@ -524,7 +583,7 @@ func _physics_process(delta: float) -> void:
 	axis = axis.limit_length()
 	var throttle := -axis.y
 	var target := throttle * (fuel_speed_limit() if throttle >= 0.0 else minf(REVERSE_SPEED,fuel_speed_limit()))
-	var accel := 5.0 if absf(throttle) > 0.01 else 3.2
+	var accel := profile_acceleration() if absf(throttle) > 0.01 else 3.2
 	if parking:
 		target = 0.0
 		accel = 22.0*grip
@@ -536,7 +595,7 @@ func _physics_process(delta: float) -> void:
 	if not stopping and not parking and speed*target>=0.0 and absf(target)>absf(speed):
 		accel *= grip
 	speed = move_toward(speed,target,accel*delta)
-	var steering := axis.x * clampf(absf(speed)/2.0,0.0,1.0) * lerpf(1.4,0.63,absf(speed)/MAX_SPEED)
+	var steering := axis.x * clampf(absf(speed)/2.0,0.0,1.0) * lerpf(1.4,0.63,clampf(absf(speed)/profile_max_speed(),0.0,1.0))
 	var old_rotation := rotation.y
 	rotate_y(-steering*signf(speed)*steering_grip()*delta)
 	# Do not rotate the body into an obstacle; translation remains swept.
