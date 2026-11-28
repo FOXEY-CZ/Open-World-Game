@@ -1401,6 +1401,13 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("215-workshop-mechanic.png")):
 		quit(1)
 		return
+	session.world.country.show_race_checkpoint(0)
+	quality_camera.global_position = Vector3(5,3.0,73)
+	quality_camera.look_at(Vector3(2,1.5,80))
+	if not await _save_frame(folder.path_join("216-pineway-time-trial.png")):
+		quit(1)
+		return
+	session.world.country.show_race_checkpoint(-1)
 	paused = false
 	quit(0)
 

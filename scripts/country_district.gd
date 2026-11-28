@@ -31,6 +31,9 @@ const SERVICE_SHOP_KEEPER := Vector3(27,0.05,85.38)
 const WORKSHOP_BAY := Rect2(42.4,88.3,3.2,4.4)
 const WORKSHOP_SITE := Rect2(39.0,86.0,10.0,9.0)
 const WORKSHOP_MECHANIC := Vector3(47.0,0.05,89.8)
+const RACE_START := Vector3(2,0.02,58)
+const RACE_POINTS := [Vector3(2,0.02,80),Vector3(2,0.02,105),Vector3(2,0.02,130),Vector3(2,0.02,153)]
+var race_markers: Array[Node3D] = []
 const FUEL_BAYS := [Rect2(9.7,76,1.4,8),Rect2(14.0,76,1.4,8)]
 const FARM_BOARD := Vector3(-19,0.0,76)
 const FARM_CHECKPOINTS := [Vector3(-19,0.0,88),Vector3(-19,0.0,105),Vector3(-19,0.0,122)]
@@ -337,6 +340,7 @@ func build(game_world) -> void:
 	box.call(Vector3(-79.5,1.8,178.75),Vector3(0.25,3.8,258.5),Color("#70746a"),true)
 	_service_stop()
 	_build_workshop()
+	_build_race_markers()
 	_farm()
 	_rest_area()
 	_build_police_station()
@@ -567,6 +571,44 @@ func _build_workshop() -> void:
 		lamp.omni_range = 6.0
 		lamp.shadow_enabled = false
 		add_child(lamp)
+
+func _build_race_markers() -> void:
+	# A roadside sign plus non-colliding virtual checkpoint gates.
+	_box(Vector3(5.8,1.3,59),Vector3(0.12,2.6,0.12),"#424b48",true)
+	_box(Vector3(5.8,2.1,59),Vector3(2.2,0.64,0.12),"#36594e")
+	_sign_text("PINEWAY TIME TRIAL",Vector3(5.8,2.1,58.92),PI,0.0045)
+	for i in range(RACE_POINTS.size()):
+		var gate := Node3D.new()
+		gate.name = "RaceCheckpoint%d" % (i+1)
+		gate.position = RACE_POINTS[i]
+		add_child(gate)
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color("#e6b849")
+		material.emission_enabled = true
+		material.emission = Color("#e6b849")
+		material.emission_energy_multiplier = 0.65
+		for spec in [[Vector3(-1.65,1.5,0),Vector3(0.10,3.0,0.10)],[Vector3(1.65,1.5,0),Vector3(0.10,3.0,0.10)],[Vector3(0,3.0,0),Vector3(3.4,0.12,0.10)]]:
+			var mesh := BoxMesh.new()
+			mesh.size = spec[1]
+			mesh.material = material
+			var bar := MeshInstance3D.new()
+			bar.mesh = mesh
+			bar.position = spec[0]
+			bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			gate.add_child(bar)
+		var label := Label3D.new()
+		label.text = str(i+1)+"/"+str(RACE_POINTS.size())
+		label.position = Vector3(0,3.35,0)
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.font_size = 48
+		label.pixel_size = 0.009
+		gate.add_child(label)
+		gate.hide()
+		race_markers.append(gate)
+
+func show_race_checkpoint(index: int) -> void:
+	for i in range(race_markers.size()):
+		race_markers[i].visible = i==index
 
 func _farm() -> void:
 	_box(Vector3(-32,0.012,105),Vector3(44,0.024,49),"#655645")

@@ -2823,6 +2823,44 @@ func _run() -> void:
 	session._go_back()
 	painting_car.set_occupied(false)
 	touch_player.set_driving(false)
+	_check(not session_world.open_race(), "Race requires stopped owned car at start")
+	painting_car.global_position = session_world.country.RACE_START
+	painting_car.speed = 0.0
+	painting_car.fuel = 100.0
+	touch_player.set_driving(true)
+	painting_car.set_occupied(true)
+	session_world.wanted_level = 0
+	session_world.economy.delivery_active = false
+	session_world.economy.farm_step = 0
+	session_world.economy.cash = 100
+	_check(session_world.open_race() and session.menu_state=="race_start", "Race start menu available near start")
+	_check(session_world.start_race() and session_world.race_active and session_world.country.race_markers[0].visible, "Race starts and displays first checkpoint")
+	session.resume_game()
+	painting_car.global_position = session_world.country.RACE_POINTS[1]
+	session_world.advance_race(1.0)
+	_check(session_world.race_index==0, "Out-of-order checkpoint does not advance race")
+	for point in session_world.country.RACE_POINTS:
+		painting_car.global_position = point
+		session_world.advance_race(3.0)
+	_check(not session_world.race_active and session_world.economy.cash==135 and session_world.economy.races_completed==1 and is_equal_approx(session_world.economy.race_best_time,13.0), "All checkpoints in time grant one reward and record")
+	_check(not session_world.country.race_markers[0].visible and not session_world.country.race_markers[3].visible, "Race markers hide after completion")
+	session_world.advance_race(1.0)
+	_check(session_world.economy.cash==135, "Completed race cannot grant duplicate reward")
+	painting_car.global_position = session_world.country.RACE_START
+	_check(session_world.open_race() and session_world.start_race(), "Race is repeatable")
+	session.resume_game()
+	session_world.advance_race(21.0)
+	_check(not session_world.race_active and session_world.economy.cash==135 and session_world.race_result=="Time trial expired", "Timeout fails without reward")
+	_check(session_world.open_race() and session_world.start_race(), "Race can restart after timeout")
+	session.resume_game()
+	touch_player.set_driving(false)
+	painting_car.set_occupied(false)
+	session_world.advance_race(0.1)
+	_check(not session_world.race_active and session_world.economy.cash==135, "Leaving car cancels race")
+	var race_snapshot: Dictionary = slot.capture(session_world)
+	_check(race_snapshot.economy.races_completed==1 and is_equal_approx(float(race_snapshot.economy.race_best_time),13.0) and slot.validate(race_snapshot,session_world), "Race record persists in save")
+	race_snapshot.economy.race_best_time = 25.0
+	_check(not slot.validate(race_snapshot,session_world), "Invalid race time rejected")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

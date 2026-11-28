@@ -86,6 +86,10 @@ func validate(data: Variant, world) -> bool:
 	var economy: Variant = data.get("economy",{"cash":world.economy.START_CASH,"inventory":{}})
 	if not economy is Dictionary or not _integer(economy.get("cash"),0,world.economy.MAX_CASH) or not economy.get("inventory") is Dictionary:
 		return false
+	if not _integer(economy.get("races_completed",0),0,world.economy.MAX_DELIVERIES) or not _number(economy.get("race_best_time",0.0),0.0,20.0):
+		return false
+	if (int(economy.get("races_completed",0))==0)!=(float(economy.get("race_best_time",0.0))==0.0):
+		return false
 	if not economy.get("delivery_active",false) is bool or not _integer(economy.get("deliveries_completed",0),0,world.economy.MAX_DELIVERIES):
 		return false
 	if not _integer(economy.get("farm_step",0),0,4) or not _integer(economy.get("farm_shifts",0),0,world.economy.MAX_DELIVERIES):
@@ -439,6 +443,7 @@ func load_world(world) -> bool:
 		message = "Saved position is blocked; load not applied"
 		return false
 	# Validate everything before changing the live world. Never restore motion.
+	world.reset_race()
 	world.economy.restore(data.get("economy",{}))
 	world.apply_supply_bonuses()
 	for key in world.fleet:

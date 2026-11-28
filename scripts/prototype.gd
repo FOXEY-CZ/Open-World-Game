@@ -59,6 +59,13 @@ var wanted_level := 0
 var wanted_remaining := 0.0
 const ARREST_SECONDS := 4.0
 var arrest_progress := 0.0
+const RACE_LIMIT := 20.0
+var race_active := false
+var race_index := 0
+var race_elapsed := 0.0
+var race_vehicle := ""
+var race_result := ""
+var race_feedback := 0.0
 var interaction_message := ""
 var interaction_requested := false
 var player: PlayerScript
@@ -762,6 +769,70 @@ func buy_vehicle_wheels(id: String) -> bool:
 	economy.cash -= price
 	return true
 
+func can_start_race() -> bool:
+	return not race_active and player.driving and bool(owned_vehicles.get(active_vehicle_id,false)) and wanted_level==0 and not economy.delivery_active and economy.farm_step==0 and economy.races_completed<economy.MAX_DELIVERIES and economy.cash<=economy.MAX_CASH-economy.RACE_REWARD and car.fuel>0.0 and absf(car.speed)<0.2 and car.global_position.distance_to(country.RACE_START)<2.0
+
+func open_race() -> bool:
+	if session==null or session.menu_state!="playing" or not can_start_race():
+		return false
+	session.show_race_start()
+	return true
+
+func start_race() -> bool:
+	if session==null or session.menu_state!="race_start" or not can_start_race():
+		return false
+	race_active = true
+	race_index = 0
+	race_elapsed = 0.0
+	race_vehicle = active_vehicle_id
+	race_result = ""
+	race_feedback = 0.0
+	country.show_race_checkpoint(race_index)
+	return true
+
+func reset_race() -> void:
+	race_active = false
+	race_index = 0
+	race_elapsed = 0.0
+	race_vehicle = ""
+	race_result = ""
+	race_feedback = 0.0
+	country.show_race_checkpoint(-1)
+
+func finish_race(success: bool, reason: String = "") -> void:
+	var elapsed := race_elapsed
+	reset_race()
+	if success and economy.complete_race(elapsed):
+		race_result = "Time trial complete: $35"
+	else:
+		race_result = reason if not reason.is_empty() else "Time trial cancelled"
+	race_feedback = 6.0
+
+func advance_race(delta: float) -> void:
+	race_feedback = maxf(0.0,race_feedback-delta)
+	if not race_active:
+		return
+	if not player.driving or active_vehicle_id!=race_vehicle or wanted_level>0 or not bool(owned_vehicles.get(active_vehicle_id,false)) or economy.delivery_active or economy.farm_step>0:
+		finish_race(false)
+		return
+	race_elapsed += maxf(0.0,delta)
+	if race_elapsed>RACE_LIMIT:
+		finish_race(false,"Time trial expired")
+		return
+	var target: Vector3 = country.RACE_POINTS[race_index]
+	if car.global_position.distance_to(target)<2.6:
+		race_index += 1
+		if race_index>=country.RACE_POINTS.size():
+			finish_race(true)
+		else:
+			country.show_race_checkpoint(race_index)
+
+func race_hud() -> String:
+	if not race_active:
+		return language.label(race_result) if race_feedback>0.0 else ""
+	var target: Vector3 = country.RACE_POINTS[race_index]
+	return "%s %d/%d | %.1f s | %d m" % [language.label("Time trial"),race_index+1,country.RACE_POINTS.size(),maxf(0.0,RACE_LIMIT-race_elapsed),roundi(car.global_position.distance_to(target))]
+
 func can_use_workshop() -> bool:
 	var p: Vector3 = car.global_position
 	return player.driving and bool(owned_vehicles.get(active_vehicle_id,false)) and absf(car.speed)<0.2 and absf(p.y)<0.6 and country.WORKSHOP_BAY.has_point(Vector2(p.x,p.z))
@@ -1248,6 +1319,7 @@ func _physics_process(_delta: float) -> void:
 	economy.advance(_delta)
 	advance_wanted(_delta)
 	update_police(_delta)
+	advance_race(_delta)
 	apply_supply_bonuses()
 	junction_control.update_traffic(traffic)
 	player.water_depth = 0.0 if player.driving else maxf(maxf(country.pond_depth_at(player.global_position),country.creek_depth_at(player.global_position)),country.pump_depth_at(player.global_position))
@@ -1278,7 +1350,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not open_surrender() and not open_dealership() and not open_fuel_station() and not open_workshop() and not deliver_market_package() and not transfer_parcel() and not open_market() and not open_service_shop() and not interact_farm_work() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
+		if not open_surrender() and not open_dealership() and not open_fuel_station() and not open_workshop() and not open_race() and not deliver_market_package() and not transfer_parcel() and not open_market() and not open_service_shop() and not interact_farm_work() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
 			if not open_theft_confirmation():
 				interact_vehicle()
 	if not startup_check:
@@ -1366,6 +1438,11 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label("Vehicle service" if touch_mode() else "E: vehicle service")
 		if can_use_workshop():
 			hud.text += "\n"+language.label("Workshop" if touch_mode() else "E: workshop")
+		if can_start_race():
+			hud.text += "\n"+language.label("Time trial" if touch_mode() else "E: time trial")
+		var race_text := race_hud()
+		if not race_text.is_empty():
+			hud.text += "\n"+race_text
 		if economy.farm_step>0:
 			hud.text += "\n"+farm_progress_text()
 		if can_work_at_farm():

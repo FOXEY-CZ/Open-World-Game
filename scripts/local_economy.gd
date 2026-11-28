@@ -1,6 +1,9 @@
 extends RefCounted
 ## Local prototype economy. Future multiplayer must validate purchases on the server.
 const FARM_REWARD := 40
+const RACE_REWARD := 35
+var races_completed := 0
+var race_best_time := 0.0
 const COFFEE_PRICE := 4
 const COFFEE_DURATION := 20.0
 var farm_step := 0 # 0 idle; 1–3 checkpoints; 4 return to board.
@@ -131,10 +134,21 @@ func complete_delivery() -> bool:
 	delivery_id = "meadows"
 	return true
 
+func complete_race(elapsed: float) -> bool:
+	if not is_finite(elapsed) or elapsed<=0.0 or elapsed>20.0 or races_completed>=MAX_DELIVERIES or cash>MAX_CASH-RACE_REWARD:
+		return false
+	races_completed += 1
+	cash += RACE_REWARD
+	if race_best_time<=0.0 or elapsed<race_best_time:
+		race_best_time = elapsed
+	return true
+
 func snapshot() -> Dictionary:
-	return {"farm_step":farm_step,"farm_shifts":farm_shifts,"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
+	return {"races_completed":races_completed,"race_best_time":race_best_time,"farm_step":farm_step,"farm_shifts":farm_shifts,"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
 
 func restore(data: Dictionary) -> void:
+	races_completed = int(data.get("races_completed",0))
+	race_best_time = float(data.get("race_best_time",0.0))
 	farm_step = int(data.get("farm_step",0))
 	farm_shifts = int(data.get("farm_shifts",0))
 	cash = int(data.get("cash",START_CASH))

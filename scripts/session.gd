@@ -451,6 +451,19 @@ func purchase_fuel(amount: float) -> bool:
 	show_fuel_station("Refuel complete" if bought else "Refuel unavailable")
 	return bought
 
+func show_race_start() -> void:
+	if menu_state!="playing" or not world.can_start_race():
+		return
+	world.car.drive_axis = Vector2.ZERO
+	world.car.brake = false
+	world.car.handbrake = false
+	var record := language.label("No record yet") if world.economy.race_best_time<=0.0 else "%.2f s" % world.economy.race_best_time
+	_set_menu("race_start","Pineway Time Trial",language.label("Pass four checkpoints in 20 seconds. Reward: $35.")+"\n"+language.label("Personal best")+": "+record)
+	_button("Start time trial",func():
+		if world.start_race():
+			resume_game())
+	_button("Cancel",resume_game)
+
 func show_workshop(note: String = "") -> void:
 	if not menu_state in ["playing","workshop","workshop_tuning","workshop_body"] or not world.can_use_workshop():
 		return
@@ -621,7 +634,7 @@ func _go_back() -> void:
 		show_settings(settings_return)
 	elif menu_state=="settings":
 		_leave_settings()
-	elif menu_state in ["market","service_shop","workshop","fuel_station","dealership","confirm_theft","confirm_surrender"]:
+	elif menu_state in ["market","service_shop","workshop","fuel_station","dealership","confirm_theft","confirm_surrender","race_start"]:
 		resume_game()
 	elif menu_state in ["workshop_tuning","workshop_body"]:
 		show_workshop()
