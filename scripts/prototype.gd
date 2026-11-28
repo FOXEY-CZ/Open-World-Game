@@ -59,6 +59,9 @@ var custom_waypoint_active := false
 var custom_waypoint := Vector2.ZERO
 const TAXI_PICKUP := Vector3(12,0,120)
 const TAXI_DROPOFF := Vector3(-64,0,43)
+const TAXI_SERVICE := Vector3(8,0,69)
+const TAXI_POINTS := {"rest_town":[TAXI_PICKUP,TAXI_DROPOFF],"town_service":[TAXI_DROPOFF,TAXI_SERVICE],"service_rest":[TAXI_SERVICE,TAXI_PICKUP]}
+const TAXI_WAIT_POINTS := {"rest_town":Vector3(14.5,0,120),"town_service":Vector3(-64,0,39.5),"service_rest":Vector3(8,0,71.5)}
 var taxi_passenger: Node3D
 var destination_dwell := 0.0
 var arrival_notice_remaining := 0.0
@@ -951,7 +954,7 @@ func refresh_taxi_passenger() -> void:
 		return
 	taxi_passenger.visible = economy.taxi_stage>0
 	if economy.taxi_stage==1:
-		taxi_passenger.global_position = TAXI_PICKUP+Vector3(2.5,0,0)
+		taxi_passenger.global_position = TAXI_WAIT_POINTS[economy.taxi_id]
 		taxi_passenger.global_rotation = Vector3(0,-PI/2.0,0)
 		taxi_passenger.scale = Vector3.ONE
 	elif economy.taxi_stage==2:
@@ -960,10 +963,10 @@ func refresh_taxi_passenger() -> void:
 		taxi_passenger.scale = Vector3.ONE*0.42
 
 func taxi_target() -> Vector3:
-	return TAXI_DROPOFF if economy.taxi_stage==2 else TAXI_PICKUP
+	return TAXI_POINTS[economy.taxi_id][1 if economy.taxi_stage==2 else 0]
 
-func can_start_taxi() -> bool:
-	return economy.can_start_taxi() and bool(owned_vehicles.get(active_vehicle_id,false)) and wanted_level==0
+func can_start_taxi(id: String = "rest_town") -> bool:
+	return economy.can_start_taxi(id) and bool(owned_vehicles.get(active_vehicle_id,false)) and wanted_level==0
 
 func can_interact_taxi() -> bool:
 	if economy.taxi_stage==0 or session==null or session.menu_state!="playing" or not player.driving or not bool(owned_vehicles.get(active_vehicle_id,false)) or wanted_level>0 or absf(car.speed)>0.8:
@@ -974,16 +977,18 @@ func interact_taxi() -> bool:
 	if not can_interact_taxi():
 		return false
 	var boarding := economy.taxi_stage==1
+	var reward := economy.taxi_reward()
 	var success := economy.board_taxi() if boarding else economy.finish_taxi()
 	if success:
-		interaction_message = "Passenger boarded" if boarding else "Taxi trip complete: $55"
+		interaction_message = language.label("Passenger boarded") if boarding else "%s: $%d" % [language.label("Taxi trip complete"),reward]
 		refresh_taxi_passenger()
 	return success
 
 func taxi_progress_text() -> String:
 	if economy.taxi_stage==0:
 		return ""
-	return "%s | %s" % [language.label("Pick up passenger" if economy.taxi_stage==1 else "Drop off passenger"),navigation_to(taxi_target())]
+	var job: Dictionary = economy.TAXI_JOBS[economy.taxi_id]
+	return "%s: %s | %s" % [language.label("Pick up passenger" if economy.taxi_stage==1 else "Drop off passenger"),language.label(job.dropoff if economy.taxi_stage==2 else job.pickup),navigation_to(taxi_target())]
 
 func cleanup_action() -> int:
 	if player.driving or session==null or session.menu_state!="playing":
