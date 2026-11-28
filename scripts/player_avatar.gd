@@ -18,6 +18,7 @@ var skin_color := Color("#b18b70")
 var hair_color := Color("#3d342d")
 var walk_reference := 4.2
 var lightweight := false
+var carrying_parcel := false
 
 func _ready() -> void:
 	var jeans := trouser_color
@@ -156,6 +157,6 @@ func update_pose(delta: float, local_velocity: Vector3, grounded: bool) -> void:
 		thighs[i].rotation.x = lerpf(thighs[i].rotation.x,leg_target,smoothing)
 		shins[i].rotation.x = lerpf(shins[i].rotation.x,knee_target,smoothing)
 		feet[i].rotation.x = lerpf(feet[i].rotation.x, -0.55 * (leg_target + knee_target), smoothing)
-		upper_arms[i].rotation.x = lerpf(upper_arms[i].rotation.x,arm_target,smoothing)
-		upper_arms[i].rotation.z = 0.10 if i == 0 else -0.10
-		forearms[i].rotation.x = lerpf(forearms[i].rotation.x,0.14 + 0.78 * running,smoothing)
+		upper_arms[i].rotation.x = lerpf(upper_arms[i].rotation.x,-0.72 if carrying_parcel else arm_target,smoothing)
+		upper_arms[i].rotation.z = (-0.16 if i==0 else 0.16) if carrying_parcel else (0.10 if i==0 else -0.10)
+		forearms[i].rotation.x = lerpf(forearms[i].rotation.x,-0.86 if carrying_parcel else 0.14 + 0.78 * running,smoothing)

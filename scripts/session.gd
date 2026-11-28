@@ -212,11 +212,23 @@ func _inventory_text() -> String:
 			lines.append("%s × %d" % [language.label(world.economy.CATALOG[id].label),amount])
 	if lines.size()==1:
 		lines.append(language.label("Inventory empty"))
+	if world.economy.delivery_active:
+		lines.append(language.label("Delivery: Northstar Meadows"))
+		lines.append(language.label("Parcel in trunk" if world.economy.parcel_in_trunk else "Parcel carried"))
 	return "\n".join(lines)
 
-func show_inventory() -> void:
-	_set_menu("inventory","Inventory",_inventory_text())
+func show_inventory(note: String = "") -> void:
+	_set_menu("inventory","Inventory",_inventory_text()+("\n"+language.label(note) if not note.is_empty() else ""))
+	for key in world.economy.CATALOG:
+		var id: String = key
+		if world.economy.can_use(id):
+			_button(language.label("Use")+" "+language.label(world.economy.CATALOG[id].label),func(): use_supply(id),world.player.driving)
 	_button("Back",_show_pause)
+
+func use_supply(id: String) -> bool:
+	var used: bool = world.use_inventory_item(id)
+	show_inventory("Item used" if used else "Item unavailable")
+	return used
 
 func show_market(note: String = "") -> void:
 	if not world.can_trade_at_market() or not menu_state in ["playing","market"]:
@@ -231,7 +243,13 @@ func show_market(note: String = "") -> void:
 		var id: String = key
 		var product: Dictionary = world.economy.CATALOG[id]
 		_button("%s — $%d" % [language.label(product.label),product.price],func(): buy_market(id),not world.economy.can_buy(id))
+	_button(language.label("Accept delivery")+" — $25",accept_delivery,not world.economy.can_accept_delivery())
 	_button("Close shop",resume_game)
+
+func accept_delivery() -> bool:
+	var accepted: bool = world.accept_market_delivery()
+	show_market("Delivery accepted" if accepted else "Delivery unavailable")
+	return accepted
 
 func buy_market(id: String) -> bool:
 	if menu_state!="market":

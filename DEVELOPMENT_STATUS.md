@@ -872,3 +872,11 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.91 — Local Economy (2026-11-28)
 
 - Corrected 0.0.90 Android 46163742338 passed; Windows 46163742340 reached capture at observation. Added local wallet with $100 initial cash, fixed three-item catalog (water $3, snack $5, batteries $12), bounded inventory stacks of 20, guarded purchases at Cedar Market counter, localized paused shop and pause-menu inventory, PC E/touch interaction and HUD balance. Save validates bounds and known items and restores legacy defaults when absent. Twelve additional assertions (608 expected), captures 179–180. No consumption, earning, sale, real-money payment, stock or server authority; exact-head tests pending.
+
+## 0.0.92 — Market Delivery & Supplies (2026-11-28)
+
+- 0.0.91 Android 46164212896 passed; Windows 46164212910 still testing at observation. Added repeatable local parcel delivery from Cedar Market to Northstar Meadows ($25 payout, one active contract, persisted completion count), drop box and localized HUD/menu/touch interaction. Inventory use grants optional 15% sprint bonus (water 20s, snack 40s) or flashlight range 25 m (batteries 90s), no hunger/thirst or mandatory depletion. Timers persist with bounded validation, old saves default safely. Twelve additional assertions (620 expected), captures 181–182. No new land, server authority, physical carried parcel, delivery vehicle requirement or other jobs. Exact-head tests pending.
+
+## 0.0.93 — Parcel Cargo (2026-11-28)
+
+- Verified corrected 0.0.90 and 0.0.91 Windows/Android, merged PR #159 at ebadff7b90e80baa115c952eef301e40a5335049. 0.0.92 Android 46164432822 passed, Windows 46164432870 reached captures. Added visible cardboard parcel in TPS/FPS, carrying arm pose, stopped-car rear interaction, automatic stow on entering player vehicle, explicit retrieval and delivery rejection while stored. Persisted trunk flag with legacy active contracts defaulting to carried, invalid orphan cargo rejected; localized HUD, inventory and touch prompt. Eleven additional assertions (631 expected), captures 183–184. No separate rigid body, opening trunk animation, multiple parcels or other vehicles. Exact-head tests and visual fit pending.
