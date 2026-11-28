@@ -1416,6 +1416,11 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("217-paint-shop-menu.png")):
 		quit(1)
 		return
+	session.show_workshop()
+	session.show_workshop_tuning()
+	if not await _save_frame(folder.path_join("218-sport-brakes-menu.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
