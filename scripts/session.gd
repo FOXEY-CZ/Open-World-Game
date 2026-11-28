@@ -22,6 +22,9 @@ var menu_shade: ColorRect
 var menu_scroll: ScrollContainer
 var loading_progress: ProgressBar
 var overview_map: Control
+var map_toolbar: HBoxContainer
+var map_center_button: Button
+var map_reset_button: Button
 var map_return := "pause"
 var menu_button_styles: Dictionary = {}
 var pending_load := false
@@ -137,6 +140,10 @@ func _build_menu() -> void:
 	loading_progress.add_theme_stylebox_override("fill",_menu_style(Color("#75b5ac"),Color("#75b5ac")))
 	content.add_child(loading_progress)
 	loading_progress.hide()
+	map_toolbar = HBoxContainer.new()
+	map_toolbar.add_theme_constant_override("separation",6)
+	content.add_child(map_toolbar)
+	map_toolbar.hide()
 	overview_map = world.WorldMapScript.new()
 	overview_map.name = "WorldMap"
 	overview_map.configure(world,true)
@@ -159,6 +166,17 @@ func _build_menu() -> void:
 		"focus":_menu_style(Color.TRANSPARENT,Color("#a1cfc7"))
 	}
 	menu_button_styles["focus"].draw_center = false
+	_map_tool("−",func(): overview_map.zoom_at(0.8,overview_map.size*0.5))
+	_map_tool("+",func(): overview_map.zoom_at(1.25,overview_map.size*0.5))
+	map_center_button = _map_tool("Player",func(): overview_map.center_on_player())
+	map_reset_button = _map_tool("Overview",func(): overview_map.reset_view())
+
+func _map_tool(label: String, action: Callable) -> Button:
+	var button := _button(label,action)
+	button.reparent(map_toolbar,false)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size",15)
+	return button
 
 func _menu_style(background: Color, outline: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -198,7 +216,9 @@ func has_save() -> bool:
 func _set_menu(state: String, title: String, description: String) -> void:
 	menu_state = state
 	loading_progress.hide()
+	overview_map.cancel_pointer()
 	overview_map.hide()
+	map_toolbar.hide()
 	menu_scroll.scroll_vertical = 0
 	menu_shade.color = Color(0.035,0.055,0.075,0.38 if state=="title" else 0.76)
 	world.hud_layer.hide()
@@ -292,6 +312,9 @@ func _show_pause(note: String = "") -> void:
 func show_map(from: String = "pause") -> void:
 	map_return = from
 	_set_menu("map","Map","Select a location on the map to set a destination.")
+	map_center_button.text = language.label("Player")
+	map_reset_button.text = language.label("Overview")
+	map_toolbar.show()
 	overview_map.show()
 	_refresh_map_description()
 	overview_map.queue_redraw()

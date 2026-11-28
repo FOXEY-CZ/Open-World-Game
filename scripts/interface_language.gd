@@ -2,6 +2,8 @@ extends RefCounted
 ## English source strings are stable presentation keys; simulation state is language-independent.
 const DEFAULT_PATH := "user://interface.cfg"
 const CZECH := {
+	"Player": "Hráč",
+	"Overview": "Přehled",
 	"Forest": "Les",
 	"Water": "Voda",
 	"Buildings": "Budovy",

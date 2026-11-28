@@ -20,6 +20,15 @@ const ROAD_COLOR := Color("#829c9a")
 const TRAIL_COLOR := Color("#a49b7d")
 var world
 var overview := false
+var overview_center := WORLD_BOUNDS.get_center()
+var overview_zoom := 1.0
+var pointer_start := Vector2.ZERO
+var pointer_last := Vector2.ZERO
+var pointer_dragged := false
+var pointer_mouse := false
+var pointer_touch := -1
+const DRAG_THRESHOLD := 8.0
+const MAX_ZOOM := 5.0
 var road_regions: Array[Rect2] = []
 var road_lines: Array[PackedVector2Array] = []
 var markers: Array[Dictionary] = []
@@ -28,6 +37,7 @@ func configure(game_world, full_map: bool) -> void:
 	world = game_world
 	overview = full_map
 	mouse_filter = Control.MOUSE_FILTER_STOP if overview else Control.MOUSE_FILTER_IGNORE
+	mouse_force_pass_scroll_events = false
 	clip_contents = true
 	custom_minimum_size = Vector2(380,420) if overview else Vector2(160,136)
 	size = custom_minimum_size
@@ -94,15 +104,69 @@ func discovered_markers() -> Array[Dictionary]:
 	return visible_markers
 
 func map_scale() -> float:
-	return maxf(0.001,minf((size.x-28.0)/WORLD_BOUNDS.size.x,(size.y-28.0)/WORLD_BOUNDS.size.y)) if overview else 1.45
+	return maxf(0.001,minf((size.x-28.0)/WORLD_BOUNDS.size.x,(size.y-28.0)/WORLD_BOUNDS.size.y))*overview_zoom if overview else 1.45
 
 func map_point(point: Vector2) -> Vector2:
-	var center := WORLD_BOUNDS.get_center() if overview else player_point()
+	var center := overview_center if overview else player_point()
 	return size*0.5+(point-center)*map_scale()
 
 func world_point(screen_point: Vector2) -> Vector2:
-	var center := WORLD_BOUNDS.get_center() if overview else player_point()
+	var center := overview_center if overview else player_point()
 	return center+(screen_point-size*0.5)/maxf(map_scale(),0.001)
+
+func _clamp_center(point: Vector2) -> Vector2:
+	return point.clamp(WORLD_BOUNDS.position,WORLD_BOUNDS.end)
+
+func reset_view() -> void:
+	overview_center = WORLD_BOUNDS.get_center()
+	overview_zoom = 1.0
+	cancel_pointer()
+	queue_redraw()
+
+func center_on_player() -> void:
+	if not overview:
+		return
+	overview_zoom = maxf(2.0,overview_zoom)
+	overview_center = _clamp_center(player_point())
+	queue_redraw()
+
+func zoom_at(factor: float, anchor: Vector2) -> void:
+	if not overview or not is_finite(factor) or factor<=0.0:
+		return
+	var before := world_point(anchor)
+	overview_zoom = clampf(overview_zoom*factor,1.0,MAX_ZOOM)
+	overview_center = _clamp_center(before-(anchor-size*0.5)/map_scale())
+	queue_redraw()
+
+func pan_by(delta: Vector2) -> void:
+	if not overview:
+		return
+	overview_center = _clamp_center(overview_center-delta/map_scale())
+	queue_redraw()
+
+func cancel_pointer() -> void:
+	pointer_mouse = false
+	pointer_touch = -1
+	pointer_dragged = false
+
+func _begin_pointer(at: Vector2) -> void:
+	pointer_start = at
+	pointer_last = at
+	pointer_dragged = false
+
+func _move_pointer(at: Vector2) -> void:
+	if not pointer_dragged and at.distance_to(pointer_start)>=DRAG_THRESHOLD:
+		pointer_dragged = true
+		pan_by(at-pointer_start)
+	elif pointer_dragged:
+		pan_by(at-pointer_last)
+	pointer_last = at
+
+func _end_pointer(at: Vector2) -> void:
+	_move_pointer(at)
+	if not pointer_dragged:
+		select_target(at)
+	cancel_pointer()
 
 func select_target(screen_point: Vector2) -> bool:
 	if not overview or not Rect2(Vector2.ZERO,size).has_point(screen_point):
@@ -116,12 +180,35 @@ func select_target(screen_point: Vector2) -> bool:
 func _gui_input(event: InputEvent) -> void:
 	if not overview:
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
-		if select_target(event.position):
+	if event is InputEventMouseButton:
+		if event.device==-1 or pointer_touch>=0:
+			return
+		if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			zoom_at(1.25 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 0.8,event.position)
 			accept_event()
-	elif event is InputEventScreenTouch and event.pressed:
-		if select_target(event.position):
+		elif event.button_index==MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				pointer_mouse = true
+				_begin_pointer(event.position)
+			elif pointer_mouse:
+				_end_pointer(event.position)
 			accept_event()
+	elif event is InputEventMouseMotion and pointer_mouse:
+		_move_pointer(event.position)
+		accept_event()
+	elif event is InputEventScreenTouch:
+		if event.pressed and pointer_touch<0 and not pointer_mouse:
+			pointer_touch = event.index
+			_begin_pointer(event.position)
+		elif not event.pressed and event.index==pointer_touch:
+			if event.canceled:
+				cancel_pointer()
+			else:
+				_end_pointer(event.position)
+		accept_event()
+	elif event is InputEventScreenDrag and event.index==pointer_touch:
+		_move_pointer(event.position)
+		accept_event()
 
 func waypoint_screen_point() -> Vector2:
 	var destination := map_point(world.waypoint_position)
@@ -171,7 +258,7 @@ func _draw() -> void:
 			draw_polyline(points,TRAIL_COLOR,maxf(2.0,scale_factor*4.0),true)
 	_draw_regions(building_regions,BUILDING_COLOR)
 	var font := ThemeDB.fallback_font
-	if overview:
+	if overview and is_equal_approx(overview_zoom,1.0) and overview_center.distance_to(WORLD_BOUNDS.get_center())<1.0:
 		_draw_legend(font)
 	for marker in discovered_markers():
 		var at := map_point(marker.point)

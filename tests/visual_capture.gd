@@ -1633,6 +1633,16 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("265-map-cartography-local.png")):
 		quit(1)
 		return
+	session.show_map("playing")
+	session.overview_map.center_on_player()
+	session.overview_map.zoom_at(1.75,session.overview_map.size*0.5)
+	if not await _save_frame(folder.path_join("266-map-zoom-player.png")):
+		quit(1)
+		return
+	session.overview_map.pan_by(Vector2(35,-20))
+	if not await _save_frame(folder.path_join("267-map-pan.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)
