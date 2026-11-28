@@ -753,6 +753,11 @@ func buy_engine_upgrade() -> bool:
 	economy.cash -= ENGINE_PRICE
 	return true
 
+func restore_factory_engine() -> bool:
+	if session==null or session.menu_state!="workshop_tuning" or not can_use_workshop() or not car.engine_upgrade:
+		return false
+	return car.set_engine_upgrade(false)
+
 func buy_vehicle_wheels(id: String) -> bool:
 	if session==null or session.menu_state!="workshop_tuning" or not can_use_workshop() or not WHEEL_PRICES.has(id) or id==car.wheel_style:
 		return false
