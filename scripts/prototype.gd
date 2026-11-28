@@ -78,6 +78,9 @@ var hud: Label
 var navigation_panel: Panel
 var navigation_label: Label
 const MinimapScript = preload("res://scripts/minimap.gd")
+const PublicRoadRouter = preload("res://scripts/public_road_router.gd")
+var road_router := PublicRoadRouter.new()
+const ROAD_APPROACHES := {"fuel":Vector2(0,69),"dealer":Vector2(0,69),"workshop":Vector2(0,91),"farm":Vector2(0,68),"market":Vector2(-104,26)}
 var minimap: MinimapScript
 var minimap_enabled := true
 var navigation_marker: Label3D
@@ -131,6 +134,7 @@ func _ready() -> void:
 	traffic_signs = TrafficSignsScript.new()
 	traffic_signs.name = "TrafficSigns"
 	add_child(traffic_signs)
+	road_router.configure(self)
 	_build_hud()
 	startup_check = "--verify-startup" in OS.get_cmdline_user_args()
 	if startup_check:
@@ -1398,6 +1402,23 @@ func navigation_panel_rect(view: Vector2, mobile: bool) -> Rect2:
 	var height := 56.0*scale
 	var bottom := 158.0*scale if mobile else 22.0*scale
 	return Rect2(Vector2((view.x-width)*0.5,view.y-bottom-height),Vector2(width,height))
+
+func public_road_route() -> PackedVector2Array:
+	var origin: Vector3 = car.global_position if player.driving else player.global_position
+	var start := Vector2(origin.x,origin.z)
+	if not PublicMapScript.BOUNDS.has_point(start):
+		return PackedVector2Array()
+	var goal := Vector2.ZERO
+	if custom_waypoint_active:
+		goal = custom_waypoint
+	elif ROAD_APPROACHES.has(tracked_place_id):
+		goal = ROAD_APPROACHES[tracked_place_id]
+	elif can_track_vehicle(tracked_vehicle_id):
+		var target: VehicleScript = fleet[tracked_vehicle_id]
+		goal = Vector2(target.global_position.x,target.global_position.z)
+	else:
+		return PackedVector2Array()
+	return road_router.shortest_path(start,goal)
 
 func manual_navigation_target() -> Dictionary:
 	if can_track_vehicle(tracked_vehicle_id):

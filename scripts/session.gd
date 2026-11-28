@@ -328,7 +328,7 @@ func show_inventory(note: String = "") -> void:
 func show_navigation() -> void:
 	if not menu_state in ["inventory","navigation","public_map"]:
 		return
-	_set_menu("navigation","Navigation","Choose a public destination. The arrow shows the direct direction, not a road route.")
+	_set_menu("navigation","Navigation","Choose a destination. Blue lines show mapped road approaches; the arrow points directly to the target.")
 	for key in world.PUBLIC_DESTINATIONS:
 		var id: String = key
 		var destination: Dictionary = world.PUBLIC_DESTINATIONS[id]

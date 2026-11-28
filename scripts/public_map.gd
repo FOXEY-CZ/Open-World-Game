@@ -82,6 +82,13 @@ func _draw() -> void:
 	for z in range(4,51,2):
 		path.append(map_point(Vector2(world.country.cedar_glen_road_x(float(z)),float(z))))
 	draw_polyline(path,Color("#a1a8a5"),6.0,true)
+	var route: PackedVector2Array = world.public_road_route()
+	if route.size()>=2:
+		var line := PackedVector2Array()
+		for point in route:
+			line.append(map_point(point))
+		draw_polyline(line,Color("#14232b"),6.0,true)
+		draw_polyline(line,Color("#72d7ff"),3.0,true)
 	draw_rect(map_rect(),Color("#536e77"),false,1.0)
 	draw_string(font,Vector2(7,18),"N ↑",HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color.WHITE)
 	var index := 0

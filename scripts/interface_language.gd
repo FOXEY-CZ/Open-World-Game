@@ -132,6 +132,7 @@ const CZECH := {
 	"Navigation": "Navigace",
 	"Public map": "Mapa veřejných míst",
 	"Minimap": "Minimapa",
+	"Choose a destination. Blue lines show mapped road approaches; the arrow points directly to the target.": "Vyber cíl. Modrá čára ukazuje příjezd po zmapované silnici; šipka míří přímo k cíli.",
 	"Custom waypoint": "Vlastní cíl",
 	"Select a numbered destination or tap the map for a custom waypoint.": "Vyber očíslovaný cíl nebo označ vlastní bod na mapě.",
 	"Select a numbered destination on the map.": "Vyber očíslovaný cíl na mapě.",

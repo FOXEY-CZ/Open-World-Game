@@ -1519,6 +1519,19 @@ func _capture() -> void:
 		push_error("Minimap capture unavailable in public district")
 		quit(1)
 		return
+	session.world.track_place("market")
+	session.world.refresh_hud()
+	session.world.minimap.queue_redraw()
+	if session.world.public_road_route().size()<2 or not await _save_frame(folder.path_join("231-road-route-minimap.png")):
+		quit(1)
+		return
+	session.pause_game()
+	session.show_inventory()
+	session.show_navigation()
+	session.show_public_map()
+	if session.menu_state!="public_map" or not await _save_frame(folder.path_join("232-road-route-map.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
