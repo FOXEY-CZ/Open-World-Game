@@ -2226,9 +2226,9 @@ func _run() -> void:
 	var alpha_before: Vector3 = touch_player.global_position
 	_check(not slot.load_world(session_world) and touch_player.global_position==alpha_before and country.meridian_activated, "Alpha two blocked snapshots leave live world unchanged")
 	session.show_journal(-1)
-	_check(session.menu_state=="journal" and session.detail.text.contains(country.MERIDIAN_RETURN_TEXT) and session.detail.text.contains("Current alpha story milestone reached"), "Alpha journal opens latest clue and milestone")
+	_check(session.menu_state=="journal" and session.detail.text.contains(session.language.label(country.MERIDIAN_RETURN_TEXT)) and session.detail.text.contains(session.language.label("Current alpha story milestone reached. You can continue exploring.")), "Alpha journal opens latest clue and milestone")
 	session.show_journal(0)
-	_check(session.detail.text.contains(country.journal_entries()[0]) and session.detail.text.contains("Current alpha story milestone reached"), "Alpha journal still navigates earlier clues")
+	_check(session.detail.text.contains(session.language.label(country.journal_entries()[0])) and session.detail.text.contains(session.language.label("Current alpha story milestone reached. You can continue exploring.")), "Alpha journal still navigates earlier clues")
 	session.resume_game()
 	# Quality budgets must only change rendering, not physics or progression.
 	var perf_detail: MeshInstance3D = country.small_visual_details[0]

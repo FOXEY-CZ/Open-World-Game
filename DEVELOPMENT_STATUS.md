@@ -910,3 +910,5 @@ Read this file and relevant source files before each development change. Update 
 ## 0.1.3 — Realistic Terrain & Materials (2026-11-28)
 
 - Unified nine vertex-coloured terrain regions under a cached quality-aware surface material registered for existing weather, seasonal and cloud updates; retained authored vertex colours, road masks and collision meshes. Procedural detail, wetness, snow retention and vegetation-selective seasonal tint, refined asphalt/concrete/plaster, stronger neutral overcast blend. Seven added assertions (705 direct calls; historical expected 710), mandatory captures 220–222, exact count 222. Android 0.1.0 passed; 0.1.2 builds initially pending. No new land, external PBR textures, terrain topology changes or measured GPU gain. Exact-head tests and visual review pending. Android code 103.
+
+- Follow-up: Windows 0.1.0 smoke reported two alpha journal failures because the test session was Czech but assertions expected English. Updated both assertions to compare localized strings (no test removed). Exact-head verification still pending.
