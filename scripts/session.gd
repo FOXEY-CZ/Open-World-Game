@@ -498,6 +498,10 @@ func show_workshop_tuning(note: String = "") -> void:
 		_button(language.label("Restore factory engine")+" — $0",restore_engine)
 	else:
 		_button("%s — $%d" % [language.label("Engine upgrade (+12% speed, +20% acceleration)"),world.ENGINE_PRICE],buy_engine,world.economy.cash<world.ENGINE_PRICE)
+	if world.car.brake_upgrade:
+		_button(language.label("Restore factory brakes")+" — $0",change_brakes)
+	else:
+		_button("%s — $%d" % [language.label("Sport brakes (+20% braking)"),world.BRAKE_PRICE],change_brakes,world.economy.cash<world.BRAKE_PRICE)
 	for key in world.WHEEL_PRICES:
 		var id: String = key
 		var price: int = world.WHEEL_PRICES[id]
@@ -515,6 +519,11 @@ func restore_engine() -> bool:
 	var restored: bool = world.restore_factory_engine()
 	show_workshop_tuning("Factory engine restored" if restored else "Purchase unavailable")
 	return restored
+
+func change_brakes() -> bool:
+	var changed: bool = world.toggle_vehicle_brakes()
+	show_workshop_tuning(("Upgrade installed" if world.car.brake_upgrade else "Factory brakes restored") if changed else "Purchase unavailable")
+	return changed
 
 func buy_wheels(id: String) -> bool:
 	var bought: bool = world.buy_vehicle_wheels(id)
