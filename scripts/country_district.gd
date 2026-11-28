@@ -4572,7 +4572,7 @@ func _build_cedar_market() -> void:
 				var h := y+0.45+float(shelf)*0.46
 				_box(Vector3(x,h,z+facing*0.37),Vector3(1.8,0.07,0.28),"#a49a85")
 				for item in range(4):
-					var item_x := x-0.60+float(item)*0.40
+					var item_x: float = float(x)-0.60+float(item)*0.40
 					_box(Vector3(item_x,h+0.16,z+facing*0.37),Vector3(0.22,0.25,0.20),palette[(item+shelf)%palette.size()])
 					cedar_market_product_count += 1
 			cedar_market_shelf_count += 1

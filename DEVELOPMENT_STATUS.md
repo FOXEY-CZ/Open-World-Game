@@ -865,3 +865,6 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.90 — Cedar Glen Market (2026-11-28)
 
 - 0.0.89 Android 46161937862 passed; Windows 46161937870 reached capture at observation. 0.0.88 Windows 46161234318 still capturing. Added original 8 x 8 m walk-in corner store, six wall segments, four shelf units and 48 decorative products, counter, two lights, sign, one paved parking bay and pedestrian entrance. Added seventh NPC Jordan Ellis, stationary clerk with bilingual greeting using existing interaction; no economy, purchases, opening hours, product inventory or persistence yet. Five additional checks (596 expected), mandatory captures 177–178. Existing map area, story and city routes unchanged. Exact-head tests and device FPS pending; versions synchronized.
+
+### 0.0.90 build repair
+- Windows 0.0.88 and 0.0.89 smoke tests completed with zero failures, but visual capture used the original freed world at frame 173. Rebound late traffic/resident captures to session.world. Both initial 0.0.90 imports failed on inferred item_x type; made float explicit. Corrected exact-head builds pending. Do not merge superseded PR #156 or #157 until corrected combined PR #158 passes.
