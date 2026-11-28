@@ -1,19 +1,26 @@
 name: Godot smoke test
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened]
 permissions:
   contents: read
 concurrency:
-  group: godot-smoke-${{ github.ref }}
+  group: godot-smoke-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 jobs:
   smoke:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'develop')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       LIBGL_ALWAYS_SOFTWARE: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - name: Install pinned Godot and software graphics
         run: |
           set -euo pipefail

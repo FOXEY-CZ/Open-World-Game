@@ -20,3 +20,6 @@ Before cleanup: 140 branches, 73 open pull requests; current main 0981cd5af6dff8
 Owner changed visibility to public after the account billing screen confirmed included compute was exhausted ($12 of $12). Repository metadata now confirms public. Standard hosted runner admission must be verified by a new run; no spending changes. Keep on-demand build policy, read-only workflow permissions and development release gates. Do not add credentials or private assets to public history.
 
 - Public standard runner recovered on Android run 46145001774 (0.4.8 export passed). Continue on-demand CI; no paid runners or billing changes.
+
+## 0.5.6 checkpoint policy
+Rendered Godot smoke also runs on explicit opening/reopening of the same-repository develop integration PR into main, using the exact PR head with read-only permissions and no persisted checkout credentials. No automatic smoke on each push; Windows and full captures remain manual. Standard public runner only. Do not equate APK export with gameplay smoke success.

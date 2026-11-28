@@ -298,6 +298,7 @@ func _run() -> void:
 	_check(jacket_colors.size()==jacket_mesh.surface_get_array_len(0) and tint_high-tint_low>0.10, "Jacket mesh includes shaded cloth folds")
 	_check(jacket_mesh.surface_get_array_index_len(0)==576 and walker.avatar.torso_profile.mesh.surface_get_array_index_len(0)==288, "Player and NPC retain existing torso triangle budgets")
 	_check(player.avatar.torso_profile.get_parent()==player.avatar.torso and player.avatar.torso_profile.mesh.surface_get_material(0).vertex_color_use_as_albedo, "Clothing shading follows articulated torso")
+	_check(player.avatar.profile_palette[player.avatar.skin_color].roughness<player.avatar.profile_palette[player.avatar.jacket_color].roughness and player.avatar.profile_palette[player.avatar.hair_color].roughness<0.9, "Avatar skin, hair and fabric use distinct material finish")
 	# Separate visual rig fixture avoids disturbing live movement tests.
 	var pose_fixture = player.AvatarScript.new()
 	root.add_child(pose_fixture)
@@ -314,6 +315,16 @@ func _run() -> void:
 	for i in range(60):
 		pose_fixture.update_pose(1.0/60.0,Vector3.ZERO,true)
 	_check(absf(pose_fixture.forearms[1].rotation.z)<0.02 and absf(pose_fixture.head.rotation.y)<0.05, "Social animation returns to neutral")
+	pose_fixture.update_pose(1.0/60.0,Vector3(0,-5.5,0),false)
+	_check(is_zero_approx(pose_fixture.landing_weight) and pose_fixture.fall_speed>=5.5, "Airborne rig records downward speed without landing compression")
+	pose_fixture.update_pose(1.0/60.0,Vector3.ZERO,true)
+	_check(pose_fixture.landing_weight>0.95 and is_zero_approx(pose_fixture.fall_speed), "Landing creates bounded compression from prior falling speed")
+	for i in range(30):
+		pose_fixture.update_pose(1.0/60.0,Vector3.ZERO,true)
+	_check(is_zero_approx(pose_fixture.landing_weight), "Landing recovery returns to ordinary locomotion")
+	pose_fixture.update_pose(1.0/60.0,Vector3(0,-0.5,0),false)
+	pose_fixture.update_pose(1.0/60.0,Vector3.ZERO,true)
+	_check(is_zero_approx(pose_fixture.landing_weight), "Small step down does not trigger heavy landing")
 	pose_fixture.queue_free()
 	var start: Vector3 = player.position
 	player.touch_move = Vector2(0, -1)

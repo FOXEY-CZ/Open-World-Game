@@ -1094,3 +1094,9 @@ Read this file and relevant source files before each development change. Update 
 
 - Android 0.5.4 export passed (46147208092, artifact 15264406498), source 6cd70575a3990c056faeeb6be85948c40b480c7d. Phone launch and visual comparison pending.
 - Player/NPC vehicles receive twelve exterior trim pieces in two shadow-free MultiMesh batches per vehicle, with rubber/metal finish. Refined existing interior fabric, hard plastic and lens materials. Tail lamp emission updates instantly on headlight switch while preserving braking priority. No new active lights, collisions or driving simulation. Five new direct assertions (919), 270 captures unchanged. Version/code 505. Actual alignment, performance and exact-revision smoke pending.
+
+## 0.5.6 — Character Polish (2026-11-28)
+
+- Android 0.5.5 export passed (46147369701, artifact 15264436628), source 0376fa03fe4a9b85ac9f704344d69872348795db. No physical launch or rendered comparison claimed.
+- Visual landing compression based on peak downward velocity, bounded pelvis/knee/torso pose and automatic recovery; tiny steps excluded. Distinct skin/hair/fabric/zipper material finishes. No new geometry, physical movement changes or animation assets. Five new direct assertions (924), 270 captures unchanged. Version/code 506.
+- CI decision: restore rendered smoke on explicit open/reopen of same-repository develop PR targeting main, read-only permissions, exact head checkout, standard Ubuntu runner; Windows/full capture remain manual. This verifies gameplay beyond APK export; no paid services or billing settings changed. New smoke and APK result pending.

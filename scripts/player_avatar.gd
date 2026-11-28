@@ -13,6 +13,10 @@ var blend: float = 0.0
 var run_blend := 0.0
 var strafe_blend := 0.0
 var grounded_blend := 1.0
+var was_grounded := true
+var fall_speed := 0.0
+var landing_weight := 0.0
+const LANDING_RECOVERY := 4.0
 var social_look := 0.0
 var social_wave := 0.0
 var social_nod := 0.0
@@ -143,6 +147,14 @@ func _material(color: Color) -> StandardMaterial3D:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
 		mat.roughness = 0.93
+		# Distinct finishes on existing cached materials; no new textures.
+		if color==skin_color:
+			mat.roughness = 0.76
+		elif color==hair_color:
+			mat.roughness = 0.84
+		elif color==Color("#8b8b82"):
+			mat.roughness = 0.48
+			mat.metallic = 0.30
 		palette[color] = mat
 	return palette[color]
 
@@ -209,7 +221,21 @@ func set_social_pose(look_yaw: float, wave_weight: float, nod_angle: float, wave
 	social_nod = clampf(nod_angle,-0.12,0.12)
 	social_wave_phase = wave_phase
 
+# Landing compression is visual only, derived from the observed downward
+# velocity. It never changes the capsule, movement speed or jump mechanics.
+func _update_landing(delta: float, vertical_speed: float, grounded: bool) -> void:
+	if not grounded:
+		fall_speed = maxf(fall_speed,maxf(0.0,-vertical_speed))
+		landing_weight = 0.0
+	elif not was_grounded:
+		landing_weight = smoothstep(1.0,5.5,fall_speed)
+		fall_speed = 0.0
+	else:
+		landing_weight = move_toward(landing_weight,0.0,maxf(delta,0.0)*LANDING_RECOVERY)
+	was_grounded = grounded
+
 func update_pose(delta: float, local_velocity: Vector3, grounded: bool) -> void:
+	_update_landing(delta,local_velocity.y,grounded)
 	var speed := Vector2(local_velocity.x, local_velocity.z).length()
 	var moving := clampf(speed / walk_reference, 0.0, 1.0)
 	var running := clampf((speed - 4.2) / 2.8, 0.0, 1.0)
@@ -228,11 +254,11 @@ func update_pose(delta: float, local_velocity: Vector3, grounded: bool) -> void:
 	var bob := lerpf(-0.035,absf(sin(phase))*lerpf(0.021,0.034,run_blend)*blend,grounded_blend)
 	var breathing := sin(idle_time*1.7)
 	var weight_shift := sin(idle_time*0.72)*idle_weight
-	pelvis.position.y = lerpf(pelvis.position.y,0.91+bob+breathing*0.004*idle_weight,smoothing)
+	pelvis.position.y = lerpf(pelvis.position.y,0.91+bob+breathing*0.004*idle_weight-0.065*landing_weight,smoothing)
 	pelvis.position.x = lerpf(pelvis.position.x,0.012*weight_shift,smoothing)
 	pelvis.rotation.y = lerpf(pelvis.rotation.y,sin(phase)*0.07*blend*grounded_blend,smoothing)
 	torso.rotation.y = lerpf(torso.rotation.y,-sin(phase)*0.12*blend*grounded_blend+strafe_blend*0.12,smoothing)
-	torso.rotation.x = lerpf(torso.rotation.x,lerpf(-0.12,-0.14*run_blend,grounded_blend)+breathing*0.008*idle_weight,smoothing)
+	torso.rotation.x = lerpf(torso.rotation.x,lerpf(-0.12,-0.14*run_blend,grounded_blend)+breathing*0.008*idle_weight-0.10*landing_weight,smoothing)
 	torso.rotation.z = lerpf(torso.rotation.z,-strafe_blend*0.075+weight_shift*0.018,smoothing)
 	head.rotation.y = lerpf(head.rotation.y,-pelvis.rotation.y-torso.rotation.y+social_look*grounded_blend,smoothing)
 	head.rotation.x = lerpf(head.rotation.x,0.05*run_blend*grounded_blend+social_nod,smoothing)
@@ -242,7 +268,7 @@ func update_pose(delta: float, local_velocity: Vector3, grounded: bool) -> void:
 		var stride := sin(cycle)*blend
 		var lift := maxf(0.0,cos(cycle))*blend
 		var leg_target := lerpf(0.35,stride*lerpf(0.42,0.68,run_blend)*(1.0-0.42*absf(strafe_blend)),grounded_blend)
-		var knee_target := lerpf(-0.75,-lift*lerpf(0.72,1.1,run_blend),grounded_blend)
+		var knee_target := lerpf(-0.75,-lift*lerpf(0.72,1.1,run_blend),grounded_blend)-0.25*landing_weight
 		var arm_target := lerpf(0.32,-sin(cycle+0.12)*blend*lerpf(0.34,0.62,run_blend),grounded_blend)
 		thighs[i].rotation.x = lerpf(thighs[i].rotation.x,leg_target,smoothing)
 		thighs[i].rotation.z = lerpf(thighs[i].rotation.z,strafe_blend*0.12*grounded_blend+side*0.018*idle_weight,smoothing)
