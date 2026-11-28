@@ -183,6 +183,9 @@ var greywater_seen := false
 var greywater_water: MeshInstance3D
 var greywater_dam: MeshInstance3D
 var greywater_rail_count := 0
+var greywater_tree_count := 0
+var greywater_rock_count := 0
+var greywater_shrub_count := 0
 const NORTH_VALLEY_SITE := Rect2(-140,240,60,80)
 const NORTH_STATION_SITE := Rect2(-114,254,16,14)
 const NORTH_STATION_LEVEL := 3.2
@@ -315,6 +318,7 @@ func build(game_world) -> void:
 	_build_valley_landscape_details()
 	_build_greywater_reservoir()
 	_build_greywater_facility()
+	_build_greywater_nature()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -3539,10 +3543,8 @@ func _build_greywater_reservoir() -> void:
 	# Water is fenced scenery for now; no swimming or vehicle access.
 	var water_mesh := PlaneMesh.new()
 	water_mesh.size = Vector2(30,48)
-	var water_mat := StandardMaterial3D.new()
-	water_mat.albedo_color = Color("#416b79")
-	water_mat.metallic = 0.15
-	water_mat.roughness = 0.22
+	var water_mat := ShaderMaterial.new()
+	water_mat.shader = preload("res://shaders/greywater_water.gdshader")
 	water_mesh.material = water_mat
 	greywater_water = MeshInstance3D.new()
 	greywater_water.name = "GreywaterWater"
@@ -3577,6 +3579,79 @@ func _build_greywater_reservoir() -> void:
 	for x in range(-136,-80,8):
 		_box(Vector3(x,greywater_height(x,160.5)+0.2,160.5),Vector3(8,8,0.25),"#70746a",true)
 	_box(Vector3(-82,greywater_height(-82,160.5)+0.2,160.5),Vector3(4,8,0.25),"#70746a",true)
+
+func _build_greywater_nature() -> void:
+	# Hand-placed groves on dry ground, clear of the road, basin and facility.
+	var sites: Array[Vector2] = [Vector2(-136,166),Vector2(-134,176),Vector2(-136,186),Vector2(-136,196),Vector2(-136,206),Vector2(-134,216),Vector2(-136,226),Vector2(-136,234),Vector2(-113,164),Vector2(-105,164),Vector2(-97,164),Vector2(-89,164),Vector2(-82,178),Vector2(-82,190),Vector2(-82,202),Vector2(-82,214)]
+	var random := RandomNumberGenerator.new()
+	random.seed = 80080
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	trunks.instance_count = sites.size()
+	crowns.instance_count = sites.size()
+	for i in range(sites.size()):
+		var site: Vector2 = sites[i]
+		var at := Vector3(site.x,greywater_height(site.x,site.y),site.y)
+		var h := random.randf_range(4.0,6.8)
+		var width := h*0.07
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(width,h*0.85,width)),at+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(h*0.55,h*0.80,h*0.55)),at+Vector3.UP*h*0.64))
+		var body := StaticBody3D.new()
+		body.position = at+Vector3.UP*h*0.425
+		var collider := CollisionShape3D.new()
+		var shape := CylinderShape3D.new()
+		shape.radius = width*0.5
+		shape.height = h*0.85
+		collider.shape = shape
+		body.add_child(collider)
+		add_child(body)
+	for spec in [["GreywaterTrunks",trunks],["GreywaterCrowns",crowns]]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = spec[0]
+		batch.multimesh = spec[1]
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	greywater_tree_count = sites.size()
+	# Two small decorative batches; no new collision on low ground cover.
+	var rock_sites: Array[Vector2] = []
+	for z in range(170,230,5):
+		rock_sites.append(Vector2(-119,z))
+		rock_sites.append(Vector2(-83,z))
+	var shrub_sites: Array[Vector2] = []
+	for z in range(168,232,4):
+		shrub_sites.append(Vector2(-137,z))
+		shrub_sites.append(Vector2(-84,z))
+	for kind in range(2):
+		var points: Array[Vector2] = rock_sites if kind==0 else shrub_sites
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.5
+		mesh.height = 1.0
+		mesh.radial_segments = 7
+		mesh.rings = 4
+		mesh.material = world._material(Color("#79796d") if kind==0 else Color("#526546"))
+		var group := MultiMesh.new()
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.mesh = mesh
+		group.instance_count = points.size()
+		for i in range(points.size()):
+			var site: Vector2 = points[i]
+			var scale_x := random.randf_range(0.45,1.05)
+			var scale_y := random.randf_range(0.30,0.65)
+			var at := Vector3(site.x,greywater_height(site.x,site.y)+scale_y*0.22,site.y)
+			group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(scale_x,scale_y,scale_x*0.78)),at))
+		var batch := MultiMeshInstance3D.new()
+		batch.name = "GreywaterBankRocks" if kind==0 else "GreywaterShrubs"
+		batch.multimesh = group
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+		if kind==0:
+			greywater_rock_count = points.size()
+		else:
+			greywater_shrub_count = points.size()
 
 func _build_greywater_facility() -> void:
 	var y := GREYWATER_FACILITY_LEVEL

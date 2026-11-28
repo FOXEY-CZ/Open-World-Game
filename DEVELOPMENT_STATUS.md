@@ -812,3 +812,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.79 — Greywater Dam Facility (2026-11-28)
 
 - Added accessible 12 x 8 m dam control building on a graded dry pad, solid walls/roof and open western doorway, terrain-following gravel approach, exterior sign and decorative windows, three-screen static console, two cabinets, maintenance bench, overhead decorative piping and one shadow-free interior light. Five added assertions (538 expected total), mandatory captures 159–161. No new land, active dam machinery, new story clue or save-schema change. Android 0.0.77 passed; 0.0.78 and Windows 0.0.77 pending at observation. New traversal, saves, rendering and device FPS pending exact-head CI. Versions synchronized.
+
+## 0.0.80 — Greywater Nature (2026-11-28)
+
+- Added 16 hand-placed conifers with physical trunks, 24 decorative bank rocks, 32 shrubs (four shadow-free MultiMesh batches total), and original opaque reservoir water shader with subtle animated ripple normals and angle-dependent tint. Retained water height, existing barriers, dry access, save rules and map footprint. Four added assertions (542 expected total), mandatory captures 162–163. No water physics, swimming, new story clue or new land. Procedural scenery; exact-head CI, actual renders and device FPS pending. Versions synchronized.

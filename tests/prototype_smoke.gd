@@ -1862,6 +1862,15 @@ func _run() -> void:
 	grey_facility_save.player.position = [-106.0,2.85,230.0]
 	_check(slot.validate(grey_facility_save,session_world) and slot._safe_positions(grey_facility_save,session_world), "Facility dry interior accepts saves")
 	_check(country.driving_surface_at(Vector2(-119,230))=="gravel" and is_instance_valid(country.get_node_or_null("GreywaterFacilityAccess")), "Facility approach follows terrain")
+	var grey_tree_batch := country.get_node_or_null("GreywaterTrunks") as MultiMeshInstance3D
+	var grey_rock_batch := country.get_node_or_null("GreywaterBankRocks") as MultiMeshInstance3D
+	var grey_shrub_batch := country.get_node_or_null("GreywaterShrubs") as MultiMeshInstance3D
+	_check(country.greywater_tree_count==16 and is_instance_valid(grey_tree_batch) and grey_tree_batch.multimesh.instance_count==16, "Greywater conifers are batched")
+	_check(country.greywater_rock_count==24 and country.greywater_shrub_count==32 and is_instance_valid(grey_rock_batch) and is_instance_valid(grey_shrub_batch) and grey_rock_batch.multimesh.instance_count==24 and grey_shrub_batch.multimesh.instance_count==32, "Greywater bank detail batches constructed")
+	_check(country.greywater_water.mesh.material is ShaderMaterial and is_equal_approx(country.greywater_water.position.y,country.GREYWATER_WATER_LEVEL), "Greywater animated material preserves water height")
+	var grey_tree_y: float = country.greywater_height(-136,166)
+	var grey_tree_ray := PhysicsRayQueryParameters3D.create(Vector3(-137,grey_tree_y+1,166),Vector3(-135,grey_tree_y+1,166),1)
+	_check(not country_space.intersect_ray(grey_tree_ray).is_empty(), "Greywater tree trunks have physical collision")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
