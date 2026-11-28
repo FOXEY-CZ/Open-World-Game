@@ -169,6 +169,9 @@ var driver_camera: Camera3D
 var cockpit_view := false
 var steering_wheel: Node3D
 var speed_display: Label3D
+var cockpit_backlight: StandardMaterial3D
+var cockpit_detail_count := 0
+var cockpit_detail_batches: Array[MultiMeshInstance3D] = []
 var glass_material: StandardMaterial3D
 var arm: SpringArm3D
 var wheels: Array[Node3D] = []
@@ -406,6 +409,66 @@ func _build_cockpit() -> void:
 	add_child(speed_display)
 	_box(self,Vector3(0.0,1.08,-0.45),Vector3(0.21,0.09,0.025),Color("#172526"))
 	_box(self,Vector3(0.0,1.41,-0.52),Vector3(0.24,0.07,0.035),dark)
+	_build_cockpit_details()
+
+func _cockpit_batch(parent: Node3D, batch_name: String, mat: Material, transforms: Array[Transform3D]) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE
+	mesh.material = mat
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = mesh
+	batch.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		batch.set_instance_transform(i,transforms[i])
+	var node := MultiMeshInstance3D.new()
+	node.name = batch_name
+	node.multimesh = batch
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+	cockpit_detail_batches.append(node)
+	cockpit_detail_count += transforms.size()
+
+func _cockpit_piece(transforms: Array[Transform3D], at: Vector3, size: Vector3) -> void:
+	transforms.append(Transform3D(Basis.IDENTITY.scaled(size),at))
+
+func _build_cockpit_details() -> void:
+	# Shallow relief on existing surfaces, not new simulated controls.
+	var trim: Array[Transform3D] = []
+	var buttons: Array[Transform3D] = []
+	var wheel: Array[Transform3D] = []
+	var lamps: Array[Transform3D] = []
+	for x in [-0.12,0.12]:
+		_cockpit_piece(trim,Vector3(x,1.075,-0.417),Vector3(0.15,0.075,0.018))
+		for j in range(4):
+			_cockpit_piece(buttons,Vector3(x,1.05+float(j)*0.015,-0.403),Vector3(0.12,0.007,0.009))
+	for j in range(5):
+		_cockpit_piece(buttons,Vector3(-0.09+float(j)*0.045,1.025,-0.374),Vector3(0.034,0.023,0.012))
+		_cockpit_piece(lamps,Vector3(-0.09+float(j)*0.045,1.025,-0.366),Vector3(0.012,0.004,0.004))
+	# Slim cluster surround outside the digital speed readout.
+	for x in [-0.535,-0.205]:
+		_cockpit_piece(trim,Vector3(x,1.14,-0.587),Vector3(0.016,0.12,0.022))
+	for y in [1.078,1.203]:
+		_cockpit_piece(trim,Vector3(-0.37,y,-0.587),Vector3(0.34,0.016,0.022))
+	for side in [-1.0,1.0]:
+		_cockpit_piece(trim,Vector3(side*0.644,1.073,0.30),Vector3(0.025,0.016,0.36))
+		for j in range(2):
+			_cockpit_piece(buttons,Vector3(side*0.644,1.089,0.20+float(j)*0.07),Vector3(0.026,0.012,0.05))
+		for j in range(2):
+			_cockpit_piece(wheel,Vector3(side*(0.092+float(j)*0.031),0,0.023),Vector3(0.024,0.025,0.012))
+	_cockpit_piece(wheel,Vector3(0,-0.075,0.025),Vector3(0.024,0.085,0.01))
+	cockpit_backlight = _lamp_material(Color("#79b5a7"))
+	_cockpit_batch(self,"CockpitTrim",_material(Color("#686e70")),trim)
+	_cockpit_batch(self,"CockpitButtons",_material(Color("#171a1c")),buttons)
+	_cockpit_batch(steering_wheel,"SteeringWheelDetails",_material(Color("#686e70")),wheel)
+	_cockpit_batch(self,"CockpitBacklight",cockpit_backlight,lamps)
+	_update_cockpit_lighting()
+
+func _update_cockpit_lighting() -> void:
+	if cockpit_backlight == null:
+		return
+	cockpit_backlight.emission_energy_multiplier = 0.8 if headlights_on else 0.0
+	speed_display.modulate = Color("#d0eee3") if not headlights_on else Color("#a5e8d9")
 
 func _lamp_material(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -433,6 +496,7 @@ func toggle_headlights() -> void:
 func set_headlights(enabled: bool) -> void:
 	headlights_on = enabled
 	headlamp_material.emission_energy_multiplier = 2.0 if headlights_on else 0.0
+	_update_cockpit_lighting()
 	for lamp in headlamps:
 		lamp.visible = headlights_on
 

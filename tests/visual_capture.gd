@@ -1444,6 +1444,17 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("236-vehicle-lamp-housings.png")):
 		quit(1)
 		return
+	display_car.driver_camera.make_current()
+	display_car.set_headlights(false)
+	session.world.world_clock.set_hour(14.0)
+	if not await _save_frame(folder.path_join("237-cockpit-day-detail.png")):
+		quit(1)
+		return
+	session.world.world_clock.set_hour(22.0)
+	display_car.set_headlights(true)
+	if not await _save_frame(folder.path_join("238-cockpit-night-detail.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

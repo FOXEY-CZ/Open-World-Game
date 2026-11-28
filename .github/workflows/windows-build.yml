@@ -302,8 +302,10 @@ jobs:
           test -s visual-capture/234-vehicle-metallic-paint.png
           test -s visual-capture/235-vehicle-alloy-wheel.png
           test -s visual-capture/236-vehicle-lamp-housings.png
+          test -s visual-capture/237-cockpit-day-detail.png
+          test -s visual-capture/238-cockpit-night-detail.png
           grep -Fx "RYU_CAPTURE_COMPLETE" /tmp/capture.log
-          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 236
+          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 238
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

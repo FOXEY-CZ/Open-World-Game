@@ -259,6 +259,13 @@ func _run() -> void:
 		await _frames(8)
 		_check(world.interact_vehicle() and player.driving and car.occupied and car.camera.current, "Enter vehicle and switch camera")
 		_check(car.driver_camera != null and car.steering_wheel != null and car.speed_display != null, "Cockpit components present")
+		_check(car.cockpit_detail_count==35 and car.cockpit_detail_batches.size()==4 and north.cockpit_detail_batches.is_empty(), "35 interior details in four player-only batches")
+		var steering_details := car.steering_wheel.get_node_or_null("SteeringWheelDetails") as MultiMeshInstance3D
+		_check(steering_details!=null and steering_details.multimesh.instance_count==5, "Steering controls follow wheel rotation")
+		var cockpit_decorative := true
+		for detail_batch in car.cockpit_detail_batches:
+			cockpit_decorative = cockpit_decorative and detail_batch.get_child_count()==0 and detail_batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_check(cockpit_decorative, "Cockpit detail geometry has no new collision or shadows")
 		car.toggle_view()
 		_check(car.cockpit_view and car.driver_camera.current, "Driver camera active")
 		car.toggle_view()
@@ -273,8 +280,10 @@ func _run() -> void:
 		_check(not car.indicator_lit and car.indicator_right.emission_energy_multiplier==0.0, "Indicators switch off")
 		car.toggle_headlights()
 		_check(car.headlights_on and car.headlamps.size() == 2 and car.headlamps[0].visible, "Headlights switch on")
+		_check(is_equal_approx(car.cockpit_backlight.emission_energy_multiplier,0.8), "Dashboard illumination follows headlights")
 		car.toggle_headlights()
 		_check(not car.headlights_on and not car.headlamps[0].visible, "Headlights switch off")
+		_check(is_zero_approx(car.cockpit_backlight.emission_energy_multiplier), "Dashboard illumination turns off with headlights")
 		var car_start: Vector3 = car.global_position
 		car.drive_axis = Vector2(0, -1)
 		await _frames(60)
