@@ -1593,6 +1593,20 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("239-cleanup-job.png")):
 		quit(1)
 		return
+	session.world.economy.cancel_cleanup()
+	if not session.accept_taxi_trip() or not await _save_frame(folder.path_join("240-taxi-contract.png")):
+		quit(1)
+		return
+	session.resume_game()
+	paused = true
+	session.world.car.global_position = session.world.TAXI_PICKUP
+	session.world.car.speed = 0.0
+	session.world.car.set_occupied(true)
+	session.world.player.set_driving(true)
+	session.world.refresh_hud()
+	if not session.world.can_interact_taxi() or not await _save_frame(folder.path_join("241-taxi-pickup.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
