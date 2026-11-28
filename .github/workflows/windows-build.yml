@@ -262,6 +262,8 @@ jobs:
           test -s visual-capture/194-pineway-auto-sales.png
           test -s visual-capture/195-vehicle-theft-confirmation.png
           test -s visual-capture/196-wanted-driving.png
+          test -s visual-capture/197-pineway-police-red.png
+          test -s visual-capture/198-pineway-police-blue.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

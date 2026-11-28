@@ -8,6 +8,8 @@ var country: CountryScript
 const VehicleScript = preload("res://scripts/test_vehicle.gd")
 const PedestrianScript = preload("res://scripts/pedestrian.gd")
 const TrafficScript = preload("res://scripts/traffic_vehicle.gd")
+const PoliceScript = preload("res://scripts/police_vehicle.gd")
+var police: PoliceScript
 const RoadNetworkScript = preload("res://scripts/road_network.gd")
 const JunctionControlScript = preload("res://scripts/junction_control.gd")
 const TrafficSignsScript = preload("res://scripts/traffic_signs.gd")
@@ -94,6 +96,7 @@ func _ready() -> void:
 	car = fleet[active_vehicle_id]
 	_spawn_pedestrians()
 	_spawn_traffic()
+	_spawn_police()
 	junction_control = JunctionControlScript.new()
 	junction_control.name = "JunctionControl"
 	junction_control.configure(road_network.junctions)
@@ -410,6 +413,41 @@ func _spawn_traffic() -> void:
 	rural.position = Vector3(-102.5,2.47,24)
 	traffic_root.add_child(rural)
 	traffic.append(rural)
+
+func _spawn_police() -> void:
+	# Two opposing lanes connected by rounded ends, inside the existing 8 m road.
+	var route := Curve3D.new()
+	route.bake_interval = 0.15
+	route.add_point(Vector3(2,0.02,55))
+	route.add_point(Vector3(2,0.02,153))
+	for i in range(1,13):
+		var a := float(i)*PI/12.0
+		route.add_point(Vector3(2*cos(a),0.02,153+2*sin(a)))
+	route.add_point(Vector3(-2,0.02,55))
+	for i in range(1,13):
+		var a := PI+float(i)*PI/12.0
+		route.add_point(Vector3(2*cos(a),0.02,55+2*sin(a)))
+	police = PoliceScript.new()
+	police.name = "PinewayPolice"
+	police.traffic_id = "police001"
+	police.uses_city_junctions = false
+	police.route = route
+	police.position = Vector3(2,0.02,112)
+	add_child(police)
+
+func update_police(delta: float) -> void:
+	if wanted_level==0:
+		if police.pursuit_active:
+			police.deactivate()
+		return
+	var target: Vector3 = car.global_position if player.driving else player.global_position
+	if not police.pursuit_active:
+		if absf(target.x)>38.0 or target.z<48.0 or target.z>164.0 or not police.deploy(target):
+			return
+	police.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,"asphalt")
+	police.set_rain_visuals(weather.rain_intensity(),delta)
+	police.update_automatic_lights(maxf(world_clock.street_light_level,maxf(weather.state.y,weather.state.z)),world_clock.observer_position)
+	police.follow_target(target,wanted_level)
 
 func _spawn_pedestrians() -> void:
 	var population := Node3D.new()
@@ -849,6 +887,7 @@ func _physics_process(_delta: float) -> void:
 		save_feedback = maxf(0.0,save_feedback-_delta)
 	economy.advance(_delta)
 	advance_wanted(_delta)
+	update_police(_delta)
 	apply_supply_bonuses()
 	junction_control.update_traffic(traffic)
 	player.water_depth = 0.0 if player.driving else maxf(maxf(country.pond_depth_at(player.global_position),country.creek_depth_at(player.global_position)),country.pump_depth_at(player.global_position))
@@ -931,6 +970,8 @@ func refresh_hud() -> void:
 		hud.text += " | $%d" % economy.cash
 		if wanted_level>0:
 			hud.text += "\n"+language.label("Wanted")+" "+("★".repeat(wanted_level))+" | "+str(ceili(wanted_remaining))+"s"
+			if police.pursuit_active:
+				hud.text += " | "+language.label("Police responding")
 			if player.driving and bool(stolen_vehicles.get(active_vehicle_id,false)):
 				hud.text += " | "+language.label("Leave stolen vehicle to cool down")
 		if player.driving and bool(stolen_vehicles.get(active_vehicle_id,false)):

@@ -2489,6 +2489,35 @@ func _run() -> void:
 	_check(crime_saved and slot.load_world(session_world) and session_world.stolen_vehicles.sport and not session_world.owned_vehicles.sport and session_world.wanted_level==1, "Wanted and stolen state persist")
 	session_world.advance_wanted(200.0)
 	_check(session_world.wanted_level==0 and is_zero_approx(session_world.wanted_remaining) and session_world.stolen_vehicles.sport, "Cooldown clears wanted status without granting ownership")
+	var patrol = session_world.police
+	session_world.update_police(0.0)
+	_check(not patrol.pursuit_active and not patrol.visible and patrol.collision_layer==0, "Police unit inactive without wanted status")
+	_check(patrol.route.get_baked_length()>190.0 and patrol.route.get_point_count()>20, "Police has closed authored main-road route")
+	session_world.wanted_level = 1
+	session_world.wanted_remaining = 45.0
+	touch_player.global_position = Vector3(20,0.05,70)
+	touch_player.velocity = Vector3.ZERO
+	session_world.update_police(0.0)
+	_check(patrol.pursuit_active and patrol.visible and patrol.collision_layer==1 and patrol.traffic_active, "Wanted status dispatches police without adding civilian traffic")
+	_check(patrol.siren.stream is AudioStreamWAV and patrol.siren.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD, "Police uses looped spatial siren")
+	patrol.beacon_phase = 0.0
+	patrol.update_beacons(0.1)
+	_check(patrol.red_beacon.emission_energy_multiplier>patrol.blue_beacon.emission_energy_multiplier, "Red police beacon illuminates")
+	patrol.update_beacons(0.4)
+	_check(patrol.blue_beacon.emission_energy_multiplier>patrol.red_beacon.emission_energy_multiplier, "Blue police beacon alternates")
+	patrol.follow_target(Vector3(2,0.02,135),1)
+	_check(patrol.target_near_road and patrol.cruise_speed>10.0, "Patrol pursues target projected to road")
+	var patrol_start: Vector3 = patrol.global_position
+	touch_player.global_position = Vector3(2,0.05,135)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(45)
+	_check(patrol.global_position.distance_to(patrol_start)>0.3, "Dispatched police physically advances")
+	patrol.follow_target(patrol.global_position,1)
+	_check(is_zero_approx(patrol.cruise_speed), "Police stops short of projected target")
+	session_world.wanted_level = 0
+	session_world.wanted_remaining = 0.0
+	session_world.update_police(0.0)
+	_check(not patrol.pursuit_active and not patrol.visible and not patrol.siren.playing and patrol.collision_layer==0, "Cleared wanted status retires police and siren")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

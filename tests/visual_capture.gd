@@ -1224,6 +1224,23 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("196-wanted-driving.png")):
 		quit(1)
 		return
+	session.world.update_police(0.0)
+	if not session.world.police.pursuit_active:
+		push_error("Police capture could not deploy unit")
+		quit(1)
+		return
+	quality_camera.make_current()
+	var police_at: Vector3 = session.world.police.global_position
+	quality_camera.global_position = police_at+Vector3(5,3.8,5)
+	quality_camera.look_at(police_at+Vector3.UP)
+	session.world.police.update_beacons(0.1)
+	if not await _save_frame(folder.path_join("197-pineway-police-red.png")):
+		quit(1)
+		return
+	session.world.police.update_beacons(0.4)
+	if not await _save_frame(folder.path_join("198-pineway-police-blue.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

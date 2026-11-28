@@ -126,6 +126,7 @@ const CZECH := {
 	"Wanted level cleared": "Hledanost skončila",
 	"Leave stolen vehicle to cool down": "Opusť odcizené auto pro snížení hledanosti",
 	"Stolen vehicle": "Odcizené vozidlo",
+	"Police responding": "Policie zasahuje",
 	"Retrieve parcel before switching cars": "Před změnou auta vyzvedni zásilku z kufru",
 	"Choose a chassis variant. Fuel, condition and cargo are retained.": "Vyber variantu auta. Palivo, stav a náklad zůstanou zachovány.",
 	"Vehicle variant selected": "Varianta vozidla vybrána",
