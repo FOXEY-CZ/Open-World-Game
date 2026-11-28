@@ -100,6 +100,7 @@ const CZECH := {
 	"Pineway Workshop": "Autodílna Pineway",
 	"Workshop": "Autodílna",
 	"E: workshop": "E: autodílna",
+	"Paint shop": "Lakovna",
 	"Paint factory": "Tovární lak",
 	"Paint silver": "Stříbrný lak",
 	"Paint black": "Černý lak",
