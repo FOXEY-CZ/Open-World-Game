@@ -1348,6 +1348,24 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("208-portable-save-import.png")):
 		quit(1)
 		return
+	session.resume_game()
+	paused = true
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(27,2.5,79.2)
+	quality_camera.look_at(Vector3(27,1.15,84.4))
+	if not await _save_frame(folder.path_join("209-pineway-service-interior.png")):
+		quit(1)
+		return
+	session.world.player.global_position = Vector3(27,0.05,83)
+	session.world.player.velocity = Vector3.ZERO
+	session.world.economy.sprint_bonus_remaining = 0.0
+	if not session.world.open_service_shop():
+		push_error("Pineway service shop capture could not open menu")
+		quit(1)
+		return
+	if not await _save_frame(folder.path_join("210-pineway-service-shop.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

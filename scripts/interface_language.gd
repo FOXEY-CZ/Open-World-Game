@@ -96,6 +96,8 @@ const CZECH := {
 	"Northstar Meadows": "Louky Northstar",
 	"Cedar Glen": "Cedar Glen",
 	"Cedar Glen Market": "Obchod Cedar Glen",
+	"Pineway Service Shop": "Obchod Pineway Service",
+	"Coffee (20 s sprint boost)": "Káva (20 s bonus sprintu)",
 	"Inventory": "Inventář",
 	"Wallet": "Peněženka",
 	"Inventory empty": "Inventář je prázdný",

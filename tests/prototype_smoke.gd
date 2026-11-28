@@ -2732,6 +2732,30 @@ func _run() -> void:
 	session._go_back()
 	_check(session.menu_state=="title", "Transfer menu returns to title")
 	session.resume_game()
+	# Pineway service interior and separate on-foot purchases.
+	var service_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
+	var service_entry := PhysicsRayQueryParameters3D.create(Vector3(27,1.3,76.8),Vector3(27,1.3,80.5),1)
+	var service_wall := PhysicsRayQueryParameters3D.create(Vector3(24,1.3,76.8),Vector3(24,1.3,80.5),1)
+	_check(service_space.intersect_ray(service_entry).is_empty() and not service_space.intersect_ray(service_wall).is_empty(), "Pineway shop entrance open while facade retains collision")
+	_check(not session_world.open_service_shop() and not session_world.purchase_service_coffee(), "Service shop refuses remote purchases")
+	touch_player.global_position = Vector3(27,0.05,83)
+	touch_player.velocity = Vector3.ZERO
+	session_world.economy.cash = 30
+	session_world.economy.sprint_bonus_remaining = 0.0
+	session_world.economy.inventory.clear()
+	await _frames(3)
+	_check(session_world.open_service_shop() and session.menu_state=="service_shop", "On-foot service counter opens shop")
+	_check(session.buy_service_item("water") and session_world.economy.cash==27 and session_world.economy.inventory.get("water",0)==1, "Service store sells shared supplies")
+	_check(not session_world.accept_market_delivery() and not session.buy_service_item("invalid"), "Service store cannot accept Cedar delivery or invalid item")
+	_check(session.buy_service_coffee() and session_world.economy.cash==23 and is_equal_approx(session_world.economy.sprint_bonus_remaining,20.0) and touch_player.supply_sprint_bonus, "Coffee gives immediate bounded sprint bonus")
+	_check(not session.buy_service_coffee() and session_world.economy.cash==23, "Active coffee bonus cannot be stacked")
+	session_world.economy.advance(21.0)
+	session_world.economy.cash = 3
+	_check(not session.buy_service_coffee() and session_world.economy.cash==3, "Insufficient balance prevents coffee purchase")
+	session._go_back()
+	_check(session.menu_state=="playing" and not paused, "Service store back resumes world")
+	touch_player.global_position = Vector3(27,0.05,79.5)
+	_check(not session_world.can_trade_at_service_shop(), "Shop interaction requires counter proximity")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

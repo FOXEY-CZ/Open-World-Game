@@ -274,6 +274,8 @@ jobs:
           test -s visual-capture/206-outer-street-resident.png
           test -s visual-capture/207-urban-jogger.png
           test -s visual-capture/208-portable-save-import.png
+          test -s visual-capture/209-pineway-service-interior.png
+          test -s visual-capture/210-pineway-service-shop.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
