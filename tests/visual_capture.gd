@@ -1611,6 +1611,16 @@ func _capture() -> void:
 	if not session.world.can_interact_taxi() or not await _save_frame(folder.path_join("241-taxi-pickup.png")):
 		quit(1)
 		return
+	if not session.world.interact_taxi():
+		quit(1)
+		return
+	session.world.car.global_position = Vector3(0,0.05,100)
+	session.world.car.rotation.y = 0.0
+	session.world.refresh_hud()
+	session.world.minimap.queue_redraw()
+	if session.world.public_road_route().size()<2 or not await _save_frame(folder.path_join("243-taxi-gps.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

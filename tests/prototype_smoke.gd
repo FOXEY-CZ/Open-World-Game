@@ -2353,6 +2353,13 @@ func _run() -> void:
 	session_world.car.global_position = session_world.TAXI_DROPOFF
 	session_world.car.speed = 0.0
 	_check(session_world.interact_taxi() and session_world.taxi_target()==session_world.TAXI_SERVICE, "Second route boards and updates destination")
+	_check(session_world.taxi_passenger_style=="town_service", "Alternate taxi route uses its own passenger palette")
+	_check(session_world.active_navigation_target().get("point")==session_world.TAXI_SERVICE and session_world.minimap.tracked_point().get("point")==Vector2(8,69), "Active taxi destination shared by marker and minimap")
+	var taxi_gps: PackedVector2Array = session_world.public_road_route()
+	_check(taxi_gps.size()>=2 and taxi_gps[taxi_gps.size()-1]==Vector2(0,69), "Taxi routes to mapped service approach rather than through forecourt")
+	_check(session_world.track_custom_waypoint(Vector2(0,20)) and session_world.minimap.tracked_point().get("point")==Vector2(0,20), "Manual waypoint takes precedence over taxi navigation")
+	session_world.clear_place_navigation()
+	_check(session_world.minimap.tracked_point().get("point")==Vector2(8,69), "Clearing manual waypoint restores taxi navigation")
 	session_world.car.global_position = session_world.TAXI_SERVICE
 	_check(session_world.interact_taxi() and session_world.economy.taxi_earnings==90 and session_world.economy.cash==taxi_cash+90, "Variable fare updates exact earnings")
 	session_world.car.set_occupied(false)
