@@ -1110,3 +1110,8 @@ Read this file and relevant source files before each development change. Update 
 
 - Android 0.5.7 export passed (46148450039; artifact 15264852089), source d4e305fffd595723acfd3e16fb8f97d4f23a97e6. Rendered smoke 46148450025 was in progress at inspection.
 - Share vehicle reach and speed hints between actual entry, mobile prompt and desktop HUD. Generic Interact outside reach; explicit moving-car guidance; localizable failure messages expire after three seconds; successful action clears old warning. Existing gameplay eligibility and exit collision query unchanged. Five new direct assertions (935), 270 captures unchanged. Version/code 508. Exact smoke and phone checks pending.
+
+## 0.5.9 — Camera Polish (2026-11-28)
+
+- 0.5.7 rendered smoke 46148450025 completed successfully: 935 PASS log entries, zero failures. Android 0.5.7 export also passed. 0.5.8 intermediate source was not built separately to avoid cancelling prior smoke.
+- Vehicle look via captured mouse and independent right-side drag, bounded chase and cockpit offsets, exponential smoothing, sensitivity reuse, recenter on view and occupancy changes. Existing spring arm collision and driving mechanics retained; on-foot camera unchanged. Five new direct assertions (940), 270 captures unchanged. Version/code 509. Exact revision smoke/export and real device comfort pending.

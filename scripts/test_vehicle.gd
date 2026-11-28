@@ -169,6 +169,10 @@ func steering_grip() -> float:
 var camera: Camera3D
 var driver_camera: Camera3D
 var cockpit_view := false
+var camera_look_target := Vector2.ZERO
+var camera_look_offset := Vector2.ZERO
+const CHASE_PITCH := -0.18
+const DRIVER_PITCH := -0.10
 var steering_wheel: Node3D
 var speed_display: Label3D
 var cockpit_backlight: StandardMaterial3D
@@ -275,7 +279,7 @@ func _ready() -> void:
 	_build_wheel_spray()
 	arm = SpringArm3D.new()
 	arm.position = Vector3(0,1.85,0)
-	arm.rotation.x = -0.18
+	arm.rotation.x = CHASE_PITCH
 	arm.spring_length = 6.2
 	arm.margin = 0.2
 	var probe := SphereShape3D.new()
@@ -288,7 +292,7 @@ func _ready() -> void:
 	arm.add_child(camera)
 	driver_camera = Camera3D.new()
 	driver_camera.position = Vector3(-0.37,1.27,-0.01)
-	driver_camera.rotation.x = -0.10
+	driver_camera.rotation.x = DRIVER_PITCH
 	driver_camera.fov = 76.0
 	driver_camera.near = 0.035
 	add_child(driver_camera)
@@ -644,20 +648,49 @@ func set_occupied(active: bool) -> void:
 	drive_axis = Vector2.ZERO
 	brake = false
 	handbrake = false
+	reset_camera_look()
 	if active:
 		cockpit_view = false
 		camera.make_current()
+
+# Camera-only offsets: input never rotates the vehicle or changes steering.
+func look_around(relative: Vector2,sensitivity: float = 1.0) -> void:
+	if not occupied or traffic_visual:
+		return
+	var gain := 0.003*clampf(sensitivity,0.2,3.0)
+	var yaw_limit := 1.15 if cockpit_view else 2.45
+	var pitch_limit := 0.30 if cockpit_view else 0.45
+	camera_look_target.x = clampf(camera_look_target.x-relative.x*gain,-yaw_limit,yaw_limit)
+	camera_look_target.y = clampf(camera_look_target.y-relative.y*gain,-pitch_limit,pitch_limit)
+
+func _apply_camera_look() -> void:
+	if not is_instance_valid(arm) or not is_instance_valid(driver_camera):
+		return
+	arm.rotation = Vector3(CHASE_PITCH+camera_look_offset.y, camera_look_offset.x,0.0) if not cockpit_view else Vector3(CHASE_PITCH,0.0,0.0)
+	driver_camera.rotation = Vector3(DRIVER_PITCH+camera_look_offset.y,camera_look_offset.x,0.0) if cockpit_view else Vector3(DRIVER_PITCH,0.0,0.0)
+
+func reset_camera_look() -> void:
+	camera_look_target = Vector2.ZERO
+	camera_look_offset = Vector2.ZERO
+	_apply_camera_look()
+
+func _update_camera_look(delta: float) -> void:
+	camera_look_offset = camera_look_offset.lerp(camera_look_target,1.0-exp(-14.0*maxf(delta,0.0)))
+	_apply_camera_look()
 
 func toggle_view() -> void:
 	if not occupied:
 		return
 	cockpit_view = not cockpit_view
+	reset_camera_look()
 	if cockpit_view:
 		driver_camera.make_current()
 	else:
 		camera.make_current()
 
 func _physics_process(delta: float) -> void:
+	if occupied:
+		_update_camera_look(delta)
 	var axis := drive_axis if occupied else Vector2.ZERO
 	var stopping := brake if occupied else true
 	var parking := handbrake and occupied

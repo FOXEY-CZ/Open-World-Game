@@ -407,8 +407,18 @@ func _run() -> void:
 		_check(cockpit_decorative, "Cockpit detail geometry has no new collision or shadows")
 		car.toggle_view()
 		_check(car.cockpit_view and car.driver_camera.current, "Driver camera active")
+		var camera_heading: float = car.rotation.y
+		car.look_around(Vector2(10000,-10000),1.0)
+		_check(is_equal_approx(car.camera_look_target.x,-1.15) and is_equal_approx(car.camera_look_target.y,0.30), "Cockpit look remains within bounded angles")
+		car._update_camera_look(0.016)
+		_check(car.camera_look_offset.x<0.0 and car.camera_look_offset.x>car.camera_look_target.x and is_equal_approx(car.rotation.y,camera_heading), "Camera smooths look without turning vehicle")
 		car.toggle_view()
 		_check(not car.cockpit_view and car.camera.current, "Chase camera restored")
+		_check(car.camera_look_target==Vector2.ZERO and car.camera_look_offset==Vector2.ZERO, "View switch recenters camera")
+		car.look_around(Vector2(-10000,10000),1.0)
+		car._update_camera_look(1.0)
+		_check(is_equal_approx(car.camera_look_target.x,2.45) and absf(car.arm.rotation.y-2.45)<0.001, "Chase orbit supports wider bounded view")
+		car.reset_camera_look()
 		car.set_indicator(-1)
 		_check(car.indicator_left.emission_energy_multiplier>1.0 and car.indicator_right.emission_energy_multiplier==0.0, "Left indicator illuminates independently")
 		await _frames(35)
@@ -1580,6 +1590,12 @@ func _run() -> void:
 	touch_car.set_occupied(true)
 	mobile._check_mode()
 	var drive_buttons: Dictionary = mobile.button_rects(touch_view,true)
+	var vehicle_yaw_before_look: float = touch_car.rotation.y
+	_screen_touch(mobile,18,look_start,true)
+	_screen_drag(mobile,18,look_start+Vector2(32,0),Vector2(32,0))
+	_screen_touch(mobile,18,look_start,false)
+	_check(touch_car.camera_look_target.x< -0.03 and is_equal_approx(touch_car.rotation.y,vehicle_yaw_before_look) and session_world.look_finger==-1, "Mobile driving look controls camera independently")
+	touch_car.reset_camera_look()
 	var old_hud_speed: float = touch_car.speed
 	touch_car.speed = 10.0
 	touch_car.set_headlights(true)

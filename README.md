@@ -1,13 +1,13 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Public source development repository; not a public game release or a grant of a distribution license.
 
-## Alpha candidate 0.5.8 (development branch; not release-approved)
+## Alpha candidate 0.5.9 (development branch; not release-approved)
 
 **Active development:** use the [develop branch](https://github.com/FOXEY-CZ/Open-World-Game/tree/develop). See [REPOSITORY_WORKFLOW.md](REPOSITORY_WORKFLOW.md) for the single integration PR and on-demand builds. Main remains the previous baseline until verified.
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
-**Build status:** Android 0.5.7 [successful export](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46148450039), [APK artifact](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46148450039/artifacts/15264852089). Rendered smoke [46148450025](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46148450025) was in progress at inspection. 0.5.8 is a newer source candidate; exact validation and phone launch pending.
+**Build status:** Android 0.5.7 [successful export](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46148450039), [APK artifact](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46148450039/artifacts/15264852089). Rendered smoke [46148450025](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46148450025) passed with 935 PASS entries and zero failures. 0.5.8 was an unbuilt intermediate commit; 0.5.9 includes it and awaits exact validation. Phone launch remains unverified.
 
 **Start here:** explore, drive, investigate locations on foot using E or the touch interaction button, and open the pause-menu Journal for the latest found clue. Save on solid ground outside active decoding events. Existing schema-1 saves remain compatible; a blocked primary can recover a safe backup. The journal marks the current alpha story milestone without ending free exploration.
 
@@ -389,3 +389,6 @@ Speed-dependent footstep volume, smoothly lowered cabin rain pitch, smoothed eng
 
 ### 0.5.8 — Gameplay Polish
 Vehicle reach and speed restrictions shared by desktop and mobile hints. Generic Interact when no eligible story action or nearby car, explicit moving-car hints, localized failure feedback that expires after three seconds. Story success clears old interaction warnings. Existing story predicates, reach bounds, speed threshold and exit collision checks retained. Five new assertions; exact smoke pending.
+
+### 0.5.9 — Camera Polish
+Mouse and independent right-side touch look now work in occupied vehicles. Chase camera orbits on the existing collision-aware spring arm; cockpit look is bounded more tightly. Exponential smoothing and existing sensitivity setting apply; switching views or occupancy recenters immediately. No steering or movement changes. Five new assertions. Exact rendered validation and physical device comfort pending.

@@ -270,6 +270,7 @@ const CZECH := {
 	"Nothing to interact with nearby": "V dosahu není žádná interakce",
 	"Wait for the car to stop": "Počkej, až auto zastaví",
 	"Exit car": "Vystoupit",
+	"Left drag: steer/drive | Right drag: look": "Vlevo: řízení a jízda | Vpravo: rozhlížení",
 	"Left drag: steer/drive": "Vlevo: řízení a jízda"
 }
 var locale := "en"

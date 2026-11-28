@@ -252,7 +252,10 @@ func handle(event: InputEvent) -> bool:
 			else:
 				world.player.touch_move = move_axis
 		elif event.index==world.look_finger:
-			world.player.look(event.relative)
+			if world.player.driving:
+				world.car.look_around(event.relative,world.player.look_sensitivity)
+			else:
+				world.player.look(event.relative)
 		refresh_visuals()
 		return true
 	return false

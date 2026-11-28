@@ -979,7 +979,7 @@ func _refresh_hud_text() -> void:
 				mode += " | "+language.label("SNOW")
 			elif car.road_wetness>0.3:
 				mode += " | "+language.label("WET ROAD")
-			hint = language.label("WASD: drive | Space: brake | Shift: handbrake | L: lights | Q/R: indicators | H: hazards | V: view | E: exit") if not touch_mode() else language.label("Left drag: steer/drive")
+			hint = language.label("WASD: drive | Space: brake | Shift: handbrake | L: lights | Q/R: indicators | H: hazards | V: view | E: exit") if not touch_mode() else language.label("Left drag: steer/drive | Right drag: look")
 		else:
 			if not touch_mode():
 				hint += " | E: "+language.label(vehicle_interaction_key(player.global_position,true))+" | "+language.label("L: flashlight")
@@ -1127,6 +1127,10 @@ func _refresh_hud_text() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
+		return
+	if event is InputEventMouseMotion and player.driving and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+		car.look_around(event.relative,player.look_sensitivity)
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_F5,KEY_F9]:
 		if event.physical_keycode==KEY_F9 and session!=null:
