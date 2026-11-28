@@ -21,6 +21,10 @@ var buttons: VBoxContainer
 var pending_load := false
 var load_frames := 0
 var startup_check := false
+var transfer_return := "title"
+var transfer_field: TextEdit
+var pending_import_code := ""
+var import_frames := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -136,6 +140,7 @@ func show_title(note: String = "") -> void:
 	_set_menu("title","Personal world",note if not note.is_empty() else "Your world. Your choices. Your story.")
 	_button("Continue",request_continue,not has_save())
 	_button("New game",start_new)
+	_button("Save transfer",func(): show_save_transfer("title"))
 	_button("Settings",func(): show_settings("title"))
 	_button("Quit",func(): get_tree().quit())
 
@@ -196,6 +201,7 @@ func _show_pause(note: String = "") -> void:
 	_button("Resume",resume_game)
 	_button("Save world",request_manual_save)
 	_button("Load saved world",request_continue,not has_save())
+	_button("Save transfer",func(): show_save_transfer("pause"))
 	_button("Autosave: "+("On" if autosave_enabled else "Off"),func():
 		autosave_enabled = not autosave_enabled
 		_show_pause())
@@ -203,6 +209,80 @@ func _show_pause(note: String = "") -> void:
 	_button("Inventory",show_inventory)
 	_button("Settings",func(): show_settings("pause"))
 	_button("Return to title",confirm_title)
+
+func show_save_transfer(from: String = "title", note: String = "") -> void:
+	transfer_return = from
+	_set_menu("save_transfer","Save transfer",note if not note.is_empty() else "Export the last saved world. Import from the title menu.")
+	_button("Export save code",show_export_code,not has_save())
+	_button("Import save code",show_import_code,from!="title")
+	_button("Back",_leave_transfer)
+
+func _code_field(value: String, editable: bool) -> TextEdit:
+	var field := TextEdit.new()
+	field.custom_minimum_size = Vector2(380,126)
+	field.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	field.editable = editable
+	field.text = value
+	buttons.add_child(field)
+	transfer_field = field
+	return field
+
+func show_export_code() -> void:
+	if menu_state!="save_transfer":
+		return
+	var code: String = world.local_save.export_portable(world)
+	if code.is_empty():
+		show_save_transfer(transfer_return,world.local_save.message)
+		return
+	_set_menu("save_export","Export save code","Copy the entire code to a private text file. It contains the last saved world.")
+	_code_field(code,false)
+	_button("Copy code",func():
+		DisplayServer.clipboard_set(code)
+		detail.text = language.label("Save code copied"))
+	_button("Back",func(): show_save_transfer(transfer_return))
+
+func show_import_code() -> void:
+	if menu_state!="save_transfer" or transfer_return!="title":
+		return
+	_set_menu("save_import","Import save code","Paste a complete save code. The current save is not replaced until you confirm.")
+	var field := _code_field("",true)
+	field.placeholder_text = language.label("Paste save code here")
+	_button("Paste code",func():
+		var clip := DisplayServer.clipboard_get()
+		if clip.length()<=world.local_save.MAX_PORTABLE_CHARS:
+			field.text = clip
+		else:
+			detail.text = language.label("Invalid or damaged save code"))
+	_button("Check save code",func(): confirm_import_code(field.text))
+	_button("Back",func(): show_save_transfer("title"))
+
+func confirm_import_code(code: String) -> bool:
+	if menu_state!="save_import" or transfer_return!="title":
+		return false
+	var decoded: Dictionary = world.local_save.decode_portable(code,world)
+	if decoded.is_empty():
+		detail.text = language.label("Invalid or damaged save code")
+		return false
+	_set_menu("confirm_import","Replace saved world?","This will replace the previous personal world. The previous valid snapshot is retained as a backup.")
+	_button("Import and replace",func(): request_import_code(code))
+	_button("Cancel",func(): show_save_transfer("title"))
+	return true
+
+func request_import_code(code: String) -> bool:
+	if menu_state!="confirm_import" or transfer_return!="title" or world.local_save.decode_portable(code,world).is_empty():
+		return false
+	pending_import_code = code
+	import_frames = 3
+	_set_menu("importing","Import save code","Checking the saved location...")
+	# Allow physics bodies to synchronize, like Continue, before spatial validation.
+	get_tree().paused = false
+	return true
+
+func _leave_transfer() -> void:
+	if transfer_return=="pause":
+		_show_pause()
+	else:
+		show_title()
 
 func _inventory_text() -> String:
 	var lines: Array[String] = ["%s: $%d" % [language.label("Wallet"),world.economy.cash]]
@@ -460,6 +540,10 @@ func _go_back() -> void:
 		show_market()
 	elif menu_state in ["confirm_delivery_cancel","confirm_farm_cancel"]:
 		show_inventory()
+	elif menu_state in ["save_export","save_import","confirm_import"]:
+		show_save_transfer(transfer_return)
+	elif menu_state=="save_transfer":
+		_leave_transfer()
 	elif menu_state in ["confirm_save","confirm_title","journal","inventory"]:
 		_show_pause()
 
@@ -477,6 +561,16 @@ func _notification(what: int) -> void:
 		pause_game()
 
 func _physics_process(delta: float) -> void:
+	if not pending_import_code.is_empty():
+		import_frames -= 1
+		if import_frames<=0:
+			var code := pending_import_code
+			pending_import_code = ""
+			world.local_save.import_portable(code,world)
+			save_authorized = false
+			autosave_elapsed = 0.0
+			show_title(world.local_save.message)
+		return
 	if pending_load:
 		load_frames -= 1
 		if load_frames<=0:

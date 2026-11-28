@@ -3,6 +3,8 @@ extends RefCounted
 const VERSION := 1
 const DEFAULT_PATH := "user://personal_world.json"
 const MAX_BYTES := 65536
+const PORTABLE_PREFIX := "RYU-SAVE-1\n"
+const MAX_PORTABLE_CHARS := 88000
 var path := DEFAULT_PATH
 var message := ""
 
@@ -338,6 +340,9 @@ func save_world(world) -> bool:
 	if not validate(data,world) or not _safe_positions(data,world):
 		message = "Cannot save here; move to an open area"
 		return false
+	return _write_snapshot(data,world)
+
+func _write_snapshot(data: Dictionary, world) -> bool:
 	var temp := path+".tmp"
 	var file := FileAccess.open(temp,FileAccess.WRITE)
 	if file==null:
@@ -359,6 +364,58 @@ func save_world(world) -> bool:
 		message = "Save replacement failed"
 		return false
 	message = "Personal world saved"
+	return true
+
+func encode_portable(data: Dictionary, world) -> String:
+	if not validate(data,world):
+		return ""
+	var payload := JSON.stringify(data)
+	if payload.to_utf8_buffer().size()>MAX_BYTES:
+		return ""
+	return PORTABLE_PREFIX+payload.sha256_text()+"\n"+Marshalls.utf8_to_base64(payload)
+
+func export_portable(world) -> String:
+	var data := _read(path,world)
+	if data.is_empty():
+		data = _read(path+".bak",world)
+	if data.is_empty():
+		message = "No valid personal world save"
+		return ""
+	var code := encode_portable(data,world)
+	message = "Save code ready" if not code.is_empty() else "Save export failed"
+	return code
+
+func decode_portable(code: String, world) -> Dictionary:
+	if code.length()>MAX_PORTABLE_CHARS:
+		return {}
+	var cleaned := code.strip_edges().replace("\r\n","\n")
+	if not cleaned.begins_with(PORTABLE_PREFIX):
+		return {}
+	var parts := cleaned.split("\n",false)
+	if parts.size()!=3 or parts[1].length()!=64 or parts[2].length()>87384:
+		return {}
+	var raw := Marshalls.base64_to_raw(parts[2])
+	if raw.is_empty() or raw.size()>MAX_BYTES:
+		return {}
+	var payload := raw.get_string_from_utf8()
+	if payload.sha256_text()!=parts[1]:
+		return {}
+	var parser := JSON.new()
+	if parser.parse(payload)!=OK or not validate(parser.data,world):
+		return {}
+	return parser.data
+
+func import_portable(code: String, world) -> bool:
+	var data := decode_portable(code,world)
+	if data.is_empty():
+		message = "Invalid or damaged save code"
+		return false
+	if not _safe_positions(data,world):
+		message = "Saved position is blocked; load not applied"
+		return false
+	if not _write_snapshot(data,world):
+		return false
+	message = "Save imported. Select Continue."
 	return true
 
 func load_world(world) -> bool:

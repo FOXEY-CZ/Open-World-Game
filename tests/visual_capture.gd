@@ -1342,6 +1342,12 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("207-urban-jogger.png")):
 		quit(1)
 		return
+	session.show_title()
+	session.show_save_transfer("title")
+	session.show_import_code()
+	if not await _save_frame(folder.path_join("208-portable-save-import.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
