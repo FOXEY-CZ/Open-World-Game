@@ -2378,6 +2378,50 @@ func _run() -> void:
 	_check(slot.validate(profile_invalid,session_world), "Old saves without profile remain valid")
 	touch_car.set_vehicle_profile("standard")
 	_check(profile_saved and slot.load_world(session_world) and touch_car.vehicle_profile=="trail" and touch_car.trail_trim.visible and is_equal_approx(touch_car.condition,profile_condition), "Selected vehicle profile persists")
+	_check(session_world.fleet.size()==3 and session_world.fleet.starter==touch_car and session_world.active_vehicle_id=="starter", "Three separate owned vehicle bodies exist")
+	var sport_car = session_world.fleet.sport
+	var trail_car = session_world.fleet.trail
+	_check(sport_car!=trail_car and sport_car.vehicle_profile=="sport" and trail_car.vehicle_profile=="trail", "Parked cars have distinct profiles")
+	touch_player.global_position = sport_car.to_global(Vector3(-1.65,0.05,0))
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	session_world.economy.accept_delivery()
+	session_world.economy.transfer_parcel()
+	_check(not session_world.interact_vehicle() and session_world.car==touch_car, "Cannot teleport trunk parcel between owned cars")
+	session_world.economy.cancel_delivery()
+	_check(session_world.interact_vehicle() and session_world.car==sport_car and session_world.active_vehicle_id=="sport" and sport_car.occupied and not touch_car.occupied and sport_car.camera.current, "Nearby parked sport car becomes active and gets camera")
+	sport_car.fuel = 42.0
+	sport_car.condition = 73.0
+	sport_car.speed = 0.0
+	_check(session_world.interact_vehicle() and not touch_player.driving and not sport_car.occupied, "Exit independently owned vehicle")
+	touch_player.global_position = trail_car.to_global(Vector3(-1.65,0.05,0))
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.interact_vehicle() and session_world.car==trail_car and trail_car.occupied and not sport_car.occupied, "Trail car independently selectable")
+	trail_car.speed = 0.0
+	_check(session_world.interact_vehicle(), "Exit trail before saving")
+	touch_player.global_position = Vector3(26.0,0.05,68.0)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var fleet_saved: bool = slot.save_world(session_world)
+	var fleet_data: Dictionary = slot.capture(session_world)
+	_check(fleet_data.active_vehicle=="trail" and fleet_data.parked_vehicles.size()==2, "Fleet snapshot preserves active vehicle identity")
+	var bad_fleet: Dictionary = fleet_data.duplicate(true)
+	bad_fleet.parked_vehicles.sport.fuel = -1.0
+	_check(not slot.validate(bad_fleet,session_world), "Invalid parked car fuel rejected")
+	bad_fleet = fleet_data.duplicate(true)
+	bad_fleet.active_vehicle = "unknown"
+	_check(not slot.validate(bad_fleet,session_world), "Unknown active vehicle rejected")
+	bad_fleet = fleet_data.duplicate(true)
+	bad_fleet.parked_vehicles.sport.position = bad_fleet.car.position.duplicate()
+	_check(not slot._safe_positions(bad_fleet,session_world), "Overlapping parked vehicles rejected")
+	sport_car.fuel = 100.0
+	sport_car.condition = 100.0
+	_check(fleet_saved and slot.load_world(session_world) and session_world.car==trail_car and is_equal_approx(sport_car.fuel,42.0) and is_equal_approx(sport_car.condition,73.0), "Independent fleet conditions persist on load")
+	var legacy_fleet: Dictionary = fleet_data.duplicate(true)
+	legacy_fleet.erase("active_vehicle")
+	legacy_fleet.erase("parked_vehicles")
+	_check(slot.validate(legacy_fleet,session_world), "Legacy single-car format accepted")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

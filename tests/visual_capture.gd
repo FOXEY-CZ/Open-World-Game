@@ -1183,6 +1183,14 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("192-trail-vehicle.png")):
 		quit(1)
 		return
+	session.world.car.set_occupied(false)
+	session.world.player.set_driving(false)
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(26.0,5.5,62.5)
+	quality_camera.look_at(Vector3(26.0,0.9,70.0))
+	if not await _save_frame(folder.path_join("193-owned-vehicle-fleet.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

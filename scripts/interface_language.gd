@@ -108,6 +108,8 @@ const CZECH := {
 	"Vehicle repaired": "Vozidlo opraveno",
 	"Repair unavailable": "Oprava není dostupná",
 	"Vehicle variants": "Varianty vozidla",
+	"Owned vehicle": "Vlastní vozidlo",
+	"Retrieve parcel before switching cars": "Před změnou auta vyzvedni zásilku z kufru",
 	"Choose a chassis variant. Fuel, condition and cargo are retained.": "Vyber variantu auta. Palivo, stav a náklad zůstanou zachovány.",
 	"Vehicle variant selected": "Varianta vozidla vybrána",
 	"Low fuel": "Málo paliva",
