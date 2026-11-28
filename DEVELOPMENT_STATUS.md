@@ -1052,3 +1052,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.4.4 — Public Supply Deliveries (2026-11-28)
 
 - 0.4.1 and 0.4.2 passed Windows and Android CI; PRs #208/#209 merged, verified main b394ff8b705afbee30f3755f875bee22d674e66e. Android 0.4.3 run 46193365902 succeeded; Windows pending at start. Adds two contracts to Cedar Glen Market: Alder Farm ($40) and Pineway Rest Area ($35), with physical parcel drop boxes at separate public locations, existing parcel/trunk flow, reward ledger, and save validation. Five total destinations. Seven new smoke assertions (978 expected, including looped checks) and mandatory frame 238. Rewards provisional; no new job type or multiplayer economy yet. Exact-head tests and device playtesting pending; depends on 0.4.3.
+
+## 0.4.5 — Rest Area Cleanup (2026-11-28)
+
+- 0.4.3 Windows 46193365908 and Android 46193365902 passed; PR #210 merged at 74ced8003832a6aabb02d541dfe9de98428616b7. Android 0.4.4 passed, Windows pending at start. New repeatable Pineway Rest Area cleanup shift: start at board, collect three visible litter props in any order, return to board for $30. Collected props hide, progress persists in optional save fields, incompatible concurrent jobs rejected, cancellation requires confirmation and pays nothing. Work overview shows completion count and earnings; keyboard and touch interaction. Ten new smoke checks (988 expected), mandatory frame 239. Reward and simple litter visuals provisional; exact-head CI and actual device playtesting pending. Depends on 0.4.4.
