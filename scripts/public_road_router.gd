@@ -33,6 +33,29 @@ func remaining_distance(route: PackedVector2Array) -> float:
 		distance += route[i-1].distance_to(route[i])
 	return distance
 
+func heading_instruction(route: PackedVector2Array,heading: Vector2) -> Dictionary:
+	var instruction := next_instruction(route)
+	if instruction.is_empty() or not heading.is_finite() or heading.length_squared()<0.01:
+		return instruction
+	# Sample the route ahead instead of a near-zero first segment at a junction.
+	var lookahead := 8.0
+	var sample := route[0]
+	for i in range(1,route.size()):
+		var length := route[i-1].distance_to(route[i])
+		if length<=0.05:
+			continue
+		if length>=lookahead:
+			sample = route[i-1].lerp(route[i],lookahead/length)
+			break
+		lookahead -= length
+		sample = route[i]
+	var direction := sample-route[0]
+	if direction.length()<4.0:
+		return instruction
+	if heading.normalized().dot(direction.normalized())< -0.75:
+		return {"label":"Turn around","distance":0,"remaining":instruction.remaining}
+	return instruction
+
 func next_instruction(route: PackedVector2Array) -> Dictionary:
 	var points := PackedVector2Array()
 	for point in route:

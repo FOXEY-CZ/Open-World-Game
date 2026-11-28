@@ -1543,6 +1543,12 @@ func _capture() -> void:
 		push_error("Driving route guidance capture unavailable")
 		quit(1)
 		return
+	session.world.car.rotation.y = 0.0
+	session.world.refresh_hud()
+	if not session.world.driving_route_hint().contains(session.world.language.label("Turn around")) or not await _save_frame(folder.path_join("234-opposite-heading-guidance.png")):
+		push_error("Opposite heading guidance capture unavailable")
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

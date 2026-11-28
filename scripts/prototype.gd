@@ -1450,10 +1450,15 @@ func driving_route_hint() -> String:
 	var route := public_road_route()
 	if route.size()<2 or road_router.remaining_distance(route)<4.0:
 		return ""
-	var instruction := road_router.next_instruction(route)
+	var yaw: float = car.global_rotation.y
+	var forward := Vector2(-sin(yaw),-cos(yaw))
+	var instruction := road_router.heading_instruction(route,forward)
 	if instruction.is_empty():
 		return ""
-	return "%s %d m | %s %d m" % [language.label(instruction.label),instruction.distance,language.label("Road remaining"),instruction.remaining]
+	var maneuver := language.label(instruction.label)
+	if instruction.distance>0:
+		maneuver += " %d m" % instruction.distance
+	return "%s | %s %d m" % [maneuver,language.label("Road remaining"),instruction.remaining]
 
 func refresh_navigation_panel() -> void:
 	if not is_instance_valid(navigation_panel):
