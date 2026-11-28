@@ -2969,6 +2969,17 @@ func _restore_signal_event(done: bool) -> void:
 	if is_instance_valid(signal_glow):
 		signal_glow.emission_energy_multiplier = 0.8
 
+# Visual-only shoulder tint, shared by the existing vertex-coloured terrain.
+# Keep the road core and distant natural ground unchanged. The shoulder
+# varies continuously in world space, including across district boundaries.
+func terrain_shoulder_tint(point: Vector3, distance: float, core_width: float, road_color: Color, ground_color: Color) -> Color:
+	var d := absf(distance)
+	var width := 2.5+0.35*sin(point.x*0.47+point.z*0.31)+0.20*sin(point.z*0.77-point.x*0.19)
+	var blend := smoothstep(core_width,core_width+width,d)
+	var shoulder := sin(blend*PI)
+	var dust := Color("#887b65").lerp(Color("#a09278"),0.5+0.5*sin(point.x*0.53+point.z*0.41))
+	return road_color.lerp(ground_color,blend).lerp(dust,shoulder*0.38)
+
 func highland_road_x(z: float) -> float:
 	return 14.0+14.0*sin((z-HIGHLAND_START)*0.085)
 
@@ -3006,7 +3017,7 @@ func _build_highlands() -> void:
 				var road_distance := absf(vertex.x-highland_road_x(vertex.z))
 				var mottled := 0.5+0.5*sin(vertex.x*0.22+vertex.z*0.17)
 				var ground := Color("#65705b").lerp(Color("#89847a"),mottled)
-				var tint := Color("#9b907d").lerp(ground,smoothstep(3.0,5.5,road_distance))
+				var tint := terrain_shoulder_tint(vertex,road_distance,3.0,Color("#9b907d"),ground)
 				if vertex.x<=highland_road_x(360.0)+2.0 and absf(vertex.z-360.0)<=3.0:
 					tint = Color("#9b907d")
 				if OBSERVATORY_ACCESS.has_point(Vector2(vertex.x,vertex.z)):
@@ -3341,7 +3352,7 @@ func _build_western_ridge() -> void:
 			var d := Vector3(x+2,west_ridge_height(x+2,z+2),z+2)
 			for vertex in [a,b,c,b,d,c]:
 				var ground := Color("#65705b").lerp(Color("#89847a"),0.5+0.5*sin(vertex.x*0.22+vertex.z*0.17))
-				var tint := Color("#9b907d").lerp(ground,smoothstep(2.0,4.5,absf(vertex.z-west_ridge_trail_z(vertex.x))))
+				var tint := terrain_shoulder_tint(vertex,vertex.z-west_ridge_trail_z(vertex.x),2.0,Color("#9b907d"),ground)
 				if vertex.z<=372.0 and absf(vertex.x-north_ridge_access_x(vertex.z))<=3.0:
 					tint = Color("#9b907d")
 				if WEST_FOOTPATH.has_point(Vector2(vertex.x,vertex.z)):
@@ -3628,9 +3639,9 @@ func _build_northern_valley() -> void:
 			for vertex in [a,b,c,b,d,c]:
 				var mottled := 0.5+0.5*sin(vertex.x*0.19+vertex.z*0.14)
 				var ground := Color("#596a43").lerp(Color("#84906a"),mottled)
-				var tint := Color("#9b907d").lerp(ground,smoothstep(2.0,4.5,absf(vertex.x-north_valley_road_x(vertex.z))))
+				var tint := terrain_shoulder_tint(vertex,vertex.x-north_valley_road_x(vertex.z),2.0,Color("#9b907d"),ground)
 				if vertex.z>=270.0 and vertex.z<=294.0:
-					tint = Color("#626360").lerp(ground,smoothstep(2.0,4.5,absf(vertex.x-north_valley_road_x(vertex.z))))
+					tint = terrain_shoulder_tint(vertex,vertex.x-north_valley_road_x(vertex.z),2.0,Color("#626360"),ground)
 				if NORTH_STATION_SITE.has_point(Vector2(vertex.x,vertex.z)):
 					tint = Color("#89867d")
 				if VALLEY_STORE_APRON.has_point(Vector2(vertex.x,vertex.z)):
@@ -3745,7 +3756,7 @@ func _build_greywater_reservoir() -> void:
 			var e := Vector3(x+2,greywater_height(x+2,z+2),z+2)
 			for vertex in [a,b,c,b,e,c]:
 				var grass := Color("#596a43").lerp(Color("#84906a"),0.5+0.5*sin(vertex.x*0.19+vertex.z*0.14))
-				var tint := Color("#9b907d").lerp(grass,smoothstep(2.0,4.5,absf(vertex.x-greywater_road_x(vertex.z))))
+				var tint := terrain_shoulder_tint(vertex,vertex.x-greywater_road_x(vertex.z),2.0,Color("#9b907d"),grass)
 				if vertex.y<1.6:
 					tint = Color("#79776a")
 				surface.set_color(tint)
@@ -3824,7 +3835,7 @@ func _build_blackpine() -> void:
 			var d := Vector3(x+2,blackpine_height(x+2,z+2),z+2)
 			for vertex in [a,b,c,b,d,c]:
 				var grass := Color("#44573a").lerp(Color("#697653"),0.5+0.5*sin(vertex.x*0.21+vertex.z*0.17))
-				var tint := Color("#9b907d").lerp(grass,smoothstep(2.0,4.5,absf(vertex.x-blackpine_road_x(vertex.z))))
+				var tint := terrain_shoulder_tint(vertex,vertex.x-blackpine_road_x(vertex.z),2.0,Color("#9b907d"),grass)
 				if Rect2(-124,108,14,2).has_point(Vector2(vertex.x,vertex.z)):
 					tint = Color("#8c8370")
 				surface.set_color(tint)
@@ -3933,7 +3944,7 @@ func _build_ashfall() -> void:
 			var d := Vector3(x+2,ashfall_height(x+2,z+2),z+2)
 			for vertex in [a,b,c,b,d,c]:
 				var grass := Color("#555c43").lerp(Color("#74745a"),0.5+0.5*sin(vertex.x*0.21+vertex.z*0.17))
-				var tint := Color("#9b907d").lerp(grass,smoothstep(2.0,4.5,absf(vertex.x-ashfall_road_x(vertex.z))))
+				var tint := terrain_shoulder_tint(vertex,vertex.x-ashfall_road_x(vertex.z),2.0,Color("#9b907d"),grass)
 				if ASHFALL_YARD.has_point(Vector2(vertex.x,vertex.z)):
 					tint = Color("#898377").lerp(Color("#706e64"),0.5+0.5*sin(vertex.x*0.7+vertex.z*0.4))
 				surface.set_color(tint)
@@ -4035,7 +4046,7 @@ func _build_cinder() -> void:
 			var d := Vector3(x+2,cinder_height(x+2,z+2),z+2)
 			for vertex in [a,b,c,b,d,c]:
 				var stone := Color("#77766d").lerp(Color("#555b4b"),0.5+0.5*sin(vertex.x*0.31+vertex.z*0.23))
-				var tint := Color("#9b907d").lerp(stone,smoothstep(2.0,4.5,absf(vertex.x-cinder_road_x(vertex.z))))
+				var tint := terrain_shoulder_tint(vertex,vertex.x-cinder_road_x(vertex.z),2.0,Color("#9b907d"),stone)
 				if Rect2(-126,-58,28,8).has_point(Vector2(vertex.x,vertex.z)):
 					tint = Color("#898377")
 				surface.set_color(tint)
@@ -4163,7 +4174,7 @@ func _build_emberwatch() -> void:
 			for vertex in [a,b,c,b,d,c]:
 				var grass := Color("#4e5e44").lerp(Color("#747960"),0.5+0.5*sin(vertex.x*0.19+vertex.z*0.13))
 				var ground := grass.lerp(Color("#807d71"),smoothstep(8.0,15.0,vertex.y)*0.65)
-				var tint := Color("#9b907d").lerp(ground,smoothstep(2.0,4.5,absf(vertex.x-emberwatch_road_x(vertex.z))))
+				var tint := terrain_shoulder_tint(vertex,vertex.x-emberwatch_road_x(vertex.z),2.0,Color("#9b907d"),ground)
 				if Rect2(-129,-140,18,4).has_point(Vector2(vertex.x,vertex.z)):
 					tint = Color("#898377")
 				surface.set_color(tint)
@@ -4245,7 +4256,7 @@ func _build_meridian() -> void:
 			var d := Vector3(x+2,meridian_height(x+2,z+2),z+2)
 			for vertex in [a,b,c,b,d,c]:
 				var grass := Color("#59644b").lerp(Color("#817d6e"),0.5+0.5*sin(vertex.x*0.21+vertex.z*0.19))
-				var tint := Color("#9b907d").lerp(grass,smoothstep(2.0,4.5,absf(vertex.x-meridian_road_x(vertex.z))))
+				var tint := terrain_shoulder_tint(vertex,vertex.x-meridian_road_x(vertex.z),2.0,Color("#9b907d"),grass)
 				if MERIDIAN_YARD.has_point(Vector2(vertex.x,vertex.z)):
 					tint = Color("#898377").lerp(Color("#77766d"),0.5+0.5*sin(vertex.x*0.5+vertex.z*0.4))
 				surface.set_color(tint)

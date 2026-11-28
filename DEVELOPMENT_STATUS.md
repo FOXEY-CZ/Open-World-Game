@@ -1074,3 +1074,8 @@ Read this file and relevant source files before each development change. Update 
 
 - Android 0.5.0 export passed run 46145617017, artifact 15263168768, source 44dd52bd59d59e0ef1b4d7376fa3554c1f713a1f. CI signature, manifest and ABI checks passed; no physical device launch or exact Windows smoke claimed.
 - Refine sky vertical gradient and wet/dry overcast differentiation, fog horizon tint, cloud shading and precipitation attenuation of sunset warmth. Continuous weather state drives palette on all quality levels; existing fog density, rain/snow particles and gameplay unchanged. No extra noise samples or meshes; no measured performance claim. Five new direct assertions (900), 270 captures unchanged. Version/code 501. Exact import/export and rendered comparison pending.
+
+## 0.5.2 — Terrain Polish (2026-11-28)
+
+- Android 0.5.1 build succeeded (46146035115, artifact 15264235104). Source 35776f9d2ff9e6c601ae49d352b633e0ce95dd57. No phone or latest rendered comparison claimed.
+- Shared terrain_shoulder_tint on nine rural regions, ten call sites including asphalt subsection. Variable-width continuous soil/gravel shoulder, fixed road core and distant ground, explicit site overlays retained. Grass and vertex terrain shader subtly tints existing coarse-noise patches toward exposed soil; wetness reduces effect. No added geometry, textures, noise evaluations, collision, routing or physics changes. Five new direct assertions (905); 270 captures unchanged. Version/code 502. Exact engine tests and visual comparison pending.

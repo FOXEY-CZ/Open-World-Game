@@ -1570,6 +1570,15 @@ func _run() -> void:
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
 	_check(country!=null and country.landmark_names.size()==32 and country.tree_count==24, "Thirty-two country landmarks and batched trees constructed")
+	var shoulder_sample := Vector3(12,0,350)
+	var shoulder_road := Color("#9b907d")
+	var shoulder_grass := Color("#596a43")
+	_check(country.terrain_shoulder_tint(shoulder_sample,0.0,2.0,shoulder_road,shoulder_grass).is_equal_approx(shoulder_road), "Terrain shoulder preserves road core tint")
+	_check(country.terrain_shoulder_tint(shoulder_sample,8.0,2.0,shoulder_road,shoulder_grass).is_equal_approx(shoulder_grass), "Terrain shoulder preserves distant meadow tint")
+	var shoulder_mid: Color = country.terrain_shoulder_tint(shoulder_sample,3.2,2.0,shoulder_road,shoulder_grass)
+	_check(not shoulder_mid.is_equal_approx(shoulder_road) and not shoulder_mid.is_equal_approx(shoulder_grass), "Terrain shoulder blends soil between road and meadow")
+	_check(shoulder_mid.is_equal_approx(country.terrain_shoulder_tint(shoulder_sample,-3.2,2.0,shoulder_road,shoulder_grass)), "Terrain shoulder is symmetric in distance")
+	_check(not shoulder_mid.is_equal_approx(country.terrain_shoulder_tint(shoulder_sample+Vector3(0,0,5),3.2,2.0,shoulder_road,shoulder_grass)), "Terrain shoulder variation follows world position")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state

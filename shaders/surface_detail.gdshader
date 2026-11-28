@@ -163,6 +163,14 @@ void fragment() {
 	if (surface_kind == 9) {
 		climate_color = mix(terrain_tint.rgb,climate_grass_color.rgb,climate_grass_amount*vegetation*0.65);
 	}
+	// Subtle dry earth among meadow blades, using the existing coarse noise.
+	// Retain the seasonal palette and reduce exposed dust under wet/snow cover.
+	if (surface_kind == 1 || surface_kind == 9) {
+		float grass_weight = surface_kind == 1 ? 1.0 : vegetation;
+		float earth_patch = smoothstep(0.65,0.87,coarse)*grass_weight*(1.0-weather_wetness*0.65);
+		vec3 earth = climate_color*vec3(1.13,0.94,0.78);
+		climate_color = mix(climate_color,earth,earth_patch*0.36);
+	}
 	// Woodland edges: blend leaf litter and moss into the original meadow
 	// rather than introduce raised square overlays or additional draw calls.
 	if (surface_kind == 1) {
