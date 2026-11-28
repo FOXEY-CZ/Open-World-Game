@@ -312,15 +312,15 @@ func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
 		if j != facing:
 			_window_x(p + Vector3(j * 5.025, 1.85, 0), j, trim)
 	var front: float = p.x + facing * 5.025
-	_box(Vector3(front, 1.12, p.z), Vector3(0.12, 2.24, 1.16), trim)
-	_box(Vector3(front + facing * 0.075, 1.08, p.z), Vector3(0.09, 2.08, 0.96), Color("#493c32"))
-	_box(Vector3(front + facing * 0.14, 1.05, p.z + 0.33), Vector3(0.045, 0.055, 0.16), Color("#b1a695"))
+	_box(Vector3(front, p.y + 1.12, p.z), Vector3(0.12, 2.24, 1.16), trim)
+	_box(Vector3(front + facing * 0.075, p.y + 1.08, p.z), Vector3(0.09, 2.08, 0.96), Color("#493c32"))
+	_box(Vector3(front + facing * 0.14, p.y + 1.05, p.z + 0.33), Vector3(0.045, 0.055, 0.16), Color("#b1a695"))
 	# Small canopy over the front entrance.
-	_box(Vector3(front + facing * 0.53, 2.42, p.z), Vector3(1.25, 0.16, 1.75), roof_color)
-	_box(Vector3(front + facing * 0.38, 2.27, p.z - 0.67), Vector3(0.83, 0.11, 0.09), trim)
-	_box(Vector3(front + facing * 0.38, 2.27, p.z + 0.67), Vector3(0.83, 0.11, 0.09), trim)
+	_box(Vector3(front + facing * 0.53, p.y + 2.42, p.z), Vector3(1.25, 0.16, 1.75), roof_color)
+	_box(Vector3(front + facing * 0.38, p.y + 2.27, p.z - 0.67), Vector3(0.83, 0.11, 0.09), trim)
+	_box(Vector3(front + facing * 0.38, p.y + 2.27, p.z + 0.67), Vector3(0.83, 0.11, 0.09), trim)
 	# Connected walkway, staying flush with the ground for the current controller.
-	_box(Vector3(front + facing * 1.95, 0.009, p.z), Vector3(3.9, 0.018, 1.65), Color("#a5a29a"))
+	_box(Vector3(front + facing * 1.95, p.y + 0.009, p.z), Vector3(3.9, 0.018, 1.65), Color("#a5a29a"))
 	# Chimney on the roof, with contrasting cap.
 	_box(p + Vector3(1.3, 5.05 + extra, -3.1), Vector3(0.65, 1.7, 0.64), Color("#87695b"))
 	_box(p + Vector3(1.3, 5.94 + extra, -3.1), Vector3(0.82, 0.12, 0.81), roof_color)
@@ -330,7 +330,7 @@ func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
 	if style == 2:
 		# Timber-style trim on the Scandinavian-inspired variant.
 		for offset in [-5.7, -1.5, 1.5, 5.7]:
-			_box(Vector3(front + facing * 0.035, 1.89, p.z + offset), Vector3(0.045, 2.93, 0.12), trim)
+			_box(Vector3(front + facing * 0.035, p.y + 1.89, p.z + offset), Vector3(0.045, 2.93, 0.12), trim)
 
 func _window_x(at: Vector3, facing: int, trim: Color) -> void:
 	_box(at, Vector3(0.12, 1.44, 1.8), trim)

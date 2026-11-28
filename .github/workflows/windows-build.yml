@@ -234,6 +234,8 @@ jobs:
           test -s visual-capture/166-research-equipment.png
           test -s visual-capture/167-northstar-meadows.png
           test -s visual-capture/168-meadow-picnic.png
+          test -s visual-capture/169-cedar-glen.png
+          test -s visual-capture/170-cedar-residence.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

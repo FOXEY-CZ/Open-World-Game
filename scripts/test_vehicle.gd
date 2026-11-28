@@ -62,7 +62,7 @@ func sample_terrain_pose(at: Vector3,yaw: float) -> Vector3:
 	for z in [-1.30,1.30]:
 		for x in [-0.87,0.87]:
 			var p := at+heading*Vector3(x,0,z)
-			var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x,24.0 if p.z>=320.0 or (p.x< -80.0 and p.z>=50.0) else 5.0,p.z),Vector3(p.x,-0.5,p.z),4)
+			var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x,24.0 if p.z>=320.0 or (p.x< -80.0 and p.z>=0.0) else 5.0,p.z),Vector3(p.x,-0.5,p.z),4)
 			var hit := space.intersect_ray(ray)
 			samples.append(0.0 if hit.is_empty() else float(hit.position.y))
 	var front := (samples[0]+samples[1])*0.5

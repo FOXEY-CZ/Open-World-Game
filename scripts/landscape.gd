@@ -29,7 +29,7 @@ func _ready() -> void:
 		var d := rng.randf_range(78, 155)
 		var p := Vector3(cos(a) * d, 0, sin(a) * d)
 		# Keep distant trees outside the playable boundary.
-		if absf(p.x) < 84.0 and p.z > -54.0 and p.z < 405.0:
+		if (absf(p.x) < 84.0 and p.z > -54.0 and p.z < 405.0) or (p.x>=-145.0 and p.x< -84.0 and p.z>=-5.0 and p.z<405.0):
 			continue
 		p.y = _hill_height(p.x, p.z)
 		_tree(p, rng.randf_range(5.5, 10.0), i % 3, false)
@@ -42,7 +42,7 @@ func _ready() -> void:
 
 func _hill_height(x: float, z: float) -> float:
 	var outside := Vector2(maxf(absf(x)-85.0,0.0),maxf(maxf(-z-55.0,z-405.0),0.0)).length()
-	var west_outside := Vector2(maxf(maxf(-x-145.0,x+75.0),0.0),maxf(maxf(45.0-z,z-405.0),0.0)).length()
+	var west_outside := Vector2(maxf(maxf(-x-145.0,x+75.0),0.0),maxf(maxf(-5.0-z,z-405.0),0.0)).length()
 	outside = minf(outside,west_outside)
 	var edge := smoothstep(5.0, 55.0, outside)
 	var distant := smoothstep(25.0,95.0,outside)

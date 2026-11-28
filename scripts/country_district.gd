@@ -2,7 +2,12 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 77000.0
+const AREA := 80000.0
+const CEDAR_GLEN_LEVEL := 2.4
+const CEDAR_GLEN_SITE := Rect2(-140,0,60,50)
+const CEDAR_GLEN_DRIVEWAYS := [Rect2(-120,10,13,4),Rect2(-101,10,8,4),Rect2(-120,32,13,4),Rect2(-101,32,8,4)]
+var cedar_glen_house_count := 0
+var cedar_glen_mailbox_count := 0
 const NORTH_MEADOW_SITE := Rect2(-133,64,14,12)
 const NORTH_MEADOW_LEVEL := 3.8
 const NORTH_MEADOW_PATH := Rect2(-119,68,22,4)
@@ -83,7 +88,7 @@ var valley_understory_count := 0
 const VALLEY_LINK_Z := 314.0
 const VALLEY_LINK := Rect2(-110,310,126,8)
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks","Northstar Reservoir","Reservoir Service Station","Dam Inspection Passage","Dam Access Chamber","Northstar Research Station","Northstar Meadows"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks","Northstar Reservoir","Reservoir Service Station","Dam Inspection Passage","Dam Access Chamber","Northstar Research Station","Northstar Meadows","Cedar Glen"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -352,6 +357,7 @@ func build(game_world) -> void:
 	_build_reservoir_understory()
 	_build_dam_district()
 	_build_north_meadows()
+	_build_cedar_glen()
 	_build_valley_understory()
 	_build_listening_post()
 	_build_shelter()
@@ -383,6 +389,12 @@ func driving_surface_at(point: Vector2) -> String:
 		return "gravel"
 	if point.y>=260.0 and point.y<=west_ridge_trail_z(-110.0) and absf(point.x-north_valley_road_x(point.y))<=3.0:
 		return "gravel"
+	if CEDAR_GLEN_SITE.has_point(point):
+		if absf(point.x-cedar_glen_road_x(point.y))<=3.0:
+			return "asphalt"
+		for driveway in CEDAR_GLEN_DRIVEWAYS:
+			if driveway.has_point(point):
+				return "gravel"
 	if NORTH_MEADOW_PATH.has_point(point) or (point.x< -80.0 and point.y>=50.0 and point.y<100.0 and absf(point.x-north_meadow_road_x(point.y))<=3.0):
 		return "gravel"
 	if DAM_PASSAGE_PATH.has_point(point) or (point.x< -80.0 and point.y>=100.0 and point.y<140.0 and absf(point.x-dam_road_x(point.y))<=3.0):
@@ -4358,9 +4370,7 @@ func _build_north_meadows() -> void:
 			_box(Vector3(x,north_meadow_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
 	_box(Vector3(-139.5,north_meadow_height(-139.5,99)+0.2,99),Vector3(0.25,8,2),"#70746a",true)
 	_box(Vector3(-80.5,north_meadow_height(-80.5,99)+0.2,99),Vector3(0.25,8,2),"#70746a",true)
-	for x in range(-136,-80,8):
-		_box(Vector3(x,north_meadow_height(x,50.5)+0.2,50.5),Vector3(8,8,0.25),"#70746a",true)
-	_box(Vector3(-82,north_meadow_height(-82,50.5)+0.2,50.5),Vector3(4,8,0.25),"#70746a",true)
+	# Connect the meadow road to Cedar Glen.
 	# Open scenic picnic clearing, benches and a low timber fence.
 	var y := NORTH_MEADOW_LEVEL
 	for z in [66.5,73.5]:
@@ -4416,6 +4426,95 @@ func _build_north_meadow_details() -> void:
 			north_meadow_rock_count = group.instance_count
 		else:
 			north_meadow_vegetation_count += group.instance_count
+
+
+func cedar_glen_road_x(z: float) -> float:
+	return lerpf(-104.0,north_meadow_road_x(50.0),smoothstep(38.0,50.0,z))
+
+func cedar_glen_height(x: float,z: float) -> float:
+	var base := CEDAR_GLEN_LEVEL
+	var margin := smoothstep(25.0,30.0,absf(x+110.0))
+	base += margin*0.4*sin(z*0.2)
+	return lerpf(base,north_meadow_height(x,50.0),smoothstep(41.0,50.0,z))
+
+func _build_cedar_glen() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-140,-80,2):
+		for z in range(0,50,2):
+			var a := Vector3(x,cedar_glen_height(x,z),z)
+			var b := Vector3(x+2,cedar_glen_height(x+2,z),z)
+			var c := Vector3(x,cedar_glen_height(x,z+2),z+2)
+			var d := Vector3(x+2,cedar_glen_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var tint := Color("#6a8050").lerp(Color("#8d985f"),0.5+0.5*sin(vertex.x*0.19+vertex.z*0.16))
+				if absf(vertex.x-cedar_glen_road_x(vertex.z))<=3.0:
+					tint = Color("#626360")
+				for driveway in CEDAR_GLEN_DRIVEWAYS:
+					if driveway.has_point(Vector2(vertex.x,vertex.z)):
+						tint = Color("#a49a85")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	_research_surface(surface.commit(),"CedarGlenTerrain",4)
+	# Exact six-meter asphalt ribbon sampled from the underlying terrain.
+	var road := SurfaceTool.new()
+	road.begin(Mesh.PRIMITIVE_TRIANGLES)
+	road.set_material(world._material(Color("#626360")))
+	for z in range(0,50,2):
+		var xa := cedar_glen_road_x(z)
+		var xb := cedar_glen_road_x(z+2)
+		var a := Vector3(xa-3,cedar_glen_height(xa-3,z)+0.035,z)
+		var b := Vector3(xa+3,cedar_glen_height(xa+3,z)+0.035,z)
+		var c := Vector3(xb-3,cedar_glen_height(xb-3,z+2)+0.035,z+2)
+		var d := Vector3(xb+3,cedar_glen_height(xb+3,z+2)+0.035,z+2)
+		for vertex in [a,b,c,b,d,c]:
+			road.add_vertex(vertex)
+	road.generate_normals()
+	var road_node := MeshInstance3D.new()
+	road_node.name = "CedarGlenRoad"
+	road_node.mesh = road.commit()
+	add_child(road_node)
+	for x in [-139.5,-80.5]:
+		for z in range(4,49,8):
+			_box(Vector3(x,cedar_glen_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+		_box(Vector3(x,cedar_glen_height(x,49)+0.2,49),Vector3(0.25,8,2),"#70746a",true)
+	for x in range(-136,-80,8):
+		_box(Vector3(x,cedar_glen_height(x,0.5)+0.2,0.5),Vector3(8,8,0.25),"#70746a",true)
+	_box(Vector3(-82,cedar_glen_height(-82,0.5)+0.2,0.5),Vector3(4,8,0.25),"#70746a",true)
+	# Four elevated residential exteriors use the established original house kit.
+	var colors := [Color("#b4b2a1"),Color("#779090"),Color("#a18b78"),Color("#d0c8b7")]
+	var y := CEDAR_GLEN_LEVEL
+	for row in range(2):
+		var z := 12.0+float(row)*22.0
+		for side in [-1,1]:
+			var x := -125.0 if side==-1 else -88.0
+			var index := row*2+(0 if side==-1 else 1)
+			world._house(Vector3(x,y,z),colors[index],-side,index%3)
+			cedar_glen_house_count += 1
+			var mailbox_x := -109.0 if side==-1 else -99.0
+			_box(Vector3(mailbox_x,y+0.53,z+2.7),Vector3(0.12,1.06,0.12),"#655645",true)
+			_box(Vector3(mailbox_x,y+1.12,z+2.7),Vector3(0.42,0.25,0.36),"#676d70")
+			_box(Vector3(mailbox_x+float(side)*0.22,y+1.12,z+2.7),Vector3(0.045,0.16,0.09),"#a05a43")
+			cedar_glen_mailbox_count += 1
+	# Parking pads are separated from the through road.
+	for z in [12.0,34.0]:
+		_box(Vector3(-114,y+0.025,z),Vector3(5,0.05,4),"#a49a85")
+		_box(Vector3(-96,y+0.025,z),Vector3(4,0.05,4),"#a49a85")
+	for z in [2.8,23.0,43.0]:
+		for x in [-135.0,-117.0]:
+			_box(Vector3(x,y+0.55,z),Vector3(0.15,1.1,0.15),"#655645",true)
+		for height in [0.35,0.85]:
+			_box(Vector3(-126,y+height,z),Vector3(18,0.13,0.12),"#87715a")
+	# Village sign is placed away from the driving lane.
+	var sign_y := cedar_glen_height(-112,45)
+	_box(Vector3(-112,sign_y+1.0,45),Vector3(0.12,2.0,0.12),"#676d70",true)
+	_box(Vector3(-112,sign_y+2.0,45),Vector3(3.0,0.7,0.12),"#36594e")
+	_sign_text("CEDAR GLEN",Vector3(-112,sign_y+2.0,45.08),0.0,0.007)
 
 func _update_west_relay_indicator() -> void:
 	if is_instance_valid(west_relay_indicator):
@@ -4824,4 +4923,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=52.0 and p.z<=398.0)
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=2.0 and p.z<=398.0)

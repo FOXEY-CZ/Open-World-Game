@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==26 and country.tree_count==24, "Twenty-six country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==27 and country.tree_count==24, "Twenty-seven country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1078,7 +1078,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==400.0 and country.AREA==77000.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==400.0 and country.AREA==80000.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1748,7 +1748,7 @@ func _run() -> void:
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(west_saved and slot.load_world(session_world) and country.west_relay_found and country.west_relay_remaining==0.0 and touch_player.global_position.x< -120.0, "Western ridge position and relay result restore")
 	var west_invalid: Dictionary = slot.capture(session_world)
-	west_invalid.player.position = [-120.0,11.5,40.0]
+	west_invalid.player.position = [-120.0,11.5,-10.0]
 	_check(not slot.validate(west_invalid,session_world), "Save rejects coordinates outside L-shaped map")
 	_check(is_equal_approx(country.north_valley_height(-110,320),country.west_ridge_height(-110,320)) and country.contains_position(Vector3(-110,6,290)), "Northern valley joins western ridge")
 	var valley_ground_ray := PhysicsRayQueryParameters3D.create(Vector3(-110,24,290),Vector3(-110,-1,290),4)
@@ -1974,6 +1974,22 @@ func _run() -> void:
 	var north_meadow_saved: bool = slot.save_world(session_world)
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(north_meadow_saved and slot.load_world(session_world) and absf(touch_player.global_position.z-70.0)<0.5, "North meadow position restores")
+	_check(is_equal_approx(country.cedar_glen_height(-104,50),country.north_meadow_height(-104,50)) and country.contains_position(Vector3(-104,2.4,20)), "Cedar Glen connects to meadow terrain")
+	var cedar_ground_ray := PhysicsRayQueryParameters3D.create(Vector3(-104,24,20),Vector3(-104,-1,20),4)
+	var cedar_ground_hit: Dictionary = country_space.intersect_ray(cedar_ground_ray)
+	_check(not cedar_ground_hit.is_empty() and absf(cedar_ground_hit.position.y-country.CEDAR_GLEN_LEVEL)<0.03 and country.cedar_glen_house_count==4 and country.cedar_glen_mailbox_count==4, "Cedar Glen road and residential exteriors")
+	var cedar_wall_ray := PhysicsRayQueryParameters3D.create(Vector3(-118,3.8,12),Vector3(-123,3.8,12),1)
+	_check(not country_space.intersect_ray(cedar_wall_ray).is_empty(), "Cedar Glen residential collision")
+	var cedar_seam_x: float = country.north_meadow_road_x(50)
+	var cedar_seam_y: float = country.cedar_glen_height(cedar_seam_x,50)
+	var cedar_seam_ray := PhysicsRayQueryParameters3D.create(Vector3(cedar_seam_x,cedar_seam_y+1.2,51),Vector3(cedar_seam_x,cedar_seam_y+1.2,49),1)
+	_check(country_space.intersect_ray(cedar_seam_ray).is_empty() and country.driving_surface_at(Vector2(-104,20))=="asphalt" and country.driving_surface_at(Vector2(-114,12))=="gravel", "Cedar Glen road and driveways")
+	touch_player.global_position = Vector3(-104,country.CEDAR_GLEN_LEVEL+0.05,20)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var cedar_position_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(14,0.1,290)
+	_check(cedar_position_saved and slot.load_world(session_world) and absf(touch_player.global_position.z-20.0)<0.5, "Cedar Glen player position restores")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
