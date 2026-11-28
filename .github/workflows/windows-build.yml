@@ -290,6 +290,7 @@ jobs:
           test -s visual-capture/222-public-navigation-menu.png
           test -s visual-capture/223-public-navigation-hud.png
           test -s visual-capture/224-mobile-navigation-panel.png
+          test -s visual-capture/225-world-waypoint.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
