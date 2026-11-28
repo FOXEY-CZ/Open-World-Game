@@ -962,6 +962,19 @@ func refresh_taxi_passenger() -> void:
 func taxi_target() -> Vector3:
 	return TAXI_DROPOFF if economy.taxi_stage==2 else TAXI_PICKUP
 
+func taxi_navigation_active() -> bool:
+	return economy.taxi_stage>0 and not custom_waypoint_active and not PUBLIC_DESTINATIONS.has(tracked_place_id) and not can_track_vehicle(tracked_vehicle_id)
+
+func taxi_road_approach() -> Vector2:
+	# The pickup bay lies off the mapped main road. Route to its public approach.
+	return Vector2(-64,43) if economy.taxi_stage==2 else Vector2(0,120)
+
+func navigation_world_target() -> Dictionary:
+	var target := manual_navigation_target()
+	if target.is_empty() and taxi_navigation_active():
+		return {"point":taxi_target(),"label":language.label("Pick up passenger" if economy.taxi_stage==1 else "Drop off passenger"),"height":3.0}
+	return target
+
 func can_start_taxi() -> bool:
 	return economy.can_start_taxi() and bool(owned_vehicles.get(active_vehicle_id,false)) and wanted_level==0
 
@@ -1550,6 +1563,8 @@ func public_road_route() -> PackedVector2Array:
 	elif can_track_vehicle(tracked_vehicle_id):
 		var target: VehicleScript = fleet[tracked_vehicle_id]
 		goal = Vector2(target.global_position.x,target.global_position.z)
+	elif taxi_navigation_active():
+		goal = taxi_road_approach()
 	else:
 		return PackedVector2Array()
 	return road_router.route_for(start,goal)
@@ -1566,7 +1581,7 @@ func manual_navigation_target() -> Dictionary:
 func refresh_navigation_marker() -> void:
 	if not is_instance_valid(navigation_marker):
 		return
-	var target := manual_navigation_target()
+	var target := navigation_world_target()
 	if target.is_empty() or not hud_layer.visible:
 		navigation_marker.hide()
 		return
@@ -1600,6 +1615,8 @@ func refresh_navigation_panel() -> void:
 	var hint := tracked_vehicle_navigation()
 	if hint.is_empty():
 		hint = tracked_place_navigation()
+	if hint.is_empty() and taxi_navigation_active():
+		hint = taxi_progress_text()
 	if hint.is_empty() and arrival_notice_remaining>0.0:
 		hint = language.label("Destination reached")
 	navigation_panel.visible = not hint.is_empty()
