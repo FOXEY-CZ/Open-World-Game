@@ -2,9 +2,9 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 75200.0
+const AREA := 80000.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility","Blackpine Forest","Blackpine Service Station"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility","Blackpine Forest","Blackpine Service Station","Ashfall Rail Depot"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -171,6 +171,15 @@ var west_lookout_seen := false
 var west_forest_count := 0
 var west_lookout_rail_count := 0
 var west_wind: AudioStreamPlayer3D
+const ASHFALL_SITE := Rect2(-140,0,60,80)
+const ASHFALL_YARD := Rect2(-120,10,38,56)
+const ASHFALL_DEPOT_SITE := Rect2(-118,20,12,22)
+const ASHFALL_LEVEL := 4.4
+var ashfall_seen := false
+var ashfall_track_count := 0
+var ashfall_sleeper_count := 0
+var ashfall_wagon_count := 0
+var ashfall_wall_count := 0
 const BLACKPINE_SITE := Rect2(-140,80,60,80)
 const BLACKPINE_STATION_SITE := Rect2(-110,104,12,10)
 const BLACKPINE_STATION_LEVEL := 4.2
@@ -348,6 +357,7 @@ func build(game_world) -> void:
 	_build_blackpine()
 	_build_blackpine_atmosphere()
 	_build_blackpine_station_details()
+	_build_ashfall()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -374,6 +384,8 @@ func driving_surface_at(point: Vector2) -> String:
 	# Latest overlays take precedence; road network remains authoritative.
 	if world.road_network.is_road(point):
 		return "asphalt"
+	if ASHFALL_SITE.has_point(point) and (ASHFALL_YARD.has_point(point) or absf(point.x-ashfall_road_x(point.y))<=3.0):
+		return "gravel"
 	if BLACKPINE_SITE.has_point(point) and absf(point.x-blackpine_road_x(point.y))<=3.0:
 		return "gravel"
 	if GREYWATER_SITE.has_point(point) and absf(point.x-greywater_road_x(point.y))<=3.0:
@@ -656,6 +668,10 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	_update_west_wind(point,on_foot)
 	_update_valley_bird(delta,point,on_foot)
 	_update_blackpine_audio(delta,point,on_foot)
+	if not ashfall_seen and on_foot and ASHFALL_SITE.has_point(Vector2(point.x,point.z)) and point.z<76.0:
+		ashfall_seen = true
+		discovery_name = "Ashfall Rail Depot"
+		discovery_remaining = 5.0
 	if not blackpine_seen and on_foot and BLACKPINE_SITE.has_point(Vector2(point.x,point.z)) and point.z<156.0:
 		blackpine_seen = true
 		discovery_name = "Blackpine Forest"
@@ -719,7 +735,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -758,6 +774,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	greywater_seen = greywater_discovered
 	greywater_signal_found = greywater_signal_read
 	blackpine_seen = blackpine_discovered
+	ashfall_seen = ashfall_discovered
 	blackpine_transmission_found = blackpine_transmission_read
 	blackpine_transmission_remaining = 0.0
 	if is_instance_valid(blackpine_receiver_audio):
@@ -3673,9 +3690,7 @@ func _build_blackpine() -> void:
 	for x in [-139.5,-80.15]:
 		for z in range(84,160,8):
 			_box(Vector3(x,blackpine_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
-	for x in range(-136,-80,8):
-		_box(Vector3(x,blackpine_height(x,80.5)+0.2,80.5),Vector3(8,8,0.25),"#70746a",true)
-	_box(Vector3(-82,blackpine_height(-82,80.5)+0.2,80.5),Vector3(4,8,0.25),"#70746a",true)
+	# Northern edge opens into Ashfall rail yard.
 	# Deterministic forest placement outside the road and station access.
 	var random := RandomNumberGenerator.new()
 	random.seed = 82082
@@ -3741,6 +3756,121 @@ func _build_blackpine() -> void:
 	track.mesh = access.commit()
 	add_child(track)
 	driving_surfaces.append({"rect":Rect2(-128,108,18,2),"kind":"gravel"})
+
+func ashfall_road_x(z: float) -> float:
+	return blackpine_road_x(80.0)+2.0*sin((80.0-z)*0.035)
+
+func ashfall_height(x: float,z: float) -> float:
+	var offset := absf(x-ashfall_road_x(z))
+	var base := 4.0+0.65*sin(x*0.16+z*0.13)*smoothstep(3.0,12.0,offset)
+	var yard_distance := Vector2(maxf(absf(x+101.0)-19.0,0.0),maxf(absf(z-38.0)-28.0,0.0)).length()
+	base = lerpf(ASHFALL_LEVEL,base,smoothstep(0.0,6.0,yard_distance))
+	return lerpf(base,blackpine_height(x,80.0),smoothstep(68.0,80.0,z))
+
+func _build_ashfall() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color.WHITE
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-140,-80,2):
+		for z in range(0,80,2):
+			var a := Vector3(x,ashfall_height(x,z),z)
+			var b := Vector3(x+2,ashfall_height(x+2,z),z)
+			var c := Vector3(x,ashfall_height(x,z+2),z+2)
+			var d := Vector3(x+2,ashfall_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var grass := Color("#555c43").lerp(Color("#74745a"),0.5+0.5*sin(vertex.x*0.21+vertex.z*0.17))
+				var tint := Color("#9b907d").lerp(grass,smoothstep(2.0,4.5,absf(vertex.x-ashfall_road_x(vertex.z))))
+				if ASHFALL_YARD.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#898377").lerp(Color("#706e64"),0.5+0.5*sin(vertex.x*0.7+vertex.z*0.4))
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "AshfallTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.15]:
+		for z in range(4,80,8):
+			_box(Vector3(x,ashfall_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	for x in range(-136,-80,8):
+		_box(Vector3(x,ashfall_height(x,0.5)+0.2,0.5),Vector3(8,8,0.25),"#70746a",true)
+	_box(Vector3(-82,ashfall_height(-82,0.5)+0.2,0.5),Vector3(4,8,0.25),"#70746a",true)
+	# Two static rail sidings, each with ballast, twin rails and batched sleepers.
+	var y := ASHFALL_LEVEL
+	var sleeper_mesh := BoxMesh.new()
+	sleeper_mesh.size = Vector3(2.45,0.10,0.24)
+	sleeper_mesh.material = world._material(Color("#655645"))
+	var sleepers := MultiMesh.new()
+	sleepers.transform_format = MultiMesh.TRANSFORM_3D
+	sleepers.mesh = sleeper_mesh
+	sleepers.instance_count = 132
+	var index := 0
+	for x in [-101.0,-91.0]:
+		_box(Vector3(x,y+0.025,38),Vector3(3.3,0.05,52),"#77766d")
+		for side in [-1.0,1.0]:
+			_box(Vector3(x+side*0.76,y+0.13,38),Vector3(0.075,0.12,52),"#875c45")
+			_box(Vector3(x+side*0.76,y+0.20,38),Vector3(0.055,0.025,52),"#727779")
+		for i in range(66):
+			sleepers.set_instance_transform(index,Transform3D(Basis.IDENTITY,Vector3(x,y+0.075,12.4+float(i)*0.78)))
+			index += 1
+		for z in [12.5,63.5]:
+			_box(Vector3(x,y+0.45,z),Vector3(2.1,0.75,0.24),"#454b4d",true)
+		ashfall_track_count += 1
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "AshfallSleepers"
+	batch.multimesh = sleepers
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	ashfall_sleeper_count = index
+	# Walk-in depot shed, west entrance faces the gravel approach.
+	_box(Vector3(-112,y+0.025,31),Vector3(12,0.05,22),"#a5a29a")
+	for spec in [[Vector3(-112,y+2,20),Vector3(12,4,0.25)],[Vector3(-112,y+2,42),Vector3(12,4,0.25)],[Vector3(-106,y+2,31),Vector3(0.25,4,22)],[Vector3(-118,y+2,24.5),Vector3(0.25,4,9)],[Vector3(-118,y+2,37.5),Vector3(0.25,4,9)],[Vector3(-118,y+3.55,31),Vector3(0.25,0.9,4)]]:
+		_box(spec[0],spec[1],"#8b8b7e",true)
+		ashfall_wall_count += 1
+	_box(Vector3(-112,y+4.18,31),Vector3(12.7,0.36,22.7),"#454b4d",true)
+	_sign_text("ASHFALL RAIL DEPOT",Vector3(-118.16,y+3.58,31),-PI*0.5,0.007)
+	for z in [24.0,38.0]:
+		_box(Vector3(-106.5,y+0.9,z),Vector3(0.8,1.8,2.4),"#676d70",true)
+	# Three stationary freight wagons; wheel assemblies and roof details are visual.
+	_ashfall_wagon(-101,24,"#875c45")
+	_ashfall_wagon(-101,43,"#676d70")
+	_ashfall_wagon(-91,38,"#655645")
+	var access := SurfaceTool.new()
+	access.begin(Mesh.PRIMITIVE_TRIANGLES)
+	access.set_material(world._material(Color("#8c8370")))
+	for x in range(-130,-118,2):
+		for v in [Vector2(x,28),Vector2(x+2,28),Vector2(x,34),Vector2(x+2,28),Vector2(x+2,34),Vector2(x,34)]:
+			access.add_vertex(Vector3(v.x,ashfall_height(v.x,v.y)+0.04,v.y))
+	access.generate_normals()
+	var spur := MeshInstance3D.new()
+	spur.name = "AshfallDepotAccess"
+	spur.mesh = access.commit()
+	add_child(spur)
+	driving_surfaces.append({"rect":Rect2(-130,28,12,6),"kind":"gravel"})
+
+func _ashfall_wagon(x: float,z: float,color: String) -> void:
+	var y := ASHFALL_LEVEL
+	var base := _box(Vector3(x,y+0.65,z),Vector3(2.7,0.65,11.0),"#454b4d",true)
+	base.name = "AshfallWagon%d" % ashfall_wagon_count
+	_box(Vector3(x,y+1.95,z),Vector3(2.75,2.4,10.6),color,true)
+	_box(Vector3(x,y+3.23,z),Vector3(2.9,0.18,10.8),"#454b4d")
+	for side in [-1.0,1.0]:
+		for dz in [-4.3,-2.15,0.0,2.15,4.3]:
+			_box(Vector3(x+side*1.40,y+1.95,z+dz),Vector3(0.075,2.36,0.12),"#676d70")
+		for dz in [-3.9,-2.5,2.5,3.9]:
+			_yard_cylinder(Vector3(x+side*0.79,y+0.43,z+dz),0.31,0.16,"#292e31",true)
+	ashfall_wagon_count += 1
 
 func _build_blackpine_station_details() -> void:
 	var y := BLACKPINE_STATION_LEVEL
@@ -4716,4 +4846,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=82.0 and p.z<=398.0)
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=2.0 and p.z<=398.0)

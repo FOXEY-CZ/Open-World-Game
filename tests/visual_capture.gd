@@ -1086,6 +1086,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("175-blackpine-transmission.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-129,17,65)
+	quality_camera.look_at(Vector3(-103,5,30))
+	if not await _save_frame(folder.path_join("176-ashfall-overview.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-126,7.1,33)
+	quality_camera.look_at(Vector3(-112,6.2,31))
+	if not await _save_frame(folder.path_join("177-ashfall-depot.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-95,8.5,58)
+	quality_camera.look_at(Vector3(-101,6.5,33))
+	if not await _save_frame(folder.path_join("178-ashfall-freight-wagons.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

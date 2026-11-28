@@ -80,6 +80,7 @@ const CZECH := {
 	"E: inspect Blackpine receiver": "E: prozkoumat přijímač Blackpine",
 	"Inspect the reservoir console first": "Nejprve prozkoumej terminál přehrady",
 	"Blackpine transmission: Archive recovered. The last delivery was diverted to the abandoned Ashfall rail depot. Do not follow the lights after midnight.": "Vysílání Blackpine: Archiv obnoven. Poslední zásilka byla odkloněna do opuštěného železničního depa Ashfall. Po půlnoci nesleduj světla.",
+	"Ashfall Rail Depot": "Železniční depo Ashfall",
 	"Blackpine Forest": "Les Blackpine",
 	"Blackpine Service Station": "Servisní stanice Blackpine",
 	"Greywater Dam Facility": "Technická budova přehrady Greywater",

@@ -241,6 +241,9 @@ jobs:
           test -s visual-capture/173-blackpine-maintenance-bench.png
           test -s visual-capture/174-blackpine-receiver.png
           test -s visual-capture/175-blackpine-transmission.png
+          test -s visual-capture/176-ashfall-overview.png
+          test -s visual-capture/177-ashfall-depot.png
+          test -s visual-capture/178-ashfall-freight-wagons.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
