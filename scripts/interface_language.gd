@@ -131,6 +131,8 @@ const CZECH := {
 	"Work overview": "Přehled práce",
 	"Accept taxi trip": "Přijmout taxi zakázku",
 	"Taxi jobs": "Taxi zakázky",
+	"Taxi rating": "Hodnocení taxi",
+	"Clean ride bonus": "Bonus za jízdu bez poškození",
 	"Choose a passenger route.": "Vyber trasu cestujícího.",
 	"West turnaround": "Západní obratiště",
 	"Taxi trip complete": "Taxi jízda dokončena",

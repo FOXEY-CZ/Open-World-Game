@@ -1635,6 +1635,13 @@ func _capture() -> void:
 	if session.world.taxi_animation_kind!=2 or not await _save_frame(folder.path_join("245-taxi-exiting.png")):
 		quit(1)
 		return
+	session.world.advance_taxi_animation(0.7)
+	session.pause_game()
+	session.show_inventory()
+	session.show_work_overview()
+	if not await _save_frame(folder.path_join("246-taxi-rating.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

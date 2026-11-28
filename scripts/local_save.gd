@@ -116,7 +116,18 @@ func validate(data: Variant, world) -> bool:
 	if not taxi_id is String or not world.economy.TAXI_JOBS.has(taxi_id) or (int(economy.get("taxi_stage",0))==0 and taxi_id!="rest_town"):
 		return false
 	var trip_count := int(economy.get("taxi_trips",0))
-	if not _integer(economy.get("taxi_earnings",trip_count*55),trip_count*25,trip_count*55) or int(economy.get("taxi_earnings",trip_count*55))%5!=0:
+	if not _integer(economy.get("taxi_earnings",trip_count*55),trip_count*25,trip_count*65) or int(economy.get("taxi_earnings",trip_count*55))%5!=0:
+		return false
+	if not _integer(economy.get("taxi_rated_trips",0),0,trip_count):
+		return false
+	var rated := int(economy.get("taxi_rated_trips",0))
+	if not _integer(economy.get("taxi_stars_total",0),rated,rated*5):
+		return false
+	if not _number(economy.get("taxi_damage",0.0),0.0,100.0) or not _number(economy.get("taxi_last_condition",-1.0),-1.0,100.0):
+		return false
+	var last_condition := float(economy.get("taxi_last_condition",-1.0))
+	var damage := float(economy.get("taxi_damage",0.0))
+	if (last_condition<0.0 and last_condition!=-1.0) or (last_condition==-1.0 and damage!=0.0) or (int(economy.get("taxi_stage",0))!=2 and (last_condition!=-1.0 or damage!=0.0)):
 		return false
 	var delivery_id: Variant = economy.get("delivery_id","meadows")
 	if not delivery_id is String or not world.economy.DELIVERY_JOBS.has(delivery_id) or (not economy.get("delivery_active",false) and delivery_id!="meadows"):
