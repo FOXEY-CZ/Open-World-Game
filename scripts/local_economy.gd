@@ -8,6 +8,7 @@ const DELIVERY_REWARD := 25
 const MAX_DELIVERIES := 100000
 const ITEM_DURATION := {"water":20.0,"snack":40.0,"flashlight_batteries":90.0}
 var delivery_active := false
+var parcel_in_trunk := false
 var deliveries_completed := 0
 var sprint_bonus_remaining := 0.0
 var light_bonus_remaining := 0.0
@@ -52,22 +53,31 @@ func accept_delivery() -> bool:
 	if not can_accept_delivery():
 		return false
 	delivery_active = true
+	parcel_in_trunk = false
+	return true
+
+func transfer_parcel() -> bool:
+	if not delivery_active:
+		return false
+	parcel_in_trunk = not parcel_in_trunk
 	return true
 
 func complete_delivery() -> bool:
-	if not delivery_active or deliveries_completed>=MAX_DELIVERIES or cash>MAX_CASH-DELIVERY_REWARD:
+	if not delivery_active or parcel_in_trunk or deliveries_completed>=MAX_DELIVERIES or cash>MAX_CASH-DELIVERY_REWARD:
 		return false
 	delivery_active = false
+	parcel_in_trunk = false
 	deliveries_completed += 1
 	cash += DELIVERY_REWARD
 	return true
 
 func snapshot() -> Dictionary:
-	return {"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"deliveries_completed":deliveries_completed,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
+	return {"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
 
 func restore(data: Dictionary) -> void:
 	cash = int(data.get("cash",START_CASH))
 	delivery_active = bool(data.get("delivery_active",false))
+	parcel_in_trunk = delivery_active and bool(data.get("parcel_in_trunk",false))
 	deliveries_completed = int(data.get("deliveries_completed",0))
 	sprint_bonus_remaining = float(data.get("sprint_bonus_remaining",0.0))
 	light_bonus_remaining = float(data.get("light_bonus_remaining",0.0))

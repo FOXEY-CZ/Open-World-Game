@@ -248,6 +248,8 @@ jobs:
           test -s visual-capture/180-cedar-market-purchase.png
           test -s visual-capture/181-market-delivery-menu.png
           test -s visual-capture/182-market-parcel-drop.png
+          test -s visual-capture/183-carried-parcel.png
+          test -s visual-capture/184-first-person-parcel.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

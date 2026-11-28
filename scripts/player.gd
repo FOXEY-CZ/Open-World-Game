@@ -24,6 +24,9 @@ var water_depth := 0.0
 var flashlight: SpotLight3D
 var flashlight_on := false
 var supply_sprint_bonus := false
+var parcel_carried := false
+var parcel_third: Node3D
+var parcel_first: Node3D
 var saved_collision_layer := 1
 var saved_collision_mask := 1
 
@@ -68,6 +71,8 @@ func _ready() -> void:
 	first_camera = Camera3D.new()
 	first_camera.fov = 80.0
 	pivot.add_child(first_camera)
+	parcel_third = _make_parcel(avatar.torso,Vector3(0,0.12,-0.39))
+	parcel_first = _make_parcel(pivot,Vector3(0,-0.49,-0.72))
 	_apply_camera()
 	if DisplayServer.get_name() != "headless" and not DisplayServer.is_touchscreen_available():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -96,8 +101,37 @@ func toggle_camera() -> void:
 	first_person = not first_person
 	_apply_camera()
 
+func _make_parcel(parent: Node3D,at: Vector3) -> Node3D:
+	var root := Node3D.new()
+	root.name = "DeliveryParcel"
+	parent.add_child(root)
+	root.position = at
+	for spec in [[Vector3.ZERO,Vector3(0.39,0.25,0.31),Color("#a78155")],[Vector3(0,0.127,0),Vector3(0.075,0.005,0.31),Color("#d3b88a")],[Vector3(0,-0.02,-0.157),Vector3(0.16,0.08,0.005),Color("#e8e2d2")]]:
+		var mesh := BoxMesh.new()
+		mesh.size = spec[1]
+		var material := StandardMaterial3D.new()
+		material.albedo_color = spec[2]
+		material.roughness = 0.9
+		mesh.material = material
+		var node := MeshInstance3D.new()
+		node.mesh = mesh
+		node.position = spec[0]
+		root.add_child(node)
+	root.hide()
+	return root
+
+func set_parcel_carried(value: bool) -> void:
+	parcel_carried = value
+	if is_instance_valid(avatar):
+		avatar.carrying_parcel = value and not driving
+	if is_instance_valid(parcel_third):
+		parcel_third.visible = value and not driving and not first_person
+	if is_instance_valid(parcel_first):
+		parcel_first.visible = value and not driving and first_person
+
 func _apply_camera() -> void:
 	avatar.visible = not first_person
+	set_parcel_carried(parcel_carried)
 	pivot.rotation.x = pitch
 	if first_person:
 		first_camera.make_current()
@@ -113,6 +147,7 @@ func set_driving(active: bool) -> void:
 	if driving == active:
 		return
 	driving = active
+	set_parcel_carried(parcel_carried)
 	flashlight.visible = flashlight_on and not driving
 	velocity = Vector3.ZERO
 	touch_move = Vector2.ZERO

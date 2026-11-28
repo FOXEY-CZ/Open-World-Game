@@ -511,15 +511,35 @@ func apply_supply_bonuses() -> void:
 	player.supply_sprint_bonus = economy.sprint_bonus_remaining>0.0
 	player.flashlight.spot_range = 25.0 if economy.light_bonus_remaining>0.0 else 18.0
 
+func refresh_parcel_visual() -> void:
+	player.set_parcel_carried(economy.delivery_active and not economy.parcel_in_trunk)
+
 func accept_market_delivery() -> bool:
-	return session!=null and session.menu_state=="market" and can_trade_at_market() and economy.accept_delivery()
+	if session==null or session.menu_state!="market" or not can_trade_at_market() or not economy.accept_delivery():
+		return false
+	refresh_parcel_visual()
+	return true
+
+func can_transfer_parcel() -> bool:
+	if not economy.delivery_active or player.driving or absf(car.speed)>0.8:
+		return false
+	var local := car.to_local(player.global_position)
+	return absf(local.x)<1.55 and local.z>2.2 and local.z<3.8 and absf(local.y)<0.9
+
+func transfer_parcel() -> bool:
+	if not can_transfer_parcel() or not economy.transfer_parcel():
+		return false
+	refresh_parcel_visual()
+	interaction_message = "Parcel stored in trunk" if economy.parcel_in_trunk else "Parcel retrieved"
+	return true
 
 func can_deliver_market_package() -> bool:
-	return economy.delivery_active and not player.driving and player.global_position.distance_to(country.MARKET_DELIVERY_POINT)<2.0 and absf(player.global_position.y-country.NORTH_MEADOW_LEVEL)<0.6
+	return economy.delivery_active and not economy.parcel_in_trunk and not player.driving and player.global_position.distance_to(country.MARKET_DELIVERY_POINT)<2.0 and absf(player.global_position.y-country.NORTH_MEADOW_LEVEL)<0.6
 
 func deliver_market_package() -> bool:
 	if not can_deliver_market_package() or not economy.complete_delivery():
 		return false
+	refresh_parcel_visual()
 	interaction_message = "Delivery complete: $25"
 	return true
 
@@ -565,6 +585,9 @@ func interact_vehicle() -> bool:
 		return false
 	if absf(car.speed) > 0.8:
 		return false
+	if economy.delivery_active and not economy.parcel_in_trunk:
+		economy.transfer_parcel()
+		refresh_parcel_visual()
 	player.set_driving(true)
 	car.set_occupied(true)
 	interaction_message = ""
@@ -646,7 +669,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not deliver_market_package() and not open_market() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
+		if not deliver_market_package() and not transfer_parcel() and not open_market() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
 			interact_vehicle()
 	if not startup_check:
 		return
@@ -688,7 +711,9 @@ func refresh_hud() -> void:
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		hud.text += " | $%d" % economy.cash
 		if economy.delivery_active:
-			hud.text += "\n"+language.label("Delivery: Northstar Meadows")
+			hud.text += "\n"+language.label("Delivery: Northstar Meadows")+" | "+language.label("Parcel in trunk" if economy.parcel_in_trunk else "Parcel carried")
+			if can_transfer_parcel():
+				hud.text += " | "+language.label(("Retrieve parcel" if economy.parcel_in_trunk else "Store parcel") if touch_mode() else ("E: retrieve parcel" if economy.parcel_in_trunk else "E: store parcel"))
 			if can_deliver_market_package():
 				hud.text += " | "+language.label("Deliver package" if touch_mode() else "E: deliver package")
 		if economy.sprint_bonus_remaining>0.0:

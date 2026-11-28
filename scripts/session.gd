@@ -214,6 +214,7 @@ func _inventory_text() -> String:
 		lines.append(language.label("Inventory empty"))
 	if world.economy.delivery_active:
 		lines.append(language.label("Delivery: Northstar Meadows"))
+		lines.append(language.label("Parcel in trunk" if world.economy.parcel_in_trunk else "Parcel carried"))
 	return "\n".join(lines)
 
 func show_inventory(note: String = "") -> void:

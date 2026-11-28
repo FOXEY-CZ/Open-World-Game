@@ -2138,6 +2138,41 @@ func _run() -> void:
 	var completed_delivery_saved: bool = slot.save_world(session_world)
 	session_world.economy.restore({})
 	_check(completed_delivery_saved and slot.load_world(session_world) and session_world.economy.cash==117 and session_world.economy.deliveries_completed==1 and not session_world.economy.delivery_active, "Completed delivery and earnings persist")
+	_check(session_world.economy.accept_delivery(), "Parcel test starts new contract")
+	session_world.refresh_parcel_visual()
+	_check(touch_player.parcel_carried and touch_player.avatar.carrying_parcel and not session_world.economy.parcel_in_trunk, "Accepted parcel has carried visual")
+	_check(not session_world.transfer_parcel(), "Trunk transfer rejected away from vehicle")
+	touch_car.global_position = Vector3(-104,2.42,20)
+	touch_car.rotation.y = 0.0
+	touch_car.speed = 0.0
+	touch_car.velocity = Vector3.ZERO
+	touch_player.global_position = Vector3(-104,2.45,23.1)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.can_transfer_parcel() and session_world.transfer_parcel() and session_world.economy.parcel_in_trunk and not touch_player.parcel_carried, "Parcel stored at rear of stopped car")
+	var parcel_saved: bool = slot.save_world(session_world)
+	session_world.economy.parcel_in_trunk = false
+	_check(parcel_saved and slot.load_world(session_world) and session_world.economy.parcel_in_trunk and not touch_player.parcel_carried, "Trunk cargo state persists")
+	touch_player.global_position = country.MARKET_DELIVERY_POINT+Vector3.UP*0.05
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(not session_world.deliver_market_package(), "Delivery rejected while parcel remains in car")
+	touch_player.global_position = touch_car.to_global(Vector3(0,0.05,3.1))
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.transfer_parcel() and touch_player.parcel_carried and not session_world.economy.parcel_in_trunk, "Parcel retrieved from trunk")
+	var parcel_invalid: Dictionary = slot.capture(session_world)
+	parcel_invalid.economy.delivery_active = false
+	parcel_invalid.economy.parcel_in_trunk = true
+	_check(not slot.validate(parcel_invalid,session_world), "Save rejects orphaned trunk cargo")
+	parcel_invalid = slot.capture(session_world)
+	parcel_invalid.economy.erase("parcel_in_trunk")
+	_check(slot.validate(parcel_invalid,session_world), "Legacy active delivery defaults to carried parcel")
+	touch_player.global_position = touch_car.to_global(Vector3(1.7,0.05,0))
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.interact_vehicle() and session_world.economy.parcel_in_trunk and not touch_player.parcel_carried, "Entering car automatically stores parcel")
+	_check(session_world.interact_vehicle() and not touch_player.driving and session_world.economy.parcel_in_trunk, "Leaving car keeps parcel in trunk")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

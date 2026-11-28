@@ -1117,6 +1117,23 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("182-market-parcel-drop.png")):
 		quit(1)
 		return
+	session.world.player.global_position = Vector3(-120,3.85,70)
+	session.world.player.rotation.y = 0.0
+	session.world.player.first_person = false
+	session.world.player._apply_camera()
+	session.world.refresh_parcel_visual()
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(-118.4,5.1,67.8)
+	quality_camera.look_at(Vector3(-120,5.0,70))
+	if not await _save_frame(folder.path_join("183-carried-parcel.png")):
+		quit(1)
+		return
+	session.world.player.first_person = true
+	session.world.player.pitch = -0.3
+	session.world.player._apply_camera()
+	if not await _save_frame(folder.path_join("184-first-person-parcel.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

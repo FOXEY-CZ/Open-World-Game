@@ -31,6 +31,8 @@ func button_rects(view: Vector2, driving: bool) -> Dictionary:
 	return result
 
 func _label(id: String) -> String:
+	if id=="interact" and world.can_transfer_parcel():
+		return world.language.label("Retrieve parcel" if world.economy.parcel_in_trunk else "Store parcel")
 	if id=="interact" and world.can_deliver_market_package():
 		return world.language.label("Deliver package")
 	if id=="interact" and world.can_trade_at_market():
