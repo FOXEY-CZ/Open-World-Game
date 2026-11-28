@@ -543,7 +543,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
+		if not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
 			interact_vehicle()
 	if not startup_check:
 		return
@@ -609,6 +609,10 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label("Open signal chamber" if touch_mode() else "E: open signal chamber")
 		elif not country.signal_door_open and not country.mine_report_found and not player.driving and player.global_position.distance_to(Vector3(66,-1.95,294.15))<1.8:
 			hud.text += "\n"+language.label("Read the inspection log first")
+		if country.can_inspect_west_relay(player.global_position,not player.driving):
+			hud.text += "\n"+language.label("Inspect western relay" if touch_mode() else "E: inspect western relay")
+		if country.west_relay_remaining>0.0:
+			hud.text += "\n"+language.label(country.WEST_RELAY_TEXT)
 		if country.can_analyze_observatory(player.global_position,not player.driving):
 			hud.text += "\n"+language.label("Analyze signal" if touch_mode() else "E: analyze signal")
 		elif not country.signal_event_done and not player.driving and player.global_position.distance_to(country.OBSERVATORY_TERMINAL)<1.9:
