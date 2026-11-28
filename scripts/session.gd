@@ -411,6 +411,8 @@ func show_navigation() -> void:
 		var id: String = key
 		var destination: Dictionary = world.PUBLIC_DESTINATIONS[id]
 		var label: String = language.label(destination.label)
+		if id==world.suggested_place_id:
+			label = language.label("NPC recommendation")+": "+label
 		var suffix: String = language.label("Selected") if world.tracked_place_id==id else world.navigation_to(destination.point)
 		_button("%s — %s" % [label,suffix],func(): select_destination(id),world.tracked_place_id==id)
 	_button("Public map",show_public_map)
