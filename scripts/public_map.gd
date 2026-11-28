@@ -2,13 +2,15 @@ extends Control
 ## North-up schematic of the public town area, using authored world coordinates.
 const BOUNDS := Rect2(-140,-49,220,194)
 const MAP_SIZE := Vector2(400,330)
+const PICK_RADIUS := 18.0
+signal destination_pressed(id: String)
 var world
 var font: Font
 
 func configure(game_world) -> void:
 	world = game_world
 	custom_minimum_size = MAP_SIZE
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	font = ThemeDB.fallback_font
 	queue_redraw()
 
@@ -21,6 +23,33 @@ func map_rect() -> Rect2:
 func map_point(point: Vector2) -> Vector2:
 	var rect := map_rect()
 	return rect.position+(point-BOUNDS.position)/BOUNDS.size*rect.size
+
+func destination_at(local_position: Vector2) -> String:
+	if not is_instance_valid(world) or not map_rect().has_point(local_position):
+		return ""
+	var best := ""
+	var best_distance := PICK_RADIUS
+	for key in world.PUBLIC_DESTINATIONS:
+		var id: String = key
+		var point: Vector3 = world.PUBLIC_DESTINATIONS[id].point
+		var distance := local_position.distance_to(map_point(Vector2(point.x,point.z)))
+		if distance<best_distance:
+			best = id
+			best_distance = distance
+	return best
+
+func _gui_input(event: InputEvent) -> void:
+	var at := Vector2.ZERO
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:
+		at = event.position
+	elif event is InputEventScreenTouch and event.pressed:
+		at = event.position
+	else:
+		return
+	var id := destination_at(at)
+	if not id.is_empty():
+		destination_pressed.emit(id)
+	accept_event()
 
 func contains_world(point: Vector3) -> bool:
 	return BOUNDS.has_point(Vector2(point.x,point.z))
