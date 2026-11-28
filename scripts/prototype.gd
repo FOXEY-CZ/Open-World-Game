@@ -715,6 +715,25 @@ func nearby_pedestrian() -> PedestrianScript:
 	return closest
 
 const PAINT_PRICE := 25
+const ENGINE_PRICE := 90
+const WHEEL_PRICES := {"factory":15,"sport":35,"trail":45}
+
+func buy_engine_upgrade() -> bool:
+	if session==null or session.menu_state!="workshop_tuning" or not can_use_workshop() or car.engine_upgrade or economy.cash<ENGINE_PRICE:
+		return false
+	if not car.set_engine_upgrade(true):
+		return false
+	economy.cash -= ENGINE_PRICE
+	return true
+
+func buy_vehicle_wheels(id: String) -> bool:
+	if session==null or session.menu_state!="workshop_tuning" or not can_use_workshop() or not WHEEL_PRICES.has(id) or id==car.wheel_style:
+		return false
+	var price := int(WHEEL_PRICES[id])
+	if economy.cash<price or not car.set_wheel_style(id):
+		return false
+	economy.cash -= price
+	return true
 
 func can_use_workshop() -> bool:
 	var p: Vector3 = car.global_position

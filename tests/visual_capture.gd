@@ -1383,6 +1383,12 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("212-pineway-workshop.png")):
 		quit(1)
 		return
+	session.world.car.set_wheel_style("sport")
+	quality_camera.global_position = Vector3(40.9,1.3,88.5)
+	quality_camera.look_at(Vector3(43.2,0.55,89.3))
+	if not await _save_frame(folder.path_join("213-sport-wheel-detail.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

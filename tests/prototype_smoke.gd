@@ -1296,7 +1296,7 @@ func _run() -> void:
 	var elevated_save: bool = slot.save_world(session_world)
 	touch_player.global_position = Vector3(0,0.05,110)
 	_check(elevated_save and slot.load_world(session_world) and touch_player.global_position.y>1.2 and absf(touch_player.global_position.x-50.0)<0.1, "Local save restores elevated player ground height")
-	_check(country.driving_surface_at(Vector2(0,100))=="asphalt" and country.driving_surface_at(Vector2(21,80))=="asphalt" and country.driving_surface_at(Vector2(-32,77.4))=="gravel" and country.driving_surface_at(Vector2(-32,100))=="soil" and country.driving_surface_at(Vector2(40,100))=="grass" and country.driving_surface_at(Vector2(34,120))=="concrete", "Rural surface classification matches authored ground")
+	_check(country.driving_surface_at(Vector2(0,100))=="asphalt" and country.driving_surface_at(Vector2(18,80))=="asphalt" and country.driving_surface_at(Vector2(21,80))=="concrete" and country.driving_surface_at(Vector2(-32,77.4))=="gravel" and country.driving_surface_at(Vector2(-32,100))=="soil" and country.driving_surface_at(Vector2(40,100))=="grass" and country.driving_surface_at(Vector2(34,120))=="concrete", "Rural surface classification matches authored ground")
 	# Measure actual braking on a clear flat meadow lane and main road.
 	session_world.weather.automatic = false
 	session_world.weather.set_weather("Clear",true)
@@ -2781,6 +2781,27 @@ func _run() -> void:
 	_check(not slot.validate(painted_snapshot,session_world), "Unknown saved paint rejected")
 	session._go_back()
 	_check(session.menu_state=="playing", "Workshop back resumes game")
+	_check(not session_world.buy_engine_upgrade(), "Engine purchase requires tuning menu")
+	_check(session_world.open_workshop(), "Workshop reopens for tuning")
+	session.show_workshop_tuning()
+	session_world.economy.cash = 200
+	var stock_speed: float = painting_car.profile_max_speed()
+	var stock_accel: float = painting_car.profile_acceleration()
+	var stock_fuel_rate: float = painting_car.profile_fuel_rate()
+	_check(session.buy_engine() and painting_car.engine_upgrade and session_world.economy.cash==110, "Engine upgrade charged once")
+	_check(is_equal_approx(painting_car.profile_max_speed(),stock_speed*1.12) and is_equal_approx(painting_car.profile_acceleration(),stock_accel*1.20) and is_equal_approx(painting_car.profile_fuel_rate(),stock_fuel_rate*1.15), "Engine changes physical performance and consumption")
+	_check(not session.buy_engine() and session_world.economy.cash==110, "Duplicate engine upgrade rejected")
+	_check(session.buy_wheels("sport") and painting_car.wheel_style=="sport" and painting_car.wheel_style_parts[0].visible and session_world.economy.cash==75, "Sport wheels change visible rim spokes")
+	var previous_gravel: float = painting_car.profile_surface_grip("gravel")
+	_check(session.buy_wheels("trail") and painting_car.profile_surface_grip("gravel")>previous_gravel and painting_car.profile_surface_grip("asphalt")<1.0 and session_world.economy.cash==30, "Trail wheels improve gravel grip with paved tradeoff")
+	_check(not session.buy_wheels("trail") and not session.buy_wheels("sport") and session_world.economy.cash==30, "Duplicate or unaffordable wheels refused")
+	var tuned_snapshot: Dictionary = slot.capture(session_world)
+	_check(tuned_snapshot.car.engine_upgrade and tuned_snapshot.car.wheel_style=="trail" and slot.validate(tuned_snapshot,session_world), "Per-car tuning serialized")
+	tuned_snapshot.car.wheel_style = "invalid"
+	_check(not slot.validate(tuned_snapshot,session_world), "Invalid wheel style rejected by save validation")
+	session._go_back()
+	_check(session.menu_state=="workshop", "Tuning submenu returns to workshop")
+	session._go_back()
 	painting_car.set_occupied(false)
 	touch_player.set_driving(false)
 	for suffix in ["",".bak",".tmp"]:

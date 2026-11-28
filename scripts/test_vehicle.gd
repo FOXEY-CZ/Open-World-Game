@@ -8,6 +8,28 @@ var fuel := 100.0
 var condition := 100.0
 const VEHICLE_PROFILES := {"standard":{"label":"Pineway Classic","speed":15.0,"acceleration":5.0,"fuel_rate":0.012,"gravel":1.0,"color":"#315b68"},"sport":{"label":"Pineway Sprint","speed":19.0,"acceleration":6.8,"fuel_rate":0.017,"gravel":0.88,"color":"#a63c32"},"trail":{"label":"Pineway Trail","speed":13.0,"acceleration":4.6,"fuel_rate":0.014,"gravel":1.22,"color":"#66764e"}}
 var vehicle_profile := "standard"
+const WHEEL_STYLES := ["factory","sport","trail"]
+var engine_upgrade := false
+var wheel_style := "factory"
+var wheel_rims: Array[MeshInstance3D] = []
+var wheel_style_parts: Array[Node3D] = []
+
+func set_engine_upgrade(enabled: bool) -> bool:
+	if traffic_visual:
+		return false
+	engine_upgrade = enabled
+	return true
+
+func set_wheel_style(id: String) -> bool:
+	if traffic_visual or not WHEEL_STYLES.has(id):
+		return false
+	wheel_style = id
+	for rim in wheel_rims:
+		rim.material_override = _material(Color("#353a40") if id=="sport" else (Color("#827b67") if id=="trail" else Color("#a4a8aa")))
+	for part in wheel_style_parts:
+		part.visible = id=="sport"
+	set_road_conditions(road_wetness,visibility_loss,road_snow,driving_surface)
+	return true
 var sport_trim: Node3D
 var trail_trim: Node3D
 
@@ -15,18 +37,20 @@ func profile_label() -> String:
 	return str(VEHICLE_PROFILES[vehicle_profile].label)
 
 func profile_max_speed() -> float:
-	return float(VEHICLE_PROFILES[vehicle_profile].speed)
+	return float(VEHICLE_PROFILES[vehicle_profile].speed)*(1.12 if engine_upgrade else 1.0)
 
 func profile_acceleration() -> float:
-	return float(VEHICLE_PROFILES[vehicle_profile].acceleration)
+	return float(VEHICLE_PROFILES[vehicle_profile].acceleration)*(1.20 if engine_upgrade else 1.0)
 
 func profile_fuel_rate() -> float:
-	return float(VEHICLE_PROFILES[vehicle_profile].fuel_rate)
+	return float(VEHICLE_PROFILES[vehicle_profile].fuel_rate)*(1.15 if engine_upgrade else 1.0)
 
 func profile_surface_grip(surface: String) -> float:
 	var base := float(SURFACE_GRIP.get(surface,1.0))
 	if surface in ["gravel","soil","grass"]:
 		base *= float(VEHICLE_PROFILES[vehicle_profile].gravel)
+	if wheel_style=="trail":
+		base *= 1.15 if surface in ["gravel","soil","grass"] else 0.96
 	return minf(1.0,base)
 
 func set_vehicle_profile(id: String) -> bool:
@@ -562,6 +586,19 @@ func _wheel(parent: Node3D, side: float) -> void:
 		instance.rotation.z = PI*0.5
 		instance.position.x = side*0.128 if i == 1 else 0.0
 		parent.add_child(instance)
+		if i==1 and not traffic_visual:
+			wheel_rims.append(instance)
+	if not traffic_visual:
+		var spokes := Node3D.new()
+		spokes.position.x = side*0.145
+		parent.add_child(spokes)
+		for index in range(5):
+			var spoke := Node3D.new()
+			spoke.rotation.x = float(index)*TAU/5.0
+			spokes.add_child(spoke)
+			_box(spoke,Vector3(0,0.085,0),Vector3(0.018,0.15,0.045),Color("#c8c9ca"))
+		spokes.hide()
+		wheel_style_parts.append(spokes)
 
 func set_occupied(active: bool) -> void:
 	occupied = active
