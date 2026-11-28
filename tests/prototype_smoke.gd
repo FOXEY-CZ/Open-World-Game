@@ -2238,6 +2238,24 @@ func _run() -> void:
 	touch_player.velocity = Vector3.ZERO
 	await _frames(12)
 	_check(session_world.deliver_market_package() and session_world.economy.cash==delivery_cash_before+105, "Forest cabin pays selected reward")
+	var public_delivery_baseline: Dictionary = session_world.economy.snapshot()
+	var public_delivery_origin: Vector3 = touch_player.global_position
+	for new_job in ["farm_supplies","rest_supplies"]:
+		var expected_reward := 40 if new_job=="farm_supplies" else 35
+		var expected_point := Vector3(-14,0,68) if new_job=="farm_supplies" else Vector3(24,0,120)
+		var before: int = session_world.economy.cash
+		_check(session_world.economy.accept_delivery(new_job) and session_world.economy.delivery_reward()==expected_reward and session_world.delivery_target()==expected_point, "New public delivery has distinct target and reward: "+new_job)
+		_check(slot.validate(slot.capture(session_world),session_world), "New public delivery is save compatible: "+new_job)
+		session_world.refresh_parcel_visual()
+		touch_player.global_position = expected_point+Vector3.UP*0.05
+		touch_player.velocity = Vector3.ZERO
+		await _frames(12)
+		_check(session_world.deliver_market_package() and session_world.economy.cash==before+expected_reward and not session_world.deliver_market_package(), "New public delivery pays exactly once: "+new_job)
+	_check(session_world.economy.recorded_delivery_earnings==int(public_delivery_baseline.recorded_delivery_earnings)+75, "Both new rewards update recorded earnings")
+	session_world.economy.restore(public_delivery_baseline)
+	session_world.refresh_parcel_visual()
+	touch_player.global_position = public_delivery_origin
+	touch_player.velocity = Vector3.ZERO
 	# Abandonment requires explicit confirmation, clears both parcel modes and never pays.
 	var cancel_cash: int = session_world.economy.cash
 	var cancel_count: int = session_world.economy.deliveries_completed
