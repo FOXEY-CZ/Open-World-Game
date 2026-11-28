@@ -15,6 +15,8 @@ var save_authorized := false
 var autosave_elapsed := 0.0
 var autosave_enabled := true
 var overlay: Control
+var full_map: Control
+var map_return := "pause"
 var heading: Label
 var detail: Label
 var buttons: VBoxContainer
@@ -92,6 +94,12 @@ func _build_menu() -> void:
 	detail.custom_minimum_size = Vector2(380,0)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(detail)
+	full_map = world.WorldMapScript.new()
+	full_map.name = "FullWorldMap"
+	full_map.custom_minimum_size = Vector2(380,clampf(get_viewport().get_visible_rect().size.y*0.42,160.0,330.0))
+	content.add_child(full_map)
+	full_map.configure(world,world.map_atlas,false)
+	full_map.hide()
 	buttons = VBoxContainer.new()
 	buttons.add_theme_constant_override("separation",8)
 	content.add_child(buttons)
@@ -120,6 +128,7 @@ func has_save() -> bool:
 
 func _set_menu(state: String, title: String, description: String) -> void:
 	menu_state = state
+	full_map.hide()
 	world.hud_layer.hide()
 	if world.touch_mode():
 		world.touch_controls.reset()
@@ -201,8 +210,30 @@ func _show_pause(note: String = "") -> void:
 		_show_pause())
 	_button("Journal",show_journal)
 	_button("Inventory",show_inventory)
+	_button("World map",func(): show_world_map("pause"))
 	_button("Settings",func(): show_settings("pause"))
 	_button("Return to title",confirm_title)
+
+func show_world_map(from: String = "pause") -> void:
+	map_return = from
+	if from=="playing":
+		pause_game()
+	_set_menu("world_map","World map","North-up overview")
+	full_map.custom_minimum_size.y = clampf(get_viewport().get_visible_rect().size.y*0.42,160.0,330.0)
+	full_map.zoomed = false
+	full_map.show()
+	full_map.queue_redraw()
+	_button("Toggle local view",func():
+		full_map.zoomed = not full_map.zoomed
+		full_map.queue_redraw())
+	_button("Back",close_world_map)
+
+func close_world_map() -> void:
+	full_map.hide()
+	if map_return=="playing":
+		resume_game()
+	else:
+		_show_pause()
 
 func _inventory_text() -> String:
 	var lines: Array[String] = ["%s: $%d" % [language.label("Wallet"),world.economy.cash]]
@@ -212,14 +243,26 @@ func _inventory_text() -> String:
 			lines.append("%s × %d" % [language.label(world.economy.CATALOG[id].label),amount])
 	if lines.size()==1:
 		lines.append(language.label("Inventory empty"))
+	if world.economy.delivery_active:
+		lines.append(language.label("Delivery")+": "+language.label(world.economy.delivery_label()))
+		lines.append(language.label("Parcel in trunk" if world.economy.parcel_in_trunk else "Parcel carried"))
 	return "\n".join(lines)
 
-func show_inventory() -> void:
-	_set_menu("inventory","Inventory",_inventory_text())
+func show_inventory(note: String = "") -> void:
+	_set_menu("inventory","Inventory",_inventory_text()+("\n"+language.label(note) if not note.is_empty() else ""))
+	for key in world.economy.CATALOG:
+		var id: String = key
+		if world.economy.can_use(id):
+			_button(language.label("Use")+" "+language.label(world.economy.CATALOG[id].label),func(): use_supply(id),world.player.driving)
 	_button("Back",_show_pause)
 
+func use_supply(id: String) -> bool:
+	var used: bool = world.use_inventory_item(id)
+	show_inventory("Item used" if used else "Item unavailable")
+	return used
+
 func show_market(note: String = "") -> void:
-	if not world.can_trade_at_market() or not menu_state in ["playing","market"]:
+	if not world.can_trade_at_market() or not menu_state in ["playing","market","delivery_jobs"]:
 		return
 	world.player.touch_move = Vector2.ZERO
 	world.player.touch_sprint = false
@@ -231,7 +274,23 @@ func show_market(note: String = "") -> void:
 		var id: String = key
 		var product: Dictionary = world.economy.CATALOG[id]
 		_button("%s — $%d" % [language.label(product.label),product.price],func(): buy_market(id),not world.economy.can_buy(id))
+	_button("Delivery jobs",show_delivery_jobs,not world.economy.can_accept_delivery())
 	_button("Close shop",resume_game)
+
+func show_delivery_jobs() -> void:
+	if not world.can_trade_at_market() or menu_state!="market":
+		return
+	_set_menu("delivery_jobs","Delivery jobs",language.label("Choose a destination."))
+	for key in world.economy.DELIVERY_JOBS:
+		var id: String = key
+		var job: Dictionary = world.economy.DELIVERY_JOBS[id]
+		_button("%s — $%d" % [language.label(job.label),job.reward],func(): accept_delivery(id),not world.economy.can_accept_delivery(id))
+	_button("Back",func(): show_market())
+
+func accept_delivery(id: String = "meadows") -> bool:
+	var accepted: bool = world.accept_market_delivery(id)
+	show_market("Delivery accepted" if accepted else "Delivery unavailable")
+	return accepted
 
 func buy_market(id: String) -> bool:
 	if menu_state!="market":
@@ -283,12 +342,23 @@ func _go_back() -> void:
 		show_settings(settings_return)
 	elif menu_state=="settings":
 		_leave_settings()
+	elif menu_state=="world_map":
+		close_world_map()
 	elif menu_state=="market":
 		resume_game()
+	elif menu_state=="delivery_jobs":
+		show_market()
 	elif menu_state in ["confirm_save","confirm_title","journal","inventory"]:
 		_show_pause()
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_M:
+		if menu_state=="playing":
+			show_world_map("playing")
+		elif menu_state=="world_map":
+			close_world_map()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_ESCAPE:
 		_go_back()
 		get_viewport().set_input_as_handled()

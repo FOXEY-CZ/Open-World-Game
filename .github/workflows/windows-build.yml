@@ -246,6 +246,14 @@ jobs:
           test -s visual-capture/178-cedar-market-interior.png
           test -s visual-capture/179-cedar-market-menu.png
           test -s visual-capture/180-cedar-market-purchase.png
+          test -s visual-capture/181-market-delivery-menu.png
+          test -s visual-capture/182-market-parcel-drop.png
+          test -s visual-capture/183-carried-parcel.png
+          test -s visual-capture/184-first-person-parcel.png
+          test -s visual-capture/185-waterworks-parcel-drop.png
+          test -s visual-capture/186-cabin-parcel-drop.png
+          test -s visual-capture/187-world-map.png
+          test -s visual-capture/188-local-map.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

@@ -2105,6 +2105,112 @@ func _run() -> void:
 	_check(slot.validate(market_economy_invalid,session_world), "Old saves without economy remain valid")
 	session_world.economy.restore({})
 	_check(market_economy_saved and slot.load_world(session_world) and session_world.economy.cash==92 and session_world.economy.inventory.get("water",0)==1 and session_world.economy.inventory.get("snack",0)==1, "Save restores wallet and inventory")
+	_check(not session_world.use_inventory_item("water") and not session_world.accept_market_delivery(), "Supplies and jobs require appropriate menu")
+	session.pause_game()
+	session.show_inventory()
+	_check(session.use_supply("water") and session_world.economy.inventory.get("water",0)==0 and session_world.player.supply_sprint_bonus, "Water grants voluntary sprint boost")
+	_check(session.use_supply("snack") and session_world.economy.sprint_bonus_remaining==40.0 and not session.use_supply("snack"), "Snack extends sprint boost without stacking duration")
+	session_world.economy.inventory["flashlight_batteries"] = 1
+	_check(session.use_supply("flashlight_batteries") and session_world.player.flashlight.spot_range==25.0, "Batteries improve flashlight range temporarily")
+	session_world.economy.advance(91.0)
+	session_world.apply_supply_bonuses()
+	_check(not session_world.player.supply_sprint_bonus and session_world.player.flashlight.spot_range==18.0, "Supply effects expire")
+	session.resume_game()
+	touch_player.global_position = Vector3(-87.15,2.45,23)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.open_market() and session.accept_delivery() and not session.accept_delivery() and session_world.economy.delivery_active, "One active market delivery")
+	session.resume_game()
+	_check(not session_world.deliver_market_package(), "Delivery rejected at wrong location")
+	var delivery_saved: bool = slot.save_world(session_world)
+	session_world.economy.delivery_active = false
+	_check(delivery_saved and slot.load_world(session_world) and session_world.economy.delivery_active, "Active delivery persists on save")
+	touch_player.global_position = country.MARKET_DELIVERY_POINT+Vector3.UP*0.05
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.deliver_market_package() and session_world.economy.cash==117 and session_world.economy.deliveries_completed==1 and not session_world.deliver_market_package(), "Delivery pays 25 dollars exactly once")
+	var delivery_invalid: Dictionary = slot.capture(session_world)
+	delivery_invalid.economy.sprint_bonus_remaining = 41.0
+	_check(not slot.validate(delivery_invalid,session_world), "Save rejects invalid supply duration")
+	delivery_invalid = slot.capture(session_world)
+	delivery_invalid.economy.deliveries_completed = -1
+	_check(not slot.validate(delivery_invalid,session_world), "Save rejects negative delivery count")
+	var completed_delivery_saved: bool = slot.save_world(session_world)
+	session_world.economy.restore({})
+	_check(completed_delivery_saved and slot.load_world(session_world) and session_world.economy.cash==117 and session_world.economy.deliveries_completed==1 and not session_world.economy.delivery_active, "Completed delivery and earnings persist")
+	_check(session_world.economy.accept_delivery(), "Parcel test starts new contract")
+	session_world.refresh_parcel_visual()
+	_check(touch_player.parcel_carried and touch_player.avatar.carrying_parcel and not session_world.economy.parcel_in_trunk, "Accepted parcel has carried visual")
+	_check(not session_world.transfer_parcel(), "Trunk transfer rejected away from vehicle")
+	touch_car.global_position = Vector3(-104,2.42,20)
+	touch_car.rotation.y = 0.0
+	touch_car.speed = 0.0
+	touch_car.velocity = Vector3.ZERO
+	touch_player.global_position = Vector3(-104,2.45,23.1)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.can_transfer_parcel() and session_world.transfer_parcel() and session_world.economy.parcel_in_trunk and not touch_player.parcel_carried, "Parcel stored at rear of stopped car")
+	var parcel_saved: bool = slot.save_world(session_world)
+	session_world.economy.parcel_in_trunk = false
+	_check(parcel_saved and slot.load_world(session_world) and session_world.economy.parcel_in_trunk and not touch_player.parcel_carried, "Trunk cargo state persists")
+	touch_player.global_position = country.MARKET_DELIVERY_POINT+Vector3.UP*0.05
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(not session_world.deliver_market_package(), "Delivery rejected while parcel remains in car")
+	touch_player.global_position = touch_car.to_global(Vector3(0,0.05,3.1))
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.transfer_parcel() and touch_player.parcel_carried and not session_world.economy.parcel_in_trunk, "Parcel retrieved from trunk")
+	var parcel_invalid: Dictionary = slot.capture(session_world)
+	parcel_invalid.economy.delivery_active = false
+	parcel_invalid.economy.parcel_in_trunk = true
+	_check(not slot.validate(parcel_invalid,session_world), "Save rejects orphaned trunk cargo")
+	parcel_invalid = slot.capture(session_world)
+	parcel_invalid.economy.erase("parcel_in_trunk")
+	_check(slot.validate(parcel_invalid,session_world), "Legacy active delivery defaults to carried parcel")
+	touch_player.global_position = touch_car.to_global(Vector3(1.7,0.05,0))
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.interact_vehicle() and session_world.economy.parcel_in_trunk and not touch_player.parcel_carried, "Entering car automatically stores parcel")
+	_check(session_world.interact_vehicle() and not touch_player.driving and session_world.economy.parcel_in_trunk, "Leaving car keeps parcel in trunk")
+	# Finish the existing trunk contract before selecting an alternate destination.
+	session_world.economy.transfer_parcel()
+	_check(session_world.economy.complete_delivery(), "Previous parcel contract completed for destination test")
+	var delivery_cash_before: int = session_world.economy.cash
+	_check(not session_world.economy.accept_delivery("unknown") and session_world.economy.accept_delivery("waterworks"), "Only registered delivery destinations are accepted")
+	session_world.refresh_parcel_visual()
+	_check(session_world.economy.delivery_reward()==45 and session_world.delivery_target().z==222.0, "Waterworks delivery selects its reward and target")
+	touch_player.global_position = country.MARKET_DELIVERY_POINT+Vector3.UP*0.05
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(not session_world.deliver_market_package() and session_world.delivery_navigation().contains(" m"), "Wrong delivery location rejected and direction available")
+	var destination_saved: bool = slot.save_world(session_world)
+	session_world.economy.restore({})
+	_check(destination_saved and slot.load_world(session_world) and session_world.economy.delivery_id=="waterworks" and session_world.economy.delivery_active, "Selected destination persists")
+	var destination_invalid: Dictionary = slot.capture(session_world)
+	destination_invalid.economy.delivery_id = "unknown"
+	_check(not slot.validate(destination_invalid,session_world), "Unknown saved delivery destination rejected")
+	touch_player.global_position = session_world.delivery_target()+Vector3.UP*0.05
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.deliver_market_package() and session_world.economy.cash==delivery_cash_before+45, "Waterworks pays selected reward")
+	_check(session_world.economy.accept_delivery("cabin") and session_world.economy.delivery_reward()==60 and session_world.delivery_target().z==286.0, "Forest cabin route available")
+	session_world.refresh_parcel_visual()
+	touch_player.global_position = session_world.delivery_target()+Vector3.UP*0.05
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.deliver_market_package() and session_world.economy.cash==delivery_cash_before+105, "Forest cabin pays selected reward")
+	_check(session_world.map_atlas.get_width()==110 and session_world.map_atlas.get_height()==225 and session_world.minimap.miniature, "Map atlas generated and minimap configured")
+	var map_test_rect := Rect2(0,0,220,450)
+	_check(session_world.minimap.map_position(Vector2(-140,-50),session_world.minimap.WORLD_BOUNDS,map_test_rect)==Vector2.ZERO and session_world.minimap.map_position(Vector2(80,400),session_world.minimap.WORLD_BOUNDS,map_test_rect)==Vector2(220,450), "World map coordinate transform")
+	var map_local_bounds: Rect2 = session_world.minimap.view_bounds()
+	_check(map_local_bounds.size==Vector2(100,100) and map_local_bounds.get_center().distance_to(Vector2(touch_player.global_position.x,touch_player.global_position.z))<0.01, "Minimap follows current player")
+	session.show_world_map("playing")
+	_check(session.menu_state=="world_map" and paused and session.full_map.visible and not session.full_map.zoomed, "Full world map pauses and opens")
+	session.full_map.zoomed = true
+	_check(session.full_map.view_bounds().size==Vector2(100,100), "Full map supports local zoom")
+	session.close_world_map()
+	_check(session.menu_state=="playing" and not paused and not session.full_map.visible, "Map closes and resumes game")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
