@@ -1074,6 +1074,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("173-blackpine-maintenance-bench.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-102.4,6.0,109.3)
+	quality_camera.look_at(world.country.BLACKPINE_RECEIVER)
+	if not await _save_frame(folder.path_join("174-blackpine-receiver.png")):
+		quit(1)
+		return
+	if not world.country.inspect_blackpine(Vector3(-101.1,4.25,109),true):
+		push_error("Blackpine transmission capture interaction failed")
+		quit(1)
+		return
+	if not await _save_frame(folder.path_join("175-blackpine-transmission.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

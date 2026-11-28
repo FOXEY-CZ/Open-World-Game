@@ -174,6 +174,12 @@ var west_wind: AudioStreamPlayer3D
 const BLACKPINE_SITE := Rect2(-140,80,60,80)
 const BLACKPINE_STATION_SITE := Rect2(-110,104,12,10)
 const BLACKPINE_STATION_LEVEL := 4.2
+const BLACKPINE_RECEIVER := Vector3(-99.75,5.25,109)
+const BLACKPINE_TRANSMISSION_TEXT := "Blackpine transmission: Archive recovered. The last delivery was diverted to the abandoned Ashfall rail depot. Do not follow the lights after midnight."
+var blackpine_transmission_found := false
+var blackpine_transmission_remaining := 0.0
+var blackpine_receiver_indicator: StandardMaterial3D
+var blackpine_receiver_audio: AudioStreamPlayer3D
 var blackpine_seen := false
 const BLACKPINE_FOOTPATH := Rect2(-116,108,2,42)
 var blackpine_tree_count := 0
@@ -646,6 +652,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	west_archive_remaining = maxf(0.0,west_archive_remaining-delta)
 	north_station_remaining = maxf(0.0,north_station_remaining-delta)
 	greywater_signal_remaining = maxf(0.0,greywater_signal_remaining-delta)
+	blackpine_transmission_remaining = maxf(0.0,blackpine_transmission_remaining-delta)
 	_update_west_wind(point,on_foot)
 	_update_valley_bird(delta,point,on_foot)
 	_update_blackpine_audio(delta,point,on_foot)
@@ -712,7 +719,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -751,6 +758,11 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	greywater_seen = greywater_discovered
 	greywater_signal_found = greywater_signal_read
 	blackpine_seen = blackpine_discovered
+	blackpine_transmission_found = blackpine_transmission_read
+	blackpine_transmission_remaining = 0.0
+	if is_instance_valid(blackpine_receiver_audio):
+		blackpine_receiver_audio.stop()
+	_update_blackpine_receiver_indicator()
 	greywater_signal_remaining = 0.0
 	_update_greywater_signal_indicator()
 	north_station_remaining = 0.0
@@ -3744,7 +3756,20 @@ func _build_blackpine_station_details() -> void:
 	blackpine_equipment_count += 1
 	var receiver := _box(Vector3(-99.15,y+0.63,109.0),Vector3(1.1,1.26,1.35),"#454b4d",true)
 	receiver.name = "BlackpineReceiver"
-	_box(Vector3(-99.72,y+1.05,109),Vector3(0.04,0.32,0.92),"#242d31")
+	var display := _box(Vector3(-99.72,y+1.05,109),Vector3(0.04,0.32,0.92),"#242d31")
+	display.name = "BlackpineReceiverDisplay"
+	blackpine_receiver_indicator = StandardMaterial3D.new()
+	blackpine_receiver_indicator.emission_enabled = true
+	display.material_override = blackpine_receiver_indicator
+	_update_blackpine_receiver_indicator()
+	blackpine_receiver_audio = AudioStreamPlayer3D.new()
+	blackpine_receiver_audio.name = "BlackpineTransmissionAudio"
+	blackpine_receiver_audio.position = BLACKPINE_RECEIVER
+	blackpine_receiver_audio.stream = _make_blackpine_transmission()
+	blackpine_receiver_audio.unit_size = 2.0
+	blackpine_receiver_audio.max_distance = 12.0
+	blackpine_receiver_audio.volume_db = -20.0
+	add_child(blackpine_receiver_audio)
 	for z in [108.68,108.90,109.10,109.32]:
 		_box(Vector3(-99.75,y+0.80,z),Vector3(0.035,0.08,0.10),"#967846")
 	blackpine_equipment_count += 1
@@ -3786,6 +3811,52 @@ func _build_blackpine_station_details() -> void:
 	blackpine_station_light.omni_range = 7.0
 	blackpine_station_light.shadow_enabled = false
 	add_child(blackpine_station_light)
+
+func _make_blackpine_transmission() -> AudioStreamWAV:
+	# Original three-second radio-like signal: filtered noise and three soft tones.
+	var count := 66150
+	var bytes := PackedByteArray()
+	bytes.resize(count*2)
+	var random := RandomNumberGenerator.new()
+	random.seed = 85085
+	var noise := 0.0
+	for i in range(count):
+		var t := float(i)/22050.0
+		noise = lerpf(noise,random.randf_range(-1.0,1.0),0.18)
+		var fade := smoothstep(0.0,0.18,t)*(1.0-smoothstep(2.65,3.0,t))
+		var value := noise*0.19
+		for start in [0.35,1.15,1.95]:
+			var u: float = t-start
+			if u>=0.0 and u<0.42:
+				value += sin(TAU*(420.0*u+90.0*u*u))*sin(PI*u/0.42)*0.45
+		bytes.encode_s16(i*2,roundi(clampf(value*fade,-1.0,1.0)*14000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.data = bytes
+	return stream
+
+func _update_blackpine_receiver_indicator() -> void:
+	if is_instance_valid(blackpine_receiver_indicator):
+		var color := Color("#82d3ad") if blackpine_transmission_found else Color("#b36d39")
+		blackpine_receiver_indicator.albedo_color = color
+		blackpine_receiver_indicator.emission = color
+		blackpine_receiver_indicator.emission_energy_multiplier = 0.65
+
+func can_inspect_blackpine(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and greywater_signal_found and BLACKPINE_STATION_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-BLACKPINE_STATION_LEVEL)<0.6 and point.distance_to(BLACKPINE_RECEIVER)<2.0
+
+func inspect_blackpine(point: Vector3,on_foot: bool) -> bool:
+	if not can_inspect_blackpine(point,on_foot):
+		return false
+	var first := not blackpine_transmission_found
+	blackpine_transmission_found = true
+	blackpine_transmission_remaining = 15.0
+	_update_blackpine_receiver_indicator()
+	if first and is_instance_valid(blackpine_receiver_audio):
+		blackpine_receiver_audio.play()
+	return true
 
 func _blackpine_detail_allowed(site: Vector2, clearance: float) -> bool:
 	if not BLACKPINE_SITE.grow(-3.0).has_point(site):
@@ -4565,6 +4636,8 @@ func journal_entries() -> Array[String]:
 		entries.append(NORTH_STATION_TEXT)
 	if greywater_signal_found:
 		entries.append(GREYWATER_SIGNAL_TEXT)
+	if blackpine_transmission_found:
+		entries.append(BLACKPINE_TRANSMISSION_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:

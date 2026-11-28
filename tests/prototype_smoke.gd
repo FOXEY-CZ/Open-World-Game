@@ -1933,6 +1933,26 @@ func _run() -> void:
 	var blackpine_interior_save: Dictionary = slot.capture(session_world)
 	blackpine_interior_save.player.position = [-104.0,4.25,109.0]
 	_check(slot.validate(blackpine_interior_save,session_world) and slot._safe_positions(blackpine_interior_save,session_world), "Blackpine furnished station accepts safe interior save")
+	var blackpine_receiver_near := Vector3(-101.1,4.25,109)
+	country.greywater_signal_found = false
+	_check(not country.inspect_blackpine(blackpine_receiver_near,true), "Blackpine receiver requires reservoir clue")
+	country.greywater_signal_found = true
+	_check(not country.inspect_blackpine(blackpine_receiver_near,false) and not country.inspect_blackpine(Vector3(-109,4.25,109),true), "Blackpine receiver requires nearby pedestrian")
+	_check(country.inspect_blackpine(blackpine_receiver_near,true) and country.journal_entries().has(country.BLACKPINE_TRANSMISSION_TEXT) and country.blackpine_receiver_indicator.albedo_color==Color("#82d3ad"), "Blackpine receiver reveals seventeenth clue")
+	_check(country.blackpine_receiver_audio.stream is AudioStreamWAV and is_equal_approx(country.blackpine_receiver_audio.stream.get_length(),3.0), "Blackpine transmission has three-second original audio")
+	var blackpine_transmission_save: Dictionary = slot.capture(session_world)
+	_check(blackpine_transmission_save.exploration.blackpine_transmission_found and slot.validate(blackpine_transmission_save,session_world), "Blackpine transmission progress captured")
+	blackpine_transmission_save.exploration.greywater_signal_found = false
+	_check(not slot.validate(blackpine_transmission_save,session_world), "Blackpine save requires reservoir clue")
+	blackpine_transmission_save.exploration.greywater_signal_found = true
+	blackpine_transmission_save.exploration.erase("blackpine_transmission_found")
+	_check(slot.validate(blackpine_transmission_save,session_world), "Older saves without transmission flag remain valid")
+	touch_player.global_position = blackpine_receiver_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var blackpine_transmission_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	_check(blackpine_transmission_saved and slot.load_world(session_world) and country.blackpine_transmission_found and country.blackpine_transmission_remaining==0.0 and not country.blackpine_receiver_audio.playing and country.blackpine_receiver_indicator.albedo_color==Color("#82d3ad"), "Blackpine transmission restores silently")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

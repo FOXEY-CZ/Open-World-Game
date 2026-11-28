@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.84 (development branch)
+## Prototype 0.0.85 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -187,3 +187,6 @@ New 4,800 m² northern terrain with winding gravel approach, batched colliding c
 
 ### Blackpine Service Station (0.0.84)
 Furnished service station with switchgear, receiver, maintenance bench, parts shelf, overhead cabling and one bounded interior light. Static equipment, no live electrical simulation or new clue. Verification pending.
+
+### Blackpine Transmission (0.0.85)
+Inspect the Blackpine receiver after the reservoir clue. Original three-second radio-like tones and a saved localized transcript point toward Ashfall rail depot. Ashfall is named, not built. Verification pending.

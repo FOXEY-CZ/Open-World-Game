@@ -239,6 +239,8 @@ jobs:
           test -s visual-capture/171-blackpine-station-interior.png
           test -s visual-capture/172-blackpine-switchgear.png
           test -s visual-capture/173-blackpine-maintenance-bench.png
+          test -s visual-capture/174-blackpine-receiver.png
+          test -s visual-capture/175-blackpine-transmission.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
