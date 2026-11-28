@@ -1182,6 +1182,18 @@ func _capture() -> void:
 		quit(1)
 		return
 	session.close_world_map()
+	paused = true
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(11,3.7,30)
+	quality_camera.look_at(Vector3(6.8,2.7,36.2))
+	if not await _save_frame(folder.path_join("193-city-street-sign.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(38,5.3,12)
+	quality_camera.look_at(Vector3(26.5,3.1,20))
+	if not await _save_frame(folder.path_join("194-city-infill-homes.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

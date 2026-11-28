@@ -896,3 +896,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.97 — Map Guidance (2026-11-28)
 
 - 0.0.94 Windows/Android verified and PR #162 merged at 24de29cf377b97b86ae28d4a322ebd9ed495772a. 0.0.95/0.0.96 Android passed and Windows reached capture. Added six fictional city street names and current-road HUD label, ten public POI markers with localized labels and overlap avoidance; hidden story locations intentionally omitted. GPS guidance compares sustained 6 m path segments to indicate left/right/straight/road endpoint with approximate road distance. Six additional assertions (658 expected), captures 191–192. No physical street signs, voice guidance, saved waypoints or lane/collision-aware routing; exact-head tests and small-screen visual fit pending.
+
+## 0.0.98 — Urban Streets (2026-11-28)
+
+- 0.0.97 Android 46166770806 passed; Windows still testing at observation. Added six double-name street posts (12 double-sided green street boards), four pedestrian crossing warning signs, four side-street residential infill homes with shortened walkways. Existing road graph, pedestrians, traffic and map area unchanged. Sign posts decorative/noncolliding, new houses solid, closed interiors. Four additional assertions (662 expected), captures 193–194. Exact-head tests, sign readability and visual fit pending.

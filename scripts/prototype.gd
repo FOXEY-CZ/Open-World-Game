@@ -176,6 +176,8 @@ func _box(p: Vector3, s: Vector3, color: Color, solid: bool = false, rotation_y:
 
 	return instance
 
+var infill_house_count := 0
+
 func _build_world() -> void:
 	_box(Vector3(0, -0.5, 0), Vector3(160, 1, 100), Color("#59644b"), true)
 	road_network = RoadNetworkScript.new()
@@ -191,6 +193,11 @@ func _build_world() -> void:
 		for i in range(3):
 			var z: float = -24.0+24.0*i
 			_house(Vector3(side*51.0,0,z),Color("#d0c8b7") if i==1 else Color("#a18b78"),-side,(i+1)%3)
+	# Infill faces the side streets; short paths terminate at the sidewalk.
+	for side in [-1,1]:
+		for z in [-20.0,20.0]:
+			_house(Vector3(float(side)*26.5,0,z),Color("#8eaaa0") if side<0 else Color("#c0ab91"),side,2 if z<0.0 else 0,2.0)
+			infill_house_count += 1
 	landscape = LandscapeScript.new()
 	landscape.name = "Landscape"
 	add_child(landscape)
@@ -288,7 +295,7 @@ func _bin(p: Vector3) -> void:
 	_box(p + Vector3(0, 0.88, 0), Vector3(0.47, 0.08, 0.47), Color("#303737"))
 	_box(p + Vector3(0, 0.82, -0.208), Vector3(0.27, 0.095, 0.015), Color("#222626"))
 
-func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
+func _house(p: Vector3, wall: Color, facing: int, style: int, walkway_length: float = 3.9) -> void:
 	# Three related fixed architectural types; retain the footprint for physics tests.
 	var extra: float = 2.8 if style == 1 else 0.0
 	var height := 3.4 + extra
@@ -329,7 +336,7 @@ func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
 	_box(Vector3(front + facing * 0.38, p.y + 2.27, p.z - 0.67), Vector3(0.83, 0.11, 0.09), trim)
 	_box(Vector3(front + facing * 0.38, p.y + 2.27, p.z + 0.67), Vector3(0.83, 0.11, 0.09), trim)
 	# Connected walkway, staying flush with the ground for the current controller.
-	_box(Vector3(front + facing * 1.95, p.y + 0.009, p.z), Vector3(3.9, 0.018, 1.65), Color("#a5a29a"))
+	_box(Vector3(front + facing * walkway_length*0.5, p.y + 0.009, p.z), Vector3(walkway_length, 0.018, 1.65), Color("#a5a29a"))
 	# Chimney on the roof, with contrasting cap.
 	_box(p + Vector3(1.3, 5.05 + extra, -3.1), Vector3(0.65, 1.7, 0.64), Color("#87695b"))
 	_box(p + Vector3(1.3, 5.94 + extra, -3.1), Vector3(0.82, 0.12, 0.81), roof_color)

@@ -44,7 +44,7 @@ func _run() -> void:
 		push_error("Player missing")
 		quit(1)
 		return
-	_check(world.traffic_signs.sign_count == 4, "Four US-inspired road signs constructed")
+	_check(world.traffic_signs.sign_count == 8, "Eight US-inspired traffic signs constructed")
 	_check(world.traffic_signs.yield_count==2 and world.traffic_signs.speed_limit_count==2 and world.traffic_signs.DISTRICT_SPEED_LIMIT_KMH==30, "Two yield and two metric speed limit signs")
 	var sign_texts: Array[String] = []
 	for sign_node in world.traffic_signs.get_children():
@@ -52,6 +52,13 @@ func _run() -> void:
 			if part is Label3D:
 				sign_texts.append(part.text)
 	_check(sign_texts.count("YIELD")==2 and sign_texts.count("SPEED")==2 and sign_texts.count("LIMIT")==2 and sign_texts.count("30")==2 and sign_texts.count("km/h")==2, "English road sign lettering and metric units present")
+	_check(world.traffic_signs.street_post_count==6 and world.traffic_signs.street_board_count==12 and world.traffic_signs.crossing_count==4, "Street name boards and pedestrian warning signs")
+	var sign_positions_clear := true
+	for sign_node in world.traffic_signs.get_children():
+		if world.road_network.is_road(Vector2(sign_node.position.x,sign_node.position.z)):
+			sign_positions_clear = false
+	_check(sign_positions_clear, "All traffic sign posts outside driving lanes")
+	_check(world.infill_house_count==4, "Four additional side-street homes constructed")
 	var roads = world.get_node_or_null("RoadNetwork")
 	_check(roads != null, "Connected road network exists")
 	if roads != null:
@@ -2239,6 +2246,8 @@ func _run() -> void:
 	_check(guidance_gps.next_guidance().key=="Road endpoint ahead", "GPS near route endpoint")
 	guidance_gps.clear_route()
 	_check(guidance_gps.next_guidance().key=="No connected road route", "GPS avoids guidance without route")
+	var urban_infill_ray := PhysicsRayQueryParameters3D.create(Vector3(33,1.3,20),Vector3(26.5,1.3,20),1)
+	_check(not country_space.intersect_ray(urban_infill_ray).is_empty() and not session_world.road_network.is_road(Vector2(26.5,20)), "Infill home has physical facade outside road")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
