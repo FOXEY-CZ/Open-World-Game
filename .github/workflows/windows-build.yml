@@ -212,6 +212,12 @@ jobs:
           test -s visual-capture/144-valley-cabin.png
           test -s visual-capture/145-valley-cabin-interior.png
           test -s visual-capture/146-valley-understory.png
+          test -s visual-capture/147-valley-camp.png
+          test -s visual-capture/148-valley-camp-log.png
+          test -s visual-capture/149-waterworks-district.png
+          test -s visual-capture/150-old-waterworks.png
+          test -s visual-capture/151-waterworks-interior.png
+          test -s visual-capture/152-waterworks-pumps.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

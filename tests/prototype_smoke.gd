@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==18 and country.tree_count==24, "Eighteen country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==20 and country.tree_count==24, "Twenty country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1078,7 +1078,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==400.0 and country.AREA==64400.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==400.0 and country.AREA==68000.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1748,7 +1748,7 @@ func _run() -> void:
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(west_saved and slot.load_world(session_world) and country.west_relay_found and country.west_relay_remaining==0.0 and touch_player.global_position.x< -120.0, "Western ridge position and relay result restore")
 	var west_invalid: Dictionary = slot.capture(session_world)
-	west_invalid.player.position = [-120.0,11.5,240.0]
+	west_invalid.player.position = [-120.0,11.5,180.0]
 	_check(not slot.validate(west_invalid,session_world), "Save rejects coordinates outside L-shaped map")
 	_check(is_equal_approx(country.north_valley_height(-110,320),country.west_ridge_height(-110,320)) and country.contains_position(Vector3(-110,6,290)), "Northern valley joins western ridge")
 	var valley_ground_ray := PhysicsRayQueryParameters3D.create(Vector3(-110,24,290),Vector3(-110,-1,290),4)
@@ -1784,6 +1784,53 @@ func _run() -> void:
 	_check(country.valley_understory_count==192 and valley_grass.multimesh.visible_instance_count==48 and valley_shrubs.multimesh.visible_instance_count==16, "Valley foliage respects low quality budget")
 	country.set_nature_quality(2)
 	_check(valley_grass.multimesh.visible_instance_count==144 and valley_shrubs.multimesh.visible_instance_count==48, "Valley foliage restores high quality budget")
+	_check(is_equal_approx(country.north_valley_height(-94,274),country.VALLEY_CAMP_LEVEL) and country.driving_surface_at(Vector2(-106,274))=="gravel", "Valley camp level site and access")
+	var camp_near := Vector3(-94,3.25,274.7)
+	country.west_relay_found = false
+	_check(not country.read_valley_camp(camp_near,true), "Camp log requires western relay")
+	country.west_relay_found = true
+	_check(not country.read_valley_camp(camp_near,false) and country.read_valley_camp(camp_near,true) and not country.read_valley_camp(camp_near,true), "Camp clue is on-foot and collectible once")
+	_check(country.journal_entries().has(country.VALLEY_CAMP_TEXT) and not country.valley_camp_note_mesh.visible, "Camp log adds fourteenth clue and hides collected note")
+	touch_player.global_position = camp_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var camp_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	_check(camp_saved and slot.load_world(session_world) and country.valley_camp_found and country.valley_camp_remaining==0.0 and not country.valley_camp_note_mesh.visible, "Camp log persists across save and restore")
+	var camp_invalid: Dictionary = slot.capture(session_world)
+	camp_invalid.exploration.west_relay_found = false
+	_check(not slot.validate(camp_invalid,session_world), "Save rejects camp log without western relay")
+	_check(is_equal_approx(country.waterworks_height(-112,260),country.north_valley_height(-112,260)) and country.contains_position(Vector3(-112,2,240)), "Waterworks district joins valley seam")
+	var waterworks_ray := PhysicsRayQueryParameters3D.create(Vector3(-127,24,222),Vector3(-127,-1,222),4)
+	var waterworks_hit: Dictionary = country_space.intersect_ray(waterworks_ray)
+	_check(not waterworks_hit.is_empty() and absf(waterworks_hit.position.y-country.WATERWORKS_LEVEL)<0.03 and country.waterworks_wall_count==6 and country.waterworks_rock_count==32, "Waterworks physical terrain and building shell")
+	var waterworks_seam_height: float = country.waterworks_height(-112,260)
+	var waterworks_seam_ray := PhysicsRayQueryParameters3D.create(Vector3(-112,waterworks_seam_height+1.2,261),Vector3(-112,waterworks_seam_height+1.2,259),1)
+	_check(country_space.intersect_ray(waterworks_seam_ray).is_empty() and country.driving_surface_at(Vector2(country.waterworks_road_x(240),240))=="gravel", "Waterworks access is open and gravel")
+	var waterworks_x: float = country.waterworks_road_x(240)
+	touch_player.global_position = Vector3(waterworks_x,country.waterworks_height(waterworks_x,240)+0.05,240)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var waterworks_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(14,0.1,290)
+	_check(waterworks_saved and slot.load_world(session_world) and touch_player.global_position.x< -90.0 and absf(touch_player.global_position.z-240.0)<1.0, "Waterworks district position restores")
+	var waterworks_entry_ray := PhysicsRayQueryParameters3D.create(Vector3(-119,3.6,222),Vector3(-124,3.6,222),1)
+	_check(country_space.intersect_ray(waterworks_entry_ray).is_empty() and country.waterworks_pump_count==2, "Waterworks doorway and central aisle are open")
+	var receiver_near := Vector3(-129.6,2.45,222)
+	country.valley_camp_found = false
+	_check(not country.inspect_waterworks(receiver_near,true), "Receiver requires camp log")
+	country.valley_camp_found = true
+	_check(not country.inspect_waterworks(receiver_near,false) and country.inspect_waterworks(receiver_near,true) and not country.inspect_waterworks(receiver_near,true), "Waterworks receiver collectible once on foot")
+	_check(country.journal_entries().has(country.WATERWORKS_TEXT), "Waterworks receiver adds fifteenth clue")
+	touch_player.global_position = receiver_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var receiver_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	_check(receiver_saved and slot.load_world(session_world) and country.waterworks_record_found and country.waterworks_record_remaining==0.0, "Receiver clue and indoor position persist")
+	var receiver_invalid: Dictionary = slot.capture(session_world)
+	receiver_invalid.exploration.valley_camp_found = false
+	_check(not slot.validate(receiver_invalid,session_world), "Save rejects receiver clue without camp log")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
