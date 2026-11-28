@@ -2302,6 +2302,38 @@ func _run() -> void:
 	session_world.economy.restore(cleanup_baseline)
 	session.resume_game()
 	touch_player.global_position = cleanup_origin
+	var taxi_baseline: Dictionary = session_world.economy.snapshot()
+	var taxi_origin: Vector3 = touch_player.global_position
+	var taxi_car_origin: Vector3 = session_world.car.global_position
+	var taxi_cash: int = session_world.economy.cash
+	_check(not session.accept_taxi_trip(), "Taxi contract requires work menu")
+	session.pause_game()
+	session.show_inventory()
+	session.show_work_overview()
+	_check(session.accept_taxi_trip() and session_world.economy.taxi_stage==1 and session_world.taxi_passenger.visible and not session_world.economy.can_start_cleanup(), "Taxi contract spawns waiting passenger and excludes other jobs")
+	session.resume_game()
+	_check(not session_world.interact_taxi(), "Taxi cannot board while player is on foot")
+	session_world.car.set_occupied(true)
+	touch_player.set_driving(true)
+	session_world.car.global_position = session_world.TAXI_PICKUP
+	session_world.car.speed = 2.0
+	_check(not session_world.interact_taxi(), "Moving taxi cannot board passenger")
+	session_world.car.speed = 0.0
+	_check(session_world.interact_taxi() and session_world.economy.taxi_stage==2 and session_world.taxi_passenger.global_position.is_equal_approx(session_world.car.to_global(Vector3(0.37,0.70,0.88))), "Stopped taxi boards visible passenger")
+	_check(not session_world.interact_taxi() and slot.validate(slot.capture(session_world),session_world), "Taxi cannot finish at pickup and onboard state is save compatible")
+	session_world.car.global_position = session_world.TAXI_DROPOFF
+	_check(session_world.interact_taxi() and session_world.economy.cash==taxi_cash+55 and session_world.economy.taxi_trips==1 and not session_world.taxi_passenger.visible and not session_world.interact_taxi(), "Taxi pays exactly once at dropoff")
+	session_world.car.set_occupied(false)
+	touch_player.set_driving(false)
+	session_world.car.global_position = taxi_car_origin
+	touch_player.global_position = taxi_origin
+	_check(session_world.economy.start_taxi(), "Repeat taxi contract available")
+	session.pause_game()
+	session.show_inventory()
+	session.confirm_cancel_taxi()
+	_check(session.cancel_taxi_trip() and session_world.economy.cash==taxi_cash+55 and session_world.economy.taxi_stage==0, "Confirmed taxi cancellation grants no reward")
+	session_world.economy.restore(taxi_baseline)
+	session.resume_game()
 	var farm_cash: int = session_world.economy.cash
 	_check(not session_world.interact_farm_work(), "Farm shift cannot start remotely")
 	touch_player.global_position = country.FARM_BOARD+Vector3.UP*0.05
