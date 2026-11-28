@@ -179,6 +179,16 @@ var cinder_track_count := 0
 var cinder_sleeper_count := 0
 var cinder_rock_count := 0
 var cinder_portal_door: MeshInstance3D
+const CINDER_TUNNEL_SITE := Rect2(-109.3,-77.0,6.6,15.9)
+const CINDER_GATE_CENTER := Vector3(-106,6.9,-61.1)
+const CINDER_GATE_DURATION := 1.6
+var cinder_gate_open := false
+var cinder_gate_progress := 0.0
+var cinder_gate_pivots: Array[Node3D] = []
+var cinder_gate_bodies: Array[StaticBody3D] = []
+var cinder_gate_audio: AudioStreamPlayer3D
+var cinder_tunnel_lights: Array[OmniLight3D] = []
+var cinder_tunnel_sleeper_count := 0
 const ASHFALL_SITE := Rect2(-140,0,60,80)
 const ASHFALL_YARD := Rect2(-120,10,38,56)
 const ASHFALL_DEPOT_SITE := Rect2(-118,20,12,22)
@@ -387,6 +397,7 @@ func build(game_world) -> void:
 	_build_ashfall_nightfall()
 	_build_ashfall_archive()
 	_build_cinder()
+	_build_cinder_transfer_tunnel()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -689,6 +700,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	mine_report_remaining = maxf(0.0,mine_report_remaining-delta)
 	signal_record_remaining = maxf(0.0,signal_record_remaining-delta)
 	advance_signal_door(delta)
+	advance_cinder_gate(delta)
 	advance_signal_event(delta)
 	observatory_record_remaining = maxf(0.0,observatory_record_remaining-delta)
 	west_relay_remaining = maxf(0.0,west_relay_remaining-delta)
@@ -772,7 +784,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false, cinder_discovered: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false, cinder_discovered: bool = false, cinder_gate_unlocked: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -813,6 +825,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	blackpine_seen = blackpine_discovered
 	ashfall_seen = ashfall_discovered
 	cinder_seen = cinder_discovered
+	set_cinder_gate_open(cinder_gate_unlocked)
 	ashfall_archive_found = ashfall_archive_read
 	ashfall_archive_remaining = 0.0
 	_update_ashfall_archive_indicator()
@@ -3906,7 +3919,7 @@ func cinder_height(x: float,z: float) -> float:
 	var base := 4.2+0.6*(1.0-smoothstep(-52.0,-10.0,z))
 	var relief := (1.4+0.9*sin(x*0.19+z*0.14)+0.65*cos(z*0.23))*smoothstep(4.0,13.0,offset)
 	var h := base+relief
-	var pad_distance := Vector2(maxf(absf(x+106.0)-9.0,0.0),maxf(absf(z+63.0)-9.0,0.0)).length()
+	var pad_distance := Vector2(maxf(absf(x+106.0)-9.0,0.0),maxf(absf(z+65.0)-13.0,0.0)).length()
 	h = lerpf(CINDER_LEVEL,h,smoothstep(0.0,6.0,pad_distance))
 	var track_distance := Vector2(maxf(absf(x+100.0)-9.0,0.0),maxf(absf(z+31.0)-24.0,0.0)).length()
 	h = lerpf(CINDER_LEVEL,h,1.0-smoothstep(0.0,5.0,track_distance))
@@ -3978,15 +3991,25 @@ func _build_cinder() -> void:
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(batch)
 	cinder_sleeper_count = index
-	# Visible industrial portal, physically sealed for the next development stage.
+	# Portal with two solid sliding leaves, parked inside the retaining piers.
 	for x in [-111.2,-100.8]:
 		_box(Vector3(x,y+2.6,-62),Vector3(3.6,5.2,3.8),"#77766d",true)
 	_box(Vector3(-106,y+4.8,-62),Vector3(13.9,1.2,3.8),"#77766d",true)
-	cinder_portal_door = _box(Vector3(-106,y+2.1,-61.1),Vector3(6.6,4.2,0.38),"#454b4d",true)
-	cinder_portal_door.name = "CinderSealedPortal"
-	for x in [-108.8,-107.4,-106.0,-104.6,-103.2]:
-		_box(Vector3(x,y+2.1,-60.87),Vector3(0.12,4.0,0.08),"#676d70")
-	_box(Vector3(-106,y+1.6,-60.83),Vector3(5.8,0.18,0.12),"#875c45")
+	for side in [-1.0,1.0]:
+		var leaf := _box(CINDER_GATE_CENTER+Vector3(side*1.65,0,0),Vector3(3.30,4.2,0.38),"#454b4d",true)
+		var pivot := leaf.get_parent() as Node3D
+		pivot.name = "CinderGateLeft" if side<0.0 else "CinderGateRight"
+		cinder_gate_pivots.append(pivot)
+		cinder_gate_bodies.append(pivot.get_child(1) as StaticBody3D)
+		if side<0.0:
+			cinder_portal_door = leaf
+		for offset in [-1.1,0.0,1.1]:
+			var rib := _box(pivot.position+Vector3(offset,0,0.23),Vector3(0.12,4.0,0.08),"#676d70")
+			var rib_root := rib.get_parent() as Node3D
+			rib_root.reparent(pivot,true)
+		var stripe := _box(pivot.position+Vector3(0,-0.5,0.27),Vector3(3.0,0.18,0.12),"#875c45")
+		var stripe_root := stripe.get_parent() as Node3D
+		stripe_root.reparent(pivot,true)
 	_sign_text("CINDER TRANSFER",Vector3(-106,y+4.78,-60.05),0.0,0.009)
 	# Rock clusters conceal the retaining structure, avoiding roads and tracks.
 	var random := RandomNumberGenerator.new()
@@ -4005,7 +4028,7 @@ func _build_cinder() -> void:
 		if sites.size()>=48:
 			break
 		var site := Vector2(random.randf_range(-136.0,-84.0),random.randf_range(-75.0,-7.0))
-		if absf(site.x-cinder_road_x(site.y))<7.0 or Rect2(-112,-56,24,51).has_point(site) or Rect2(-129,-70,33,23).has_point(site):
+		if absf(site.x-cinder_road_x(site.y))<7.0 or Rect2(-112,-56,24,51).has_point(site) or Rect2(-129,-78,33,31).has_point(site):
 			continue
 		sites.append(site)
 	group.instance_count = sites.size()
@@ -4020,6 +4043,97 @@ func _build_cinder() -> void:
 	rocks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rocks)
 	cinder_rock_count = sites.size()
+
+func _build_cinder_transfer_tunnel() -> void:
+	var y := CINDER_LEVEL
+	# Covered cut-and-cover corridor on the level terrain pad. Roof is not walkable.
+	for x in [-109.45,-102.55]:
+		_box(Vector3(x,y+2.15,-69.8),Vector3(0.30,4.30,14.4),"#77766d",true)
+	_box(Vector3(-106,y+4.45,-69.8),Vector3(7.2,0.30,14.4),"#77766d",true)
+	_box(Vector3(-106,y+2.15,-77.15),Vector3(7.2,4.30,0.30),"#77766d",true)
+	# Rock-colored retaining cover outside the roof, with no terrain collision above the corridor.
+	_box(Vector3(-106,y+4.85,-69.8),Vector3(9.0,0.50,14.4),"#555b4b")
+	_box(Vector3(-106,y+0.025,-69.05),Vector3(6.6,0.05,15.9),"#898377")
+	for side in [-1.0,1.0]:
+		_box(Vector3(-106+side*0.76,y+0.13,-69.05),Vector3(0.075,0.12,15.9),"#875c45")
+		_box(Vector3(-106+side*0.76,y+0.20,-69.05),Vector3(0.055,0.025,15.9),"#727779")
+	var sleeper := BoxMesh.new()
+	sleeper.size = Vector3(2.45,0.10,0.24)
+	sleeper.material = world._material(Color("#655645"))
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = sleeper
+	group.instance_count = 20
+	for i in range(20):
+		group.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(-106,y+0.075,-76.4+float(i)*0.78)))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "CinderTunnelSleepers"
+	batch.multimesh = group
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	cinder_tunnel_sleeper_count = group.instance_count
+	# Side service cabinets leave the full central pedestrian route clear.
+	for spec in [Vector3(-108.5,y+0.95,-66.8),Vector3(-103.5,y+0.95,-73.8)]:
+		var cabinet := _box(spec,Vector3(0.8,1.9,1.6),"#676d70",true)
+		cabinet.name = "CinderTunnelServiceCabinet"
+	for z in [-65.2,-70.0,-74.7]:
+		for x in [-109.14,-102.86]:
+			_box(Vector3(x,y+2.05,z),Vector3(0.28,4.10,0.32),"#454b4d")
+		_box(Vector3(-106,y+4.09,z),Vector3(6.65,0.25,0.32),"#454b4d")
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color("#d1b58a")
+	glow.emission_enabled = true
+	glow.emission = Color("#e6bc82")
+	glow.emission_energy_multiplier = 0.55
+	for z in [-65.4,-73.6]:
+		var fixture := _box(Vector3(-106,y+3.95,z),Vector3(0.8,0.12,0.24),"#c9c1a7")
+		fixture.material_override = glow
+		var light := OmniLight3D.new()
+		light.name = "CinderTunnelEmergencyLight"
+		light.position = Vector3(-106,y+3.75,z)
+		light.light_color = Color("#e6bc82")
+		light.light_energy = 0.55
+		light.omni_range = 6.0
+		light.shadow_enabled = false
+		add_child(light)
+		cinder_tunnel_lights.append(light)
+	_sign_text("TRANSFER 02",Vector3(-106,y+2.65,-76.97),0.0,0.006)
+	cinder_gate_audio = AudioStreamPlayer3D.new()
+	cinder_gate_audio.name = "CinderGateAudio"
+	cinder_gate_audio.position = CINDER_GATE_CENTER
+	cinder_gate_audio.stream = _make_cellar_door_sound()
+	cinder_gate_audio.unit_size = 3.0
+	cinder_gate_audio.max_distance = 15.0
+	cinder_gate_audio.volume_db = -18.0
+	add_child(cinder_gate_audio)
+
+func _apply_cinder_gate_pose() -> void:
+	for i in range(cinder_gate_pivots.size()):
+		var side := -1.0 if i==0 else 1.0
+		cinder_gate_pivots[i].position = CINDER_GATE_CENTER+Vector3(side*(1.65+3.45*smoothstep(0.0,1.0,cinder_gate_progress)),0,0)
+
+func set_cinder_gate_open(value: bool) -> void:
+	cinder_gate_open = value
+	cinder_gate_progress = 1.0 if value else 0.0
+	_apply_cinder_gate_pose()
+	if is_instance_valid(cinder_gate_audio):
+		cinder_gate_audio.stop()
+
+func advance_cinder_gate(delta: float) -> void:
+	if cinder_gate_open and cinder_gate_progress<1.0:
+		cinder_gate_progress = minf(1.0,cinder_gate_progress+maxf(delta,0.0)/CINDER_GATE_DURATION)
+		_apply_cinder_gate_pose()
+
+func can_open_cinder_gate(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and ashfall_archive_found and not cinder_gate_open and absf(point.y-CINDER_LEVEL)<0.6 and absf(point.x-CINDER_GATE_CENTER.x)<2.5 and point.z> -61.1 and point.z< -58.2
+
+func open_cinder_gate(point: Vector3,on_foot: bool) -> bool:
+	if not can_open_cinder_gate(point,on_foot):
+		return false
+	cinder_gate_open = true
+	if is_instance_valid(cinder_gate_audio):
+		cinder_gate_audio.play()
+	return true
 
 func _build_ashfall_industrial_details() -> void:
 	var y := ASHFALL_LEVEL

@@ -858,3 +858,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.90 — Cinder Junction (2026-11-28)
 
 - Expanded by 60 x 80 m (+4,800 m²; authored footprint 100,800 m², country 84,800 m²), continuous physical terrain, gravel approach, two disconnected static 44 m sidings with 110 batched sleepers, 48 targeted decorative rocks and physically sealed industrial transfer portal. Localized persisted discovery, backdrop and save/vehicle terrain bounds updated; original central map save bounds retained. Eight added assertions (610 expected total), mandatory captures 186–188. Android 0.0.89 passed; Windows 0.0.89 reached actual frame capture at observation. No new clue, tunnel interior, connected operational railway or moving trains. Exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.91 — Cinder Transfer Tunnel (2026-11-28)
+
+- Added 15.9 m covered cut-and-cover corridor on existing graded pad, physical concrete walls/roof and dead end, static rail detail with 20 batched sleepers, two side service cabinets and two shadow-free emergency lights. Replaced static door with two animated solid sliding leaves gated by Ashfall archive, localized E/touch hint, original reused door audio and optional saved gate flag with prerequisite and trapped-position validation. Eleven added assertions (621 expected total), mandatory captures 189–191. No new land, journal clue, deep subterranean excavation or operational railway. Actual traversal, saves, renders and device FPS pending exact-head CI. Versions synchronized.

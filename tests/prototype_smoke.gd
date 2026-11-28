@@ -2030,6 +2030,36 @@ func _run() -> void:
 	_check(slot.validate(cinder_save,session_world) and slot._safe_positions(cinder_save,session_world), "Cinder accepts safe road save")
 	country.update_discovery(0.0,Vector3(cinder_x,4.0,-30),true)
 	_check(country.cinder_seen and slot.capture(session_world).exploration.cinder_seen, "Cinder discovery is persisted")
+	var cinder_gate_near := Vector3(-106,4.85,-59.6)
+	country.ashfall_archive_found = false
+	_check(not country.open_cinder_gate(cinder_gate_near,true), "Cinder gate requires Ashfall archive")
+	country.ashfall_archive_found = true
+	_check(not country.open_cinder_gate(cinder_gate_near,false) and not country.open_cinder_gate(Vector3(-106,4.85,-55),true), "Cinder gate requires nearby pedestrian")
+	_check(country.open_cinder_gate(cinder_gate_near,true), "Cinder gate interaction starts opening")
+	country.advance_cinder_gate(0.8)
+	_check(is_equal_approx(country.cinder_gate_progress,0.5), "Cinder gate animates over time")
+	country.advance_cinder_gate(0.8)
+	await _frames(3)
+	_check(country.cinder_gate_progress==1.0 and country_space.intersect_ray(cinder_portal_ray).is_empty(), "Cinder opened gate clears physical passage")
+	_check(country.cinder_tunnel_sleeper_count==20 and country.cinder_tunnel_lights.size()==2, "Cinder tunnel rail details and emergency lights constructed")
+	var cinder_tunnel_save: Dictionary = slot.capture(session_world)
+	cinder_tunnel_save.player.position = [-106.0,4.85,-70.0]
+	_check(slot.validate(cinder_tunnel_save,session_world) and slot._safe_positions(cinder_tunnel_save,session_world), "Cinder open tunnel accepts safe interior save")
+	cinder_tunnel_save.exploration.cinder_gate_open = false
+	_check(not slot._safe_positions(cinder_tunnel_save,session_world), "Cinder closed gate rejects trapped interior save")
+	cinder_tunnel_save.exploration.cinder_gate_open = true
+	cinder_tunnel_save.exploration.ashfall_archive_found = false
+	_check(not slot.validate(cinder_tunnel_save,session_world), "Cinder save requires Ashfall archive")
+	cinder_tunnel_save.exploration.ashfall_archive_found = true
+	cinder_tunnel_save.exploration.erase("cinder_gate_open")
+	_check(slot.validate(cinder_tunnel_save,session_world), "Older saves without Cinder gate flag remain valid")
+	touch_player.global_position = Vector3(-106,4.85,-70)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var cinder_tunnel_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	await _frames(3)
+	_check(cinder_tunnel_saved and slot.load_world(session_world) and country.cinder_gate_open and country.cinder_gate_progress==1.0 and not country.cinder_gate_audio.playing, "Cinder gate restores silently with tunnel save")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

@@ -1158,6 +1158,26 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("188-cinder-sidings.png")):
 		quit(1)
 		return
+	if not session.world.country.open_cinder_gate(Vector3(-106,4.85,-59.6),true):
+		push_error("Cinder gate capture interaction failed")
+		quit(1)
+		return
+	session.world.country.advance_cinder_gate(1.6)
+	quality_camera.global_position = Vector3(-106,6.7,-57.7)
+	quality_camera.look_at(Vector3(-106,6.6,-70))
+	if not await _save_frame(folder.path_join("189-cinder-open-portal.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-106,6.5,-64)
+	quality_camera.look_at(Vector3(-106,6.5,-75))
+	if not await _save_frame(folder.path_join("190-cinder-tunnel-interior.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-106,6.5,-75)
+	quality_camera.look_at(Vector3(-106,6.5,-64))
+	if not await _save_frame(folder.path_join("191-cinder-tunnel-service.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
