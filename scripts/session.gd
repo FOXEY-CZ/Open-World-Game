@@ -452,26 +452,42 @@ func purchase_fuel(amount: float) -> bool:
 	return bought
 
 func show_workshop(note: String = "") -> void:
-	if not menu_state in ["playing","workshop","workshop_tuning","workshop_body"] or not world.can_use_workshop():
+	if not menu_state in ["playing","workshop","workshop_paint","workshop_tuning","workshop_body"] or not world.can_use_workshop():
 		return
 	world.car.drive_axis = Vector2.ZERO
 	world.car.brake = false
 	world.car.handbrake = false
-	_set_menu("workshop","Pineway Workshop",world.car.profile_label()+"\n"+language.label("Wallet")+": $"+str(world.economy.cash)+("\n"+language.label(note) if not note.is_empty() else ""))
+	_set_menu("workshop","Pineway Workshop",world.car.profile_label()+"\n"+"%s: %d%% | %s: %d%%\n%s: $%d" % [language.label("Condition"),ceili(world.car.condition),language.label("Fuel"),ceili(world.car.fuel),language.label("Wallet"),world.economy.cash]+("\n"+language.label(note) if not note.is_empty() else ""))
+	var repair_price: int = world.repair_quote()
+	_button("%s — $%d" % [language.label("Repair vehicle"),repair_price],repair_at_workshop,repair_price<=0 or world.economy.cash<repair_price)
+	_button("Paint shop",show_workshop_paint)
+	_button("Vehicle tuning",show_workshop_tuning)
+	_button("Body customization",show_workshop_body)
+	_button("Resume",resume_game)
+
+func repair_at_workshop() -> bool:
+	if menu_state!="workshop":
+		return false
+	var repaired: bool = world.buy_vehicle_repair()
+	show_workshop("Vehicle repaired" if repaired else "Repair unavailable")
+	return repaired
+
+func show_workshop_paint(note: String = "") -> void:
+	if not menu_state in ["workshop","workshop_paint"] or not world.can_use_workshop():
+		return
+	_set_menu("workshop_paint","Paint shop",world.car.profile_label()+"\n"+language.label("Wallet")+": $"+str(world.economy.cash)+("\n"+language.label(note) if not note.is_empty() else ""))
 	for key in world.car.PAINT_COLORS:
 		var id: String = key
 		var selected: bool = id==world.car.paint_id
 		var suffix := language.label("Selected") if selected else "$"+str(world.PAINT_PRICE)
 		_button("%s — %s" % [language.label("Paint "+id),suffix],func(): buy_paint(id),selected or world.economy.cash<world.PAINT_PRICE)
-	_button("Vehicle tuning",show_workshop_tuning)
-	_button("Body customization",show_workshop_body)
-	_button("Resume",resume_game)
+	_button("Back",func(): show_workshop())
 
 func buy_paint(id: String) -> bool:
-	if menu_state!="workshop":
+	if menu_state!="workshop_paint":
 		return false
 	var bought: bool = world.buy_vehicle_paint(id)
-	show_workshop("Paint applied" if bought else "Purchase unavailable")
+	show_workshop_paint("Paint applied" if bought else "Purchase unavailable")
 	return bought
 
 func show_workshop_tuning(note: String = "") -> void:
@@ -482,6 +498,10 @@ func show_workshop_tuning(note: String = "") -> void:
 		_button(language.label("Restore factory engine")+" — $0",restore_engine)
 	else:
 		_button("%s — $%d" % [language.label("Engine upgrade (+12% speed, +20% acceleration)"),world.ENGINE_PRICE],buy_engine,world.economy.cash<world.ENGINE_PRICE)
+	if world.car.brake_upgrade:
+		_button(language.label("Restore factory brakes")+" — $0",change_brakes)
+	else:
+		_button("%s — $%d" % [language.label("Sport brakes (+20% braking)"),world.BRAKE_PRICE],change_brakes,world.economy.cash<world.BRAKE_PRICE)
 	for key in world.WHEEL_PRICES:
 		var id: String = key
 		var price: int = world.WHEEL_PRICES[id]
@@ -499,6 +519,11 @@ func restore_engine() -> bool:
 	var restored: bool = world.restore_factory_engine()
 	show_workshop_tuning("Factory engine restored" if restored else "Purchase unavailable")
 	return restored
+
+func change_brakes() -> bool:
+	var changed: bool = world.toggle_vehicle_brakes()
+	show_workshop_tuning(("Upgrade installed" if world.car.brake_upgrade else "Factory brakes restored") if changed else "Purchase unavailable")
+	return changed
 
 func buy_wheels(id: String) -> bool:
 	var bought: bool = world.buy_vehicle_wheels(id)
@@ -635,7 +660,7 @@ func _go_back() -> void:
 		_leave_settings()
 	elif menu_state in ["market","service_shop","workshop","fuel_station","dealership","confirm_theft","confirm_surrender"]:
 		resume_game()
-	elif menu_state in ["workshop_tuning","workshop_body"]:
+	elif menu_state in ["workshop_paint","workshop_tuning","workshop_body"]:
 		show_workshop()
 	elif menu_state=="vehicle_profiles":
 		show_fuel_station()

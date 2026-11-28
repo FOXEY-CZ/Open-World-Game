@@ -24,7 +24,7 @@ func _to_vec(value: Array) -> Vector3:
 	return Vector3(float(value[0]),float(value[1]),float(value[2]))
 
 func _capture_car(car) -> Dictionary:
-	return {"position":_vec(car.global_position),"yaw":wrapf(car.rotation.y,-PI,PI),"lights":car.headlights_on,"fuel":car.fuel,"condition":car.condition,"profile":car.vehicle_profile,"paint":car.paint_id,"engine_upgrade":car.engine_upgrade,"wheel_style":car.wheel_style,"body_upgrades":car.body_upgrades.duplicate(true)}
+	return {"position":_vec(car.global_position),"yaw":wrapf(car.rotation.y,-PI,PI),"lights":car.headlights_on,"fuel":car.fuel,"condition":car.condition,"profile":car.vehicle_profile,"paint":car.paint_id,"engine_upgrade":car.engine_upgrade,"brake_upgrade":car.brake_upgrade,"wheel_style":car.wheel_style,"body_upgrades":car.body_upgrades.duplicate(true)}
 
 func _parked_snapshot(world) -> Dictionary:
 	var parked := {}
@@ -60,7 +60,7 @@ func _valid_car(c: Variant, world) -> bool:
 		if not body.get(id) is bool:
 			return false
 	var wheel_style: Variant = c.get("wheel_style","factory")
-	return c.get("engine_upgrade",false) is bool and wheel_style is String and world.car.WHEEL_STYLES.has(wheel_style) and paint_id is String and world.car.PAINT_COLORS.has(paint_id) and profile is String and world.car.VEHICLE_PROFILES.has(profile) and c.get("lights") is bool and _number(c.get("yaw"),-PI-0.01,PI+0.01) and _number(c.get("fuel",100.0),0.0,100.0) and _number(c.get("condition",100.0),0.0,100.0)
+	return c.get("engine_upgrade",false) is bool and c.get("brake_upgrade",false) is bool and wheel_style is String and world.car.WHEEL_STYLES.has(wheel_style) and paint_id is String and world.car.PAINT_COLORS.has(paint_id) and profile is String and world.car.VEHICLE_PROFILES.has(profile) and c.get("lights") is bool and _number(c.get("yaw"),-PI-0.01,PI+0.01) and _number(c.get("fuel",100.0),0.0,100.0) and _number(c.get("condition",100.0),0.0,100.0)
 
 func capture(world) -> Dictionary:
 	return {
@@ -480,6 +480,7 @@ func load_world(world) -> bool:
 		owned.set_vehicle_profile(str(state.get("profile","standard")))
 		owned.set_paint(str(state.get("paint","factory")))
 		owned.set_engine_upgrade(bool(state.get("engine_upgrade",false)))
+		owned.set_brake_upgrade(bool(state.get("brake_upgrade",false)))
 		owned.set_wheel_style(str(state.get("wheel_style","factory")))
 		for id in owned.BODY_PARTS:
 			owned.set_body_part(id,bool(state.get("body_upgrades",{}).get(id,false)))
