@@ -5,9 +5,19 @@ const REVERSE_SPEED := 5.0
 const FUEL_PER_METER := 0.012
 const RESERVE_SPEED := 2.2
 var fuel := 100.0
+var condition := 100.0
+const IMPACT_THRESHOLD := 3.0
+
+func apply_impact_damage(impact_speed: float) -> void:
+	if traffic_visual or not occupied or impact_speed<=IMPACT_THRESHOLD:
+		return
+	condition = maxf(0.0,condition-minf(35.0,pow(impact_speed-IMPACT_THRESHOLD,1.4)*1.3))
+
+func condition_speed_limit() -> float:
+	return lerpf(3.0,MAX_SPEED,clampf(condition/50.0,0.0,1.0))
 
 func fuel_speed_limit() -> float:
-	return RESERVE_SPEED if fuel<=0.0 else MAX_SPEED
+	return RESERVE_SPEED if fuel<=0.0 else minf(MAX_SPEED,condition_speed_limit())
 
 func consume_fuel(distance: float) -> void:
 	if occupied and not traffic_visual:
@@ -87,7 +97,7 @@ func set_rain_visuals(liquid: float, delta: float) -> void:
 	paint_wetness = move_toward(paint_wetness,target,maxf(delta,0.0)/(8.0 if target>paint_wetness else 90.0))
 	var paint := _material(body_color)
 	paint.roughness = lerpf(0.66,0.23,paint_wetness)
-	paint.albedo_color = body_color.darkened(paint_wetness*0.12)
+	paint.albedo_color = body_color.darkened(paint_wetness*0.12+(1.0-condition/100.0)*0.20)
 	# Surface wetness survives the rain; snow and unpaved terrain do not
 	# use this paved-road spray approximation.
 	spray_strength = smoothstep(0.15,0.75,road_wetness)*smoothstep(2.0,12.0,absf(speed))*(1.0-road_snow) if driving_surface in ["asphalt","concrete"] else 0.0
@@ -546,6 +556,7 @@ func _physics_process(delta: float) -> void:
 		if absf(speed) > 0.5:
 			impact_count += 1
 			last_impact_speed = absf(speed)
+			apply_impact_damage(last_impact_speed)
 		speed = 0.0
 		velocity = Vector3.ZERO
 	terrain_pose = sample_terrain_pose(global_position,rotation.y)

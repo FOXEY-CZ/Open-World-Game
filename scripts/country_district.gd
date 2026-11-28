@@ -542,6 +542,7 @@ func _service_details() -> void:
 	_box(Vector3(6.6,2.65,64),Vector3(1.7,1.2,0.20),"#36594e")
 	_sign_text("PINEWAY",Vector3(6.6,2.88,63.89),PI,0.007)
 	_sign_text("FUEL $10 / 25%",Vector3(6.6,2.45,63.89),PI,0.0035)
+	_sign_text("FUEL & REPAIR",Vector3(27,2.8,77.80),PI,0.005)
 	for x in [10.4,14.7]:
 		for z in [76.0,84.0]:
 			_box(Vector3(x,0.035,z),Vector3(1.7,0.015,0.08),"#d7ad49")
