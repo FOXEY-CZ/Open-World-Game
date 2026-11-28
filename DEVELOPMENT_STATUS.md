@@ -884,3 +884,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.94 — Delivery Destinations (2026-11-28)
 
 - 0.0.92 Windows and Android completed successfully. 0.0.93 Android 46165385276 passed; Windows 46165385263 still testing at observation. Added two selectable delivery destinations: Old Waterworks ($45) and Valley Forest Cabin ($60), retaining Northstar Meadows ($25), two drop boxes, localized selection menu, relative eight-direction HUD arrow and straight-line distance from player/car. Destination-specific reward and proximity validation, save compatibility default to meadows, unknown destination rejected. Nine additional assertions (640 expected), captures 185–186. No new land, full road routing, minimap or new job category. Exact-head tests pending.
+
+## 0.0.95 — Delivery Cancellation (2026-11-28)
+
+- Verified 0.0.94 Android 46165664624 and Windows 46165664631 completed successfully; PR #162 is merged. Added pause-menu Inventory > Abandon delivery with explicit localized confirmation, PC Escape/Android Back returns to inventory without changes. Confirming clears active destination and carried/trunk cargo without payout, fee, or completion credit; next job remains available at market. No new save schema fields, land, job types or multiplayer. Nine additional smoke assertions (649 expected); existing 186 render requirements unchanged. Windows/Android versions synchronized. Exact-head tests and physical-device behavior pending.

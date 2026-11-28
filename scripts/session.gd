@@ -223,7 +223,24 @@ func show_inventory(note: String = "") -> void:
 		var id: String = key
 		if world.economy.can_use(id):
 			_button(language.label("Use")+" "+language.label(world.economy.CATALOG[id].label),func(): use_supply(id),world.player.driving)
+	if world.economy.delivery_active:
+		_button("Abandon delivery",confirm_abandon_delivery)
 	_button("Back",_show_pause)
+
+func confirm_abandon_delivery() -> void:
+	if menu_state!="inventory" or not world.economy.delivery_active:
+		return
+	_set_menu("confirm_delivery_cancel","Abandon delivery?","The parcel will be removed. You will receive no payment and can accept another job.")
+	_button("Abandon delivery",abandon_delivery)
+	_button("Cancel",func(): show_inventory())
+
+func abandon_delivery() -> bool:
+	if menu_state!="confirm_delivery_cancel":
+		return false
+	var cancelled: bool = world.economy.cancel_delivery()
+	world.refresh_parcel_visual()
+	show_inventory("Delivery abandoned" if cancelled else "Delivery unavailable")
+	return cancelled
 
 func use_supply(id: String) -> bool:
 	var used: bool = world.use_inventory_item(id)
@@ -315,6 +332,8 @@ func _go_back() -> void:
 		resume_game()
 	elif menu_state=="delivery_jobs":
 		show_market()
+	elif menu_state=="confirm_delivery_cancel":
+		show_inventory()
 	elif menu_state in ["confirm_save","confirm_title","journal","inventory"]:
 		_show_pause()
 

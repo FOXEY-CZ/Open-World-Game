@@ -2200,6 +2200,31 @@ func _run() -> void:
 	touch_player.velocity = Vector3.ZERO
 	await _frames(12)
 	_check(session_world.deliver_market_package() and session_world.economy.cash==delivery_cash_before+105, "Forest cabin pays selected reward")
+	# Abandonment requires explicit confirmation, clears both parcel modes and never pays.
+	var cancel_cash: int = session_world.economy.cash
+	var cancel_count: int = session_world.economy.deliveries_completed
+	_check(not session.abandon_delivery() and not session_world.economy.cancel_delivery(), "No contract or confirmation cannot cancel")
+	_check(session_world.economy.accept_delivery("cabin"), "Cancellation test starts cabin delivery")
+	session_world.refresh_parcel_visual()
+	session.pause_game()
+	session.show_inventory()
+	session.confirm_abandon_delivery()
+	_check(session.menu_state=="confirm_delivery_cancel" and session_world.economy.delivery_active, "Abandonment prompts before changing contract")
+	session._go_back()
+	_check(session.menu_state=="inventory" and session_world.economy.delivery_active and touch_player.parcel_carried, "Back keeps delivery and carried parcel")
+	session.confirm_abandon_delivery()
+	_check(session.abandon_delivery() and session.menu_state=="inventory" and not session_world.economy.delivery_active and not touch_player.parcel_carried and session_world.economy.delivery_id=="meadows", "Confirmed cancellation clears carried parcel and target")
+	_check(session_world.economy.cash==cancel_cash and session_world.economy.deliveries_completed==cancel_count, "Cancellation grants no reward or completion")
+	_check(session_world.economy.accept_delivery("waterworks") and session_world.economy.transfer_parcel(), "New job and trunk cargo available after cancellation")
+	session_world.refresh_parcel_visual()
+	session.show_inventory()
+	session.confirm_abandon_delivery()
+	_check(session.abandon_delivery() and not session_world.economy.parcel_in_trunk and not session_world.economy.delivery_active, "Cancellation also clears trunk cargo")
+	session.resume_game()
+	await _frames(12)
+	var cancelled_save: bool = slot.save_world(session_world)
+	session_world.economy.accept_delivery("cabin")
+	_check(cancelled_save and slot.load_world(session_world) and not session_world.economy.delivery_active and not session_world.economy.parcel_in_trunk and session_world.economy.cash==cancel_cash and session_world.economy.deliveries_completed==cancel_count, "Cancelled contract remains cleared after save and load")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
