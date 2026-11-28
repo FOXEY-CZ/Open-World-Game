@@ -126,6 +126,7 @@ func has_save() -> bool:
 func _set_menu(state: String, title: String, description: String) -> void:
 	menu_state = state
 	world.hud_layer.hide()
+	world.refresh_navigation_marker()
 	if world.touch_mode():
 		world.touch_controls.reset()
 	get_tree().paused = true
@@ -167,6 +168,7 @@ func resume_game() -> void:
 	menu_state = "playing"
 	world.refresh_hud()
 	world.hud_layer.show()
+	world.refresh_navigation_marker()
 	if world.player.driving:
 		if world.car.cockpit_view:
 			world.car.driver_camera.make_current()

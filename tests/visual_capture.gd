@@ -1483,6 +1483,16 @@ func _capture() -> void:
 	if not session.world.navigation_panel.visible or not await _save_frame(folder.path_join("224-mobile-navigation-panel.png")):
 		quit(1)
 		return
+	session.world.track_place("workshop")
+	session.world.player.global_position = Vector3(44,0.05,82)
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(44,2.4,81)
+	quality_camera.look_at(Vector3(44,2.4,90.5))
+	session.world.refresh_hud()
+	if not session.world.navigation_marker.visible or not await _save_frame(folder.path_join("225-world-waypoint.png")):
+		push_error("Nearby world waypoint capture failed")
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

@@ -1004,3 +1004,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.3.2 — Dedicated Navigation HUD (2026-11-28)
 
 - 0.2.9 Windows 46186052147 / Android 46186052057 and 0.3.0 Windows 46186237881 / Android 46186237830 passed and PRs #196/#197 merged. 0.3.1 Android 46186968754 passed; Windows pending at start. Manual car/place navigation now has a separate translucent bottom-centred panel, hidden when no manual target, scaled to viewport and shifted above mobile action buttons. Panel and label ignore mouse input; delivery and farm HUD unchanged. Three added assertions (909 expected), updated existing HUD assertions, mandatory simulated mobile capture 224. No road routing or actual physical-device validation yet. Depends on 0.3.1.
+
+## 0.3.3 — Nearby World Waypoints (2026-11-28)
+
+- 0.3.2 Android export 46187630013 succeeded; Windows 46187630019 and 0.3.1 Windows 46186968555 pending at start. Adds one camera-facing world-space destination marker above tracked car or public place within 65 m horizontal distance, respecting geometry occlusion and hidden during menus. HUD retains long-range bearing. No story spoilers, navigation route changes, or extra saved data. Six additional assertions (915 expected) including real marker position, occlusion mode, distance and vehicle following; mandatory capture 225. Exact-head tests and physical phone readability pending; depends on 0.3.2.

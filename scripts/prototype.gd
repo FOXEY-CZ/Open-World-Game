@@ -74,6 +74,8 @@ var player: PlayerScript
 var hud: Label
 var navigation_panel: Panel
 var navigation_label: Label
+var navigation_marker: Label3D
+const MARKER_RANGE := 65.0
 var hud_layer: CanvasLayer
 var move_finger := -1
 var look_finger := -1
@@ -1323,6 +1325,17 @@ func _build_hud() -> void:
 	navigation_label.add_theme_color_override("font_color",Color("#d9fff6"))
 	navigation_panel.add_child(navigation_label)
 	navigation_panel.hide()
+	navigation_marker = Label3D.new()
+	navigation_marker.name = "NavigationWorldMarker"
+	navigation_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	navigation_marker.font_size = 64
+	navigation_marker.outline_size = 14
+	navigation_marker.pixel_size = 0.006
+	navigation_marker.modulate = Color("#a1ffe3")
+	navigation_marker.outline_modulate = Color("#142a31")
+	navigation_marker.no_depth_test = false
+	add_child(navigation_marker)
+	navigation_marker.hide()
 	if OS.has_feature("android") or DisplayServer.is_touchscreen_available():
 		build_touch_overlay()
 
@@ -1341,6 +1354,30 @@ func navigation_panel_rect(view: Vector2, mobile: bool) -> Rect2:
 	var height := 56.0*scale
 	var bottom := 158.0*scale if mobile else 22.0*scale
 	return Rect2(Vector2((view.x-width)*0.5,view.y-bottom-height),Vector2(width,height))
+
+func manual_navigation_target() -> Dictionary:
+	if can_track_vehicle(tracked_vehicle_id):
+		var target: VehicleScript = fleet[tracked_vehicle_id]
+		return {"point":target.global_position,"label":target.profile_label(),"height":2.8}
+	if PUBLIC_DESTINATIONS.has(tracked_place_id):
+		var destination: Dictionary = PUBLIC_DESTINATIONS[tracked_place_id]
+		return {"point":destination.point,"label":language.label(destination.label),"height":3.0}
+	return {}
+
+func refresh_navigation_marker() -> void:
+	if not is_instance_valid(navigation_marker):
+		return
+	var target := manual_navigation_target()
+	if target.is_empty() or not hud_layer.visible:
+		navigation_marker.hide()
+		return
+	var point: Vector3 = target.point
+	var origin: Vector3 = car.global_position if player.driving else player.global_position
+	var distance := Vector2(point.x-origin.x,point.z-origin.z).length()
+	navigation_marker.visible = distance<=MARKER_RANGE
+	if navigation_marker.visible:
+		navigation_marker.global_position = point+Vector3.UP*float(target.height)
+		navigation_marker.text = "%s\n▼" % str(target.label)
 
 func refresh_navigation_panel() -> void:
 	if not is_instance_valid(navigation_panel):
@@ -1486,6 +1523,7 @@ func refresh_hud() -> void:
 		if player.driving and bool(stolen_vehicles.get(active_vehicle_id,false)):
 			hud.text += "\n"+language.label("Stolen vehicle")
 		refresh_navigation_panel()
+		refresh_navigation_marker()
 		if economy.delivery_active:
 			hud.text += "\n"+language.label("Delivery")+": "+language.label(economy.delivery_label())+" | "+delivery_navigation()+" | "+language.label("Parcel in trunk" if economy.parcel_in_trunk else "Parcel carried")
 			if can_transfer_parcel():
