@@ -27,6 +27,8 @@ const MARKET_DELIVERY_POINT := Vector3(-120,3.8,70)
 const DEALER_POINT := Vector3(26.0,0.0,66.8)
 const SERVICE_SHOP_SITE := Rect2(19.5,78.0,15.0,8.0)
 const SERVICE_SHOP_COUNTER := Vector3(27,0.0,83.0)
+const SERVICE_SHOP_KEEPER := Vector3(27,0.05,85.38)
+const WORKSHOP_BAY := Rect2(42.4,88.3,3.2,4.4)
 const FUEL_BAYS := [Rect2(9.7,76,1.4,8),Rect2(14.0,76,1.4,8)]
 const FARM_BOARD := Vector3(-19,0.0,76)
 const FARM_CHECKPOINTS := [Vector3(-19,0.0,88),Vector3(-19,0.0,105),Vector3(-19,0.0,122)]
@@ -332,6 +334,7 @@ func build(game_world) -> void:
 	# Open the western quarry edge between z=308 and z=320.
 	box.call(Vector3(-79.5,1.8,178.75),Vector3(0.25,3.8,258.5),Color("#70746a"),true)
 	_service_stop()
+	_build_workshop()
 	_farm()
 	_rest_area()
 	_build_police_station()
@@ -527,6 +530,38 @@ func _build_service_shop() -> void:
 		lamp.position = Vector3(x,3.25,82)
 		lamp.light_color = Color("#e8dfc9")
 		lamp.light_energy = 0.7
+		lamp.omni_range = 6.0
+		lamp.shadow_enabled = false
+		add_child(lamp)
+
+func _build_workshop() -> void:
+	# Open vehicle entrance faces the approach north of this separate garage.
+	_box(Vector3(44,0.014,84),Vector3(10,0.028,4),"#626360")
+	_box(Vector3(39,0.014,83),Vector3(6,0.028,3),"#626360")
+	_box(Vector3(44,0.025,90.5),Vector3(10,0.05,9),"#a5a29a")
+	_box(Vector3(44,1.9,95),Vector3(10,3.8,0.24),"#a5a29a",true)
+	for x in [39.0,49.0]:
+		_box(Vector3(x,1.9,90.5),Vector3(0.24,3.8,9),"#a5a29a",true)
+	for x in [40.3,47.7]:
+		_box(Vector3(x,1.9,86),Vector3(2.6,3.8,0.24),"#a5a29a",true)
+	_box(Vector3(44,3.4,86),Vector3(4.8,0.8,0.24),"#a5a29a",true)
+	_box(Vector3(44,3.94,90.5),Vector3(10.5,0.28,9.5),"#454b4d",true)
+	_box(Vector3(44,3.42,85.82),Vector3(4.6,0.62,0.14),"#36594e")
+	_sign_text("PINEWAY WORKSHOP",Vector3(44,3.42,85.73),PI,0.006)
+	for x in [42.4,45.6]:
+		_box(Vector3(x,0.054,90.5),Vector3(0.08,0.012,4.4),"#d7ad49")
+	_box(Vector3(44,0.054,92.7),Vector3(3.2,0.012,0.08),"#d7ad49")
+	for z in [88.0,93.2]:
+		_box(Vector3(39.8,0.48,z),Vector3(0.9,0.96,2.0),"#655645",true)
+		_box(Vector3(39.8,1.0,z),Vector3(1.0,0.08,2.1),"#454b4d")
+		for y in [0.35,0.65]:
+			_box(Vector3(40.27,y,z),Vector3(0.06,0.05,1.4),"#a5a29a")
+	_box(Vector3(47.7,0.7,93.2),Vector3(1.1,1.4,1.3),"#875b42",true)
+	for x in [41.5,46.5]:
+		_box(Vector3(x,3.7,90.5),Vector3(0.25,0.1,2.8),"#dedad1")
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(x,3.3,90.5)
+		lamp.light_energy = 0.65
 		lamp.omni_range = 6.0
 		lamp.shadow_enabled = false
 		add_child(lamp)

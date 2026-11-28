@@ -276,6 +276,8 @@ jobs:
           test -s visual-capture/208-portable-save-import.png
           test -s visual-capture/209-pineway-service-interior.png
           test -s visual-capture/210-pineway-service-shop.png
+          test -s visual-capture/211-pineway-service-clerk.png
+          test -s visual-capture/212-pineway-workshop.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

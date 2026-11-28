@@ -1366,6 +1366,23 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("210-pineway-service-shop.png")):
 		quit(1)
 		return
+	session.resume_game()
+	paused = true
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(26.0,1.8,82.5)
+	quality_camera.look_at(Vector3(27,1.35,85.38))
+	if not await _save_frame(folder.path_join("211-pineway-service-clerk.png")):
+		quit(1)
+		return
+	session.world.car.global_position = Vector3(44,0.02,90.5)
+	session.world.car.rotation.y = 0.0
+	session.world.car.speed = 0.0
+	session.world.car.set_paint("red")
+	quality_camera.global_position = Vector3(44,2.7,85.0)
+	quality_camera.look_at(Vector3(44,0.8,90.5))
+	if not await _save_frame(folder.path_join("212-pineway-workshop.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

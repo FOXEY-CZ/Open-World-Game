@@ -162,6 +162,8 @@ func greet(from_position: Vector3) -> String:
 	greeting_active = true
 	pause_remaining = 3.0
 	if stationary_clerk:
+		if occupation=="Service clerk":
+			return "%s: Welcome to Pineway Service! / Vítej v Pineway Service!" % display_name
 		return "%s: Welcome to Cedar Market! / Vítej v Cedar Market!" % display_name
 	if has_daily_schedule:
 		match occupation:

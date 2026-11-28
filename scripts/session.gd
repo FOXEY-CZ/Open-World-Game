@@ -451,6 +451,25 @@ func purchase_fuel(amount: float) -> bool:
 	show_fuel_station("Refuel complete" if bought else "Refuel unavailable")
 	return bought
 
+func show_workshop(note: String = "") -> void:
+	if not menu_state in ["playing","workshop"] or not world.can_use_workshop():
+		return
+	world.car.drive_axis = Vector2.ZERO
+	world.car.brake = false
+	world.car.handbrake = false
+	_set_menu("workshop","Pineway Workshop",world.car.profile_label()+"\n"+language.label("Wallet")+": $"+str(world.economy.cash)+("\n"+language.label(note) if not note.is_empty() else ""))
+	for key in world.car.PAINT_COLORS:
+		var id: String = key
+		_button("%s — $%d" % [language.label("Paint "+id),world.PAINT_PRICE],func(): buy_paint(id),id==world.car.paint_id or world.economy.cash<world.PAINT_PRICE)
+	_button("Resume",resume_game)
+
+func buy_paint(id: String) -> bool:
+	if menu_state!="workshop":
+		return false
+	var bought: bool = world.buy_vehicle_paint(id)
+	show_workshop("Paint applied" if bought else "Purchase unavailable")
+	return bought
+
 func show_service_shop(note: String = "") -> void:
 	if not world.can_trade_at_service_shop() or not menu_state in ["playing","service_shop"]:
 		return
@@ -562,7 +581,7 @@ func _go_back() -> void:
 		show_settings(settings_return)
 	elif menu_state=="settings":
 		_leave_settings()
-	elif menu_state in ["market","service_shop","fuel_station","dealership","confirm_theft","confirm_surrender"]:
+	elif menu_state in ["market","service_shop","workshop","fuel_station","dealership","confirm_theft","confirm_surrender"]:
 		resume_game()
 	elif menu_state=="vehicle_profiles":
 		show_fuel_station()

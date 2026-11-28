@@ -41,9 +41,21 @@ func set_vehicle_profile(id: String) -> bool:
 	_refresh_body_paint()
 	return true
 
+const PAINT_COLORS := {"factory":"","silver":"#b9bdbe","black":"#242a30","blue":"#356ca5","red":"#b9483d"}
+var paint_id := "factory"
+
+func set_paint(id: String) -> bool:
+	if traffic_visual or not PAINT_COLORS.has(id):
+		return false
+	paint_id = id
+	_refresh_body_paint()
+	return true
+
 func _refresh_body_paint() -> void:
 	var paint := _material(body_color)
 	var profile_color := body_color if traffic_visual else Color(str(VEHICLE_PROFILES[vehicle_profile].color))
+	if not traffic_visual and paint_id!="factory":
+		profile_color = Color(str(PAINT_COLORS[paint_id]))
 	paint.albedo_color = profile_color.darkened(paint_wetness*0.12+(1.0-condition/100.0)*0.20)
 
 const IMPACT_THRESHOLD := 3.0
