@@ -78,6 +78,11 @@ func _capture() -> void:
 	if not world.greet_pedestrian() or not world.dialogue_panel.visible or not await _save_frame(folder.path_join("247-contextual-dialogue.png")):
 		quit(1)
 		return
+	npc.greeting_count = 4
+	npc.pause_remaining = 0.0
+	if not world.greet_pedestrian() or not world.dialogue_label.text.contains(world.language.label(npc.local_tip())) or not await _save_frame(folder.path_join("248-npc-local-tip.png")):
+		quit(1)
+		return
 	var traffic_car = world.traffic[1]
 	camera.global_position = traffic_car.global_position + Vector3(7,4.2,-7)
 	camera.look_at(traffic_car.global_position + Vector3(0,0.6,1.5))
