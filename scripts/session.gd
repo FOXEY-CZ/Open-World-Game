@@ -24,6 +24,7 @@ var startup_check := false
 var transfer_return := "title"
 var transfer_field: TextEdit
 var pending_import_code := ""
+var pending_vehicle_sale := ""
 var import_frames := 0
 
 func _ready() -> void:
@@ -392,6 +393,7 @@ func show_dealership(note: String = "") -> void:
 	world.player.jump_requested = false
 	world.move_finger = -1
 	world.look_finger = -1
+	pending_vehicle_sale = ""
 	_set_menu("dealership","Pineway Auto Sales","%s: $%d\n%s" % [language.label("Wallet"),world.economy.cash,language.label("Buy vehicles or return owned cars to their original sales bays to sell.")]+("\n"+language.label(note) if not note.is_empty() else ""))
 	for key in world.VEHICLE_PRICES:
 		var id: String = key
@@ -407,12 +409,13 @@ func show_dealership(note: String = "") -> void:
 func show_vehicle_sale(id: String) -> void:
 	if menu_state!="dealership" or not world.can_sell_vehicle(id):
 		return
+	pending_vehicle_sale = id
 	_set_menu("confirm_vehicle_sale","Sell vehicle?","%s — $%d\n%s" % [world.fleet[id].profile_label(),world.resale_quote(id),language.label("You will lose access to this car until you buy it again. The car keeps its current condition and upgrades.")])
 	_button("Confirm sale",func(): confirm_vehicle_sale(id))
 	_button("Cancel",func(): show_dealership())
 
 func confirm_vehicle_sale(id: String) -> bool:
-	if menu_state!="confirm_vehicle_sale":
+	if menu_state!="confirm_vehicle_sale" or id!=pending_vehicle_sale:
 		return false
 	var sold: bool = world.sell_vehicle(id)
 	show_dealership("Vehicle sold" if sold else "Sale unavailable")
