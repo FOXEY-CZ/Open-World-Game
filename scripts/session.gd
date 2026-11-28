@@ -323,6 +323,8 @@ func show_inventory(note: String = "") -> void:
 		_button("Abandon farm shift",confirm_abandon_farm)
 	if world.economy.cleanup_active:
 		_button("Abandon cleanup",confirm_abandon_cleanup)
+	if world.economy.taxi_stage>0:
+		_button("Cancel taxi trip",confirm_cancel_taxi)
 	_button("My vehicles",show_my_vehicles)
 	_button("Work overview",show_work_overview)
 	_button("Navigation",show_navigation)
@@ -336,7 +338,11 @@ func work_overview_text() -> String:
 	if economy.recorded_delivery_count<economy.deliveries_completed:
 		lines.insert(5,"%s: %d / %d" % [language.label("Deliveries with recorded earnings"),economy.recorded_delivery_count,economy.deliveries_completed])
 	lines.insert(5,"%s: %d | $%d" % [language.label("Completed cleanup shifts"),economy.cleanup_shifts,economy.cleanup_shifts*economy.CLEANUP_REWARD])
-	if economy.cleanup_active:
+	lines.insert(6,"%s: %d | $%d" % [language.label("Completed taxi trips"),economy.taxi_trips,economy.taxi_trips*economy.TAXI_REWARD])
+	if economy.taxi_stage>0:
+		lines.append(world.taxi_progress_text())
+		lines.append("%s: $%d" % [language.label("Expected reward"),economy.TAXI_REWARD])
+	elif economy.cleanup_active:
 		lines.append(world.cleanup_progress_text())
 		lines.append("%s: $%d" % [language.label("Expected reward"),economy.CLEANUP_REWARD])
 	elif economy.delivery_active:
@@ -356,7 +362,30 @@ func show_work_overview() -> void:
 	if not menu_state in ["inventory","work_overview"]:
 		return
 	_set_menu("work_overview","Work overview",work_overview_text())
+	_button("Accept taxi trip",accept_taxi_trip,not world.can_start_taxi())
 	_button("Back",func(): show_inventory())
+
+func accept_taxi_trip() -> bool:
+	if menu_state!="work_overview" or not world.can_start_taxi() or not world.economy.start_taxi():
+		return false
+	world.refresh_taxi_passenger()
+	show_work_overview()
+	return true
+
+func confirm_cancel_taxi() -> void:
+	if menu_state!="inventory" or world.economy.taxi_stage==0:
+		return
+	_set_menu("confirm_taxi_cancel","Cancel taxi trip?","You will lose this shift's progress and receive no payment.")
+	_button("Cancel taxi trip",cancel_taxi_trip)
+	_button("Back",func(): show_inventory())
+
+func cancel_taxi_trip() -> bool:
+	if menu_state!="confirm_taxi_cancel":
+		return false
+	var cancelled: bool = world.economy.cancel_taxi()
+	world.refresh_taxi_passenger()
+	show_inventory()
+	return cancelled
 
 func show_navigation() -> void:
 	if not menu_state in ["inventory","navigation","public_map"]:
@@ -851,7 +880,7 @@ func _go_back() -> void:
 		show_market()
 	elif menu_state=="public_map":
 		show_navigation()
-	elif menu_state in ["confirm_delivery_cancel","confirm_farm_cancel","confirm_cleanup_cancel","my_vehicles","navigation","work_overview"]:
+	elif menu_state in ["confirm_delivery_cancel","confirm_farm_cancel","confirm_cleanup_cancel","confirm_taxi_cancel","my_vehicles","navigation","work_overview"]:
 		show_inventory()
 	elif menu_state in ["save_export","save_import","confirm_import"]:
 		show_save_transfer(transfer_return)
