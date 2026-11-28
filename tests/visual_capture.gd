@@ -1317,6 +1317,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("216-meridian-performance-high.png")):
 		quit(1)
 		return
+	session.world.weather.set_weather("Clear",true)
+	session.world.world_clock.set_hour(12.0)
+	quality_camera.global_position = Vector3(-124,18,-148)
+	quality_camera.look_at(Vector3(-96,12,-125))
+	if not await _save_frame(folder.path_join("217-emberwatch-neutral-daylight.png")):
+		quit(1)
+		return
+	session.world.world_clock.set_hour(session.world.world_clock.sunset_hour()-0.5)
+	if not await _save_frame(folder.path_join("218-emberwatch-golden-hour.png")):
+		quit(1)
+		return
+	session.world.weather.set_weather("Fog",true)
+	if not await _save_frame(folder.path_join("219-emberwatch-atmospheric-fog.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

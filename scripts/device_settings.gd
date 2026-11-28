@@ -51,6 +51,7 @@ func apply(world) -> void:
 	world.world_clock.active_lamp_budget = [3,5,8][quality]
 	world.world_clock._update_lamp_budget()
 	world.world_clock.set_cloud_quality(quality)
+	world.world_clock.set_atmosphere_quality(quality)
 	var grass := world.landscape.get_node("VergeGrass") as MultiMeshInstance3D
 	grass.multimesh.visible_instance_count = [120,280,480][quality]
 	world.landscape.set_horizon_quality(quality)

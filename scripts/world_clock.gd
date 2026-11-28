@@ -41,6 +41,13 @@ var atmosphere_surfaces: Dictionary = {}
 var weather_fog := 0.0
 var daylight_hours := 12.0
 var noon_altitude := 65.0
+var atmosphere_quality := 2
+var golden_hour_strength := 0.0
+var atmospheric_haze := 0.0
+
+func set_atmosphere_quality(quality: int) -> void:
+	atmosphere_quality = clampi(quality,0,2)
+	_apply()
 
 func sunrise_hour() -> float:
 	return 12.0-daylight_hours*0.5
@@ -214,10 +221,14 @@ func _apply() -> void:
 	var twilight := smoothstep(-0.20,0.02,elevation)*(1.0-smoothstep(0.02,0.42,elevation))
 	sun.rotation_degrees = Vector3(-maxf(elevation*noon_altitude,0.1),fposmod((hour-sunrise_hour())*180.0/daylight_hours-100.0,360.0),0)
 	sun.light_energy = 0.82*smoothstep(-0.02,0.25,elevation)*lerpf(1.0,0.24,cloud_cover)
-	sun.light_color = Color("#fff1da").lerp(Color("#ffad72"),twilight)
+	# Warm low sun, neutral overcast direct light and cool diffuse sky fill.
+	golden_hour_strength = smoothstep(-0.035,0.12,elevation)*(1.0-smoothstep(0.12,0.50,elevation))*(1.0-cloud_cover*0.85)
+	var clear_sun := Color("#fff3e5").lerp(Color("#ffb176"),maxf(twilight*0.6,golden_hour_strength))
+	sun.light_color = clear_sun.lerp(Color("#d4deeb"),cloud_cover*0.72)
 	sun.visible = sun.light_energy > 0.002
 	environment.ambient_light_energy = lerpf(0.12,0.30,daylight)*lerpf(1.0,0.78,cloud_cover)
-	environment.ambient_light_color = Color("#687ca7").lerp(Color("#bcc9d9"),daylight)
+	var fill := Color("#687ca7").lerp(Color("#c2d0df"),daylight).lerp(Color("#9baecb"),golden_hour_strength*0.65)
+	environment.ambient_light_color = fill.lerp(Color("#b3bdc8"),cloud_cover*daylight*0.65)
 	cloud_material.set_shader_parameter("coverage",cloud_cover)
 	cloud_material.set_shader_parameter("daylight",daylight)
 	cloud_material.set_shader_parameter("twilight",twilight)
@@ -228,17 +239,22 @@ func _apply() -> void:
 		if material is ShaderMaterial:
 			material.set_shader_parameter("cloud_shadow_strength",cloud_shadow_strength)
 			material.set_shader_parameter("cloud_shadow_offset",cloud_drift)
-	var horizon := Color("#17213a").lerp(Color("#9cabb8"),daylight).lerp(Color("#e79b75"),twilight*0.82)
+	var horizon := Color("#17213a").lerp(Color("#b4c6d1"),daylight).lerp(Color("#e9a47e"),maxf(twilight*0.82,golden_hour_strength*0.72))
 	var cloud_color := Color("#17202d").lerp(Color("#929ca5"),daylight)
 	horizon = horizon.lerp(cloud_color,cloud_cover*0.85)
-	sky_material.sky_top_color = Color("#080f24").lerp(Color("#294f79"),daylight).lerp(cloud_color,cloud_cover)
+	sky_material.sky_top_color = Color("#080f24").lerp(Color("#365e88"),daylight).lerp(cloud_color,cloud_cover)
 	sky_material.sky_horizon_color = horizon
-	sky_material.ground_horizon_color = horizon.darkened(0.35)
+	sky_material.ground_horizon_color = horizon.darkened(0.22)
 	sky_material.ground_bottom_color = Color("#101722").lerp(Color("#424a3d"),daylight)
-	environment.fog_light_color = horizon
 	var since_sunrise := hour-sunrise_hour()
 	morning_mist = smoothstep(-0.7,0.05,since_sunrise)*(1.0-smoothstep(0.35,2.1,since_sunrise))*(1.0-weather_fog)*(1.0-cloud_cover*0.65)
-	environment.fog_density = lerpf(0.0016,0.055,weather_fog)+morning_mist*0.0045
+	# Ordinary distance fog works without volumetric rendering; weather retains priority.
+	atmospheric_haze = lerpf(0.0014,0.0021,daylight)+golden_hour_strength*0.0007
+	environment.fog_density = lerpf(atmospheric_haze,0.055,weather_fog)+morning_mist*0.0045
+	var haze_color := horizon.lerp(Color("#c5d0d6"),morning_mist*0.32*daylight)
+	environment.fog_light_color = haze_color.lerp(cloud_color,weather_fog*0.55)
+	# Directional sun scattering is a visual budget, not a change to weather state.
+	environment.fog_sun_scatter = [0.0,0.15,0.32][atmosphere_quality]*daylight*(1.0-cloud_cover)*(1.0-weather_fog)
 	street_light_level = maxf(1.0-smoothstep(-0.10,0.18,elevation),cloud_cover*weather_fog*0.6)
 	lamp_material.emission_energy_multiplier = 2.8*street_light_level
 	night_visibility = (1.0-smoothstep(-0.25,-0.08,elevation))*(1.0-cloud_cover)
