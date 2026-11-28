@@ -1500,6 +1500,9 @@ func _capture() -> void:
 	if session.menu_state!="public_map" or not await _save_frame(folder.path_join("226-public-map.png")):
 		quit(1)
 		return
+	if not session.select_map_destination("market") or not await _save_frame(folder.path_join("227-interactive-map-selected.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

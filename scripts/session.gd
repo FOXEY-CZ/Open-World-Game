@@ -102,6 +102,7 @@ func _build_menu() -> void:
 	public_map = PublicMapScript.new()
 	content.add_child(public_map)
 	public_map.configure(world)
+	public_map.destination_pressed.connect(select_map_destination)
 	public_map.hide()
 	buttons = VBoxContainer.new()
 	buttons.add_theme_constant_override("separation",8)
@@ -339,7 +340,7 @@ func show_navigation() -> void:
 	_button("Back",func(): show_inventory())
 
 func show_public_map() -> void:
-	if menu_state!="navigation":
+	if not menu_state in ["navigation","public_map"]:
 		return
 	var legend: Array[String] = []
 	var index := 0
@@ -348,10 +349,22 @@ func show_public_map() -> void:
 		legend.append("%d %s" % [index,language.label(world.PUBLIC_DESTINATIONS[key].label)])
 	var origin: Vector3 = world.car.global_position if world.player.driving else world.player.global_position
 	var note := language.label("White arrow: your position") if public_map.contains_world(origin) else language.label("You are outside this map area")
-	_set_menu("public_map","Public map",note+"\n"+" | ".join(legend))
+	var selection: String = world.tracked_place_navigation()
+	_set_menu("public_map","Public map",note+"\n"+language.label("Select a numbered destination on the map.")+"\n"+" | ".join(legend)+("\n"+selection if not selection.is_empty() else ""))
 	public_map.show()
 	public_map.queue_redraw()
+	_button("Start navigation",resume_game,world.tracked_place_id.is_empty())
 	_button("Back",show_navigation)
+
+func select_map_destination(id: String) -> bool:
+	if menu_state!="public_map" or not world.PUBLIC_DESTINATIONS.has(id):
+		return false
+	if world.tracked_place_id==id:
+		return true
+	if not world.track_place(id):
+		return false
+	show_public_map()
+	return true
 
 func select_destination(id: String) -> bool:
 	if menu_state!="navigation" or not world.track_place(id):
