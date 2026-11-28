@@ -332,6 +332,7 @@ func build(game_world) -> void:
 	_service_stop()
 	_farm()
 	_rest_area()
+	_build_police_station()
 	_build_trees()
 	_service_details()
 	_farm_details()
@@ -526,6 +527,26 @@ func _rest_area() -> void:
 	_box(Vector3(21,1.2,108.5),Vector3(0.12,2.4,0.12),"#727779",true)
 	_box(Vector3(21,2.2,108.5),Vector3(3.8,0.8,0.12),"#36594e")
 	_sign_text("PINEWAY REST AREA",Vector3(21,2.2,108.42),PI,0.0075)
+
+func _build_police_station() -> void:
+	# Compact fictional district outpost, outside the existing service and farm lots.
+	_box(Vector3(15,0.014,100),Vector3(20,0.028,12),"#626360")
+	_box(Vector3(4.5,0.014,100),Vector3(4,0.028,5),"#626360")
+	_box(Vector3(19,1.8,100),Vector3(9,3.6,7),"#b9bdbe",true)
+	_box(Vector3(19,3.72,100),Vector3(9.5,0.24,7.5),"#283c55")
+	_box(Vector3(14.44,2.8,100),Vector3(0.14,0.65,6.6),"#283c55")
+	_sign_text("PINEWAY POLICE",Vector3(14.35,2.8,100),-PI/2.0,0.007)
+	_box(Vector3(14.42,1.05,100),Vector3(0.10,2.1,1.5),"#43555f")
+	for z in [97.8,102.2]:
+		_box(Vector3(14.40,1.6,z),Vector3(0.10,1.12,1.65),"#43555f")
+		_box(Vector3(14.34,1.6,z),Vector3(0.06,0.05,1.65),"#d0d5d3")
+	for z in [97.0,103.0]:
+		for x in [7.6,12.6]:
+			_box(Vector3(x,0.032,z),Vector3(0.08,0.012,2.5),"#dedfd7")
+	_sign_text("POLICE",Vector3(10.0,0.045,100),0.0,0.006)
+	_box(Vector3(6.7,1.4,94.7),Vector3(0.12,2.8,0.12),"#424b48",true)
+	_box(Vector3(6.7,2.4,94.7),Vector3(2.2,0.60,0.14),"#283c55")
+	_sign_text("POLICE",Vector3(6.7,2.4,94.61),PI,0.007)
 
 func _service_details() -> void:
 	# Trim, pump controls and protective bollards outside the traffic aisles.

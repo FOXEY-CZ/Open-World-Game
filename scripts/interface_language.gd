@@ -127,6 +127,7 @@ const CZECH := {
 	"Leave stolen vehicle to cool down": "Opusť odcizené auto pro snížení hledanosti",
 	"Stolen vehicle": "Odcizené vozidlo",
 	"Police responding": "Policie zasahuje",
+	"Police units": "Policejní hlídky",
 	"Police pursuit": "Policejní pronásledování",
 	"Police searching": "Policie pátrá",
 	"Arrest imminent": "Hrozí zatčení",

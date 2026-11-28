@@ -10,6 +10,8 @@ const PedestrianScript = preload("res://scripts/pedestrian.gd")
 const TrafficScript = preload("res://scripts/traffic_vehicle.gd")
 const PoliceScript = preload("res://scripts/police_vehicle.gd")
 var police: PoliceScript
+var city_police: PoliceScript
+var police_units: Array[PoliceScript] = []
 const RoadNetworkScript = preload("res://scripts/road_network.gd")
 const JunctionControlScript = preload("res://scripts/junction_control.gd")
 const TrafficSignsScript = preload("res://scripts/traffic_signs.gd")
@@ -436,21 +438,54 @@ func _spawn_police() -> void:
 	police.route = route
 	police.position = Vector3(2,0.02,112)
 	add_child(police)
+	police_units.append(police)
+	city_police = PoliceScript.new()
+	city_police.name = "CityPolice"
+	city_police.traffic_id = "police002"
+	city_police.uses_city_junctions = false
+	var ids: Array[String] = ["north_main","north_east","south_east","south_main"]
+	city_police.route = road_network.lane_loop(ids)
+	city_police.dispatch_points = [Vector3(36,0.02,-20),Vector3(-2,0.02,0),Vector3(18,0.02,41)]
+	city_police.position = Vector3(36,0.02,-20)
+	add_child(city_police)
+	police_units.append(city_police)
+
+func retire_police() -> void:
+	for unit in police_units:
+		unit.deactivate()
+
+func active_police_count() -> int:
+	var count := 0
+	for unit in police_units:
+		if unit.pursuit_active:
+			count += 1
+	return count
+
+func any_police_contact() -> bool:
+	for unit in police_units:
+		if unit.pursuit_active and unit.has_contact:
+			return true
+	return false
 
 func update_police(delta: float) -> void:
 	if wanted_level==0:
 		arrest_progress = 0.0
-		if police.pursuit_active:
-			police.deactivate()
+		if active_police_count()>0:
+			retire_police()
 		return
 	var target: Vector3 = car.global_position if player.driving else player.global_position
-	if not police.pursuit_active:
-		if absf(target.x)>38.0 or target.z<48.0 or target.z>164.0 or not police.deploy(target):
-			return
-	police.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,"asphalt")
-	police.set_rain_visuals(weather.rain_intensity(),delta)
-	police.update_automatic_lights(maxf(world_clock.street_light_level,maxf(weather.state.y,weather.state.z)),world_clock.observer_position)
-	police.observe_target(target,police_can_see(target),wanted_level,delta)
+	for unit in police_units:
+		if not unit.pursuit_active:
+			var coverage := absf(target.x)<=38.0 and target.z>=48.0 and target.z<=164.0 if unit==police else absf(target.x)<=43.0 and target.z>=-48.0 and target.z<=48.0
+			# Reinforcements may respond from the neighboring district at level two.
+			if wanted_level>=2 and absf(target.x)<=38.0 and target.z>=35.0 and target.z<=65.0:
+				coverage = true
+			if not coverage or not unit.deploy(target):
+				continue
+		unit.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,"asphalt")
+		unit.set_rain_visuals(weather.rain_intensity(),delta)
+		unit.update_automatic_lights(maxf(world_clock.street_light_level,maxf(weather.state.y,weather.state.z)),world_clock.observer_position)
+		unit.observe_target(target,police_can_see(target,unit),wanted_level,delta)
 	advance_arrest(delta)
 
 func _spawn_pedestrians() -> void:
@@ -766,25 +801,35 @@ func take_unowned_vehicle(id: String) -> bool:
 func surrender_fine() -> int:
 	return mini(economy.cash,wanted_level*50)
 
-func police_can_see(p: Vector3) -> bool:
-	if not police.pursuit_active or p.distance_to(police.global_position)>32.0:
+func police_can_see(p: Vector3, unit: PoliceScript = null) -> bool:
+	if unit==null:
+		unit = police
+	if not unit.pursuit_active or p.distance_to(unit.global_position)>32.0:
 		return false
-	var ray := PhysicsRayQueryParameters3D.create(p+Vector3.UP,police.global_position+Vector3.UP,1)
-	var excluded: Array[RID] = [player.get_rid(),police.get_rid()]
+	var ray := PhysicsRayQueryParameters3D.create(p+Vector3.UP,unit.global_position+Vector3.UP,1)
+	var excluded: Array[RID] = [player.get_rid(),unit.get_rid()]
 	for key in fleet:
 		excluded.append(fleet[key].get_rid())
 	ray.exclude = excluded
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
-func can_surrender() -> bool:
-	if wanted_level<=0 or not police.pursuit_active or absf(police.speed)>0.8:
-		return false
-	if player.driving and absf(car.speed)>0.2:
-		return false
+func nearby_detaining_unit(max_distance: float = 10.0, contact_required: bool = false) -> PoliceScript:
+	if wanted_level<=0 or (player.driving and absf(car.speed)>0.2):
+		return null
 	var p: Vector3 = car.global_position if player.driving else player.global_position
-	if p.distance_to(police.global_position)>10.0 or absf(p.y-police.global_position.y)>1.2:
-		return false
-	return police_can_see(p)
+	var best: PoliceScript = null
+	var nearest := max_distance
+	for unit in police_units:
+		var distance := p.distance_to(unit.global_position)
+		if not unit.pursuit_active or absf(unit.speed)>0.8 or (contact_required and not unit.has_contact):
+			continue
+		if distance<=nearest and absf(p.y-unit.global_position.y)<=1.2 and police_can_see(p,unit):
+			best = unit
+			nearest = distance
+	return best
+
+func can_surrender() -> bool:
+	return nearby_detaining_unit()!=null
 
 func open_surrender() -> bool:
 	if session==null or session.menu_state!="playing" or not can_surrender():
@@ -823,11 +868,10 @@ func surrender_to_police() -> bool:
 	return _resolve_arrest(false)
 
 func advance_arrest(delta: float) -> void:
-	if session==null or session.menu_state!="playing" or not police.has_contact or not can_surrender():
+	if session==null or session.menu_state!="playing" or nearby_detaining_unit(8.0,true)==null:
 		arrest_progress = 0.0
 		return
-	var p: Vector3 = car.global_position if player.driving else player.global_position
-	if p.distance_to(police.global_position)>8.0 or (not player.driving and Vector2(player.velocity.x,player.velocity.z).length()>0.8):
+	if not player.driving and Vector2(player.velocity.x,player.velocity.z).length()>0.8:
 		arrest_progress = 0.0
 		return
 	arrest_progress = minf(ARREST_SECONDS,arrest_progress+maxf(delta,0.0))
@@ -847,12 +891,12 @@ func _resolve_arrest(automatic: bool) -> bool:
 	wanted_level = 0
 	wanted_remaining = 0.0
 	arrest_progress = 0.0
-	police.deactivate()
+	retire_police()
 	interaction_message = language.label("Arrested" if automatic else "Fine paid")+": $%d" % fine
 	return true
 
 func advance_wanted(delta: float) -> void:
-	if wanted_level==0 or (player.driving and bool(stolen_vehicles.get(active_vehicle_id,false))) or (police.pursuit_active and police.has_contact):
+	if wanted_level==0 or (player.driving and bool(stolen_vehicles.get(active_vehicle_id,false))) or any_police_contact():
 		return
 	wanted_remaining = maxf(0.0,wanted_remaining-maxf(0.0,delta))
 	if wanted_remaining<=0.0:
@@ -1062,8 +1106,8 @@ func refresh_hud() -> void:
 		hud.text += " | $%d" % economy.cash
 		if wanted_level>0:
 			hud.text += "\n"+language.label("Wanted")+" "+("★".repeat(wanted_level))+" | "+str(ceili(wanted_remaining))+"s"
-			if police.pursuit_active:
-				hud.text += " | "+language.label("Police pursuit" if police.has_contact else "Police searching")
+			if active_police_count()>0:
+				hud.text += " | "+language.label("Police pursuit" if any_police_contact() else "Police searching")+" | "+language.label("Police units")+": "+str(active_police_count())
 				if arrest_progress>0.0:
 					hud.text += " | "+language.label("Arrest imminent")+" "+str(ceili(ARREST_SECONDS-arrest_progress))+"s"
 			if can_surrender():

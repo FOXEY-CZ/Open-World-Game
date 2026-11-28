@@ -11,6 +11,7 @@ var has_contact := false
 var last_seen := Vector3.ZERO
 var response_state := "idle"
 var search_elapsed := 0.0
+var dispatch_points: Array[Vector3] = [Vector3(2,0.02,112),Vector3(-2,0.02,150),Vector3(2,0.02,56)]
 
 func _ready() -> void:
 	body_color = Color("#283c55")
@@ -79,7 +80,7 @@ func deploy(target: Vector3) -> bool:
 	if pursuit_active:
 		return true
 	collision_mask = 3
-	for point in [Vector3(2,0.02,112),Vector3(-2,0.02,150),Vector3(2,0.02,56)]:
+	for point in dispatch_points:
 		reset_route_position(point)
 		if global_position.distance_to(target)<22.0 or test_move(global_transform,Vector3.ZERO,null,0.001,true):
 			continue

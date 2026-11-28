@@ -928,3 +928,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.1.5 — Police Pursuit and Search (2026-11-28)
 
 - Police differentiates pursuit and search using 32 m range and world geometry ray, retains last seen position, searches it then slow road sweep, reacquires visible target; wanted cooldown suspended during contact. A stopped suspect within 8 m of stopped visible police has four-second automatic detention countdown; movement/lost contact interrupts; automatic resolution reuses safe exit and bounded fine/confiscation, resets transient progress on load. Localized HUD, nine added assertions (766 expected), mandatory captures 200–201. Still single patrol constrained to Pineway road; no global pathfinding, multiple officers, animated arrest or device performance verification. Exact-head tests pending; depends on 0.1.4.
+
+## 0.1.6 — Police Districts (2026-11-28)
+
+- 0.1.1 and 0.1.2 exact-head Windows/Android verified and merged. Added compact exterior Pineway police outpost and second independent city police unit using existing eastern city lane loop; separate dispatch points and coverage, reinforcement in shared boundary at wanted 2+, aggregate contact and nearest valid detention unit, all patrols retire on arrest/clear/load. HUD shows responding count. Six new assertions (772 expected), required captures 202–203. Station exterior only; no interior, foot patrol, continuous cross-district routes, global pathfinding or multiplayer. Station placement and mobile performance provisional; exact-head CI pending, depends on 0.1.5.
