@@ -1301,7 +1301,33 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("204-uniformed-police-officer.png")):
 		quit(1)
 		return
+	var navigation_fixture = load("res://scripts/pedestrian.gd").new()
+	navigation_fixture.position = Vector3(0,0.05,143)
+	navigation_fixture.route.assign([Vector3(0,0.05,143),Vector3(0,0.05,151)])
+	session.world.add_child(navigation_fixture)
+	var navigation_wall := StaticBody3D.new()
+	navigation_wall.collision_layer = 1
+	navigation_wall.position = Vector3(0,0.8,145)
+	var navigation_box := BoxMesh.new()
+	navigation_box.size = Vector3(1,1.6,0.6)
+	var navigation_mesh := MeshInstance3D.new()
+	navigation_mesh.mesh = navigation_box
+	navigation_wall.add_child(navigation_mesh)
+	var navigation_collider := CollisionShape3D.new()
+	var navigation_shape := BoxShape3D.new()
+	navigation_shape.size = navigation_box.size
+	navigation_collider.shape = navigation_shape
+	navigation_wall.add_child(navigation_collider)
+	session.world.add_child(navigation_wall)
 	paused = false
+	await physics_frame
+	await physics_frame
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(4,4.0,141)
+	quality_camera.look_at(Vector3(0,0.8,145))
+	if not await _save_frame(folder.path_join("205-npc-obstacle-navigation.png")):
+		quit(1)
+		return
 	quit(0)
 
 func _save_frame(path: String) -> bool:

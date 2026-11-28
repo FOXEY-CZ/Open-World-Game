@@ -2624,6 +2624,47 @@ func _run() -> void:
 	_check(session_world.active_officer_count()==0 and not foot.visible and foot.collision_layer==0, "Ending response retires officers and disables collision")
 	session_world.wanted_level = 0
 	session_world.wanted_remaining = 0.0
+	# Isolated navigation fixture on the clear southern main road.
+	var nav_npc = load("res://scripts/pedestrian.gd").new()
+	nav_npc.name = "NavigationFixture"
+	nav_npc.position = Vector3(0,0.05,143)
+	nav_npc.walking_speed = 2.0
+	nav_npc.route.assign([Vector3(0,0.05,143),Vector3(0,0.05,151)])
+	session_world.add_child(nav_npc)
+	nav_npc.set_physics_process(false)
+	var nav_wall := StaticBody3D.new()
+	nav_wall.collision_layer = 1
+	nav_wall.position = Vector3(0,0.8,145.0)
+	var nav_shape := BoxShape3D.new()
+	nav_shape.size = Vector3(1.0,1.6,0.6)
+	var nav_collider := CollisionShape3D.new()
+	nav_collider.shape = nav_shape
+	nav_wall.add_child(nav_collider)
+	session_world.add_child(nav_wall)
+	await _frames(3)
+	var nav_goal := Vector3(0,0.05,151)
+	_check(not nav_npc._navigation_clear(Vector3(0,0,1),2.0), "Navigation detects solid obstacle in straight route")
+	var detour: Vector3 = nav_npc.navigate_toward(nav_goal,3.8,0.35,0.16)
+	_check(nav_npc.navigation_avoiding and absf(detour.x)>0.3 and detour.length()>0.1, "Shared navigation selects a free side instead of walking into obstacle")
+	var retained: Vector3 = nav_npc.navigate_toward(nav_goal,3.8,0.35,0.02)
+	_check(retained.is_equal_approx(detour), "Cached direction prevents steering jitter between probes")
+	nav_npc.reset_navigation()
+	_check(not nav_npc.navigation_avoiding and is_zero_approx(nav_npc.navigation_detour), "Reset clears cached detour")
+	nav_npc.navigation_avoiding = true
+	nav_npc.navigation_side = 1.0
+	nav_npc.update_navigation_progress(1.1,Vector3.ZERO,Vector3.ZERO)
+	_check(nav_npc.navigation_side==-1.0 and is_zero_approx(nav_npc.navigation_stuck), "Blocked NPC retries opposite direction")
+	nav_npc.reset_navigation()
+	nav_npc.set_physics_process(true)
+	await _frames(210)
+	_check(nav_npc.global_position.z>146.0, "Pedestrian advances beyond the physical obstacle")
+	nav_wall.queue_free()
+	await _frames(2)
+	nav_npc.reset_navigation()
+	var straight: Vector3 = nav_npc.navigate_toward(nav_npc.global_position+Vector3(0,0,4),2.0,0.35,0.16)
+	_check(not nav_npc.navigation_avoiding and straight.z>1.9, "NPC resumes direct movement when path clears")
+	nav_npc.queue_free()
+	_check(foot.has_method("navigate_toward"), "Police officer inherits the same navigation logic")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
