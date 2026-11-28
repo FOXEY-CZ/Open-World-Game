@@ -41,6 +41,8 @@ var traffic_signs: TrafficSignsScript
 var road_network: RoadNetworkScript
 var traffic: Array[TrafficScript] = []
 var pedestrians: Array[PedestrianScript] = []
+var npc_detail_quality := 2
+var npc_detail_elapsed := 0.25
 var greeting_message := ""
 var greeting_remaining := 0.0
 var greeting_requested := false
@@ -639,6 +641,51 @@ func _spawn_pedestrians() -> void:
 	clerk.route = [clerk.home_point,clerk.home_point]
 	population.add_child(clerk)
 	pedestrians.append(clerk)
+	# Additional independent residents on the existing outer street sidewalks.
+	var outer_profiles := [
+		["p008","Drew Parker","Gardener","#67794e","#494d40","#a88165","#483c32",1.20,-43.05,-34.0,-7.0,-31.0,6.0,18.0,1],
+		["p009","Avery Stone","Student","#a45c47","#384759","#d1aa8c","#825a3c",1.58,-32.95,7.0,34.0,30.0,8.0,21.0,2],
+		["p010","Sam Carter","Postal worker","#4e6482","#303c4b","#93694f","#302b2a",1.48,43.05,-34.0,-7.0,-30.0,7.0,17.0,1],
+		["p011","Riley Hayes","Resident","#897766","#4c5362","#b99579","#5b4435",1.10,32.95,7.0,34.0,29.0,9.0,20.0,0],
+		["p012","Quinn Foster","Jogger","#be8144","#333d43","#d0a68a","#45362c",2.35,-43.05,7.0,34.0,11.0,6.0,19.0,2],
+		["p013","Skyler Lane","Technician","#637d78","#41464e","#98765a","#342e2a",1.38,43.05,7.0,34.0,31.0,8.0,22.0,0]
+	]
+	for profile in outer_profiles:
+		var resident := PedestrianScript.new()
+		resident.name = profile[0]
+		resident.identity_id = profile[0]
+		resident.display_name = profile[1]
+		resident.occupation = profile[2]
+		resident.jacket_color = Color(profile[3])
+		resident.trouser_color = Color(profile[4])
+		resident.skin_color = Color(profile[5])
+		resident.hair_color = Color(profile[6])
+		resident.walking_speed = profile[7]
+		resident.has_daily_schedule = true
+		resident.day_start_hour = profile[12]
+		resident.day_end_hour = profile[13]
+		resident.accessory_style = profile[14]
+		var x: float = profile[8]
+		var low: float = profile[9]
+		var high: float = profile[10]
+		resident.route = [Vector3(x,0.02,low),Vector3(x,0.02,high)]
+		resident.home_point = Vector3(x,0.02,float(profile[11]))
+		resident.position = Vector3(x,0.05,lerpf(low,high,0.32))
+		population.add_child(resident)
+		pedestrians.append(resident)
+
+func set_npc_detail_quality(value: int) -> void:
+	npc_detail_quality = clampi(value,0,2)
+	npc_detail_elapsed = 0.25
+
+func update_npc_detail(delta: float) -> void:
+	npc_detail_elapsed += maxf(delta,0.0)
+	if npc_detail_elapsed<0.25:
+		return
+	npc_detail_elapsed = 0.0
+	var observer: Vector3 = car.global_position if player.driving else player.global_position
+	for resident in pedestrians:
+		resident.set_detail_distance(resident.global_position.distance_to(observer),npc_detail_quality)
 
 func nearby_pedestrian() -> PedestrianScript:
 	if player.driving:
@@ -1117,8 +1164,9 @@ func _physics_process(_delta: float) -> void:
 		npc_car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,country.driving_surface_at(npc_point))
 		npc_car.set_rain_visuals(weather.rain_intensity(),_delta)
 		npc_car.update_automatic_lights(maxf(world_clock.street_light_level,maxf(weather.state.y,weather.state.z)),world_clock.observer_position)
+	update_npc_detail(_delta)
 	for resident in pedestrians:
-		if resident.rural_resident:
+		if resident.rural_resident or resident.has_daily_schedule:
 			resident.update_daily_routine(world_clock.hour)
 	var npc := nearby_pedestrian()
 	nearby_name = npc.display_name if npc != null else ""
