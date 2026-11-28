@@ -2394,6 +2394,7 @@ func _run() -> void:
 	_check(session_world.resale_quote("sport")==81 and session_world.can_sell_vehicle("sport"), "Resale quote reflects condition")
 	session.show_vehicle_sale("sport")
 	_check(session.menu_state=="confirm_vehicle_sale", "Sale requires explicit confirmation")
+	_check(not session.confirm_vehicle_sale("trail") and not session_world.sell_vehicle("trail") and session_world.owned_vehicles.trail, "Confirmation cannot sell another vehicle")
 	session._go_back()
 	_check(session.menu_state=="dealership" and session_world.owned_vehicles.sport and session_world.economy.cash==80, "Cancel sale preserves ownership and balance")
 	session.show_vehicle_sale("sport")
