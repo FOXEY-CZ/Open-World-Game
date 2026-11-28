@@ -188,6 +188,7 @@ func _mesh(key: String) -> PrimitiveMesh:
 			var bark := ShaderMaterial.new()
 			bark.shader = BarkShader
 			bark.set_shader_parameter("bark_color",color)
+			bark.set_shader_parameter("bark_quality",foliage_quality)
 			mesh.material = bark
 		else:
 			mesh.material = foliage_material(color,false,"evergreen" if key=="pine" else "leaf")
@@ -311,6 +312,7 @@ func foliage_material(color: Color, grass: bool = false, kind: String = "leaf") 
 	mat.set_shader_parameter("foliage_color",color)
 	mat.set_shader_parameter("foliage_quality",foliage_quality)
 	mat.set_shader_parameter("rooted_grass",grass)
+	mat.set_shader_parameter("instance_variation",0.14 if grass else (0.06 if kind=="evergreen" else 0.10))
 	mat.set_shader_parameter("needle_foliage",kind=="evergreen")
 	mat.set_shader_parameter("seasonal_tint",seasonal_tint)
 	mat.set_shader_parameter("wind_vector",foliage_wind)
@@ -542,6 +544,9 @@ func set_canopy_light(daylight: float) -> void:
 func set_woodland_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
 	foliage_quality = q
+	if meshes.has("bark"):
+		var bark := meshes["bark"].material as ShaderMaterial
+		bark.set_shader_parameter("bark_quality",q)
 	for mat in foliage_materials:
 		mat.set_shader_parameter("foliage_quality",q)
 	var names := ["WoodlandRoots","WoodlandDeadwood","WoodlandFerns","WoodlandStumps","WoodlandMushrooms","CanopyTwigs","CanopyLeafSprays"]

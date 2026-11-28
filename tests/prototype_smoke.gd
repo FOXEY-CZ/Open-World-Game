@@ -804,6 +804,9 @@ func _run() -> void:
 	var tree_needle_material := landscape._mesh("pine").material as ShaderMaterial
 	var tree_leaf_material := landscape._mesh("leaf_dark").material as ShaderMaterial
 	_check(tree_bark_material!=null and tree_bark_material.shader.resource_path=="res://shaders/tree_bark.gdshader" and tree_needle_material.get_shader_parameter("needle_foliage")==true and tree_leaf_material.get_shader_parameter("needle_foliage")==false, "Bark and needle/leaf profiles use shared procedural materials")
+	var grass_variation_mat := landscape.get_node("VergeGrass").multimesh.mesh.surface_get_material(0) as ShaderMaterial
+	_check(is_equal_approx(float(grass_variation_mat.get_shader_parameter("instance_variation")),0.14), "Grass has restrained per-instance palette variation")
+	_check(is_equal_approx(float(tree_needle_material.get_shader_parameter("instance_variation")),0.06) and is_equal_approx(float(tree_leaf_material.get_shader_parameter("instance_variation")),0.10), "Needle and broadleaf palettes use distinct variation budgets")
 	landscape.update_foliage(Vector3(4,0,2),12.5)
 	var wind_valid := true
 	for material in landscape.foliage_materials:
@@ -1384,6 +1387,7 @@ func _run() -> void:
 	for material in session_world.landscape.foliage_materials:
 		low_foliage = low_foliage and int(material.get_shader_parameter("foliage_quality"))==0
 	_check(low_foliage, "Low quality disables fine shader noise on all foliage materials")
+	_check(int(session_world.landscape._mesh("bark").material.get_shader_parameter("bark_quality"))==0, "Bark detail follows graphics quality 0")
 	var sun: DirectionalLight3D = session_world.get_node("Sun")
 	var grass: MultiMeshInstance3D = session_world.landscape.get_node("VergeGrass")
 	_check(not sun.shadow_enabled and grass.multimesh.visible_instance_count==120 and session_world.weather.rain.amount==100 and session_world.weather.snow.amount==60, "Low quality reduces actual graphics budgets")
@@ -1404,12 +1408,14 @@ func _run() -> void:
 	for material in session_world.landscape.foliage_materials:
 		balanced_foliage = balanced_foliage and int(material.get_shader_parameter("foliage_quality"))==1
 	_check(balanced_foliage, "Balanced quality applies intermediate foliage shader detail")
+	_check(int(session_world.landscape._mesh("bark").material.get_shader_parameter("bark_quality"))==1, "Bark detail follows graphics quality 1")
 	_check(is_equal_approx(grass.visibility_range_end,175.0) and is_equal_approx(fern_budget_batch.visibility_range_end,185.0) and is_equal_approx(canopy_budget_batch.visibility_range_end,205.0), "Balanced quality increases local detail distance")
 	session.change_device_options(2,2,1)
 	var high_foliage := true
 	for material in session_world.landscape.foliage_materials:
 		high_foliage = high_foliage and int(material.get_shader_parameter("foliage_quality"))==2
 	_check(high_foliage, "High quality restores foliage shader detail")
+	_check(int(session_world.landscape._mesh("bark").material.get_shader_parameter("bark_quality"))==2, "Bark detail follows graphics quality 2")
 	var unrestricted_detail := true
 	for detail_name in ["VergeGrass","WoodlandRoots","WoodlandDeadwood","WoodlandFerns","WoodlandStumps","WoodlandMushrooms","CanopyTwigs","CanopyLeafSprays"]:
 		var detail_batch := session_world.landscape.get_node(detail_name) as MultiMeshInstance3D

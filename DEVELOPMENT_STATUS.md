@@ -1079,3 +1079,8 @@ Read this file and relevant source files before each development change. Update 
 
 - Android 0.5.1 build succeeded (46146035115, artifact 15264235104). Source 35776f9d2ff9e6c601ae49d352b633e0ce95dd57. No phone or latest rendered comparison claimed.
 - Shared terrain_shoulder_tint on nine rural regions, ten call sites including asphalt subsection. Variable-width continuous soil/gravel shoulder, fixed road core and distant ground, explicit site overlays retained. Grass and vertex terrain shader subtly tints existing coarse-noise patches toward exposed soil; wetness reduces effect. No added geometry, textures, noise evaluations, collision, routing or physics changes. Five new direct assertions (905); 270 captures unchanged. Version/code 502. Exact engine tests and visual comparison pending.
+
+## 0.5.3 — Vegetation Polish (2026-11-28)
+
+- Android 0.5.2 export passed (46146299707, artifact 15264375158), source a94a94d4a0a828b0f90908c41b35126e8ed5fa33. No physical device launch or rendered comparison claimed.
+- Foliage shader derives stable instance tone from world origin, adds restrained variation by grass/needle/broadleaf profile and warmer tips. Seasonal and snow blends remain. Bark shader skips fine noise when projected detail is negligible or Low quality, omits warp on Balanced. Quality setting propagated to existing and newly built bark material. No new meshes or textures; geometry and instance budgets unchanged. Five new direct assertions (910), 270 captures unchanged. Version/code 503. Engine validation and physical FPS pending.
