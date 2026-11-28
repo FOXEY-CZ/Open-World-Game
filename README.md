@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Alpha candidate 0.3.2 (development branch)
+## Alpha candidate 0.3.3 (development branch)
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
@@ -307,3 +307,6 @@ North-up schematic map built from existing asphalt regions, rural surface rectan
 
 ### Waypoints (0.3.2)
 Select a destination on the world map with mouse or touch; direct dashed bearing, edge-clamped minimap target and horizontal distance in metres. Clear the destination manually. Session-only marker resets on new game or successful Continue; not GPS routing. Six checks and two required captures; actual touch/layout review pending.
+
+### Road Navigation (0.3.3)
+AStar2D shortest paths on sampled town junctions, the southern corridor and authored rural centerlines. Cached snapped endpoints, half-second route refresh, solid road guidance with dashed access segments and direct-bearing fallback when outside the 7 m snap range. Route distance excludes off-road access. Side paths and collision validation are not complete; no autonomous driving. Two required route captures.

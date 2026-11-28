@@ -1086,6 +1086,17 @@ func _run() -> void:
 	_check(Rect2(Vector2.ZERO,session_world.minimap.size).has_point(map_edge), "Offscreen waypoint stays inside minimap")
 	session_world.clear_waypoint()
 	_check(not session_world.waypoint_active and is_zero_approx(session_world.waypoint_distance()), "Clearing destination removes guidance")
+	var nav = session_world.road_navigation
+	_check(nav.graph.get_point_count()>200, "Navigation graph contains sampled authored road centerlines")
+	_check(nav.update_route(Vector2(0,-43),Vector2(38,43)) and nav.route_length>120.0 and nav.route_length<126.0, "Town navigation follows junctions rather than diagonal shortcut")
+	var queries_before: int = nav.query_count
+	nav.update_route(Vector2(0,-43),Vector2(38,43))
+	_check(nav.query_count==queries_before, "Unchanged route endpoints reuse cached path")
+	_check(nav.update_route(Vector2(38,-43),Vector2(38,43)) and absf(nav.route_length-86.0)<0.1 and nav.query_count==queries_before+1, "Changed starting road recalculates shortest route")
+	_check(nav.update_route(Vector2(0,49),Vector2(14,320)) and nav.route_length>280.0, "Town route connects to southern quarry approach")
+	_check(nav.update_route(Vector2(14,320),Vector2(session_world.country.meridian_road_x(-180),-180)) and nav.route_length>500.0, "Highland and western roads connect to Meridian")
+	_check(not nav.update_route(Vector2(25,0),Vector2(0,120)) and nav.route.is_empty(), "Off-road start falls back without invented route")
+	nav.clear_route()
 	session._go_back()
 	_check(session.menu_state=="playing" and not paused, "Map back returns to original gameplay")
 	_check(slot.save_world(session_world), "Session creates an isolated save")

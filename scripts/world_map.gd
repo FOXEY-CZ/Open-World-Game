@@ -137,7 +137,18 @@ func _draw() -> void:
 	var at := map_point(player_point())
 	if world.waypoint_active:
 		var target := waypoint_screen_point()
-		draw_dashed_line(at,target,TARGET_COLOR,1.5,5.0)
+		var route: PackedVector2Array = world.road_navigation.route
+		if route.size()>1:
+			var route_pixels := PackedVector2Array()
+			for point in route:
+				route_pixels.append(map_point(point))
+			draw_polyline(route_pixels,TARGET_COLOR,3.0,true)
+			# Only dashed segments represent the unsnapped start or destination.
+			draw_dashed_line(at,route_pixels[0],TARGET_COLOR,1.5,5.0)
+			if overview:
+				draw_dashed_line(route_pixels[-1],target,TARGET_COLOR,1.5,5.0)
+		else:
+			draw_dashed_line(at,target,TARGET_COLOR,1.5,5.0)
 		var diamond := PackedVector2Array([target+Vector2(0,-6),target+Vector2(6,0),target+Vector2(0,6),target+Vector2(-6,0)])
 		draw_colored_polygon(diamond,TARGET_COLOR)
 	var forward := player_heading()

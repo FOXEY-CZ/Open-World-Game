@@ -52,6 +52,9 @@ var interaction_requested := false
 var player: PlayerScript
 var hud: Label
 const WorldMapScript = preload("res://scripts/world_map.gd")
+const RoadNavigationScript = preload("res://scripts/road_navigation.gd")
+var road_navigation := RoadNavigationScript.new()
+var navigation_refresh := 0.0
 var minimap: WorldMapScript
 var waypoint_active := false
 var waypoint_position := Vector2.ZERO
@@ -679,6 +682,7 @@ func _build_hud() -> void:
 	hud.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(hud)
 	_build_speed_panel()
+	road_navigation.build(self)
 	minimap = WorldMapScript.new()
 	minimap.name = "Minimap"
 	minimap.configure(self,false)
@@ -738,11 +742,18 @@ func set_waypoint(point: Vector2) -> bool:
 		return false
 	waypoint_position = point
 	waypoint_active = true
+	road_navigation.clear_route()
+	refresh_navigation()
 	return true
 
 func clear_waypoint() -> void:
 	waypoint_active = false
 	waypoint_position = Vector2.ZERO
+	road_navigation.clear_route()
+
+func refresh_navigation() -> void:
+	if waypoint_active:
+		road_navigation.update_route(minimap.player_point(),waypoint_position)
 
 func waypoint_distance() -> float:
 	return minimap.player_point().distance_to(waypoint_position) if waypoint_active else 0.0
@@ -821,6 +832,10 @@ func _physics_process(_delta: float) -> void:
 		save_feedback = 5.0
 	else:
 		save_feedback = maxf(0.0,save_feedback-_delta)
+	navigation_refresh += _delta
+	if navigation_refresh>=0.5:
+		navigation_refresh = 0.0
+		refresh_navigation()
 	junction_control.update_traffic(traffic)
 	player.water_depth = 0.0 if player.driving else maxf(maxf(country.pond_depth_at(player.global_position),country.creek_depth_at(player.global_position)),country.pump_depth_at(player.global_position))
 	country.update_pond_ripples(_delta,player.global_position,not player.driving and player.is_on_floor())
@@ -1025,6 +1040,8 @@ func refresh_hud() -> void:
 			var distance := waypoint_distance()
 			var destination_text := language.label("Destination reached") if distance<=3.0 else language.label("Destination: %d m") % roundi(distance)
 			hud.text += "\n"+destination_text
+			if distance>3.0 and road_navigation.route.size()>1:
+				hud.text += " | "+(language.label("Road route: %d m") % roundi(road_navigation.route_length))
 		hud.size = Vector2(hud_width,0.0)
 
 func _unhandled_input(event: InputEvent) -> void:

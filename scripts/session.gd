@@ -305,6 +305,8 @@ func _refresh_map_description() -> void:
 	detail.text = language.label("Select a location on the map to set a destination.")
 	if world.waypoint_active:
 		detail.text += "\n"+(language.label("Destination: %d m") % roundi(world.waypoint_distance()))
+		if world.road_navigation.route.size()>1:
+			detail.text += " | "+(language.label("Road route: %d m") % roundi(world.road_navigation.route_length))
 
 func _leave_map() -> void:
 	if map_return=="playing":

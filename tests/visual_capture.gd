@@ -1597,6 +1597,16 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("259-minimap-destination.png")):
 		quit(1)
 		return
+	session.world.player.global_position = Vector3(0,0.05,16)
+	session.world.set_waypoint(Vector2(38,-43))
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("260-road-route-minimap.png")):
+		quit(1)
+		return
+	session.show_map("playing")
+	if not await _save_frame(folder.path_join("261-road-route-overview.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)
