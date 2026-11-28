@@ -213,7 +213,7 @@ func _inventory_text() -> String:
 	if lines.size()==1:
 		lines.append(language.label("Inventory empty"))
 	if world.economy.delivery_active:
-		lines.append(language.label("Delivery: Northstar Meadows"))
+		lines.append(language.label("Delivery")+": "+language.label(world.economy.delivery_label()))
 		lines.append(language.label("Parcel in trunk" if world.economy.parcel_in_trunk else "Parcel carried"))
 	return "\n".join(lines)
 
@@ -231,7 +231,7 @@ func use_supply(id: String) -> bool:
 	return used
 
 func show_market(note: String = "") -> void:
-	if not world.can_trade_at_market() or not menu_state in ["playing","market"]:
+	if not world.can_trade_at_market() or not menu_state in ["playing","market","delivery_jobs"]:
 		return
 	world.player.touch_move = Vector2.ZERO
 	world.player.touch_sprint = false
@@ -243,11 +243,21 @@ func show_market(note: String = "") -> void:
 		var id: String = key
 		var product: Dictionary = world.economy.CATALOG[id]
 		_button("%s — $%d" % [language.label(product.label),product.price],func(): buy_market(id),not world.economy.can_buy(id))
-	_button(language.label("Accept delivery")+" — $25",accept_delivery,not world.economy.can_accept_delivery())
+	_button("Delivery jobs",show_delivery_jobs,not world.economy.can_accept_delivery())
 	_button("Close shop",resume_game)
 
-func accept_delivery() -> bool:
-	var accepted: bool = world.accept_market_delivery()
+func show_delivery_jobs() -> void:
+	if not world.can_trade_at_market() or menu_state!="market":
+		return
+	_set_menu("delivery_jobs","Delivery jobs",language.label("Choose a destination."))
+	for key in world.economy.DELIVERY_JOBS:
+		var id: String = key
+		var job: Dictionary = world.economy.DELIVERY_JOBS[id]
+		_button("%s — $%d" % [language.label(job.label),job.reward],func(): accept_delivery(id),not world.economy.can_accept_delivery(id))
+	_button("Back",func(): show_market())
+
+func accept_delivery(id: String = "meadows") -> bool:
+	var accepted: bool = world.accept_market_delivery(id)
 	show_market("Delivery accepted" if accepted else "Delivery unavailable")
 	return accepted
 
@@ -303,6 +313,8 @@ func _go_back() -> void:
 		_leave_settings()
 	elif menu_state=="market":
 		resume_game()
+	elif menu_state=="delivery_jobs":
+		show_market()
 	elif menu_state in ["confirm_save","confirm_title","journal","inventory"]:
 		_show_pause()
 

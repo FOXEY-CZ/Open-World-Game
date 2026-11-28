@@ -250,6 +250,8 @@ jobs:
           test -s visual-capture/182-market-parcel-drop.png
           test -s visual-capture/183-carried-parcel.png
           test -s visual-capture/184-first-person-parcel.png
+          test -s visual-capture/185-waterworks-parcel-drop.png
+          test -s visual-capture/186-cabin-parcel-drop.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

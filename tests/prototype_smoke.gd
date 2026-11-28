@@ -2173,6 +2173,33 @@ func _run() -> void:
 	await _frames(12)
 	_check(session_world.interact_vehicle() and session_world.economy.parcel_in_trunk and not touch_player.parcel_carried, "Entering car automatically stores parcel")
 	_check(session_world.interact_vehicle() and not touch_player.driving and session_world.economy.parcel_in_trunk, "Leaving car keeps parcel in trunk")
+	# Finish the existing trunk contract before selecting an alternate destination.
+	session_world.economy.transfer_parcel()
+	_check(session_world.economy.complete_delivery(), "Previous parcel contract completed for destination test")
+	var delivery_cash_before: int = session_world.economy.cash
+	_check(not session_world.economy.accept_delivery("unknown") and session_world.economy.accept_delivery("waterworks"), "Only registered delivery destinations are accepted")
+	session_world.refresh_parcel_visual()
+	_check(session_world.economy.delivery_reward()==45 and session_world.delivery_target().z==222.0, "Waterworks delivery selects its reward and target")
+	touch_player.global_position = country.MARKET_DELIVERY_POINT+Vector3.UP*0.05
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(not session_world.deliver_market_package() and session_world.delivery_navigation().contains(" m"), "Wrong delivery location rejected and direction available")
+	var destination_saved: bool = slot.save_world(session_world)
+	session_world.economy.restore({})
+	_check(destination_saved and slot.load_world(session_world) and session_world.economy.delivery_id=="waterworks" and session_world.economy.delivery_active, "Selected destination persists")
+	var destination_invalid: Dictionary = slot.capture(session_world)
+	destination_invalid.economy.delivery_id = "unknown"
+	_check(not slot.validate(destination_invalid,session_world), "Unknown saved delivery destination rejected")
+	touch_player.global_position = session_world.delivery_target()+Vector3.UP*0.05
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.deliver_market_package() and session_world.economy.cash==delivery_cash_before+45, "Waterworks pays selected reward")
+	_check(session_world.economy.accept_delivery("cabin") and session_world.economy.delivery_reward()==60 and session_world.delivery_target().z==286.0, "Forest cabin route available")
+	session_world.refresh_parcel_visual()
+	touch_player.global_position = session_world.delivery_target()+Vector3.UP*0.05
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.deliver_market_package() and session_world.economy.cash==delivery_cash_before+105, "Forest cabin pays selected reward")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
