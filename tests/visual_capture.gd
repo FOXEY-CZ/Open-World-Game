@@ -1134,6 +1134,17 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("184-first-person-parcel.png")):
 		quit(1)
 		return
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(-114,5.5,225)
+	quality_camera.look_at(session.world.country.delivery_point("waterworks")+Vector3(0,0.7,2))
+	if not await _save_frame(folder.path_join("185-waterworks-parcel-drop.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-116,6.0,291)
+	quality_camera.look_at(session.world.country.delivery_point("cabin")+Vector3(0,0.7,2))
+	if not await _save_frame(folder.path_join("186-cabin-parcel-drop.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

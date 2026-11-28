@@ -4546,8 +4546,27 @@ func _build_cedar_glen() -> void:
 	_box(Vector3(-112,sign_y+2.0,45),Vector3(3.0,0.7,0.12),"#36594e")
 	_sign_text("CEDAR GLEN",Vector3(-112,sign_y+2.0,45.08),0.0,0.007)
 	_build_cedar_market()
+	_build_delivery_drop_points()
 
 
+
+
+func delivery_point(id: String) -> Vector3:
+	match id:
+		"waterworks":
+			return Vector3(-118,waterworks_height(-118,222),222)
+		"cabin":
+			return Vector3(-120,north_valley_height(-120,286),286)
+	return MARKET_DELIVERY_POINT
+
+func _build_delivery_drop_points() -> void:
+	for id in ["waterworks","cabin"]:
+		var p := delivery_point(id)
+		var z := p.z+2.0
+		var y := waterworks_height(p.x,z) if id=="waterworks" else north_valley_height(p.x,z)
+		_box(Vector3(p.x,y+0.48,z),Vector3(1.0,0.96,0.8),"#54776d",true)
+		_box(Vector3(p.x,y+1.02,z),Vector3(1.12,0.12,0.92),"#676d70")
+		_sign_text("PARCEL DROP",Vector3(p.x,y+0.72,z+0.42),0.0,0.005)
 
 func _build_cedar_market() -> void:
 	var y := CEDAR_GLEN_LEVEL

@@ -514,8 +514,8 @@ func apply_supply_bonuses() -> void:
 func refresh_parcel_visual() -> void:
 	player.set_parcel_carried(economy.delivery_active and not economy.parcel_in_trunk)
 
-func accept_market_delivery() -> bool:
-	if session==null or session.menu_state!="market" or not can_trade_at_market() or not economy.accept_delivery():
+func accept_market_delivery(id: String = "meadows") -> bool:
+	if session==null or not session.menu_state in ["market","delivery_jobs"] or not can_trade_at_market() or not economy.accept_delivery(id):
 		return false
 	refresh_parcel_visual()
 	return true
@@ -533,14 +533,36 @@ func transfer_parcel() -> bool:
 	interaction_message = "Parcel stored in trunk" if economy.parcel_in_trunk else "Parcel retrieved"
 	return true
 
+func delivery_target() -> Vector3:
+	return country.delivery_point(economy.delivery_id)
+
+func delivery_navigation() -> String:
+	var origin: Vector3 = car.global_position if player.driving else player.global_position
+	var yaw: float = car.rotation.y if player.driving else player.rotation.y
+	var target := delivery_target()
+	var offset := Vector2(target.x-origin.x,target.z-origin.z)
+	var distance := offset.length()
+	var arrow := "●"
+	if distance>2.0:
+		var forward := Vector2(-sin(yaw),-cos(yaw))
+		var right := Vector2(cos(yaw),-sin(yaw))
+		var angle := atan2(right.dot(offset),forward.dot(offset))
+		var arrows := ["↑","↗","→","↘","↓","↙","←","↖"]
+		arrow = arrows[posmod(roundi(angle/(PI/4.0)),8)]
+	return "%s %d m" % [arrow,roundi(distance)]
+
 func can_deliver_market_package() -> bool:
-	return economy.delivery_active and not economy.parcel_in_trunk and not player.driving and player.global_position.distance_to(country.MARKET_DELIVERY_POINT)<2.0 and absf(player.global_position.y-country.NORTH_MEADOW_LEVEL)<0.6
+	if not economy.delivery_active or economy.parcel_in_trunk or player.driving:
+		return false
+	var target := delivery_target()
+	return player.global_position.distance_to(target)<2.0 and absf(player.global_position.y-target.y)<0.6
 
 func deliver_market_package() -> bool:
+	var reward := economy.delivery_reward()
 	if not can_deliver_market_package() or not economy.complete_delivery():
 		return false
 	refresh_parcel_visual()
-	interaction_message = "Delivery complete: $25"
+	interaction_message = "Delivery complete: $%d" % reward
 	return true
 
 func greet_pedestrian() -> bool:
@@ -711,7 +733,7 @@ func refresh_hud() -> void:
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		hud.text += " | $%d" % economy.cash
 		if economy.delivery_active:
-			hud.text += "\n"+language.label("Delivery: Northstar Meadows")+" | "+language.label("Parcel in trunk" if economy.parcel_in_trunk else "Parcel carried")
+			hud.text += "\n"+language.label("Delivery")+": "+language.label(economy.delivery_label())+" | "+delivery_navigation()+" | "+language.label("Parcel in trunk" if economy.parcel_in_trunk else "Parcel carried")
 			if can_transfer_parcel():
 				hud.text += " | "+language.label(("Retrieve parcel" if economy.parcel_in_trunk else "Store parcel") if touch_mode() else ("E: retrieve parcel" if economy.parcel_in_trunk else "E: store parcel"))
 			if can_deliver_market_package():
