@@ -64,6 +64,7 @@ var race_active := false
 var race_index := 0
 var race_elapsed := 0.0
 var race_vehicle := ""
+var race_previous_position := Vector3.ZERO
 var race_result := ""
 var race_feedback := 0.0
 var interaction_message := ""
@@ -785,6 +786,7 @@ func start_race() -> bool:
 	race_index = 0
 	race_elapsed = 0.0
 	race_vehicle = active_vehicle_id
+	race_previous_position = car.global_position
 	race_result = ""
 	race_feedback = 0.0
 	country.show_race_checkpoint(race_index)
@@ -795,6 +797,7 @@ func reset_race() -> void:
 	race_index = 0
 	race_elapsed = 0.0
 	race_vehicle = ""
+	race_previous_position = Vector3.ZERO
 	race_result = ""
 	race_feedback = 0.0
 	country.show_race_checkpoint(-1)
@@ -812,13 +815,19 @@ func advance_race(delta: float) -> void:
 	race_feedback = maxf(0.0,race_feedback-delta)
 	if not race_active:
 		return
-	if not player.driving or active_vehicle_id!=race_vehicle or wanted_level>0 or not bool(owned_vehicles.get(active_vehicle_id,false)) or economy.delivery_active or economy.farm_step>0:
+	if not player.driving or active_vehicle_id!=race_vehicle or wanted_level>0 or not bool(owned_vehicles.get(active_vehicle_id,false)) or economy.delivery_active or economy.farm_step>0 or car.fuel<=0.0:
 		finish_race(false)
 		return
 	race_elapsed += maxf(0.0,delta)
 	if race_elapsed>RACE_LIMIT:
 		finish_race(false,"Time trial expired")
 		return
+	# Reject discontinuous movement, e.g. teleport or an external position reset.
+	var movement_limit := maxf(1.5,car.profile_max_speed()*maxf(delta,0.0)*2.0+0.5)
+	if car.global_position.distance_to(race_previous_position)>movement_limit:
+		finish_race(false)
+		return
+	race_previous_position = car.global_position
 	var target: Vector3 = country.RACE_POINTS[race_index]
 	if car.global_position.distance_to(target)<2.6:
 		race_index += 1

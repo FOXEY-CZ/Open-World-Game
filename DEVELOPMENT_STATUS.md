@@ -976,3 +976,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.2.6 — Pineway Time Trial (2026-11-28)
 
 - First repeatable timed driving activity on existing Pineway road: four sequential checkpoints at z=80,105,130,153, start z=58, 20-second limit, $35 completion reward. Non-colliding visible next gate, HUD countdown/progress/distance, start confirmation, personal best, count saved with legacy defaults. Only stopped owned vehicles, no wanted level or active jobs; exiting, changing car, police wanted or timeout cancels without reward. Transient race reset on load; timer pauses with local world. 13 new assertions (867 expected), capture 216. No AI opponents, countdown animation, closed traffic or global leaderboard; physical driving balance and mobile testing pending. Android 0.2.4 and 0.2.5 exported; Windows still pending at start. Exact-head tests required before merging.
+
+### 0.2.6 follow-up — race continuity
+
+- 0.2.4 exact-head Windows and Android passed and merged. Existing PR #190 retained rather than creating duplicate implementation. Added movement continuity check based on configured maximum speed and physics delta, fuel-exhaustion cancellation and sequential sample tests instead of teleporting through checkpoints. 3 additional assertions (870 expected), 216 captures unchanged. Offline-only integrity guard, not anti-cheat or actual driving benchmark. Updated exact-head CI required.

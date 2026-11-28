@@ -2837,12 +2837,16 @@ func _run() -> void:
 	_check(session_world.start_race() and session_world.race_active and session_world.country.race_markers[0].visible, "Race starts and displays first checkpoint")
 	session.resume_game()
 	painting_car.global_position = session_world.country.RACE_POINTS[1]
-	session_world.advance_race(1.0)
-	_check(session_world.race_index==0, "Out-of-order checkpoint does not advance race")
-	for point in session_world.country.RACE_POINTS:
-		painting_car.global_position = point
-		session_world.advance_race(3.0)
-	_check(not session_world.race_active and session_world.economy.cash==135 and session_world.economy.races_completed==1 and is_equal_approx(session_world.economy.race_best_time,13.0), "All checkpoints in time grant one reward and record")
+	session_world.advance_race(0.016)
+	_check(not session_world.race_active and session_world.economy.cash==100, "Discontinuous jump to checkpoint cancels without reward")
+	painting_car.global_position = session_world.country.RACE_START
+	_check(session_world.open_race() and session_world.start_race(), "Race restarts after discontinuity")
+	session.resume_game()
+	for z in range(59,154):
+		painting_car.global_position = Vector3(2,0.02,z)
+		session_world.advance_race(0.1)
+	var race_record: float = session_world.economy.race_best_time
+	_check(not session_world.race_active and session_world.economy.cash==135 and session_world.economy.races_completed==1 and race_record>9.0 and race_record<10.0, "Sequential physical samples grant one reward and record")
 	_check(not session_world.country.race_markers[0].visible and not session_world.country.race_markers[3].visible, "Race markers hide after completion")
 	session_world.advance_race(1.0)
 	_check(session_world.economy.cash==135, "Completed race cannot grant duplicate reward")
@@ -2857,8 +2861,18 @@ func _run() -> void:
 	painting_car.set_occupied(false)
 	session_world.advance_race(0.1)
 	_check(not session_world.race_active and session_world.economy.cash==135, "Leaving car cancels race")
+	painting_car.global_position = session_world.country.RACE_START
+	painting_car.set_occupied(true)
+	touch_player.set_driving(true)
+	_check(session_world.open_race() and session_world.start_race(), "Race restarts for fuel test")
+	session.resume_game()
+	painting_car.fuel = 0.0
+	session_world.advance_race(0.1)
+	_check(not session_world.race_active and session_world.economy.cash==135, "Fuel exhaustion cancels race")
+	painting_car.set_occupied(false)
+	touch_player.set_driving(false)
 	var race_snapshot: Dictionary = slot.capture(session_world)
-	_check(race_snapshot.economy.races_completed==1 and is_equal_approx(float(race_snapshot.economy.race_best_time),13.0) and slot.validate(race_snapshot,session_world), "Race record persists in save")
+	_check(race_snapshot.economy.races_completed==1 and is_equal_approx(float(race_snapshot.economy.race_best_time),race_record) and slot.validate(race_snapshot,session_world), "Race record persists in save")
 	race_snapshot.economy.race_best_time = 25.0
 	_check(not slot.validate(race_snapshot,session_world), "Invalid race time rejected")
 	for suffix in ["",".bak",".tmp"]:
