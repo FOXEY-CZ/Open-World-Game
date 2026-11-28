@@ -1,47 +1,68 @@
 name: Godot smoke test
 on:
   workflow_dispatch:
-  push:
+  pull_request:
     branches: [main]
-    paths:
-      - 'project.godot'
-      - 'scripts/**'
-      - 'shaders/**'
-      - 'scenes/**'
-      - 'tests/**'
-      - '.github/workflows/godot-smoke.yml'
-concurrency:
-  group: godot-smoke-${{ github.ref }}
-  cancel-in-progress: true
+    types: [opened, reopened]
 permissions:
   contents: read
+concurrency:
+  group: godot-smoke-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 jobs:
   smoke:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'develop')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
     steps:
       - uses: actions/checkout@v4
-      - name: Install pinned Godot
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned Godot and software graphics
         run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri
           curl --fail --location --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o /tmp/godot.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.3-stable_linux.x86_64
-      - name: Import project
+      - name: Import and run rendered smoke
         shell: bash
         run: |
-          set -o pipefail
-          /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --editor --import 2>&1 | tee /tmp/import.log
+          set -euo pipefail
+          GODOT=/tmp/godot/Godot_v4.3-stable_linux.x86_64
+          git rev-parse HEAD
+          "$GODOT" --headless --path . --editor --import 2>&1 | tee /tmp/import.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log; then exit 1; fi
-      - name: Launch prototype
+          timeout 420s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 960x540 --script res://tests/prototype_smoke.gd 2>&1 | tee /tmp/smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/smoke.log; then exit 1; fi
+          grep -F 'Prototype smoke: 0 failures' /tmp/smoke.log
+      - name: Render Silvercrest checkpoint screenshots
         shell: bash
         run: |
-          set -o pipefail
-          /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 120 2>&1 | tee /tmp/launch.log
-          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/launch.log; then exit 1; fi
-      - name: Test movement, cameras and collisions
-        shell: bash
-        run: |
-          set -o pipefail
-          timeout 45s /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://tests/prototype_smoke.gd 2>&1 | tee /tmp/prototype-smoke.log
-          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/prototype-smoke.log; then exit 1; fi
-          grep -F 'Prototype smoke: 0 failures' /tmp/prototype-smoke.log
+          set -euo pipefail
+          timeout 180s xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --script res://tests/visual_capture.gd -- --silvercrest-only 2>&1 | tee /tmp/silvercrest.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/silvercrest.log; then exit 1; fi
+          grep -Fx RYU_SILVERCREST_CAPTURE_COMPLETE /tmp/silvercrest.log
+          test -s visual-capture/271-silvercrest-pass.png
+          test -s visual-capture/272-silvercrest-rest-area.png
+          test -s visual-capture/273-silvercrest-road-and-rocks.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: silvercrest-screenshots
+          path: visual-capture/*.png
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: godot-smoke-diagnostics
+          path: |
+            /tmp/import.log
+            /tmp/smoke.log
+            /tmp/silvercrest.log
+          if-no-files-found: ignore
+          retention-days: 7

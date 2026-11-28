@@ -1,21 +1,15 @@
 name: Windows prototype build
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'project.godot'
-      - 'scripts/**'
-      - 'scenes/**'
-      - 'shaders/**'
-      - 'tests/**'
-      - 'export_presets.cfg'
-      - '.github/workflows/windows-build.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'export_presets.cfg'
-      - '.github/workflows/windows-build.yml'
+    inputs:
+      full_visual:
+        description: Render and validate all 273 reference screenshots
+        type: boolean
+        default: true
+      windows_launch:
+        description: Verify the exported executable on a Windows runner
+        type: boolean
+        default: true
 permissions:
   contents: read
 concurrency:
@@ -23,13 +17,21 @@ concurrency:
   cancel-in-progress: true
 jobs:
   export:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     env:
       GODOT_VERSION: "4.3"
       GODOT: /tmp/godot/Godot_v4.3-stable_linux.x86_64
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Record source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
       - name: Install pinned engine and Windows export template
         shell: bash
         run: |
@@ -55,16 +57,17 @@ jobs:
           set -euo pipefail
           "$GODOT" --headless --path . --editor --import 2>&1 | tee /tmp/import.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log; then exit 1; fi
-          timeout 240s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 960x540 --script res://tests/prototype_smoke.gd 2>&1 | tee /tmp/smoke.log
+          timeout 420s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 960x540 --script res://tests/prototype_smoke.gd 2>&1 | tee /tmp/smoke.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/smoke.log; then exit 1; fi
           grep -F 'Prototype smoke: 0 failures' /tmp/smoke.log
       - name: Capture actual game frames
+        if: inputs.full_visual
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         shell: bash
         run: |
           set -euo pipefail
-          timeout 600s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --script res://tests/visual_capture.gd 2>&1 | tee /tmp/capture.log
+          timeout 1200s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --script res://tests/visual_capture.gd 2>&1 | tee /tmp/capture.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/capture.log; then exit 1; fi
           test -s visual-capture/01-third-person.png
           test -s visual-capture/02-first-person.png
@@ -205,7 +208,145 @@ jobs:
           test -s visual-capture/137-western-ridge.png
           test -s visual-capture/138-western-relay-tower.png
           test -s visual-capture/139-western-relay-console.png
-      - uses: actions/upload-artifact@v4
+          test -s visual-capture/140-westwind-lookout.png
+          test -s visual-capture/141-western-conifers.png
+          test -s visual-capture/142-western-archive.png
+          test -s visual-capture/143-northern-valley.png
+          test -s visual-capture/144-valley-settlement.png
+          test -s visual-capture/145-forwarding-station.png
+          test -s visual-capture/146-valley-general-store.png
+          test -s visual-capture/147-valley-houses.png
+          test -s visual-capture/148-valley-bus-stop.png
+          test -s visual-capture/149-valley-residents.png
+          test -s visual-capture/150-valley-traffic.png
+          test -s visual-capture/151-valley-parked-car.png
+          test -s visual-capture/152-valley-grove.png
+          test -s visual-capture/153-valley-station-equipment.png
+          test -s visual-capture/154-forwarding-signal-console.png
+          test -s visual-capture/155-forwarding-signal-decoded.png
+          test -s visual-capture/156-greywater-overview.png
+          test -s visual-capture/157-greywater-dam.png
+          test -s visual-capture/158-greywater-approach.png
+          test -s visual-capture/159-greywater-facility-exterior.png
+          test -s visual-capture/160-greywater-control-room.png
+          test -s visual-capture/161-greywater-maintenance-bench.png
+          test -s visual-capture/162-greywater-water-and-shore.png
+          test -s visual-capture/163-greywater-roadside-grove.png
+          test -s visual-capture/164-greywater-signal-console.png
+          test -s visual-capture/165-greywater-signal-decoded.png
+          test -s visual-capture/166-blackpine-forest.png
+          test -s visual-capture/167-blackpine-road.png
+          test -s visual-capture/168-blackpine-service-station.png
+          test -s visual-capture/169-blackpine-footpath.png
+          test -s visual-capture/170-blackpine-forest-floor.png
+          test -s visual-capture/171-blackpine-station-interior.png
+          test -s visual-capture/172-blackpine-switchgear.png
+          test -s visual-capture/173-blackpine-maintenance-bench.png
+          test -s visual-capture/174-blackpine-receiver.png
+          test -s visual-capture/175-blackpine-transmission.png
+          test -s visual-capture/176-ashfall-overview.png
+          test -s visual-capture/177-ashfall-depot.png
+          test -s visual-capture/178-ashfall-freight-wagons.png
+          test -s visual-capture/179-ashfall-containers.png
+          test -s visual-capture/180-ashfall-loading-platform.png
+          test -s visual-capture/181-ashfall-rail-signals.png
+          test -s visual-capture/182-ashfall-night-depot.png
+          test -s visual-capture/183-ashfall-midnight-beacon.png
+          test -s visual-capture/184-ashfall-hidden-archive.png
+          test -s visual-capture/185-ashfall-manifest.png
+          test -s visual-capture/186-cinder-junction.png
+          test -s visual-capture/187-cinder-transfer-portal.png
+          test -s visual-capture/188-cinder-sidings.png
+          test -s visual-capture/189-cinder-open-portal.png
+          test -s visual-capture/190-cinder-tunnel-interior.png
+          test -s visual-capture/191-cinder-tunnel-service.png
+          test -s visual-capture/192-cinder-facility.png
+          test -s visual-capture/193-cinder-sealed-cargo.png
+          test -s visual-capture/194-cinder-cargo-record.png
+          test -s visual-capture/195-emberwatch-highlands.png
+          test -s visual-capture/196-emberwatch-relay.png
+          test -s visual-capture/197-emberwatch-mast.png
+          test -s visual-capture/198-emberwatch-footpath.png
+          test -s visual-capture/199-emberwatch-lookout.png
+          test -s visual-capture/200-emberwatch-panorama.png
+          test -s visual-capture/201-emberwatch-relay-interior.png
+          test -s visual-capture/202-emberwatch-control-console.png
+          test -s visual-capture/203-emberwatch-maintenance-desk.png
+          test -s visual-capture/204-emberwatch-decoding.png
+          test -s visual-capture/205-emberwatch-transmission.png
+          test -s visual-capture/206-meridian-array.png
+          test -s visual-capture/207-meridian-parabolic-dish.png
+          test -s visual-capture/208-meridian-control-center.png
+          test -s visual-capture/209-meridian-research-center.png
+          test -s visual-capture/210-meridian-server-racks.png
+          test -s visual-capture/211-meridian-research-sample.png
+          test -s visual-capture/212-meridian-aligning.png
+          test -s visual-capture/213-meridian-return-channel.png
+          test -s visual-capture/214-meridian-aligned-array.png
+          test -s visual-capture/215-meridian-performance-low.png
+          test -s visual-capture/216-meridian-performance-high.png
+          test -s visual-capture/217-emberwatch-neutral-daylight.png
+          test -s visual-capture/218-emberwatch-golden-hour.png
+          test -s visual-capture/219-emberwatch-atmospheric-fog.png
+          test -s visual-capture/220-meridian-terrain-dry.png
+          test -s visual-capture/221-meridian-terrain-wet.png
+          test -s visual-capture/222-meridian-material-detail.png
+          test -s visual-capture/223-meridian-western-horizon.png
+          test -s visual-capture/224-foliage-low.png
+          test -s visual-capture/225-foliage-high.png
+          test -s visual-capture/226-residential-siding.png
+          test -s visual-capture/227-residential-plaster.png
+          test -s visual-capture/228-residential-brick-chimney.png
+          test -s visual-capture/229-residential-window-seals.png
+          test -s visual-capture/230-residential-door-panels.png
+          test -s visual-capture/231-residential-roof-fascia.png
+          test -s visual-capture/232-street-curbs-and-slabs.png
+          test -s visual-capture/233-street-wet-surface.png
+          test -s visual-capture/234-vehicle-metallic-paint.png
+          test -s visual-capture/235-vehicle-alloy-wheel.png
+          test -s visual-capture/236-vehicle-lamp-housings.png
+          test -s visual-capture/237-cockpit-day-detail.png
+          test -s visual-capture/238-cockpit-night-detail.png
+          test -s visual-capture/239-character-clothing.png
+          test -s visual-capture/240-character-denim-and-shoes.png
+          test -s visual-capture/241-character-face.png
+          test -s visual-capture/242-resident-face.png
+          test -s visual-capture/243-character-running-pose.png
+          test -s visual-capture/244-character-strafe-pose.png
+          test -s visual-capture/245-resident-greeting-wave.png
+          test -s visual-capture/246-resident-ambient-glance.png
+          test -s visual-capture/247-color-grade-day.png
+          test -s visual-capture/248-color-grade-golden-hour.png
+          test -s visual-capture/249-color-grade-night.png
+          test -s visual-capture/250-color-grade-fog.png
+          test -s visual-capture/251-menu-title-polish.png
+          test -s visual-capture/252-menu-loading-polish.png
+          test -s visual-capture/253-menu-settings-polish.png
+          test -s visual-capture/254-hud-walking.png
+          test -s visual-capture/255-hud-driving.png
+          test -s visual-capture/256-local-minimap.png
+          test -s visual-capture/257-world-map.png
+          test -s visual-capture/258-map-destination.png
+          test -s visual-capture/259-minimap-destination.png
+          test -s visual-capture/260-road-route-minimap.png
+          test -s visual-capture/261-road-route-overview.png
+          test -s visual-capture/262-navigation-turn-guidance.png
+          test -s visual-capture/263-navigation-direct-guidance.png
+          test -s visual-capture/264-map-cartography-overview.png
+          test -s visual-capture/265-map-cartography-local.png
+          test -s visual-capture/266-map-zoom-player.png
+          test -s visual-capture/267-map-pan.png
+          test -s visual-capture/268-map-exploration-overview.png
+          test -s visual-capture/269-map-exploration-detail.png
+          test -s visual-capture/270-player-statistics.png
+          test -s visual-capture/271-silvercrest-pass.png
+          test -s visual-capture/272-silvercrest-rest-area.png
+          test -s visual-capture/273-silvercrest-road-and-rocks.png
+          grep -Fx "RYU_CAPTURE_COMPLETE" /tmp/capture.log
+          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 273
+      - name: Upload full visual reference set
+        if: inputs.full_visual
+        uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
           path: visual-capture/*.png
@@ -221,7 +362,7 @@ jobs:
           test -s build/windows/RoadsYetUnknown.exe
           file build/windows/RoadsYetUnknown.exe | grep -E 'PE32\+.*x86-64'
           git rev-parse HEAD > build/windows/SOURCE_COMMIT.txt
-          printf 'Roads Yet Unknown - private unsigned development build\nWASD move | Mouse look | Shift sprint | Space jump | V FPS/TPS | Esc release mouse\nWindows x86_64 with Vulkan-capable graphics required for the selected renderer.\n' > build/windows/START_HERE.txt
+          printf 'Roads Yet Unknown - private unsigned development build\nWASD move | Mouse look | Shift sprint | Space jump | V FPS/TPS | Esc release mouse\nWindows x86_64: compatible graphics drivers required for the project renderer (Mobile/Vulkan by default on desktop). CI reference frames use OpenGL Compatibility.\n' > build/windows/START_HERE.txt
           cd build/windows
           sha256sum RoadsYetUnknown.exe > SHA256SUMS.txt
       - name: Upload diagnostic logs
@@ -245,6 +386,7 @@ jobs:
           retention-days: 7
   windows-launch:
     needs: export
+    if: inputs.windows_launch
     runs-on: windows-latest
     timeout-minutes: 5
     steps:

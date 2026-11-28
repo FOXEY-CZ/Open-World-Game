@@ -22,6 +22,12 @@ var brake_material: StandardMaterial3D
 var reverse_material: StandardMaterial3D
 var headlamp_material: StandardMaterial3D
 var headlamps: Array[SpotLight3D] = []
+var lamp_housing_count := 0
+var exterior_detail_count := 0
+var exterior_detail_batches: Array[MultiMeshInstance3D] = []
+var rim_detail_count := 0
+var rim_spoke_mesh: ArrayMesh
+var rim_ring_mesh: TorusMesh
 var speed := 0.0
 var road_wetness := 0.0
 var road_snow := 0.0
@@ -62,7 +68,7 @@ func sample_terrain_pose(at: Vector3,yaw: float) -> Vector3:
 	for z in [-1.30,1.30]:
 		for x in [-0.87,0.87]:
 			var p := at+heading*Vector3(x,0,z)
-			var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x,24.0 if p.z>=320.0 else 5.0,p.z),Vector3(p.x,-0.5,p.z),4)
+			var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x,24.0 if p.z>=320.0 or (p.x< -78.0 and p.z>=-320.0) else 5.0,p.z),Vector3(p.x,-0.5,p.z),4)
 			var hit := space.intersect_ray(ray)
 			samples.append(0.0 if hit.is_empty() else float(hit.position.y))
 	var front := (samples[0]+samples[1])*0.5
@@ -75,7 +81,8 @@ func set_rain_visuals(liquid: float, delta: float) -> void:
 	var target := clampf(liquid,0.0,1.0)
 	paint_wetness = move_toward(paint_wetness,target,maxf(delta,0.0)/(8.0 if target>paint_wetness else 90.0))
 	var paint := _material(body_color)
-	paint.roughness = lerpf(0.66,0.23,paint_wetness)
+	paint.roughness = lerpf(0.48,0.21,paint_wetness)
+	paint.clearcoat_roughness = lerpf(0.32,0.12,paint_wetness)
 	paint.albedo_color = body_color.darkened(paint_wetness*0.12)
 	# Surface wetness survives the rain; snow and unpaved terrain do not
 	# use this paved-road spray approximation.
@@ -162,8 +169,15 @@ func steering_grip() -> float:
 var camera: Camera3D
 var driver_camera: Camera3D
 var cockpit_view := false
+var camera_look_target := Vector2.ZERO
+var camera_look_offset := Vector2.ZERO
+const CHASE_PITCH := -0.18
+const DRIVER_PITCH := -0.10
 var steering_wheel: Node3D
 var speed_display: Label3D
+var cockpit_backlight: StandardMaterial3D
+var cockpit_detail_count := 0
+var cockpit_detail_batches: Array[MultiMeshInstance3D] = []
 var glass_material: StandardMaterial3D
 var arm: SpringArm3D
 var wheels: Array[Node3D] = []
@@ -181,6 +195,12 @@ func _ready() -> void:
 	collider.position.y = 0.70
 	add_child(collider)
 	var paint := body_color
+	var paint_material := _material(paint)
+	paint_material.metallic = 0.32
+	paint_material.roughness = 0.48
+	paint_material.clearcoat_enabled = true
+	paint_material.clearcoat = 0.45
+	paint_material.clearcoat_roughness = 0.32
 	var trim := Color("#262b30")
 	indicator_left = _lamp_material(Color("#c77b18"))
 	indicator_right = _lamp_material(Color("#c77b18"))
@@ -221,8 +241,14 @@ func _ready() -> void:
 		_beam(Vector3(side*0.64,1.44,-0.29),Vector3(side*0.65,1.44,0.87),0.055,paint)
 		_box(self,Vector3(side*0.895,0.87,0.47),Vector3(0.035,0.045,0.17),trim)
 		_box(self,Vector3(side*0.96,1.03,-0.61),Vector3(0.23,0.12,0.23),paint)
-		_lamp(Vector3(side*0.62,0.75,-2.085),Vector3(0.33,0.16,0.11),headlamp_material)
-		_lamp(Vector3(side*0.62,0.75,2.085),Vector3(0.33,0.16,0.11),brake_material)
+		# Dark housings behind the lenses, with the original emission materials.
+		for end in [-1.0,1.0]:
+			_box(self,Vector3(side*0.62,0.75,end*2.12),Vector3(0.39,0.21,0.08),trim)
+			lamp_housing_count += 1
+		_lamp(Vector3(side*0.62,0.75,-2.17),Vector3(0.33,0.16,0.06),headlamp_material)
+		_lamp(Vector3(side*0.62,0.75,2.17),Vector3(0.33,0.16,0.06),brake_material)
+		# Subtle panel separation on the otherwise continuous body shell.
+		_box(self,Vector3(side*0.895,0.65,0.34),Vector3(0.012,0.43,0.018),trim)
 		_lamp(Vector3(side*0.38,0.75,2.145),Vector3(0.13,0.10,0.04),reverse_material)
 		var indicator: StandardMaterial3D = indicator_left if side < 0.0 else indicator_right
 		_lamp(Vector3(side*0.81,0.75,-1.98),Vector3(0.13,0.12,0.12),indicator)
@@ -243,14 +269,17 @@ func _ready() -> void:
 	_box(self,Vector3(0,0.52,-2.12),Vector3(1.48,0.17,0.15),trim)
 	_box(self,Vector3(0,0.52,2.12),Vector3(1.48,0.17,0.15),trim)
 	_box(self,Vector3(0,0.71,-2.17),Vector3(0.65,0.17,0.035),trim)
+	for y in [0.665,0.71,0.755]:
+		_box(self,Vector3(0,y,-2.193),Vector3(0.55,0.013,0.016),Color("#70777a"))
 	_box(self,Vector3(0,0.70,2.18),Vector3(0.49,0.14,0.025),Color("#d4d7cf"))
+	_build_exterior_details()
 	if traffic_visual:
 		return
 	_build_cockpit()
 	_build_wheel_spray()
 	arm = SpringArm3D.new()
 	arm.position = Vector3(0,1.85,0)
-	arm.rotation.x = -0.18
+	arm.rotation.x = CHASE_PITCH
 	arm.spring_length = 6.2
 	arm.margin = 0.2
 	var probe := SphereShape3D.new()
@@ -263,7 +292,7 @@ func _ready() -> void:
 	arm.add_child(camera)
 	driver_camera = Camera3D.new()
 	driver_camera.position = Vector3(-0.37,1.27,-0.01)
-	driver_camera.rotation.x = -0.10
+	driver_camera.rotation.x = DRIVER_PITCH
 	driver_camera.fov = 76.0
 	driver_camera.near = 0.035
 	add_child(driver_camera)
@@ -274,6 +303,42 @@ func _ready() -> void:
 	for child in get_children():
 		if child is Node3D and child != collider and child != terrain_visual:
 			child.reparent(terrain_visual,true)
+
+# Decorative trim reuses two unit-box batches per vehicle. No new
+# collision shapes, active lights, controls or transparent surfaces.
+func _build_exterior_details() -> void:
+	var rubber: Array[Transform3D] = []
+	var bright: Array[Transform3D] = []
+	for side in [-1.0,1.0]:
+		# Side rubbing strips and bright inserts in the two door handles.
+		_cockpit_piece(rubber,Vector3(side*0.888,0.59,-0.36),Vector3(0.025,0.055,0.66))
+		_cockpit_piece(rubber,Vector3(side*0.888,0.59,0.72),Vector3(0.025,0.055,0.61))
+		_cockpit_piece(bright,Vector3(side*0.917,0.87,0.47),Vector3(0.012,0.021,0.11))
+		# Front lower intake and rear plate surround, within bumper width.
+		_cockpit_piece(rubber,Vector3(side*0.41,0.52,-2.205),Vector3(0.30,0.075,0.028))
+		_cockpit_piece(bright,Vector3(side*0.27,0.70,2.193),Vector3(0.025,0.14,0.018))
+	for y in [0.625,0.775]:
+		_cockpit_piece(bright,Vector3(0,y,2.193),Vector3(0.565,0.018,0.018))
+	_exterior_batch("VehicleRubberTrim",_material(Color("#202428")),rubber)
+	_exterior_batch("VehicleBrightTrim",_material(Color("#a5aaad")),bright)
+
+func _exterior_batch(batch_name: String, mat: Material, transforms: Array[Transform3D]) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE
+	mesh.material = mat
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = mesh
+	batch.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		batch.set_instance_transform(i,transforms[i])
+	var node := MultiMeshInstance3D.new()
+	node.name = batch_name
+	node.multimesh = batch
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	exterior_detail_batches.append(node)
+	exterior_detail_count += transforms.size()
 
 func _add_headlamp(side: float) -> void:
 	var beam := SpotLight3D.new()
@@ -387,11 +452,71 @@ func _build_cockpit() -> void:
 	add_child(speed_display)
 	_box(self,Vector3(0.0,1.08,-0.45),Vector3(0.21,0.09,0.025),Color("#172526"))
 	_box(self,Vector3(0.0,1.41,-0.52),Vector3(0.24,0.07,0.035),dark)
+	_build_cockpit_details()
+
+func _cockpit_batch(parent: Node3D, batch_name: String, mat: Material, transforms: Array[Transform3D]) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE
+	mesh.material = mat
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = mesh
+	batch.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		batch.set_instance_transform(i,transforms[i])
+	var node := MultiMeshInstance3D.new()
+	node.name = batch_name
+	node.multimesh = batch
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+	cockpit_detail_batches.append(node)
+	cockpit_detail_count += transforms.size()
+
+func _cockpit_piece(transforms: Array[Transform3D], at: Vector3, size: Vector3) -> void:
+	transforms.append(Transform3D(Basis.IDENTITY.scaled(size),at))
+
+func _build_cockpit_details() -> void:
+	# Shallow relief on existing surfaces, not new simulated controls.
+	var trim: Array[Transform3D] = []
+	var buttons: Array[Transform3D] = []
+	var wheel: Array[Transform3D] = []
+	var lamps: Array[Transform3D] = []
+	for x in [-0.12,0.12]:
+		_cockpit_piece(trim,Vector3(x,1.075,-0.417),Vector3(0.15,0.075,0.018))
+		for j in range(4):
+			_cockpit_piece(buttons,Vector3(x,1.05+float(j)*0.015,-0.403),Vector3(0.12,0.007,0.009))
+	for j in range(5):
+		_cockpit_piece(buttons,Vector3(-0.09+float(j)*0.045,1.025,-0.374),Vector3(0.034,0.023,0.012))
+		_cockpit_piece(lamps,Vector3(-0.09+float(j)*0.045,1.025,-0.366),Vector3(0.012,0.004,0.004))
+	# Slim cluster surround outside the digital speed readout.
+	for x in [-0.535,-0.205]:
+		_cockpit_piece(trim,Vector3(x,1.14,-0.587),Vector3(0.016,0.12,0.022))
+	for y in [1.078,1.203]:
+		_cockpit_piece(trim,Vector3(-0.37,y,-0.587),Vector3(0.34,0.016,0.022))
+	for side in [-1.0,1.0]:
+		_cockpit_piece(trim,Vector3(side*0.644,1.073,0.30),Vector3(0.025,0.016,0.36))
+		for j in range(2):
+			_cockpit_piece(buttons,Vector3(side*0.644,1.089,0.20+float(j)*0.07),Vector3(0.026,0.012,0.05))
+		for j in range(2):
+			_cockpit_piece(wheel,Vector3(side*(0.092+float(j)*0.031),0,0.023),Vector3(0.024,0.025,0.012))
+	_cockpit_piece(wheel,Vector3(0,-0.075,0.025),Vector3(0.024,0.085,0.01))
+	cockpit_backlight = _lamp_material(Color("#79b5a7"))
+	_cockpit_batch(self,"CockpitTrim",_material(Color("#686e70")),trim)
+	_cockpit_batch(self,"CockpitButtons",_material(Color("#171a1c")),buttons)
+	_cockpit_batch(steering_wheel,"SteeringWheelDetails",_material(Color("#686e70")),wheel)
+	_cockpit_batch(self,"CockpitBacklight",cockpit_backlight,lamps)
+	_update_cockpit_lighting()
+
+func _update_cockpit_lighting() -> void:
+	if cockpit_backlight == null:
+		return
+	cockpit_backlight.emission_energy_multiplier = 0.8 if headlights_on else 0.0
+	speed_display.modulate = Color("#d0eee3") if not headlights_on else Color("#a5e8d9")
 
 func _lamp_material(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
-	mat.roughness = 0.32
+	mat.roughness = 0.24
 	mat.emission_enabled = true
 	mat.emission = color
 	mat.emission_energy_multiplier = 0.0
@@ -414,6 +539,10 @@ func toggle_headlights() -> void:
 func set_headlights(enabled: bool) -> void:
 	headlights_on = enabled
 	headlamp_material.emission_energy_multiplier = 2.0 if headlights_on else 0.0
+	# Tail lamps follow the headlight switch immediately, without changing
+	# the current braking/reversing state or waiting for the next tick.
+	brake_material.emission_energy_multiplier = 3.0 if brake_lights_on else (0.45 if headlights_on else 0.0)
+	_update_cockpit_lighting()
 	for lamp in headlamps:
 		lamp.visible = headlights_on
 
@@ -445,6 +574,15 @@ func _material(color: Color) -> StandardMaterial3D:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
 		mat.roughness = 0.66
+		# Distinguish fabric, rubber, hard plastic and bright metal without
+		# extra textures or materials beyond the existing colour cache.
+		if color in [Color("#44484b"),Color("#222326")]:
+			mat.roughness = 0.95
+		elif color in [Color("#262b30"),Color("#202428"),Color("#292d31")]:
+			mat.roughness = 0.82
+		elif color in [Color("#92979a"),Color("#a5aaad"),Color("#686e70")]:
+			mat.metallic = 0.42
+			mat.roughness = 0.38
 		palette[color] = mat
 	return palette[color]
 
@@ -464,32 +602,95 @@ func _wheel(parent: Node3D, side: float) -> void:
 		mesh.bottom_radius = mesh.top_radius
 		mesh.height = 0.24 if i == 0 else 0.025
 		mesh.radial_segments = 24
-		mesh.material = _material(Color("#222326") if i == 0 else Color("#a4a8aa"))
+		mesh.material = _material(Color("#222326") if i == 0 else Color("#45494b"))
 		var instance := MeshInstance3D.new()
 		instance.mesh = mesh
 		instance.rotation.z = PI*0.5
 		instance.position.x = side*0.128 if i == 1 else 0.0
 		parent.add_child(instance)
+	# Reuse one five-spoke mesh and one rim ring across all four rotating wheels.
+	if rim_spoke_mesh == null:
+		var alloy := _material(Color("#a4a8aa"))
+		alloy.metallic = 0.60
+		alloy.roughness = 0.34
+		var spoke := BoxMesh.new()
+		spoke.size = Vector3(0.022,0.145,0.037)
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for index in range(5):
+			var basis := Basis(Vector3.RIGHT,float(index)*TAU/5.0)
+			surface.append_from(spoke,0,Transform3D(basis,basis*Vector3(0,0.093,0)))
+		surface.set_material(alloy)
+		rim_spoke_mesh = surface.commit()
+		rim_ring_mesh = TorusMesh.new()
+		rim_ring_mesh.inner_radius = 0.166
+		rim_ring_mesh.outer_radius = 0.19
+		rim_ring_mesh.rings = 24
+		rim_ring_mesh.ring_segments = 6
+		rim_ring_mesh.material = alloy
+	var spokes := MeshInstance3D.new()
+	spokes.name = "AlloySpokes"
+	spokes.mesh = rim_spoke_mesh
+	spokes.position.x = side*0.151
+	spokes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(spokes)
+	var ring := MeshInstance3D.new()
+	ring.name = "AlloyRimRing"
+	ring.mesh = rim_ring_mesh
+	ring.rotation.z = PI*0.5
+	ring.position.x = side*0.151
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(ring)
+	rim_detail_count += 2
 
 func set_occupied(active: bool) -> void:
 	occupied = active
 	drive_axis = Vector2.ZERO
 	brake = false
 	handbrake = false
+	reset_camera_look()
 	if active:
 		cockpit_view = false
 		camera.make_current()
+
+# Camera-only offsets: input never rotates the vehicle or changes steering.
+func look_around(relative: Vector2,sensitivity: float = 1.0) -> void:
+	if not occupied or traffic_visual:
+		return
+	var gain := 0.003*clampf(sensitivity,0.2,3.0)
+	var yaw_limit := 1.15 if cockpit_view else 2.45
+	var pitch_limit := 0.30 if cockpit_view else 0.45
+	camera_look_target.x = clampf(camera_look_target.x-relative.x*gain,-yaw_limit,yaw_limit)
+	camera_look_target.y = clampf(camera_look_target.y-relative.y*gain,-pitch_limit,pitch_limit)
+
+func _apply_camera_look() -> void:
+	if not is_instance_valid(arm) or not is_instance_valid(driver_camera):
+		return
+	arm.rotation = Vector3(CHASE_PITCH+camera_look_offset.y, camera_look_offset.x,0.0) if not cockpit_view else Vector3(CHASE_PITCH,0.0,0.0)
+	driver_camera.rotation = Vector3(DRIVER_PITCH+camera_look_offset.y,camera_look_offset.x,0.0) if cockpit_view else Vector3(DRIVER_PITCH,0.0,0.0)
+
+func reset_camera_look() -> void:
+	camera_look_target = Vector2.ZERO
+	camera_look_offset = Vector2.ZERO
+	_apply_camera_look()
+
+func _update_camera_look(delta: float) -> void:
+	camera_look_offset = camera_look_offset.lerp(camera_look_target,1.0-exp(-14.0*maxf(delta,0.0)))
+	_apply_camera_look()
 
 func toggle_view() -> void:
 	if not occupied:
 		return
 	cockpit_view = not cockpit_view
+	reset_camera_look()
 	if cockpit_view:
 		driver_camera.make_current()
 	else:
 		camera.make_current()
 
 func _physics_process(delta: float) -> void:
+	if occupied:
+		_update_camera_look(delta)
 	var axis := drive_axis if occupied else Vector2.ZERO
 	var stopping := brake if occupied else true
 	var parking := handbrake and occupied

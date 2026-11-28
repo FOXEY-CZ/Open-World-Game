@@ -2,9 +2,11 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 60800.0
+const AREA := 99200.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay"]
+var small_visual_details: Array[MeshInstance3D] = []
+var detail_view_distance := 140.0
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility","Blackpine Forest","Blackpine Service Station","Ashfall Rail Depot","Cinder Junction","Cinder Transfer Tunnel","Emberwatch Highlands","Emberwatch Relay","Emberwatch Lookout","Meridian Array","Meridian Control Center","Silvercrest Pass"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -160,6 +162,195 @@ var west_relay_remaining := 0.0
 var west_relay_indicator: StandardMaterial3D
 var west_tower_support_count := 0
 var west_ridge_rock_count := 0
+const WEST_LOOKOUT := Rect2(-118,332,12,8)
+const WEST_LOOKOUT_LEVEL := 12.0
+const WEST_FOOTPATH := Rect2(-114,340,4,36)
+const WEST_ARCHIVE := Vector3(-125.2,12.48,371.1)
+const WEST_ARCHIVE_TEXT := "Relay maintenance archive: Follow the old service road into Northern Valley. The forwarding station is listed as inactive, despite the continuing transmissions."
+var west_archive_found := false
+var west_archive_remaining := 0.0
+var west_lookout_seen := false
+var west_forest_count := 0
+var west_lookout_rail_count := 0
+var west_wind: AudioStreamPlayer3D
+const SILVERCREST_SITE := Rect2(-140,-320,60,80)
+const SILVERCREST_REST := Rect2(-116,-291,25,10)
+const SILVERCREST_LEVEL := 14.0
+var silvercrest_seen := false
+var silvercrest_tree_count := 0
+var silvercrest_rock_count := 0
+var silvercrest_marker_count := 0
+const MERIDIAN_SITE := Rect2(-140,-240,60,80)
+const MERIDIAN_YARD := Rect2(-119,-232,37,62)
+const MERIDIAN_CONTROL_SITE := Rect2(-117,-230,14,10)
+const MERIDIAN_LEVEL := 13.0
+var meridian_seen := false
+var meridian_dish_count := 0
+var meridian_wall_count := 0
+const MERIDIAN_TERMINAL := Vector3(-104.33,14.55,-225)
+const MERIDIAN_ACTIVATION_DURATION := 6.0
+const MERIDIAN_RETURN_TEXT := "Meridian return channel: The signal is not a warning from another person. It is a recording of a journey you have not made yet. The return coordinates point to a place beyond the mapped roads."
+var meridian_activated := false
+var meridian_activation_running := false
+var meridian_activation_elapsed := 0.0
+var meridian_return_remaining := 0.0
+var meridian_terminal_material: StandardMaterial3D
+var meridian_activation_audio: AudioStreamPlayer3D
+var meridian_dish_audio: AudioStreamPlayer3D
+var meridian_dish_pivots: Array[Node3D] = []
+var meridian_dish_rest_tilts: Array[float] = []
+var meridian_equipment_count := 0
+var meridian_server_count := 0
+var meridian_cable_count := 0
+var meridian_terminal_display: MeshInstance3D
+var meridian_lab_lights: Array[OmniLight3D] = []
+var meridian_dish_meshes: Array[MeshInstance3D] = []
+const EMBERWATCH_SITE := Rect2(-140,-160,60,80)
+const EMBERWATCH_RELAY_SITE := Rect2(-111,-143,12,10)
+const EMBERWATCH_LEVEL := 12.0
+const EMBERWATCH_FOOTPATH := Rect2(-116,-150,2,40)
+const EMBERWATCH_LOOKOUT := Rect2(-120,-156,8,6)
+const EMBERWATCH_LOOKOUT_LEVEL := 12.5
+var emberwatch_nature_sites: Array[Vector2] = []
+var emberwatch_detail_count := 0
+var emberwatch_lookout_rail_count := 0
+var emberwatch_wind: AudioStreamPlayer3D
+var emberwatch_seen := false
+var emberwatch_rock_count := 0
+var emberwatch_tree_count := 0
+var emberwatch_mast: MeshInstance3D
+var emberwatch_wall_count := 0
+var emberwatch_equipment_count := 0
+var emberwatch_cable_count := 0
+var emberwatch_console_display: MeshInstance3D
+var emberwatch_interior_lights: Array[OmniLight3D] = []
+const EMBERWATCH_CONSOLE := Vector3(-100.27,13.45,-138)
+const EMBERWATCH_SEQUENCE_DURATION := 4.0
+const EMBERWATCH_TRANSMISSION_TEXT := "Emberwatch decoded transmission: The repeaters were built to record signals from a future date. The last transmission carries your own call sign. A return channel is still open at Meridian Array."
+var emberwatch_transmission_found := false
+var emberwatch_sequence_running := false
+var emberwatch_sequence_elapsed := 0.0
+var emberwatch_transmission_remaining := 0.0
+var emberwatch_console_material: StandardMaterial3D
+var emberwatch_sequence_audio: AudioStreamPlayer3D
+const CINDER_SITE := Rect2(-140,-80,60,80)
+const CINDER_PORTAL_SITE := Rect2(-115,-70,18,14)
+const CINDER_LEVEL := 4.8
+var cinder_seen := false
+var cinder_track_count := 0
+var cinder_sleeper_count := 0
+var cinder_rock_count := 0
+var cinder_portal_door: MeshInstance3D
+const CINDER_TUNNEL_SITE := Rect2(-109.3,-77.0,6.6,15.9)
+const CINDER_GATE_CENTER := Vector3(-106,6.9,-61.1)
+const CINDER_GATE_DURATION := 1.6
+const CINDER_FACILITY_SITE := Rect2(-118,-77,8.4,9)
+const CINDER_CARGO_RECORD := Vector3(-116.9,5.75,-73.5)
+const CINDER_CARGO_TEXT := "Cinder cargo record: The crates contain signal repeaters, not ore. The final unit was never delivered. Its destination is listed as the abandoned Emberwatch relay."
+var cinder_cargo_found := false
+var cinder_cargo_remaining := 0.0
+var cinder_cargo_indicator: StandardMaterial3D
+var cinder_facility_light: OmniLight3D
+var cinder_crate_count := 0
+var cinder_transfer_count := 0
+var cinder_gate_open := false
+var cinder_gate_progress := 0.0
+var cinder_gate_pivots: Array[Node3D] = []
+var cinder_gate_bodies: Array[StaticBody3D] = []
+var cinder_gate_audio: AudioStreamPlayer3D
+var cinder_tunnel_lights: Array[OmniLight3D] = []
+var cinder_tunnel_sleeper_count := 0
+const ASHFALL_SITE := Rect2(-140,0,60,80)
+const ASHFALL_YARD := Rect2(-120,10,38,56)
+const ASHFALL_DEPOT_SITE := Rect2(-118,20,12,22)
+const ASHFALL_LEVEL := 4.4
+const ASHFALL_ARCHIVE := Vector3(-108.05,5.48,31)
+const ASHFALL_ARCHIVE_TEXT := "Ashfall freight archive: The cargo was never unloaded here. The original manifest identifies a sealed transfer tunnel at Cinder Junction. The midnight signal marks a route, not a train."
+var ashfall_archive_found := false
+var ashfall_archive_remaining := 0.0
+var ashfall_archive_indicator: StandardMaterial3D
+var ashfall_seen := false
+var ashfall_track_count := 0
+var ashfall_sleeper_count := 0
+var ashfall_wagon_count := 0
+var ashfall_wall_count := 0
+var ashfall_container_count := 0
+var ashfall_signal_count := 0
+var ashfall_fence_count := 0
+var ashfall_night_lights: Array[OmniLight3D] = []
+var ashfall_lamp_material: StandardMaterial3D
+var ashfall_beacon_material: StandardMaterial3D
+var ashfall_beacon_active := false
+var ashfall_ambient_audio: AudioStreamPlayer3D
+var ashfall_metal_audio: AudioStreamPlayer3D
+var ashfall_metal_timer := 8.0
+var ashfall_loading_platform: MeshInstance3D
+var ashfall_loading_ramp: MeshInstance3D
+const BLACKPINE_SITE := Rect2(-140,80,60,80)
+const BLACKPINE_STATION_SITE := Rect2(-110,104,12,10)
+const BLACKPINE_STATION_LEVEL := 4.2
+const BLACKPINE_RECEIVER := Vector3(-99.75,5.25,109)
+const BLACKPINE_TRANSMISSION_TEXT := "Blackpine transmission: Archive recovered. The last delivery was diverted to the abandoned Ashfall rail depot. Do not follow the lights after midnight."
+var blackpine_transmission_found := false
+var blackpine_transmission_remaining := 0.0
+var blackpine_receiver_indicator: StandardMaterial3D
+var blackpine_receiver_audio: AudioStreamPlayer3D
+var blackpine_seen := false
+const BLACKPINE_FOOTPATH := Rect2(-116,108,2,42)
+var blackpine_tree_count := 0
+var blackpine_tree_sites: Array[Vector2] = []
+var blackpine_detail_count := 0
+var blackpine_wind: AudioStreamPlayer3D
+var blackpine_bird: AudioStreamPlayer3D
+var blackpine_bird_timer := 5.0
+var blackpine_wall_count := 0
+var blackpine_equipment_count := 0
+var blackpine_cable_count := 0
+var blackpine_station_light: OmniLight3D
+const GREYWATER_SITE := Rect2(-140,160,60,80)
+const GREYWATER_BASIN := Rect2(-116,172,30,48)
+const GREYWATER_WATER_LEVEL := 1.15
+const GREYWATER_FACILITY_SITE := Rect2(-111,226,12,8)
+const GREYWATER_FACILITY_LEVEL := 2.8
+const GREYWATER_CONSOLE := Vector3(-100.93,4.15,230)
+const GREYWATER_SIGNAL_TEXT := "Greywater control log: The reservoir was never the source. A buried cable carries the signal to the decommissioned Blackpine service station beyond the northern shore."
+var greywater_signal_found := false
+var greywater_signal_remaining := 0.0
+var greywater_signal_indicator: StandardMaterial3D
+var greywater_facility_wall_count := 0
+var greywater_facility_equipment_count := 0
+var greywater_facility_light: OmniLight3D
+var greywater_seen := false
+var greywater_water: MeshInstance3D
+var greywater_dam: MeshInstance3D
+var greywater_rail_count := 0
+var greywater_tree_count := 0
+var greywater_rock_count := 0
+var greywater_shrub_count := 0
+const NORTH_VALLEY_SITE := Rect2(-140,240,60,80)
+const NORTH_STATION_SITE := Rect2(-114,254,16,14)
+const NORTH_STATION_LEVEL := 3.2
+const NORTH_STATION_CONSOLE := Vector3(-106.3,4.38,257.02)
+const NORTH_STATION_TEXT := "Forwarding station: The carrier signal is live. A second transmission originates from the abandoned Greywater reservoir north of the valley."
+var north_station_found := false
+var north_station_remaining := 0.0
+var north_station_indicator: StandardMaterial3D
+var north_valley_seen := false
+var north_valley_rock_count := 0
+var north_valley_house_count := 0
+var north_station_wall_count := 0
+const VALLEY_STORE_SITE := Rect2(-110,271,8,6)
+const VALLEY_STORE_LEVEL := 4.4
+const VALLEY_STORE_APRON := Rect2(-116,270,6,8)
+var valley_store_wall_count := 0
+var valley_garden_count := 0
+var valley_lamp_count := 0
+var valley_bus_stop: MeshInstance3D
+var valley_street_detail_count := 0
+var valley_tree_count := 0
+var valley_station_detail_count := 0
+var valley_bird: AudioStreamPlayer3D
+var valley_bird_timer := 6.0
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -261,6 +452,32 @@ func build(game_world) -> void:
 	_build_observatory_interior()
 	_build_highland_trees()
 	_build_western_ridge()
+	_build_western_details()
+	_build_northern_valley()
+	_build_valley_settlement()
+	_build_valley_life_details()
+	_build_valley_landscape_details()
+	_build_greywater_reservoir()
+	_build_greywater_facility()
+	_build_greywater_nature()
+	_build_blackpine()
+	_build_blackpine_atmosphere()
+	_build_blackpine_station_details()
+	_build_ashfall()
+	_build_ashfall_industrial_details()
+	_build_ashfall_nightfall()
+	_build_ashfall_archive()
+	_build_cinder()
+	_build_cinder_transfer_tunnel()
+	_build_cinder_facility()
+	_build_emberwatch()
+	_build_emberwatch_atmosphere()
+	_build_emberwatch_relay_interior()
+	_build_emberwatch_sequence()
+	_build_meridian()
+	_build_meridian_research_center()
+	_build_meridian_activation()
+	_build_silvercrest()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -281,12 +498,39 @@ func _box(p: Vector3,s: Vector3,c: String,solid: bool=false) -> MeshInstance3D:
 			"#655645", "#87715a": surface = "soil"
 		if not surface.is_empty():
 			driving_surfaces.append({"rect":Rect2(Vector2(p.x-s.x*0.5,p.z-s.z*0.5),Vector2(s.x,s.z)),"kind":surface})
-	return world._box(p,s,Color(c),solid)
+	var instance: MeshInstance3D = world._box(p,s,Color(c),solid)
+	# Only small non-colliding decoration: never terrain, walls, solid furniture or roads.
+	if not solid and maxf(s.x,maxf(s.y,s.z))<=1.5:
+		small_visual_details.append(instance)
+		_apply_small_detail_budget(instance,2)
+	return instance
 
 func driving_surface_at(point: Vector2) -> String:
 	# Latest overlays take precedence; road network remains authoritative.
 	if world.road_network.is_road(point):
 		return "asphalt"
+	if SILVERCREST_SITE.has_point(point):
+		return "gravel" if absf(point.x-silvercrest_road_x(point.y))<=3.0 or Rect2(-132,-291,41,10).has_point(point) else "grass"
+	if MERIDIAN_SITE.has_point(point) and (absf(point.x-meridian_road_x(point.y))<=3.0 or MERIDIAN_YARD.has_point(point) or Rect2(-134,-227,17,4).has_point(point)):
+		return "gravel"
+	if EMBERWATCH_SITE.has_point(point) and (absf(point.x-emberwatch_road_x(point.y))<=3.0 or Rect2(-132,-140,21,4).has_point(point) or EMBERWATCH_LOOKOUT.has_point(point)):
+		return "gravel"
+	if EMBERWATCH_FOOTPATH.has_point(point):
+		return "soil"
+	if CINDER_SITE.has_point(point) and (absf(point.x-cinder_road_x(point.y))<=3.0 or Rect2(-126,-58,28,8).has_point(point)):
+		return "gravel"
+	if ASHFALL_SITE.has_point(point) and (ASHFALL_YARD.has_point(point) or absf(point.x-ashfall_road_x(point.y))<=3.0):
+		return "gravel"
+	if BLACKPINE_SITE.has_point(point) and absf(point.x-blackpine_road_x(point.y))<=3.0:
+		return "gravel"
+	if GREYWATER_SITE.has_point(point) and absf(point.x-greywater_road_x(point.y))<=3.0:
+		return "gravel"
+	if VALLEY_STORE_APRON.has_point(point):
+		return "asphalt"
+	if point.x< -80.0 and point.y>=240.0 and point.y<=320.0 and absf(point.x-north_valley_road_x(point.y))<=3.0:
+		return "asphalt" if point.y>=270.0 and point.y<=294.0 else "gravel"
+	if point.x< -80.0 and point.y>=320.0 and point.y<=372.0 and absf(point.x-north_ridge_access_x(point.y))<=3.0:
+		return "gravel"
 	if point.x>=-130.0 and point.x<=highland_road_x(360.0)+2.0 and absf(point.y-west_ridge_trail_z(point.x))<=3.0:
 		return "gravel"
 	if OBSERVATORY_PARKING.has_point(point):
@@ -298,7 +542,7 @@ func driving_surface_at(point: Vector2) -> String:
 	for i in range(driving_surfaces.size()-1,-1,-1):
 		if driving_surfaces[i].rect.has_point(point):
 			return driving_surfaces[i].kind
-	return "grass" if point.y>=49.0 else "asphalt"
+	return "grass" if point.y>=49.0 or MERIDIAN_SITE.has_point(point) or EMBERWATCH_SITE.has_point(point) or CINDER_SITE.has_point(point) or ASHFALL_SITE.has_point(point) else "asphalt"
 
 func _sign_text(value: String,p: Vector3,yaw: float,pixel: float=0.012) -> void:
 	var label := Label3D.new()
@@ -549,9 +793,59 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	mine_report_remaining = maxf(0.0,mine_report_remaining-delta)
 	signal_record_remaining = maxf(0.0,signal_record_remaining-delta)
 	advance_signal_door(delta)
+	advance_cinder_gate(delta)
 	advance_signal_event(delta)
 	observatory_record_remaining = maxf(0.0,observatory_record_remaining-delta)
 	west_relay_remaining = maxf(0.0,west_relay_remaining-delta)
+	west_archive_remaining = maxf(0.0,west_archive_remaining-delta)
+	north_station_remaining = maxf(0.0,north_station_remaining-delta)
+	greywater_signal_remaining = maxf(0.0,greywater_signal_remaining-delta)
+	blackpine_transmission_remaining = maxf(0.0,blackpine_transmission_remaining-delta)
+	ashfall_archive_remaining = maxf(0.0,ashfall_archive_remaining-delta)
+	cinder_cargo_remaining = maxf(0.0,cinder_cargo_remaining-delta)
+	advance_emberwatch_sequence(delta)
+	advance_meridian_activation(delta)
+	_update_west_wind(point,on_foot)
+	_update_valley_bird(delta,point,on_foot)
+	_update_blackpine_audio(delta,point,on_foot)
+	_update_emberwatch_audio(point,on_foot)
+	_update_ashfall_nightfall(delta,point,on_foot,world.world_clock.daylight,world.world_clock.hour)
+	if not silvercrest_seen and on_foot and SILVERCREST_SITE.has_point(Vector2(point.x,point.z)) and point.z< -244.0:
+		silvercrest_seen = true
+		discovery_name = "Silvercrest Pass"
+		discovery_remaining = 5.0
+	if not meridian_seen and on_foot and MERIDIAN_SITE.has_point(Vector2(point.x,point.z)) and point.z< -164.0:
+		meridian_seen = true
+		discovery_name = "Meridian Array"
+		discovery_remaining = 5.0
+	if not emberwatch_seen and on_foot and EMBERWATCH_SITE.has_point(Vector2(point.x,point.z)) and point.z< -84.0:
+		emberwatch_seen = true
+		discovery_name = "Emberwatch Highlands"
+		discovery_remaining = 5.0
+	if not cinder_seen and on_foot and CINDER_SITE.has_point(Vector2(point.x,point.z)) and point.z< -4.0:
+		cinder_seen = true
+		discovery_name = "Cinder Junction"
+		discovery_remaining = 5.0
+	if not ashfall_seen and on_foot and ASHFALL_SITE.has_point(Vector2(point.x,point.z)) and point.z<76.0:
+		ashfall_seen = true
+		discovery_name = "Ashfall Rail Depot"
+		discovery_remaining = 5.0
+	if not blackpine_seen and on_foot and BLACKPINE_SITE.has_point(Vector2(point.x,point.z)) and point.z<156.0:
+		blackpine_seen = true
+		discovery_name = "Blackpine Forest"
+		discovery_remaining = 5.0
+	if not greywater_seen and on_foot and GREYWATER_SITE.has_point(Vector2(point.x,point.z)) and point.z<236.0:
+		greywater_seen = true
+		discovery_name = "Greywater Reservoir"
+		discovery_remaining = 5.0
+	if not north_valley_seen and on_foot and NORTH_VALLEY_SITE.has_point(Vector2(point.x,point.z)) and point.z<316.0:
+		north_valley_seen = true
+		discovery_name = "Northern Valley"
+		discovery_remaining = 5.0
+	if not west_lookout_seen and on_foot and WEST_LOOKOUT.has_point(Vector2(point.x,point.z)) and absf(point.y-WEST_LOOKOUT_LEVEL)<0.6:
+		west_lookout_seen = true
+		discovery_name = "Westwind Lookout"
+		discovery_remaining = 5.0
 	if not highland_seen and on_foot and point.z>=326.0 and point.z<=398.0 and absf(point.x)<78.0:
 		highland_seen = true
 		discovery_name = "Northstar Highlands"
@@ -599,7 +893,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false, cinder_discovered: bool = false, cinder_gate_unlocked: bool = false, cinder_cargo_read: bool = false, emberwatch_discovered: bool = false, emberwatch_transmission_read: bool = false, meridian_discovered: bool = false, meridian_return_received: bool = false, silvercrest_discovered: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -630,6 +924,37 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	observatory_seen = observatory_discovered
 	observatory_record_found = observatory_record_read
 	west_relay_found = west_relay_read
+	west_archive_found = west_archive_read
+	west_archive_remaining = 0.0
+	west_lookout_seen = west_lookout_discovered
+	north_valley_seen = north_valley_discovered
+	north_station_found = north_station_read
+	greywater_seen = greywater_discovered
+	greywater_signal_found = greywater_signal_read
+	blackpine_seen = blackpine_discovered
+	ashfall_seen = ashfall_discovered
+	cinder_seen = cinder_discovered
+	emberwatch_seen = emberwatch_discovered
+	meridian_seen = meridian_discovered
+	silvercrest_seen = silvercrest_discovered
+	_restore_meridian_activation(meridian_return_received)
+	_restore_emberwatch_sequence(emberwatch_transmission_read)
+	set_cinder_gate_open(cinder_gate_unlocked)
+	cinder_cargo_found = cinder_cargo_read
+	cinder_cargo_remaining = 0.0
+	_update_cinder_cargo_indicator()
+	ashfall_archive_found = ashfall_archive_read
+	ashfall_archive_remaining = 0.0
+	_update_ashfall_archive_indicator()
+	blackpine_transmission_found = blackpine_transmission_read
+	blackpine_transmission_remaining = 0.0
+	if is_instance_valid(blackpine_receiver_audio):
+		blackpine_receiver_audio.stop()
+	_update_blackpine_receiver_indicator()
+	greywater_signal_remaining = 0.0
+	_update_greywater_signal_indicator()
+	north_station_remaining = 0.0
+	_update_north_station_indicator()
 	west_relay_remaining = 0.0
 	_update_west_relay_indicator()
 	observatory_record_remaining = 0.0
@@ -1035,15 +1360,33 @@ func _build_nature_details() -> void:
 		add_child(node)
 		nature_detail_count += batch.instance_count
 
+func _apply_small_detail_budget(instance: MeshInstance3D,quality: int) -> void:
+	instance.visibility_range_end = [45.0,85.0,140.0][quality]
+	instance.visibility_range_end_margin = 8.0
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality==2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func set_visual_detail_quality(quality: int) -> void:
+	var q := clampi(quality,0,2)
+	detail_view_distance = [45.0,85.0,140.0][q]
+	for instance in small_visual_details:
+		if is_instance_valid(instance):
+			_apply_small_detail_budget(instance,q)
+	# Batch centres represent local regions, so use a conservative range for understory.
+	for name_key in ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones","RidgeGrass","RidgeShrubs","RidgeFungi","BlackpineGrass","BlackpineShrubs","BlackpineRocks","BlackpineStumps","BlackpineLogs","EmberwatchGrass","EmberwatchShrubs","EmberwatchScree"]:
+		var batch := get_node_or_null(name_key) as MultiMeshInstance3D
+		if batch != null:
+			batch.visibility_range_end = [95.0,145.0,230.0][q]
+			batch.visibility_range_end_margin = 12.0
+
 func set_nature_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
 	drops_per_step = [4,8,12][q]
-	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36],[80,160,240],[32,64,96],[16,32,48]]
-	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones","RidgeGrass","RidgeShrubs","RidgeFungi"]
+	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36],[80,160,240],[32,64,96],[16,32,48],[40,80,120],[16,32,48],[8,16,24],[32,64,96],[12,24,36],[6,12,18]]
+	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones","RidgeGrass","RidgeShrubs","RidgeFungi","BlackpineGrass","BlackpineShrubs","BlackpineRocks","EmberwatchGrass","EmberwatchShrubs","EmberwatchScree"]
 	for i in range(names.size()):
 		var node := get_node_or_null(names[i]) as MultiMeshInstance3D
 		if node != null:
-			node.multimesh.visible_instance_count = limits[i][q]
+			node.multimesh.visible_instance_count = mini(node.multimesh.instance_count,limits[i][q])
 
 func southwood_height(x: float,z: float) -> float:
 	if z<140.0 or z>200.0 or absf(x)>80.0:
@@ -1326,7 +1669,7 @@ func _build_ridge_understory() -> void:
 func _update_ridge_audio(delta: float, point: Vector3, on_foot: bool) -> void:
 	if not is_instance_valid(ridge_bird_audio):
 		return
-	if not on_foot or point.z<202.0 or point.y<0.0:
+	if not on_foot or point.z<202.0 or point.z>=260.0 or point.y<0.0:
 		ridge_bird_audio.stop()
 		ridge_bird_timer = 4.0
 		return
@@ -2641,6 +2984,17 @@ func _restore_signal_event(done: bool) -> void:
 	if is_instance_valid(signal_glow):
 		signal_glow.emission_energy_multiplier = 0.8
 
+# Visual-only shoulder tint, shared by the existing vertex-coloured terrain.
+# Keep the road core and distant natural ground unchanged. The shoulder
+# varies continuously in world space, including across district boundaries.
+func terrain_shoulder_tint(point: Vector3, distance: float, core_width: float, road_color: Color, ground_color: Color) -> Color:
+	var d := absf(distance)
+	var width := 2.5+0.35*sin(point.x*0.47+point.z*0.31)+0.20*sin(point.z*0.77-point.x*0.19)
+	var blend := smoothstep(core_width,core_width+width,d)
+	var shoulder := sin(blend*PI)
+	var dust := Color("#887b65").lerp(Color("#a09278"),0.5+0.5*sin(point.x*0.53+point.z*0.41))
+	return road_color.lerp(ground_color,blend).lerp(dust,shoulder*0.38)
+
 func highland_road_x(z: float) -> float:
 	return 14.0+14.0*sin((z-HIGHLAND_START)*0.085)
 
@@ -2667,11 +3021,7 @@ func _build_highlands() -> void:
 	# Shared terrain triangles provide seamless, non-floating gravel road color.
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color.WHITE
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	surface.set_material(mat)
+	surface.set_material(world.terrain_surface_material())
 	for x in range(-80,80,2):
 		for z in range(320,400,2):
 			var a := Vector3(x,highland_height(x,z),z)
@@ -2682,7 +3032,7 @@ func _build_highlands() -> void:
 				var road_distance := absf(vertex.x-highland_road_x(vertex.z))
 				var mottled := 0.5+0.5*sin(vertex.x*0.22+vertex.z*0.17)
 				var ground := Color("#65705b").lerp(Color("#89847a"),mottled)
-				var tint := Color("#9b907d").lerp(ground,smoothstep(3.0,5.5,road_distance))
+				var tint := terrain_shoulder_tint(vertex,road_distance,3.0,Color("#9b907d"),ground)
 				if vertex.x<=highland_road_x(360.0)+2.0 and absf(vertex.z-360.0)<=3.0:
 					tint = Color("#9b907d")
 				if OBSERVATORY_ACCESS.has_point(Vector2(vertex.x,vertex.z)):
@@ -2995,16 +3345,20 @@ func west_ridge_height(x: float,z: float) -> float:
 	var base := grade+relief
 	var pad_distance := Vector2(maxf(absf(x+128.0)-6.0,0.0),maxf(absf(z-376.0)-6.0,0.0)).length()
 	base = lerpf(WEST_RELAY_LEVEL,base,smoothstep(0.0,5.0,pad_distance))
+	var foot_grade := lerpf(WEST_LOOKOUT_LEVEL,grade,smoothstep(340.0,374.0,z))
+	if z>=340.0 and z<=376.0:
+		base = lerpf(foot_grade,base,smoothstep(2.0,7.0,absf(x+112.0)))
+	var lookout_distance := Vector2(maxf(absf(x+112.0)-6.0,0.0),maxf(absf(z-336.0)-4.0,0.0)).length()
+	base = lerpf(WEST_LOOKOUT_LEVEL,base,smoothstep(0.0,5.0,lookout_distance))
+	if z<=372.0:
+		var access_blend := (1.0-smoothstep(3.0,8.0,absf(x-north_ridge_access_x(z))))*(1.0-smoothstep(368.0,372.0,z))
+		base = lerpf(11.5,base,1.0-access_blend)
 	return lerpf(highland_height(-80.0,z),base,smoothstep(0.0,12.0,distance))
 
 func _build_western_ridge() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color.WHITE
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	surface.set_material(mat)
+	surface.set_material(world.terrain_surface_material())
 	for x in range(-140,-80,2):
 		for z in range(320,400,2):
 			var a := Vector3(x,west_ridge_height(x,z),z)
@@ -3013,7 +3367,13 @@ func _build_western_ridge() -> void:
 			var d := Vector3(x+2,west_ridge_height(x+2,z+2),z+2)
 			for vertex in [a,b,c,b,d,c]:
 				var ground := Color("#65705b").lerp(Color("#89847a"),0.5+0.5*sin(vertex.x*0.22+vertex.z*0.17))
-				var tint := Color("#9b907d").lerp(ground,smoothstep(2.0,4.5,absf(vertex.z-west_ridge_trail_z(vertex.x))))
+				var tint := terrain_shoulder_tint(vertex,vertex.z-west_ridge_trail_z(vertex.x),2.0,Color("#9b907d"),ground)
+				if vertex.z<=372.0 and absf(vertex.x-north_ridge_access_x(vertex.z))<=3.0:
+					tint = Color("#9b907d")
+				if WEST_FOOTPATH.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#a49a85")
+				if WEST_LOOKOUT.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#89867d")
 				if WEST_RELAY_SITE.has_point(Vector2(vertex.x,vertex.z)):
 					tint = Color("#89867d")
 				surface.set_color(tint)
@@ -3033,12 +3393,12 @@ func _build_western_ridge() -> void:
 	for z in range(324,400,8):
 		var y := west_ridge_height(-139.5,z)
 		_box(Vector3(-139.5,y+0.2,z),Vector3(0.25,8,8),"#70746a",true)
-	for z in [320.5,399.5]:
+	for z in [399.5]:
 		for x in range(-136,-80,8):
 			var y := west_ridge_height(x,z)
 			_box(Vector3(x,y+0.2,z),Vector3(8,8,0.25),"#70746a",true)
 	# Last four-meter boundary segment closes the rectangular extension.
-	for z in [320.5,399.5]:
+	for z in [399.5]:
 		var y := west_ridge_height(-82,z)
 		_box(Vector3(-82,y+0.2,z),Vector3(4,8,0.25),"#70746a",true)
 	var random := RandomNumberGenerator.new()
@@ -3058,6 +3418,11 @@ func _build_western_ridge() -> void:
 		var z := random.randf_range(326.0,394.0)
 		if absf(z-west_ridge_trail_z(x))<8.0 or WEST_RELAY_SITE.grow(4.0).has_point(Vector2(x,z)):
 			z = 339.0+random.randf_range(-5.0,5.0)
+		if WEST_LOOKOUT.grow(3.0).has_point(Vector2(x,z)) or WEST_FOOTPATH.grow(3.0).has_point(Vector2(x,z)):
+			x = -92.0+random.randf_range(-3.0,3.0)
+			z = 330.0+random.randf_range(0.0,5.0)
+		if z<=372.0 and absf(x-north_ridge_access_x(z))<7.0:
+			x = -92.0+random.randf_range(-2.0,2.0)
 		var size := Vector3(random.randf_range(1.0,3.8),random.randf_range(0.8,2.6),random.randf_range(1.0,3.5))
 		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),Vector3(x,west_ridge_height(x,z)+size.y*0.22,z)))
 	var batch := MultiMeshInstance3D.new()
@@ -3121,6 +3486,2579 @@ func inspect_west_relay(point: Vector3,on_foot: bool) -> bool:
 	west_relay_remaining = 15.0
 	_update_west_relay_indicator()
 	return true
+
+func _build_western_details() -> void:
+	# Two deterministic forest batches with physical trunks; preserve trail and views.
+	var random := RandomNumberGenerator.new()
+	random.seed = 72072
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	trunks.instance_count = 36
+	crowns.instance_count = 36
+	for i in range(36):
+		var x := (-135.0 if i%2==0 else -99.0)+float((i/2)%3)*4.0+random.randf_range(-0.7,0.7)
+		var z := 327.0+float(floori(float(i)/6.0))*10.0+random.randf_range(-1.0,1.0)
+		if absf(z-west_ridge_trail_z(x))<6.0 or WEST_RELAY_SITE.grow(4.0).has_point(Vector2(x,z)):
+			z = 386.0+float(i%3)*3.0
+			x = -99.0-float(i%4)*2.5
+		if z<=372.0 and absf(x-north_ridge_access_x(z))<6.0:
+			x = -136.0 if x< -120.0 else -94.0
+		var h := random.randf_range(5.5,9.0)
+		var width := h*0.07
+		var at := Vector3(x,west_ridge_height(x,z),z)
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(width,h*0.85,width)),at+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(h*0.55,h*0.8,h*0.55)),at+Vector3.UP*h*0.64))
+		var body := StaticBody3D.new()
+		body.position = at+Vector3.UP*h*0.425
+		var collider := CollisionShape3D.new()
+		var shape := CylinderShape3D.new()
+		shape.radius = width*0.5
+		shape.height = h*0.85
+		collider.shape = shape
+		body.add_child(collider)
+		add_child(body)
+	for spec in [["WestRidgeTrunks",trunks],["WestRidgeCrowns",crowns]]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = spec[0]
+		batch.multimesh = spec[1]
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	west_forest_count = 36
+	driving_surfaces.append({"rect":WEST_FOOTPATH,"kind":"gravel"})
+	# Open lookout with a flat terrain-backed surface, three solid railings.
+	var y := WEST_LOOKOUT_LEVEL
+	_box(Vector3(-112,y+0.025,336),Vector3(12,0.05,8),"#a5a29a")
+	for spec in [[Vector3(-112,y+0.55,332.15),Vector3(12,1.1,0.12)],[Vector3(-117.85,y+0.55,336),Vector3(0.12,1.1,8)],[Vector3(-106.15,y+0.55,336),Vector3(0.12,1.1,8)]]:
+		var center: Vector3 = spec[0]
+		var size: Vector3 = spec[1]
+		var along_x := size.x>size.z
+		var span := size.x if along_x else size.z
+		for i in range(9):
+			var offset := -span*0.5+float(i)*span/8.0
+			_box(center+(Vector3(offset,0,0) if along_x else Vector3(0,0,offset)),Vector3(0.08,1.1,0.08),"#676d70")
+		_box(center+Vector3.UP*0.50,Vector3(size.x,0.10,size.z),"#676d70",true)
+		var rail := StaticBody3D.new()
+		rail.position = center
+		var collider := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		collider.shape = shape
+		rail.add_child(collider)
+		add_child(rail)
+		west_lookout_rail_count += 1
+	_box(Vector3(-109,y+0.46,333.4),Vector3(2.5,0.14,0.55),"#655645")
+	for x in [-110.0,-108.0]:
+		_box(Vector3(x,y+0.20,333.4),Vector3(0.12,0.4,0.48),"#676d70")
+	_box(Vector3(-116,y+0.8,334),Vector3(0.12,1.6,0.12),"#676d70")
+	_box(Vector3(-116,y+1.5,334),Vector3(1.6,0.48,0.12),"#454b4d")
+	_sign_text("WESTWIND LOOKOUT",Vector3(-116,y+1.5,334.08),0.0,0.005)
+	# Service archive in the existing cabin, away from the original console.
+	y = WEST_RELAY_LEVEL
+	_box(Vector3(-125.2,y+0.46,371.1),Vector3(1.0,0.92,0.70),"#676d70",true)
+	_box(WEST_ARCHIVE,Vector3(0.42,0.035,0.50),"#e0d6b7")
+	for i in range(3):
+		_box(Vector3(-125.2,y+0.22+float(i)*0.25,371.47),Vector3(0.35,0.05,0.04),"#292e31")
+	# Low-cost ambient mountain wind, original filtered noise and seamless loop.
+	west_wind = AudioStreamPlayer3D.new()
+	west_wind.name = "WestRidgeWind"
+	west_wind.stream = _make_west_wind()
+	west_wind.unit_size = 8.0
+	west_wind.max_distance = 30.0
+	west_wind.volume_db = -26.0
+	add_child(west_wind)
+
+func _make_west_wind() -> AudioStreamWAV:
+	var random := RandomNumberGenerator.new()
+	random.seed = 72073
+	var count := 44100
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var filtered := 0.0
+	for i in range(count):
+		filtered = lerpf(filtered,random.randf_range(-1.0,1.0),0.035)
+		samples[i] = filtered*0.75
+	for i in range(1024):
+		var blend := float(i)/1023.0
+		samples[count-1024+i] = lerpf(samples[count-1024+i],samples[i],blend)
+	var bytes := PackedByteArray()
+	bytes.resize((count-1024)*2)
+	for i in range(count-1024):
+		bytes.encode_s16(i*2,roundi(clampf(samples[i+1024],-1.0,1.0)*16000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = count-1024
+	stream.data = bytes
+	return stream
+
+func _update_west_wind(point: Vector3,on_foot: bool) -> void:
+	if not is_instance_valid(west_wind):
+		return
+	if not on_foot or not WEST_RIDGE_SITE.has_point(Vector2(point.x,point.z)) or (WEST_RELAY_SITE.has_point(Vector2(point.x,point.z)) and point.z<374.0):
+		if west_wind.playing:
+			west_wind.stop()
+		return
+	west_wind.position = point+Vector3(3.0,3.0,-4.0)
+	if not west_wind.playing:
+		west_wind.play()
+
+func can_read_west_archive(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and west_relay_found and WEST_RELAY_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-WEST_RELAY_LEVEL)<0.6 and point.distance_to(WEST_ARCHIVE)<1.9
+
+func read_west_archive(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_west_archive(point,on_foot):
+		return false
+	west_archive_found = true
+	west_archive_remaining = 15.0
+	return true
+
+func north_ridge_access_x(z: float) -> float:
+	return -128.0+8.0*smoothstep(320.0,368.0,z)
+
+func north_valley_road_x(z: float) -> float:
+	return -128.0+10.0*sin((320.0-z)*0.035)
+
+func north_valley_height(x: float,z: float) -> float:
+	var grade := 1.8+9.7*smoothstep(240.0,320.0,z)
+	var offset := absf(x-north_valley_road_x(z))
+	var relief := (1.8+1.4*sin(x*0.13+z*0.11)+1.2*cos(z*0.13))*smoothstep(4.0,17.0,offset)
+	var base := grade+relief
+	var station_distance := Vector2(maxf(absf(x+106.0)-8.0,0.0),maxf(absf(z-261.0)-7.0,0.0)).length()
+	base = lerpf(NORTH_STATION_LEVEL,base,smoothstep(0.0,7.0,station_distance))
+	for pad in [Vector3(-97,4.8,284),Vector3(-97,7.0,302)]:
+		var distance := Vector2(maxf(absf(x-pad.x)-6.0,0.0),maxf(absf(z-pad.z)-5.0,0.0)).length()
+		base = lerpf(pad.y,base,smoothstep(0.0,6.0,distance))
+	for pad in [Vector3(-132,5.4,278),Vector3(-132,8.0,294)]:
+		var distance := Vector2(maxf(absf(x-pad.x)-5.0,0.0),maxf(absf(z-pad.z)-4.0,0.0)).length()
+		base = lerpf(pad.y,base,smoothstep(0.0,4.0,distance))
+	var store_distance := Vector2(maxf(absf(x+110.0)-6.0,0.0),maxf(absf(z-274.0)-4.0,0.0)).length()
+	base = lerpf(VALLEY_STORE_LEVEL,base,smoothstep(0.0,3.0,store_distance))
+	return lerpf(base,west_ridge_height(x,320.0),smoothstep(308.0,320.0,z))
+
+func _build_northern_valley() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world.terrain_surface_material())
+	for x in range(-140,-80,2):
+		for z in range(240,320,2):
+			var a := Vector3(x,north_valley_height(x,z),z)
+			var b := Vector3(x+2,north_valley_height(x+2,z),z)
+			var c := Vector3(x,north_valley_height(x,z+2),z+2)
+			var d := Vector3(x+2,north_valley_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var mottled := 0.5+0.5*sin(vertex.x*0.19+vertex.z*0.14)
+				var ground := Color("#596a43").lerp(Color("#84906a"),mottled)
+				var tint := terrain_shoulder_tint(vertex,vertex.x-north_valley_road_x(vertex.z),2.0,Color("#9b907d"),ground)
+				if vertex.z>=270.0 and vertex.z<=294.0:
+					tint = terrain_shoulder_tint(vertex,vertex.x-north_valley_road_x(vertex.z),2.0,Color("#626360"),ground)
+				if NORTH_STATION_SITE.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#89867d")
+				if VALLEY_STORE_APRON.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#626360")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "NorthernValleyTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.15]:
+		for z in range(244,320,8):
+			var y := north_valley_height(x,z)
+			_box(Vector3(x,y+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	# North edge is open to Greywater Reservoir.
+	# Sparse rock batches along the outer banks, away from road and houses.
+	var random := RandomNumberGenerator.new()
+	random.seed = 73073
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 7
+	rock.rings = 4
+	rock.material = world._material(Color("#77766d"))
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = rock
+	group.instance_count = 40
+	for i in range(40):
+		var z := random.randf_range(245.0,314.0)
+		var x := random.randf_range(-137.0,-134.0) if i%2==0 else random.randf_range(-87.0,-84.0)
+		if z>=268.0 and z<=310.0:
+			z = 244.0+random.randf_range(0.0,8.0)
+		var size := Vector3(random.randf_range(0.8,2.8),random.randf_range(0.6,1.7),random.randf_range(0.8,2.4))
+		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),Vector3(x,north_valley_height(x,z)+size.y*0.22,z)))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "NorthernValleyRocks"
+	batch.multimesh = group
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	north_valley_rock_count = group.instance_count
+	# Two closed residential shells establish a small settlement, not inhabitants.
+	for pad in [Vector3(-97,4.8,284),Vector3(-97,7.0,302)]:
+		_box(pad+Vector3(0,1.45,0),Vector3(9,2.9,7),"#d0c8b7",true)
+		_box(pad+Vector3(0,3.02,0),Vector3(9.6,0.24,7.6),"#56514e")
+		_box(pad+Vector3(0,3.38,0),Vector3(7.5,0.48,5.5),"#56514e")
+		_box(pad+Vector3(0,1.0,-3.56),Vector3(1.15,2,0.12),"#655645")
+		for x in [-2.7,2.7]:
+			_box(pad+Vector3(x,1.65,-3.56),Vector3(1.55,1.18,0.12),"#43555f")
+			_box(pad+Vector3(x,1.65,3.56),Vector3(1.55,1.18,0.12),"#43555f")
+		north_valley_house_count += 1
+	# Forwarding station with open west entry and no new clue yet.
+	var y := NORTH_STATION_LEVEL
+	_box(Vector3(-106,y+0.025,261),Vector3(12,0.05,10),"#a5a29a")
+	for spec in [[Vector3(-106,y+1.5,256),Vector3(12,3,0.24)],[Vector3(-106,y+1.5,266),Vector3(12,3,0.24)],[Vector3(-100,y+1.5,261),Vector3(0.24,3,10)],[Vector3(-112,y+1.5,258),Vector3(0.24,3,4)],[Vector3(-112,y+1.5,264),Vector3(0.24,3,4)],[Vector3(-112,y+2.65,261),Vector3(0.24,0.7,2)]]:
+		_box(spec[0],spec[1],"#a5a29a",true)
+		north_station_wall_count += 1
+	_box(Vector3(-106,y+3.16,261),Vector3(12.5,0.32,10.5),"#454b4d",true)
+	_sign_text("NORTHERN FORWARDING STATION",Vector3(-112.15,y+2.66,261),-PI*0.5,0.005)
+	_box(Vector3(-101.5,y+0.9,263.5),Vector3(1.1,1.8,1.4),"#676d70",true)
+	var path := SurfaceTool.new()
+	path.begin(Mesh.PRIMITIVE_TRIANGLES)
+	path.set_material(world._material(Color("#8c8370")))
+	for x in range(-120,-112,2):
+		for z in range(260,262,2):
+			for v in [Vector2(x,z),Vector2(x+2,z),Vector2(x,z+2),Vector2(x+2,z),Vector2(x+2,z+2),Vector2(x,z+2)]:
+				path.add_vertex(Vector3(v.x,north_valley_height(v.x,v.y)+0.035,v.y))
+	path.generate_normals()
+	var track := MeshInstance3D.new()
+	track.name = "NorthernStationAccess"
+	track.mesh = path.commit()
+	add_child(track)
+	driving_surfaces.append({"rect":Rect2(-120,260,8,2),"kind":"gravel"})
+	var sx := north_valley_road_x(312.0)+5.0
+	var sy := north_valley_height(sx,312.0)
+	_box(Vector3(sx,sy+1.0,312),Vector3(0.12,2,0.12),"#676d70")
+	_box(Vector3(sx,sy+1.9,312),Vector3(3.2,0.60,0.12),"#36594e")
+	_sign_text("NORTHERN VALLEY",Vector3(sx,sy+1.9,312.08),0.0,0.007)
+
+func greywater_road_x(z: float) -> float:
+	return north_valley_road_x(240.0)-3.0*sin((240.0-z)*0.024)
+
+func greywater_height(x: float,z: float) -> float:
+	var road_offset := absf(x-greywater_road_x(z))
+	var upland := 2.4+0.7*sin(x*0.17+z*0.07)*smoothstep(3.0,12.0,road_offset)
+	var basin_distance := Vector2(maxf(absf(x+101.0)-11.0,0.0),maxf(absf(z-196.0)-20.0,0.0)).length()
+	var base := lerpf(0.35,upland,smoothstep(0.0,4.0,basin_distance))
+	base = lerpf(base,north_valley_height(x,240.0),smoothstep(228.0,240.0,z))
+	# Level the building pad and its short approach without altering the valley seam.
+	var pad_distance := Vector2(maxf(absf(x+105.0)-7.0,0.0),maxf(absf(z-230.0)-4.0,0.0)).length()
+	base = lerpf(GREYWATER_FACILITY_LEVEL,base,smoothstep(0.0,4.0,pad_distance))
+	var path_weight := (1.0-smoothstep(1.5,4.0,absf(z-230.0)))*smoothstep(-124.0,-112.0,x)*(1.0-smoothstep(-110.0,-107.0,x))
+	return lerpf(base,GREYWATER_FACILITY_LEVEL,path_weight)
+
+func _build_greywater_reservoir() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world.terrain_surface_material())
+	for x in range(-140,-80,2):
+		for z in range(160,240,2):
+			var a := Vector3(x,greywater_height(x,z),z)
+			var b := Vector3(x+2,greywater_height(x+2,z),z)
+			var c := Vector3(x,greywater_height(x,z+2),z+2)
+			var e := Vector3(x+2,greywater_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,e,c]:
+				var grass := Color("#596a43").lerp(Color("#84906a"),0.5+0.5*sin(vertex.x*0.19+vertex.z*0.14))
+				var tint := terrain_shoulder_tint(vertex,vertex.x-greywater_road_x(vertex.z),2.0,Color("#9b907d"),grass)
+				if vertex.y<1.6:
+					tint = Color("#79776a")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var land := MeshInstance3D.new()
+	land.name = "GreywaterTerrain"
+	land.mesh = terrain
+	add_child(land)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	# Water is fenced scenery for now; no swimming or vehicle access.
+	var water_mesh := PlaneMesh.new()
+	water_mesh.size = Vector2(30,48)
+	var water_mat := ShaderMaterial.new()
+	water_mat.shader = preload("res://shaders/greywater_water.gdshader")
+	water_mesh.material = water_mat
+	greywater_water = MeshInstance3D.new()
+	greywater_water.name = "GreywaterWater"
+	greywater_water.mesh = water_mesh
+	greywater_water.position = Vector3(-101,GREYWATER_WATER_LEVEL,196)
+	greywater_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(greywater_water)
+	# Continuous solid safety barriers around the basin, separate from the road.
+	for x in [-116.0,-86.0]:
+		for z in range(174,220,4):
+			var a := Vector3(x,greywater_height(x,z-2)+0.8,z-2)
+			var b := Vector3(x,greywater_height(x,z+2)+0.8,z+2)
+			_yard_bar(a,b,0.20,"#727779",true)
+			_box(Vector3(x,greywater_height(x,z)+0.8,z),Vector3(0.20,1.6,0.20),"#727779",true)
+			# Full-height collision panels avoid access to unsimulated water.
+			_box(Vector3(x,greywater_height(x,z)+0.65,z),Vector3(0.18,1.7,4.0),"#676d70",true)
+			greywater_rail_count += 1
+	_box(Vector3(-101,greywater_height(-101,172)+0.65,172),Vector3(30,2.0,0.35),"#676d70",true)
+	greywater_dam = _box(Vector3(-101,greywater_height(-101,220)+0.45,220),Vector3(30,2.8,2.2),"#a5a29a",true)
+	greywater_dam.name = "GreywaterDam"
+	for x in [-111.0,-101.0,-91.0]:
+		_box(Vector3(x,greywater_height(-101,220)+1.55,221.2),Vector3(0.65,0.7,0.65),"#727779",true)
+	# Scenic dry pull-off next to the dam, open to the approach road.
+	var sign_at := Vector3(-119,greywater_height(-119,228),228)
+	_box(sign_at+Vector3.UP*1.05,Vector3(0.13,2.1,0.13),"#727779",true)
+	_box(sign_at+Vector3.UP*1.85,Vector3(3.6,0.65,0.12),"#36594e")
+	_sign_text("GREYWATER RESERVOIR",sign_at+Vector3(0,1.85,0.08),0.0,0.006)
+	# Retain world-edge protection without closing the new seam.
+	for x in [-139.5,-80.15]:
+		for z in range(164,240,8):
+			_box(Vector3(x,greywater_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	# Northern edge now opens into Blackpine Forest.
+
+func blackpine_road_x(z: float) -> float:
+	return greywater_road_x(160.0)+3.5*sin((160.0-z)*0.043)
+
+func blackpine_height(x: float,z: float) -> float:
+	var offset := absf(x-blackpine_road_x(z))
+	var grade := 2.4+1.6*(1.0-smoothstep(80.0,160.0,z))
+	var relief := (0.9*sin(x*0.19+z*0.12)+0.5*cos(z*0.22))*smoothstep(3.0,12.0,offset)
+	var base := grade+relief
+	var pad_distance := Vector2(maxf(absf(x+104.0)-7.0,0.0),maxf(absf(z-109.0)-6.0,0.0)).length()
+	base = lerpf(BLACKPINE_STATION_LEVEL,base,smoothstep(0.0,5.0,pad_distance))
+	return lerpf(base,greywater_height(x,160.0),smoothstep(148.0,160.0,z))
+
+func _build_blackpine() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world.terrain_surface_material())
+	for x in range(-140,-80,2):
+		for z in range(80,160,2):
+			var a := Vector3(x,blackpine_height(x,z),z)
+			var b := Vector3(x+2,blackpine_height(x+2,z),z)
+			var c := Vector3(x,blackpine_height(x,z+2),z+2)
+			var d := Vector3(x+2,blackpine_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var grass := Color("#44573a").lerp(Color("#697653"),0.5+0.5*sin(vertex.x*0.21+vertex.z*0.17))
+				var tint := terrain_shoulder_tint(vertex,vertex.x-blackpine_road_x(vertex.z),2.0,Color("#9b907d"),grass)
+				if Rect2(-124,108,14,2).has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#8c8370")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "BlackpineTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.15]:
+		for z in range(84,160,8):
+			_box(Vector3(x,blackpine_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	# Northern edge opens into Ashfall rail yard.
+	# Deterministic forest placement outside the road and station access.
+	var random := RandomNumberGenerator.new()
+	random.seed = 82082
+	var sites: Array[Vector2] = []
+	for x in range(-135,-84,6):
+		for z in range(85,156,6):
+			var site := Vector2(x+random.randf_range(-1.0,1.0),z+random.randf_range(-1.0,1.0))
+			if absf(site.x-blackpine_road_x(site.y))<5.0 or Rect2(-132,101,37,17).has_point(site) or BLACKPINE_FOOTPATH.grow(2.0).has_point(site):
+				continue
+			sites.append(site)
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	trunks.instance_count = sites.size()
+	crowns.instance_count = sites.size()
+	for i in range(sites.size()):
+		var site: Vector2 = sites[i]
+		var at := Vector3(site.x,blackpine_height(site.x,site.y),site.y)
+		var h := random.randf_range(5.0,8.0)
+		var width := h*0.07
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(width,h*0.85,width)),at+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(h*0.55,h*0.80,h*0.55)),at+Vector3.UP*h*0.64))
+		var trunk := StaticBody3D.new()
+		trunk.position = at+Vector3.UP*h*0.425
+		var shape := CylinderShape3D.new()
+		shape.radius = width*0.5
+		shape.height = h*0.85
+		var trunk_shape := CollisionShape3D.new()
+		trunk_shape.shape = shape
+		trunk.add_child(trunk_shape)
+		add_child(trunk)
+	for spec in [["BlackpineTrunks",trunks],["BlackpineCrowns",crowns]]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = spec[0]
+		batch.multimesh = spec[1]
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	blackpine_tree_count = sites.size()
+	blackpine_tree_sites = sites
+	# Walk-in disused service station, with a clear western entrance.
+	var y := BLACKPINE_STATION_LEVEL
+	_box(Vector3(-104,y+0.025,109),Vector3(12,0.05,10),"#a5a29a")
+	for spec in [[Vector3(-104,y+1.5,104),Vector3(12,3,0.24)],[Vector3(-104,y+1.5,114),Vector3(12,3,0.24)],[Vector3(-98,y+1.5,109),Vector3(0.24,3,10)],[Vector3(-110,y+1.5,106),Vector3(0.24,3,4)],[Vector3(-110,y+1.5,112),Vector3(0.24,3,4)],[Vector3(-110,y+2.65,109),Vector3(0.24,0.7,2)]]:
+		_box(spec[0],spec[1],"#8b8b7e",true)
+		blackpine_wall_count += 1
+	_box(Vector3(-104,y+3.16,109),Vector3(12.5,0.32,10.5),"#454b4d",true)
+	_sign_text("BLACKPINE SERVICE",Vector3(-110.16,y+2.66,109),-PI*0.5,0.006)
+	_box(Vector3(-99.3,y+0.9,106),Vector3(1.2,1.8,1.6),"#676d70",true)
+	_box(Vector3(-103,y+0.85,113),Vector3(2.3,1.7,0.9),"#655645",true)
+	driving_surfaces.append({"rect":Rect2(-124,108,14,2),"kind":"gravel"})
+	var access := SurfaceTool.new()
+	access.begin(Mesh.PRIMITIVE_TRIANGLES)
+	access.set_material(world._material(Color("#8c8370")))
+	for x in range(-128,-110,2):
+		for v in [Vector2(x,108),Vector2(x+2,108),Vector2(x,110),Vector2(x+2,108),Vector2(x+2,110),Vector2(x,110)]:
+			access.add_vertex(Vector3(v.x,blackpine_height(v.x,v.y)+0.035,v.y))
+	access.generate_normals()
+	var track := MeshInstance3D.new()
+	track.name = "BlackpineStationAccess"
+	track.mesh = access.commit()
+	add_child(track)
+	driving_surfaces.append({"rect":Rect2(-128,108,18,2),"kind":"gravel"})
+
+func ashfall_road_x(z: float) -> float:
+	return blackpine_road_x(80.0)+2.0*sin((80.0-z)*0.035)
+
+func ashfall_height(x: float,z: float) -> float:
+	var offset := absf(x-ashfall_road_x(z))
+	var base := 4.0+0.65*sin(x*0.16+z*0.13)*smoothstep(3.0,12.0,offset)
+	var yard_distance := Vector2(maxf(absf(x+101.0)-19.0,0.0),maxf(absf(z-38.0)-28.0,0.0)).length()
+	base = lerpf(ASHFALL_LEVEL,base,smoothstep(0.0,6.0,yard_distance))
+	return lerpf(base,blackpine_height(x,80.0),smoothstep(68.0,80.0,z))
+
+func _build_ashfall() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world.terrain_surface_material())
+	for x in range(-140,-80,2):
+		for z in range(0,80,2):
+			var a := Vector3(x,ashfall_height(x,z),z)
+			var b := Vector3(x+2,ashfall_height(x+2,z),z)
+			var c := Vector3(x,ashfall_height(x,z+2),z+2)
+			var d := Vector3(x+2,ashfall_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var grass := Color("#555c43").lerp(Color("#74745a"),0.5+0.5*sin(vertex.x*0.21+vertex.z*0.17))
+				var tint := terrain_shoulder_tint(vertex,vertex.x-ashfall_road_x(vertex.z),2.0,Color("#9b907d"),grass)
+				if ASHFALL_YARD.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#898377").lerp(Color("#706e64"),0.5+0.5*sin(vertex.x*0.7+vertex.z*0.4))
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "AshfallTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.15]:
+		for z in range(4,80,8):
+			_box(Vector3(x,ashfall_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	# Northern edge opens into Cinder Junction.
+	# Two static rail sidings, each with ballast, twin rails and batched sleepers.
+	var y := ASHFALL_LEVEL
+	var sleeper_mesh := BoxMesh.new()
+	sleeper_mesh.size = Vector3(2.45,0.10,0.24)
+	sleeper_mesh.material = world._material(Color("#655645"))
+	var sleepers := MultiMesh.new()
+	sleepers.transform_format = MultiMesh.TRANSFORM_3D
+	sleepers.mesh = sleeper_mesh
+	sleepers.instance_count = 132
+	var index := 0
+	for x in [-101.0,-91.0]:
+		_box(Vector3(x,y+0.025,38),Vector3(3.3,0.05,52),"#77766d")
+		for side in [-1.0,1.0]:
+			_box(Vector3(x+side*0.76,y+0.13,38),Vector3(0.075,0.12,52),"#875c45")
+			_box(Vector3(x+side*0.76,y+0.20,38),Vector3(0.055,0.025,52),"#727779")
+		for i in range(66):
+			sleepers.set_instance_transform(index,Transform3D(Basis.IDENTITY,Vector3(x,y+0.075,12.4+float(i)*0.78)))
+			index += 1
+		for z in [12.5,63.5]:
+			_box(Vector3(x,y+0.45,z),Vector3(2.1,0.75,0.24),"#454b4d",true)
+		ashfall_track_count += 1
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "AshfallSleepers"
+	batch.multimesh = sleepers
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	ashfall_sleeper_count = index
+	# Walk-in depot shed, west entrance faces the gravel approach.
+	_box(Vector3(-112,y+0.025,31),Vector3(12,0.05,22),"#a5a29a")
+	for spec in [[Vector3(-112,y+2,20),Vector3(12,4,0.25)],[Vector3(-112,y+2,42),Vector3(12,4,0.25)],[Vector3(-106,y+2,31),Vector3(0.25,4,22)],[Vector3(-118,y+2,24.5),Vector3(0.25,4,9)],[Vector3(-118,y+2,37.5),Vector3(0.25,4,9)],[Vector3(-118,y+3.55,31),Vector3(0.25,0.9,4)]]:
+		_box(spec[0],spec[1],"#8b8b7e",true)
+		ashfall_wall_count += 1
+	_box(Vector3(-112,y+4.18,31),Vector3(12.7,0.36,22.7),"#454b4d",true)
+	_sign_text("ASHFALL RAIL DEPOT",Vector3(-118.16,y+3.58,31),-PI*0.5,0.007)
+	for z in [24.0,38.0]:
+		_box(Vector3(-106.5,y+0.9,z),Vector3(0.8,1.8,2.4),"#676d70",true)
+	# Three stationary freight wagons; wheel assemblies and roof details are visual.
+	_ashfall_wagon(-101,24,"#875c45")
+	_ashfall_wagon(-101,43,"#676d70")
+	_ashfall_wagon(-91,38,"#655645")
+	var access := SurfaceTool.new()
+	access.begin(Mesh.PRIMITIVE_TRIANGLES)
+	access.set_material(world._material(Color("#8c8370")))
+	for x in range(-130,-118,2):
+		for v in [Vector2(x,28),Vector2(x+2,28),Vector2(x,34),Vector2(x+2,28),Vector2(x+2,34),Vector2(x,34)]:
+			access.add_vertex(Vector3(v.x,ashfall_height(v.x,v.y)+0.04,v.y))
+	access.generate_normals()
+	var spur := MeshInstance3D.new()
+	spur.name = "AshfallDepotAccess"
+	spur.mesh = access.commit()
+	add_child(spur)
+	driving_surfaces.append({"rect":Rect2(-130,28,12,6),"kind":"gravel"})
+
+func cinder_road_x(z: float) -> float:
+	return ashfall_road_x(0.0)+2.5*sin(-z*0.035)
+
+func cinder_height(x: float,z: float) -> float:
+	var offset := absf(x-cinder_road_x(z))
+	var base := 4.2+0.6*(1.0-smoothstep(-52.0,-10.0,z))
+	var relief := (1.4+0.9*sin(x*0.19+z*0.14)+0.65*cos(z*0.23))*smoothstep(4.0,13.0,offset)
+	var h := base+relief
+	var pad_distance := Vector2(maxf(absf(x+106.0)-9.0,0.0),maxf(absf(z+65.0)-13.0,0.0)).length()
+	h = lerpf(CINDER_LEVEL,h,smoothstep(0.0,6.0,pad_distance))
+	var facility_distance := Vector2(maxf(absf(x+113.8)-5.2,0.0),maxf(absf(z+72.5)-5.5,0.0)).length()
+	h = lerpf(CINDER_LEVEL,h,smoothstep(0.0,4.0,facility_distance))
+	var track_distance := Vector2(maxf(absf(x+100.0)-9.0,0.0),maxf(absf(z+31.0)-24.0,0.0)).length()
+	h = lerpf(CINDER_LEVEL,h,1.0-smoothstep(0.0,5.0,track_distance))
+	return lerpf(h,ashfall_height(x,0.0),smoothstep(-12.0,0.0,z))
+
+func _build_cinder() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world.terrain_surface_material())
+	for x in range(-140,-80,2):
+		for z in range(-80,0,2):
+			var a := Vector3(x,cinder_height(x,z),z)
+			var b := Vector3(x+2,cinder_height(x+2,z),z)
+			var c := Vector3(x,cinder_height(x,z+2),z+2)
+			var d := Vector3(x+2,cinder_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var stone := Color("#77766d").lerp(Color("#555b4b"),0.5+0.5*sin(vertex.x*0.31+vertex.z*0.23))
+				var tint := terrain_shoulder_tint(vertex,vertex.x-cinder_road_x(vertex.z),2.0,Color("#9b907d"),stone)
+				if Rect2(-126,-58,28,8).has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#898377")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "CinderTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.15]:
+		for z in range(-76,0,8):
+			_box(Vector3(x,cinder_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	# Northern edge opens into Emberwatch; existing tunnel back walls retained.
+	# Disconnected static sidings, stopped before the sealed transfer portal.
+	var y := CINDER_LEVEL
+	var sleeper_mesh := BoxMesh.new()
+	sleeper_mesh.size = Vector3(2.45,0.10,0.24)
+	sleeper_mesh.material = world._material(Color("#655645"))
+	var sleepers := MultiMesh.new()
+	sleepers.transform_format = MultiMesh.TRANSFORM_3D
+	sleepers.mesh = sleeper_mesh
+	sleepers.instance_count = 110
+	var index := 0
+	for x in [-106.0,-94.0]:
+		_box(Vector3(x,y+0.025,-31),Vector3(3.3,0.05,44),"#77766d")
+		for side in [-1.0,1.0]:
+			_box(Vector3(x+side*0.76,y+0.13,-31),Vector3(0.075,0.12,44),"#875c45")
+			_box(Vector3(x+side*0.76,y+0.20,-31),Vector3(0.055,0.025,44),"#727779")
+		for i in range(55):
+			sleepers.set_instance_transform(index,Transform3D(Basis.IDENTITY,Vector3(x,y+0.075,-52.3+float(i)*0.78)))
+			index += 1
+		for z in [-52.0,-10.0]:
+			_box(Vector3(x,y+0.45,z),Vector3(2.1,0.75,0.24),"#454b4d",true)
+		cinder_track_count += 1
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "CinderSleepers"
+	batch.multimesh = sleepers
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	cinder_sleeper_count = index
+	# Portal with two solid sliding leaves, parked inside the retaining piers.
+	for x in [-111.2,-100.8]:
+		_box(Vector3(x,y+2.6,-62),Vector3(3.6,5.2,3.8),"#77766d",true)
+	_box(Vector3(-106,y+4.8,-62),Vector3(13.9,1.2,3.8),"#77766d",true)
+	for side in [-1.0,1.0]:
+		var leaf := _box(CINDER_GATE_CENTER+Vector3(side*1.65,0,0),Vector3(3.30,4.2,0.38),"#454b4d",true)
+		var pivot := leaf.get_parent() as Node3D
+		pivot.name = "CinderGateLeft" if side<0.0 else "CinderGateRight"
+		cinder_gate_pivots.append(pivot)
+		cinder_gate_bodies.append(pivot.get_child(1) as StaticBody3D)
+		if side<0.0:
+			cinder_portal_door = leaf
+		for offset in [-1.1,0.0,1.1]:
+			var rib := _box(pivot.position+Vector3(offset,0,0.23),Vector3(0.12,4.0,0.08),"#676d70")
+			var rib_root := rib.get_parent() as Node3D
+			rib_root.reparent(pivot,true)
+		var stripe := _box(pivot.position+Vector3(0,-0.5,0.27),Vector3(3.0,0.18,0.12),"#875c45")
+		var stripe_root := stripe.get_parent() as Node3D
+		stripe_root.reparent(pivot,true)
+	_sign_text("CINDER TRANSFER",Vector3(-106,y+4.78,-60.05),0.0,0.009)
+	# Rock clusters conceal the retaining structure, avoiding roads and tracks.
+	var random := RandomNumberGenerator.new()
+	random.seed = 90090
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 7
+	rock.rings = 4
+	rock.material = world._material(Color("#68695f"))
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = rock
+	var sites: Array[Vector2] = []
+	for attempt in range(600):
+		if sites.size()>=48:
+			break
+		var site := Vector2(random.randf_range(-136.0,-84.0),random.randf_range(-75.0,-7.0))
+		if absf(site.x-cinder_road_x(site.y))<7.0 or Rect2(-112,-56,24,51).has_point(site) or Rect2(-129,-78,33,31).has_point(site):
+			continue
+		sites.append(site)
+	group.instance_count = sites.size()
+	for i in range(sites.size()):
+		var site: Vector2 = sites[i]
+		var size := Vector3(random.randf_range(1.0,3.2),random.randf_range(0.7,2.4),random.randf_range(1.0,2.8))
+		var at := Vector3(site.x,cinder_height(site.x,site.y)+size.y*0.25,site.y)
+		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
+	var rocks := MultiMeshInstance3D.new()
+	rocks.name = "CinderRockClusters"
+	rocks.multimesh = group
+	rocks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(rocks)
+	cinder_rock_count = sites.size()
+
+func emberwatch_road_x(z: float) -> float:
+	return cinder_road_x(-80.0)+3.0*sin((-80.0-z)*0.065)
+
+func emberwatch_height(x: float,z: float) -> float:
+	var offset := absf(x-emberwatch_road_x(z))
+	var grade := 4.8+7.0*(1.0-smoothstep(-154.0,-80.0,z))
+	var relief := (2.1+1.25*sin(x*0.18+z*0.13)+0.85*cos(z*0.19))*smoothstep(3.0,12.0,offset)
+	var h := grade+relief
+	var pad_distance := Vector2(maxf(absf(x+105.0)-7.0,0.0),maxf(absf(z+138.0)-6.0,0.0)).length()
+	h = lerpf(EMBERWATCH_LEVEL,h,smoothstep(0.0,7.0,pad_distance))
+	var lookout_distance := Vector2(maxf(absf(x+116.0)-4.0,0.0),maxf(absf(z+153.0)-3.0,0.0)).length()
+	h = lerpf(EMBERWATCH_LOOKOUT_LEVEL,h,smoothstep(0.0,4.0,lookout_distance))
+	return lerpf(h,cinder_height(x,-80.0),smoothstep(-92.0,-80.0,z))
+
+func _build_emberwatch() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world.terrain_surface_material())
+	for x in range(-140,-80,2):
+		for z in range(-160,-80,2):
+			var a := Vector3(x,emberwatch_height(x,z),z)
+			var b := Vector3(x+2,emberwatch_height(x+2,z),z)
+			var c := Vector3(x,emberwatch_height(x,z+2),z+2)
+			var d := Vector3(x+2,emberwatch_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var grass := Color("#4e5e44").lerp(Color("#747960"),0.5+0.5*sin(vertex.x*0.19+vertex.z*0.13))
+				var ground := grass.lerp(Color("#807d71"),smoothstep(8.0,15.0,vertex.y)*0.65)
+				var tint := terrain_shoulder_tint(vertex,vertex.x-emberwatch_road_x(vertex.z),2.0,Color("#9b907d"),ground)
+				if Rect2(-129,-140,18,4).has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#898377")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "EmberwatchTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.15]:
+		for z in range(-156,-80,8):
+			_box(Vector3(x,emberwatch_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	# Northern edge opens into Meridian Array.
+	# Walk-in relay building, western entry and graded gravel access.
+	var y := EMBERWATCH_LEVEL
+	_box(Vector3(-105,y+0.025,-138),Vector3(12,0.05,10),"#a5a29a")
+	for spec in [[Vector3(-105,y+1.5,-143),Vector3(12,3,0.24)],[Vector3(-105,y+1.5,-133),Vector3(12,3,0.24)],[Vector3(-99,y+1.5,-138),Vector3(0.24,3,10)],[Vector3(-111,y+1.5,-141),Vector3(0.24,3,4)],[Vector3(-111,y+1.5,-135),Vector3(0.24,3,4)],[Vector3(-111,y+2.65,-138),Vector3(0.24,0.7,2)]]:
+		_box(spec[0],spec[1],"#8b8b7e",true)
+		emberwatch_wall_count += 1
+	_box(Vector3(-105,y+3.16,-138),Vector3(12.5,0.32,10.5),"#454b4d",true)
+	_sign_text("EMBERWATCH RELAY",Vector3(-111.16,y+2.66,-138),-PI*0.5,0.006)
+	# Interior furniture is built separately in _build_emberwatch_relay_interior().
+	var access := SurfaceTool.new()
+	access.begin(Mesh.PRIMITIVE_TRIANGLES)
+	access.set_material(world._material(Color("#8c8370")))
+	for x in range(-132,-111,2):
+		var end_x := mini(x+2,-111)
+		for v in [Vector2(x,-140),Vector2(end_x,-140),Vector2(x,-138),Vector2(end_x,-140),Vector2(end_x,-138),Vector2(x,-138),Vector2(x,-138),Vector2(end_x,-138),Vector2(x,-136),Vector2(end_x,-138),Vector2(end_x,-136),Vector2(x,-136)]:
+			access.add_vertex(Vector3(v.x,emberwatch_height(v.x,v.y)+0.04,v.y))
+	access.generate_normals()
+	var spur := MeshInstance3D.new()
+	spur.name = "EmberwatchRelayAccess"
+	spur.mesh = access.commit()
+	add_child(spur)
+	driving_surfaces.append({"rect":Rect2(-132,-140,21,4),"kind":"gravel"})
+	# Lattice relay tower on a separate footing, clear of the doorway and road.
+	var mast_at := Vector3(-94,emberwatch_height(-94,-138),-138)
+	emberwatch_mast = _box(mast_at+Vector3(0,0.20,0),Vector3(3.0,0.40,3.0),"#a5a29a",true)
+	emberwatch_mast.name = "EmberwatchMastFoundation"
+	for sx in [-1.0,1.0]:
+		for sz in [-1.0,1.0]:
+			_yard_bar(mast_at+Vector3(sx*1.1,0.4,sz*1.1),mast_at+Vector3(sx*0.32,12.4,sz*0.32),0.11,"#676d70",true)
+	for h in [3.0,6.0,9.0,12.0]:
+		var radius := lerpf(1.1,0.32,h/12.4)
+		for side in [-1.0,1.0]:
+			_yard_bar(mast_at+Vector3(-radius,h,side*radius),mast_at+Vector3(radius,h,side*radius),0.09,"#454b4d")
+			_yard_bar(mast_at+Vector3(side*radius,h,-radius),mast_at+Vector3(side*radius,h,radius),0.09,"#454b4d")
+	_box(mast_at+Vector3(0,12.9,0),Vector3(0.12,1.1,0.12),"#676d70")
+	_box(mast_at+Vector3(0,12.2,0),Vector3(2.3,0.10,0.10),"#727779")
+	_box(mast_at+Vector3(0,11.8,0),Vector3(0.10,0.10,2.0),"#727779")
+	_build_emberwatch_nature()
+
+func meridian_road_x(z: float) -> float:
+	return emberwatch_road_x(-160.0)+2.5*sin((-160.0-z)*0.045)
+
+func meridian_height(x: float,z: float) -> float:
+	var offset := absf(x-meridian_road_x(z))
+	var h := 12.1+0.9*(1.0-smoothstep(-225.0,-160.0,z))+1.1*sin(x*0.19+z*0.13)*smoothstep(3.0,12.0,offset)
+	var yard_distance := Vector2(maxf(absf(x+100.5)-18.5,0.0),maxf(absf(z+201.0)-31.0,0.0)).length()
+	h = lerpf(MERIDIAN_LEVEL,h,smoothstep(0.0,5.0,yard_distance))
+	return lerpf(h,emberwatch_height(x,-160.0),smoothstep(-172.0,-160.0,z))
+
+func _build_meridian() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world.terrain_surface_material())
+	for x in range(-140,-80,2):
+		for z in range(-240,-160,2):
+			var a := Vector3(x,meridian_height(x,z),z)
+			var b := Vector3(x+2,meridian_height(x+2,z),z)
+			var c := Vector3(x,meridian_height(x,z+2),z+2)
+			var d := Vector3(x+2,meridian_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var grass := Color("#59644b").lerp(Color("#817d6e"),0.5+0.5*sin(vertex.x*0.21+vertex.z*0.19))
+				var tint := terrain_shoulder_tint(vertex,vertex.x-meridian_road_x(vertex.z),2.0,Color("#9b907d"),grass)
+				if MERIDIAN_YARD.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#898377").lerp(Color("#77766d"),0.5+0.5*sin(vertex.x*0.5+vertex.z*0.4))
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "MeridianTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.15]:
+		for z in range(-236,-160,8):
+			_box(Vector3(x,meridian_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	# Two static parabolic dishes on physical supports; their bowls are decorative.
+	_build_meridian_dish(Vector3(-96,MERIDIAN_LEVEL,-185),-0.42)
+	_build_meridian_dish(Vector3(-96,MERIDIAN_LEVEL,-207),0.38)
+	# A walk-in control building with a clear west-facing entrance.
+	var y := MERIDIAN_LEVEL
+	_box(Vector3(-110,y+0.025,-225),Vector3(14,0.05,10),"#a5a29a")
+	for spec in [[Vector3(-110,y+1.6,-230),Vector3(14,3.2,0.24)],[Vector3(-110,y+1.6,-220),Vector3(14,3.2,0.24)],[Vector3(-103,y+1.6,-225),Vector3(0.24,3.2,10)],[Vector3(-117,y+1.6,-228.1),Vector3(0.24,3.2,3.8)],[Vector3(-117,y+1.6,-221.9),Vector3(0.24,3.2,3.8)],[Vector3(-117,y+2.8,-225),Vector3(0.24,0.8,2.4)]]:
+		_box(spec[0],spec[1],"#8b8b7e",true)
+		meridian_wall_count += 1
+	_box(Vector3(-110,y+3.36,-225),Vector3(14.5,0.32,10.5),"#454b4d",true)
+	_sign_text("MERIDIAN CONTROL",Vector3(-117.16,y+2.8,-225),-PI*0.5,0.006)
+	# Research equipment is built separately in _build_meridian_research_center().
+	var access := SurfaceTool.new()
+	access.begin(Mesh.PRIMITIVE_TRIANGLES)
+	access.set_material(world._material(Color("#8c8370")))
+	for x in range(-134,-117,2):
+		var end_x := mini(x+2,-117)
+		for z in [-227,-225]:
+			for v in [Vector2(x,z),Vector2(end_x,z),Vector2(x,z+2),Vector2(end_x,z),Vector2(end_x,z+2),Vector2(x,z+2)]:
+				access.add_vertex(Vector3(v.x,meridian_height(v.x,v.y)+0.04,v.y))
+	access.generate_normals()
+	var spur := MeshInstance3D.new()
+	spur.name = "MeridianControlAccess"
+	spur.mesh = access.commit()
+	add_child(spur)
+	driving_surfaces.append({"rect":Rect2(-134,-227,17,4),"kind":"gravel"})
+	# Small static transformer hut beside the service yard, away from the access.
+	_box(Vector3(-111,y+1.3,-191),Vector3(5,2.6,4),"#77766d",true)
+	_box(Vector3(-111,y+2.73,-191),Vector3(5.4,0.26,4.4),"#454b4d",true)
+	_box(Vector3(-113.54,y+1.02,-191),Vector3(0.06,2.04,1.15),"#454b4d")
+	_sign_text("POWER",Vector3(-113.59,y+2.13,-191),-PI*0.5,0.004)
+
+# Northward extension. Existing Meridian edge is sampled exactly at the seam.
+func silvercrest_road_x(z: float) -> float:
+	return meridian_road_x(-240.0)+3.0*sin((-240.0-z)*0.043)
+
+func silvercrest_height(x: float,z: float) -> float:
+	var distance := absf(x-silvercrest_road_x(z))
+	var h := 13.0+1.6*(1.0-smoothstep(-315.0,-240.0,z))+1.4*sin(x*0.17+z*0.11)*smoothstep(4.0,12.0,distance)
+	var pad := Vector2(maxf(absf(x+110.5)-19.5,0.0),maxf(absf(z+286.0)-5.0,0.0)).length()
+	h = lerpf(SILVERCREST_LEVEL,h,smoothstep(0.0,6.0,pad))
+	return lerpf(h,meridian_height(x,-240.0),smoothstep(-252.0,-240.0,z))
+
+func _build_silvercrest() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world.terrain_surface_material())
+	for x in range(-140,-80,2):
+		for z in range(-320,-240,2):
+			for point in [Vector2(x,z),Vector2(x+2,z),Vector2(x,z+2),Vector2(x+2,z),Vector2(x+2,z+2),Vector2(x,z+2)]:
+				var vertex := Vector3(point.x,silvercrest_height(point.x,point.y),point.y)
+				var grass := Color("#526047").lerp(Color("#827d70"),0.5+0.5*sin(point.x*0.19+point.y*0.13))
+				var tint := terrain_shoulder_tint(vertex,point.x-silvercrest_road_x(point.y),2.0,Color("#9b907d"),grass)
+				if Rect2(-132,-291,41,10).has_point(point):
+					tint = Color("#898377")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "SilvercrestTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.15]:
+		for z in range(-316,-240,8):
+			_box(Vector3(x,silvercrest_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	for x in range(-136,-80,8):
+		_box(Vector3(x,silvercrest_height(x,-319.5)+0.2,-319.5),Vector3(8,8,0.25),"#70746a",true)
+	_box(Vector3(-82,silvercrest_height(-82,-319.5)+0.2,-319.5),Vector3(4,8,0.25),"#70746a",true)
+	# Open roadside shelter, clear parking apron and bench.
+	var y := SILVERCREST_LEVEL
+	for x in [-101.0,-95.0]:
+		for z in [-289.0,-284.0]:
+			_box(Vector3(x,y+1.25,z),Vector3(0.20,2.5,0.20),"#655645",true)
+	_box(Vector3(-98,y+2.60,-286.5),Vector3(6.6,0.20,5.6),"#56514e")
+	_box(Vector3(-98,y+0.48,-289),Vector3(2.5,0.12,0.46),"#655645",true)
+	for x in [-99.0,-97.0]:
+		_box(Vector3(x,y+0.23,-289),Vector3(0.14,0.46,0.36),"#676d70",true)
+	_sign_text("SILVERCREST PASS",Vector3(-98,y+2.39,-283.65),0.0,0.006)
+	driving_surfaces.append({"rect":Rect2(-132,-291,41,10),"kind":"gravel"})
+	_build_silvercrest_trees()
+	_build_silvercrest_details()
+
+func _build_silvercrest_details() -> void:
+	var y := SILVERCREST_LEVEL
+	# Picnic furniture sits off the through-road, on the level apron.
+	var table := _box(Vector3(-109,y+0.78,-287.5),Vector3(2.4,0.12,0.85),"#655645",true)
+	table.name = "SilvercrestPicnicTable"
+	for x in [-109.85,-108.15]:
+		_box(Vector3(x,y+0.36,-287.5),Vector3(0.13,0.72,0.72),"#676d70",true)
+	for z in [-288.45,-286.55]:
+		_box(Vector3(-109,y+0.44,z),Vector3(2.4,0.12,0.35),"#87715a",true)
+		for x in [-109.85,-108.15]:
+			_box(Vector3(x,y+0.20,z),Vector3(0.13,0.40,0.30),"#676d70",true)
+	# Information board faces the open apron, away from the shelter entrance.
+	for x in [-93.2,-91.8]:
+		_box(Vector3(x,y+0.95,-290),Vector3(0.13,1.9,0.13),"#655645",true)
+	_box(Vector3(-92.5,y+1.50,-290),Vector3(1.7,0.90,0.12),"#655645",true)
+	_box(Vector3(-92.5,y+1.50,-289.92),Vector3(1.55,0.76,0.035),"#a5a29a")
+	_sign_text("SILVERCREST",Vector3(-92.5,y+1.71,-289.89),0.0,0.0035)
+	_sign_text("REST AREA",Vector3(-92.5,y+1.42,-289.89),0.0,0.0035)
+	# Short roadside guideposts are outside the driving strip and non-colliding.
+	for z in [-250.0,-278.0,-300.0,-312.0]:
+		for side in [-1.0,1.0]:
+			var x := silvercrest_road_x(z)+side*4.4
+			var ground := silvercrest_height(x,z)
+			_box(Vector3(x,ground+0.42,z),Vector3(0.13,0.84,0.13),"#a5a29a")
+			_box(Vector3(x,ground+0.67,z),Vector3(0.15,0.12,0.15),"#986b54")
+			silvercrest_marker_count += 1
+	# One shared rock mesh and batch, kept outside the road and picnic area.
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	mesh.radial_segments = 7
+	mesh.rings = 4
+	mesh.material = world._material(Color("#68695f"))
+	var rocks := MultiMesh.new()
+	rocks.transform_format = MultiMesh.TRANSFORM_3D
+	rocks.mesh = mesh
+	var sites: Array[Vector2] = []
+	for z in [-309,-301,-295,-275,-269,-261]:
+		for x in [-137,-112,-89]:
+			if absf(float(x)-silvercrest_road_x(float(z)))>7.0:
+				sites.append(Vector2(x,z))
+	rocks.instance_count = sites.size()
+	for i in range(sites.size()):
+		var point := sites[i]
+		var size := Vector3(1.0+0.6*absf(sin(i*2.7)),0.65+0.4*absf(cos(i*1.7)),0.8+0.5*absf(cos(i*2.1)))
+		var at := Vector3(point.x,silvercrest_height(point.x,point.y)+size.y*0.25,point.y)
+		rocks.set_instance_transform(i,Transform3D(Basis(Vector3.UP,float(i)*1.3).scaled(size),at))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "SilvercrestRocks"
+	batch.multimesh = rocks
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	silvercrest_rock_count = sites.size()
+
+func _build_silvercrest_trees() -> void:
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	var sites: Array[Vector2] = []
+	for z in [-313,-305,-298,-273,-265,-257]:
+		for x in [-135,-116,-105,-87]:
+			var point := Vector2(x,z)
+			if absf(point.x-silvercrest_road_x(point.y))>6.0:
+				sites.append(point)
+	trunks.instance_count = sites.size()
+	crowns.instance_count = sites.size()
+	for i in range(sites.size()):
+		var point := sites[i]
+		var at := Vector3(point.x,silvercrest_height(point.x,point.y),point.y)
+		var h := 4.8+1.6*(0.5+0.5*sin(float(i)*2.1))
+		var width := h*0.07
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(width,h*0.85,width)),at+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(h*0.55,h*0.8,h*0.55)),at+Vector3.UP*h*0.64))
+		var trunk := StaticBody3D.new()
+		trunk.position = at+Vector3.UP*h*0.425
+		var shape := CylinderShape3D.new()
+		shape.radius = width*0.5
+		shape.height = h*0.85
+		var coll := CollisionShape3D.new()
+		coll.shape = shape
+		trunk.add_child(coll)
+		add_child(trunk)
+	for spec in [["SilvercrestTrunks",trunks],["SilvercrestCrowns",crowns]]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = spec[0]
+		batch.multimesh = spec[1]
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	silvercrest_tree_count = sites.size()
+
+func _build_meridian_research_center() -> void:
+	var y := MERIDIAN_LEVEL
+	# Three server racks face south, away from the unobstructed central aisle.
+	for x in [-105.0,-107.0,-109.0]:
+		var rack := _box(Vector3(x,y+1.16,-229.05),Vector3(1.45,2.32,1.30),"#343b3c",true)
+		rack.name = "MeridianServerRack%d" % meridian_server_count
+		for i in range(6):
+			var h := 0.36+float(i)*0.32
+			_box(Vector3(x,y+h,-228.38),Vector3(1.29,0.27,0.055),"#676d70")
+			_box(Vector3(x-0.18,y+h,-228.34),Vector3(0.62,0.075,0.035),"#292e31")
+			for dx in [0.26,0.42,0.55]:
+				_box(Vector3(x+dx,y+h,-228.31),Vector3(0.055,0.055,0.035),"#688b83")
+		meridian_server_count += 1
+		meridian_equipment_count += 1
+	# Main terminal faces the entrance; activation state is assigned after construction.
+	var console := _box(Vector3(-103.95,y+0.52,-225),Vector3(1.3,1.04,2.6),"#676d70",true)
+	console.name = "MeridianMainTerminal"
+	_box(Vector3(-103.93,y+1.52,-225),Vector3(0.74,0.78,1.86),"#454b4d",true)
+	meridian_terminal_display = _box(MERIDIAN_TERMINAL,Vector3(0.045,0.46,1.57),"#242d31")
+	meridian_terminal_display.name = "MeridianTerminalDisplay"
+	_box(Vector3(-104.36,y+1.08,-225),Vector3(0.39,0.06,1.18),"#292e31")
+	for i in range(4):
+		_box(Vector3(-104.49+float(i)*0.085,y+1.12,-225),Vector3(0.055,0.025,1.06),"#727779")
+	for z in [-226.04,-225.85,-224.15,-223.96]:
+		_box(Vector3(-104.36,y+1.09,z),Vector3(0.09,0.065,0.09),"#967846")
+	meridian_equipment_count += 1
+	# Long instrument bench with oscilloscope-style enclosure and cable sockets.
+	var bench := _box(Vector3(-113.4,y+0.91,-228.85),Vector3(4.0,0.14,1.1),"#655645",true)
+	bench.name = "MeridianInstrumentBench"
+	for x in [-115.15,-111.65]:
+		_box(Vector3(x,y+0.42,-228.85),Vector3(0.14,0.84,0.9),"#676d70",true)
+	_box(Vector3(-114.2,y+1.23,-228.92),Vector3(1.05,0.50,0.62),"#85877b")
+	_box(Vector3(-114.38,y+1.25,-228.59),Vector3(0.56,0.29,0.045),"#242d31")
+	for h in [1.12,1.34]:
+		_box(Vector3(-113.83,y+h,-228.57),Vector3(0.12,0.12,0.045),"#454b4d")
+	_box(Vector3(-112.65,y+1.16,-228.9),Vector3(0.82,0.36,0.63),"#676d70")
+	for x in [-112.86,-112.65,-112.44]:
+		_box(Vector3(x,y+1.19,-228.56),Vector3(0.075,0.075,0.04),"#292e31")
+	meridian_equipment_count += 1
+	# Separate research table with a passive receiver sample under a transparent cover.
+	var table := _box(Vector3(-110.5,y+0.94,-221.5),Vector3(3.2,0.15,1.35),"#a5a29a",true)
+	table.name = "MeridianResearchTable"
+	for x in [-111.85,-109.15]:
+		_box(Vector3(x,y+0.44,-221.5),Vector3(0.15,0.88,1.1),"#676d70",true)
+	_box(Vector3(-110.5,y+1.12,-221.5),Vector3(1.55,0.22,0.88),"#454b4d")
+	for x in [-110.98,-110.02]:
+		_box(Vector3(x,y+1.30,-221.5),Vector3(0.22,0.14,0.64),"#875c45")
+	_yard_cylinder(Vector3(-110.5,y+1.42,-221.5),0.23,0.46,"#727779",true)
+	var cover := _box(Vector3(-110.5,y+1.63,-221.5),Vector3(1.70,0.72,1.02),"#8eaaab")
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(0.52,0.70,0.72,0.18)
+	glass.roughness = 0.18
+	cover.material_override = glass
+	meridian_equipment_count += 1
+	var cabinet := _box(Vector3(-105.4,y+0.95,-220.85),Vector3(2.5,1.9,1.05),"#676d70",true)
+	cabinet.name = "MeridianArchiveCabinet"
+	for x in [-106.03,-104.77]:
+		_box(Vector3(x,y+0.95,-221.39),Vector3(1.12,1.75,0.06),"#85877b")
+		_box(Vector3(x,y+1.02,-221.43),Vector3(0.35,0.065,0.055),"#343b3c")
+	meridian_equipment_count += 1
+	# High cable routes link racks and terminal without obstructing the player.
+	for x in [-105.0,-107.0,-109.0]:
+		_yard_bar(Vector3(x,y+2.35,-229.05),Vector3(x,y+2.92,-229.05),0.075,"#343b3c")
+		_yard_bar(Vector3(x,y+2.92,-229.05),Vector3(x,y+2.92,-227.2),0.075,"#343b3c")
+		meridian_cable_count += 2
+	_yard_bar(Vector3(-109,y+2.92,-227.2),Vector3(-103.95,y+2.92,-227.2),0.11,"#454b4d")
+	_yard_bar(Vector3(-103.95,y+2.92,-227.2),Vector3(-103.95,y+2.92,-225),0.11,"#454b4d")
+	_yard_bar(Vector3(-103.95,y+2.92,-225),Vector3(-103.95,y+1.91,-225),0.075,"#343b3c")
+	meridian_cable_count += 3
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color("#d2ccb9")
+	glow.emission_enabled = true
+	glow.emission = Color("#d2ccb9")
+	glow.emission_energy_multiplier = 0.5
+	for at in [Vector3(-113,y+3.03,-225),Vector3(-106.5,y+3.03,-225)]:
+		_box(at+Vector3(0,0.08,0),Vector3(1.5,0.13,0.35),"#454b4d")
+		var diffuser := _box(at,Vector3(1.3,0.04,0.24),"#c9c1a7")
+		diffuser.material_override = glow
+		var light := OmniLight3D.new()
+		light.name = "MeridianLabLight%d" % meridian_lab_lights.size()
+		light.position = at+Vector3(0,-0.13,0)
+		light.light_color = Color("#d6c6a5")
+		light.light_energy = 0.42
+		light.omni_range = 7.0
+		light.shadow_enabled = false
+		add_child(light)
+		meridian_lab_lights.append(light)
+
+func _build_meridian_activation() -> void:
+	meridian_terminal_material = StandardMaterial3D.new()
+	meridian_terminal_material.emission_enabled = true
+	meridian_terminal_display.material_override = meridian_terminal_material
+	meridian_activation_audio = AudioStreamPlayer3D.new()
+	meridian_activation_audio.name = "MeridianReturnAudio"
+	meridian_activation_audio.position = MERIDIAN_TERMINAL
+	meridian_activation_audio.stream = _make_meridian_activation_audio(false)
+	meridian_activation_audio.unit_size = 3.0
+	meridian_activation_audio.max_distance = 15.0
+	meridian_activation_audio.volume_db = -20.0
+	add_child(meridian_activation_audio)
+	meridian_dish_audio = AudioStreamPlayer3D.new()
+	meridian_dish_audio.name = "MeridianDishMotorAudio"
+	meridian_dish_audio.position = Vector3(-96,MERIDIAN_LEVEL+4.0,-196)
+	meridian_dish_audio.stream = _make_meridian_activation_audio(true)
+	meridian_dish_audio.unit_size = 8.0
+	meridian_dish_audio.max_distance = 38.0
+	meridian_dish_audio.volume_db = -23.0
+	add_child(meridian_dish_audio)
+	_restore_meridian_activation(false)
+
+func _make_meridian_activation_audio(motor: bool) -> AudioStreamWAV:
+	# Original bounded electronic and mechanical sound effects, not speech.
+	var count := 132300
+	var bytes := PackedByteArray()
+	bytes.resize(count*2)
+	var random := RandomNumberGenerator.new()
+	random.seed = 99099 if motor else 99100
+	var noise := 0.0
+	for i in range(count):
+		var t := float(i)/22050.0
+		noise = lerpf(noise,random.randf_range(-1.0,1.0),0.12)
+		var fade := smoothstep(0.0,0.35,t)*(1.0-smoothstep(5.35,6.0,t))
+		var value := noise*0.12
+		if motor:
+			value += 0.24*sin(TAU*(46.0*t+2.0*t*t))+0.12*sin(TAU*93.0*t)*(0.65+0.35*sin(TAU*3.0*t))
+		else:
+			value += 0.15*sin(TAU*(130.0*t+11.0*t*t))
+			for start in [0.55,2.1,3.8,5.0]:
+				var u: float = t-start
+				if u>=0.0 and u<0.5:
+					value += sin(TAU*(380.0*u+60.0*u*u))*sin(PI*u/0.5)*0.32
+		bytes.encode_s16(i*2,roundi(clampf(value*fade,-1.0,1.0)*14000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.data = bytes
+	return stream
+
+func _update_meridian_activation_pose() -> void:
+	var progress := clampf(meridian_activation_elapsed/MERIDIAN_ACTIVATION_DURATION,0.0,1.0)
+	var eased := smoothstep(0.0,1.0,progress)
+	for i in range(meridian_dish_pivots.size()):
+		meridian_dish_pivots[i].rotation.x = lerpf(meridian_dish_rest_tilts[i],0.48,eased)
+		meridian_dish_pivots[i].rotation.y = lerpf(0.0,0.68,eased)
+	if not is_instance_valid(meridian_terminal_material):
+		return
+	var color := Color("#242d31")
+	var emission := 0.0
+	var energy := 0.42
+	if meridian_activation_running:
+		color = Color("#b36d39").lerp(Color("#82d3ad"),progress)
+		emission = 0.35+0.65*progress
+		energy += 0.18*sin(PI*progress)
+	elif meridian_activated:
+		color = Color("#82d3ad")
+		emission = 0.8
+	meridian_terminal_material.albedo_color = color
+	meridian_terminal_material.emission = color
+	meridian_terminal_material.emission_energy_multiplier = emission
+	for light in meridian_lab_lights:
+		light.light_energy = energy
+
+func _restore_meridian_activation(activated: bool) -> void:
+	meridian_activated = activated
+	meridian_activation_running = false
+	meridian_activation_elapsed = MERIDIAN_ACTIVATION_DURATION if activated else 0.0
+	meridian_return_remaining = 0.0
+	if is_instance_valid(meridian_activation_audio):
+		meridian_activation_audio.stop()
+	if is_instance_valid(meridian_dish_audio):
+		meridian_dish_audio.stop()
+	_update_meridian_activation_pose()
+
+func can_activate_meridian(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and emberwatch_transmission_found and not meridian_activation_running and MERIDIAN_CONTROL_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-MERIDIAN_LEVEL)<0.6 and point.distance_to(MERIDIAN_TERMINAL)<2.3
+
+func activate_meridian(point: Vector3,on_foot: bool) -> bool:
+	if not can_activate_meridian(point,on_foot):
+		return false
+	if meridian_activated:
+		meridian_return_remaining = 20.0
+		return true
+	meridian_activation_elapsed = 0.0
+	meridian_activation_running = true
+	_update_meridian_activation_pose()
+	if is_instance_valid(meridian_activation_audio):
+		meridian_activation_audio.play()
+	if is_instance_valid(meridian_dish_audio):
+		meridian_dish_audio.play()
+	return true
+
+func advance_meridian_activation(delta: float) -> void:
+	meridian_return_remaining = maxf(0.0,meridian_return_remaining-maxf(delta,0.0))
+	if not meridian_activation_running:
+		return
+	meridian_activation_elapsed = minf(MERIDIAN_ACTIVATION_DURATION,meridian_activation_elapsed+maxf(delta,0.0))
+	if meridian_activation_elapsed>=MERIDIAN_ACTIVATION_DURATION:
+		meridian_activation_running = false
+		meridian_activated = true
+		meridian_return_remaining = 20.0
+		if is_instance_valid(meridian_activation_audio):
+			meridian_activation_audio.stop()
+		if is_instance_valid(meridian_dish_audio):
+			meridian_dish_audio.stop()
+	_update_meridian_activation_pose()
+
+func _meridian_dish_vertex(r: float,a: float) -> Vector3:
+	return Vector3(r*cos(a),1.75*pow(r/4.5,2.0),r*sin(a))
+
+func _build_meridian_dish(at: Vector3,tilt: float) -> void:
+	var foundation := _box(at+Vector3(0,0.20,0),Vector3(4.2,0.40,4.2),"#a5a29a",true)
+	foundation.name = "MeridianDishFoundation%d" % meridian_dish_count
+	_box(at+Vector3(0,2.15,0),Vector3(1.45,3.9,1.45),"#676d70",true)
+	# Connect the pedestal to the raised dish pivot; no floating bowl.
+	_box(at+Vector3(0,4.62,0),Vector3(1.1,1.24,1.1),"#454b4d",true)
+	for side in [-1.0,1.0]:
+		_yard_bar(at+Vector3(side*1.7,0.4,0),at+Vector3(side*0.6,3.8,0),0.22,"#454b4d",true)
+	var pivot := Node3D.new()
+	pivot.name = "MeridianDish%d" % meridian_dish_count
+	pivot.position = at+Vector3(0,5.2,0)
+	pivot.rotation.x = tilt
+	add_child(pivot)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("#a6aaa6")
+	mat.metallic = 0.30
+	mat.roughness = 0.68
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_material(mat)
+	# Triangulated bowl, 48 angular segments and six radial bands.
+	for i in range(48):
+		var a := TAU*float(i)/48.0
+		var b := TAU*float(i+1)/48.0
+		st.add_vertex(Vector3.ZERO)
+		st.add_vertex(_meridian_dish_vertex(0.75,a))
+		st.add_vertex(_meridian_dish_vertex(0.75,b))
+		for j in range(1,6):
+			var r0 := float(j)*0.75
+			var r1 := float(j+1)*0.75
+			for v in [_meridian_dish_vertex(r0,a),_meridian_dish_vertex(r1,a),_meridian_dish_vertex(r0,b),_meridian_dish_vertex(r1,a),_meridian_dish_vertex(r1,b),_meridian_dish_vertex(r0,b)]:
+				st.add_vertex(v)
+	st.generate_normals()
+	var dish := MeshInstance3D.new()
+	dish.name = "MeridianParabolicBowl"
+	dish.mesh = st.commit()
+	pivot.add_child(dish)
+	meridian_dish_meshes.append(dish)
+	meridian_dish_pivots.append(pivot)
+	meridian_dish_rest_tilts.append(tilt)
+	# Feed horn and three structural supports in the same tilted local coordinate system.
+	var horn := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.32
+	cylinder.bottom_radius = 0.23
+	cylinder.height = 0.9
+	cylinder.radial_segments = 12
+	cylinder.material = world._material(Color("#454b4d"))
+	horn.mesh = cylinder
+	horn.position = Vector3(0,3.0,0)
+	pivot.add_child(horn)
+	for i in range(3):
+		var a := TAU*float(i)/3.0
+		var start := _meridian_dish_vertex(4.3,a)
+		var finish := Vector3(0,2.85,0)
+		var direction := finish-start
+		var support := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.095,direction.length(),0.095)
+		mesh.material = world._material(Color("#676d70"))
+		support.mesh = mesh
+		support.position = (start+finish)*0.5
+		support.basis = Basis(Quaternion(Vector3.UP,direction.normalized()))
+		pivot.add_child(support)
+	meridian_dish_count += 1
+
+func _build_emberwatch_nature() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 93093
+	var sites: Array[Vector2] = []
+	for attempt in range(1600):
+		if sites.size()>=54:
+			break
+		var site := Vector2(random.randf_range(-136.0,-84.0),random.randf_range(-155.0,-86.0))
+		if absf(site.x-emberwatch_road_x(site.y))<6.0 or Rect2(-134,-149,45,22).has_point(site) or EMBERWATCH_FOOTPATH.grow(2.0).has_point(site) or EMBERWATCH_LOOKOUT.grow(2.0).has_point(site):
+			continue
+		var clear := true
+		for prior in sites:
+			if prior.distance_to(site)<3.0:
+				clear = false
+				break
+		if clear:
+			sites.append(site)
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 7
+	rock.rings = 4
+	rock.material = world._material(Color("#68695f"))
+	var rocks := MultiMesh.new()
+	rocks.transform_format = MultiMesh.TRANSFORM_3D
+	rocks.mesh = rock
+	rocks.instance_count = mini(36,sites.size())
+	for i in range(rocks.instance_count):
+		var site: Vector2 = sites[i]
+		var size := Vector3(random.randf_range(1.2,3.4),random.randf_range(0.8,2.7),random.randf_range(1.2,3.0))
+		var at := Vector3(site.x,emberwatch_height(site.x,site.y)+size.y*0.25,site.y)
+		rocks.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	trunks.instance_count = maxi(0,sites.size()-36)
+	crowns.instance_count = trunks.instance_count
+	for i in range(trunks.instance_count):
+		var site: Vector2 = sites[i+36]
+		var at := Vector3(site.x,emberwatch_height(site.x,site.y),site.y)
+		var h := random.randf_range(4.0,6.8)
+		var width := h*0.07
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(width,h*0.85,width)),at+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(h*0.55,h*0.8,h*0.55)),at+Vector3.UP*h*0.64))
+		var trunk := StaticBody3D.new()
+		trunk.position = at+Vector3.UP*h*0.425
+		var shape := CylinderShape3D.new()
+		shape.radius = width*0.5
+		shape.height = h*0.85
+		var coll := CollisionShape3D.new()
+		coll.shape = shape
+		trunk.add_child(coll)
+		add_child(trunk)
+	for spec in [["EmberwatchRocks",rocks],["EmberwatchTrunks",trunks],["EmberwatchCrowns",crowns]]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = spec[0]
+		batch.multimesh = spec[1]
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	emberwatch_rock_count = rocks.instance_count
+	emberwatch_tree_count = trunks.instance_count
+	emberwatch_nature_sites = sites
+
+func _build_emberwatch_atmosphere() -> void:
+	# Two-metre soil path follows the same terrain triangles as the physical ground.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world._material(Color("#87715a")))
+	for z in range(-150,-110,2):
+		# The existing gravel station access crosses the path.
+		if z>=-140 and z< -136:
+			continue
+		for v in [Vector2(-116,z),Vector2(-114,z),Vector2(-116,z+2),Vector2(-114,z),Vector2(-114,z+2),Vector2(-116,z+2)]:
+			surface.add_vertex(Vector3(v.x,emberwatch_height(v.x,v.y)+0.04,v.y))
+	surface.generate_normals()
+	var path := MeshInstance3D.new()
+	path.name = "EmberwatchFootpath"
+	path.mesh = surface.commit()
+	add_child(path)
+	driving_surfaces.append({"rect":EMBERWATCH_FOOTPATH,"kind":"soil"})
+	# Level lookout clearing, with a central south entrance and east-facing view.
+	var y := EMBERWATCH_LOOKOUT_LEVEL
+	var deck := _box(Vector3(-116,y+0.025,-153),Vector3(8,0.05,6),"#898377")
+	deck.name = "EmberwatchLookoutDeck"
+	driving_surfaces.append({"rect":EMBERWATCH_LOOKOUT,"kind":"gravel"})
+	for spec in [[Vector2(-119.65,-155.65),Vector2(-112.35,-155.65)],[Vector2(-119.65,-155.65),Vector2(-119.65,-150.35)],[Vector2(-112.35,-155.65),Vector2(-112.35,-150.35)],[Vector2(-119.65,-150.35),Vector2(-116.25,-150.35)],[Vector2(-113.75,-150.35),Vector2(-112.35,-150.35)]]:
+		var a: Vector2 = spec[0]
+		var b: Vector2 = spec[1]
+		for h in [0.48,1.05]:
+			_yard_bar(Vector3(a.x,y+h,a.y),Vector3(b.x,y+h,b.y),0.10,"#676d70",true)
+		var count := maxi(1,ceili(a.distance_to(b)/2.0))
+		for i in range(count+1):
+			var p := a.lerp(b,float(i)/float(count))
+			_box(Vector3(p.x,y+0.53,p.y),Vector3(0.12,1.06,0.12),"#676d70",true)
+		emberwatch_lookout_rail_count += 1
+	# Bench faces the open highland view; it does not block the central aisle.
+	_box(Vector3(-118.5,y+0.47,-153),Vector3(0.52,0.12,1.9),"#655645",true)
+	_box(Vector3(-118.79,y+0.82,-153),Vector3(0.10,0.52,1.9),"#655645",true)
+	for z in [-153.65,-152.35]:
+		_box(Vector3(-118.5,y+0.22,z),Vector3(0.43,0.44,0.11),"#676d70",true)
+	_box(Vector3(-117.4,y+0.85,-150.7),Vector3(0.12,1.7,0.12),"#676d70",true)
+	_box(Vector3(-117.4,y+1.75,-150.7),Vector3(1.7,0.42,0.10),"#655645")
+	_sign_text("EMBERWATCH LOOKOUT",Vector3(-117.4,y+1.75,-150.63),0.0,0.0045)
+	# Bounded small foliage and scree batches, with existing large objects excluded.
+	var random := RandomNumberGenerator.new()
+	random.seed = 94094
+	var grass := world.landscape.get_node("VergeGrass") as MultiMeshInstance3D
+	var stone := SphereMesh.new()
+	stone.radius = 0.5
+	stone.height = 1.0
+	stone.radial_segments = 7
+	stone.rings = 4
+	stone.material = world._material(Color("#807d71"))
+	var sources: Array[Mesh] = [grass.multimesh.mesh,world.landscape._mesh("leaf_dark"),stone]
+	var names := ["EmberwatchGrass","EmberwatchShrubs","EmberwatchScree"]
+	var counts := [96,36,18]
+	for kind in range(sources.size()):
+		var transforms: Array[Transform3D] = []
+		for attempt in range(2400):
+			if transforms.size()>=counts[kind]:
+				break
+			var site := Vector2(random.randf_range(-136.0,-84.0),random.randf_range(-155.0,-85.0))
+			if not _emberwatch_detail_allowed(site):
+				continue
+			var scale := random.randf_range(0.65,1.35)
+			var size := Vector3.ONE*scale
+			var lift := 0.02
+			if kind==1:
+				size = Vector3(1.0,0.55,0.85)*scale
+				lift = size.y*0.36
+			elif kind==2:
+				size = Vector3(1.6,0.6,1.1)*scale
+				lift = size.y*0.23
+			var rotation := Basis(Vector3.UP,random.randf_range(0.0,TAU))
+			var at := Vector3(site.x,emberwatch_height(site.x,site.y)+lift,site.y)
+			transforms.append(Transform3D(Basis(rotation.x*size.x,rotation.y*size.y,rotation.z*size.z),at))
+		var group := MultiMesh.new()
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.mesh = sources[kind]
+		group.instance_count = transforms.size()
+		for i in range(transforms.size()):
+			group.set_instance_transform(i,transforms[i])
+		var batch := MultiMeshInstance3D.new()
+		batch.name = names[kind]
+		batch.multimesh = group
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+		emberwatch_detail_count += group.instance_count
+	emberwatch_wind = AudioStreamPlayer3D.new()
+	emberwatch_wind.name = "EmberwatchWind"
+	emberwatch_wind.stream = _make_west_wind()
+	emberwatch_wind.unit_size = 8.0
+	emberwatch_wind.max_distance = 32.0
+	emberwatch_wind.volume_db = -25.0
+	add_child(emberwatch_wind)
+
+func _build_emberwatch_relay_interior() -> void:
+	var y := EMBERWATCH_LEVEL
+	# Equipment is arranged around the perimeter; the western doorway and central aisle remain clear.
+	for z in [-141.0,-135.5]:
+		var rack := _box(Vector3(-100.1,y+1.13,z),Vector3(1.25,2.26,1.55),"#454b4d",true)
+		rack.name = "EmberwatchRadioRack%d" % emberwatch_equipment_count
+		for i in range(5):
+			var h := 0.40+float(i)*0.35
+			_box(Vector3(-100.75,y+h,z),Vector3(0.06,0.29,1.42),"#676d70")
+			_box(Vector3(-100.80,y+h,z-0.35),Vector3(0.045,0.12,0.47),"#292e31")
+			for dz in [0.12,0.31,0.50]:
+				_box(Vector3(-100.81,y+h,z+dz),Vector3(0.035,0.07,0.08),"#967846")
+		emberwatch_equipment_count += 1
+	var console := _box(Vector3(-100.1,y+0.52,-138),Vector3(1.40,1.04,2.2),"#676d70",true)
+	console.name = "EmberwatchControlConsole"
+	_box(Vector3(-99.84,y+1.40,-138),Vector3(0.80,0.69,1.65),"#454b4d",true)
+	emberwatch_console_display = _box(EMBERWATCH_CONSOLE,Vector3(0.045,0.37,1.28),"#242d31")
+	emberwatch_console_display.name = "EmberwatchConsoleDisplay"
+	# Monitor, keyboard and rotary controls; sequence state is assigned after construction.
+	_box(Vector3(-100.56,y+1.075,-138),Vector3(0.47,0.055,0.91),"#292e31")
+	for i in range(4):
+		_box(Vector3(-100.58+float(i)*0.10,y+1.11,-138),Vector3(0.065,0.025,0.78),"#727779")
+	for z in [-138.89,-138.68,-137.32,-137.11]:
+		_box(Vector3(-100.58,y+1.08,z),Vector3(0.09,0.07,0.10),"#967846")
+	emberwatch_equipment_count += 1
+	var desk := _box(Vector3(-107.5,y+0.86,-142.1),Vector3(3.2,0.16,1.05),"#655645",true)
+	desk.name = "EmberwatchMaintenanceDesk"
+	for x in [-108.9,-106.1]:
+		_box(Vector3(x,y+0.39,-142.1),Vector3(0.14,0.78,0.85),"#676d70",true)
+	# Chunky period computer with a dark screen, facing into the room.
+	_box(Vector3(-108.2,y+1.24,-142.16),Vector3(0.72,0.61,0.67),"#85877b")
+	_box(Vector3(-108.2,y+1.27,-141.81),Vector3(0.55,0.37,0.045),"#292e31")
+	_box(Vector3(-108.2,y+0.98,-141.62),Vector3(0.67,0.07,0.30),"#676d70")
+	_box(Vector3(-106.7,y+1.09,-142.16),Vector3(0.52,0.30,0.48),"#875c45")
+	emberwatch_equipment_count += 1
+	var shelf := _box(Vector3(-103.0,y+0.96,-134),Vector3(2.0,1.92,0.8),"#454b4d",true)
+	shelf.name = "EmberwatchPartsCabinet"
+	for h in [0.44,0.90,1.36]:
+		_box(Vector3(-103.0,y+h,-134.42),Vector3(1.80,0.30,0.045),"#676d70")
+		_box(Vector3(-103.0,y+h,-134.46),Vector3(0.38,0.06,0.06),"#292e31")
+	emberwatch_equipment_count += 1
+	# Decorative overhead cable tray and feeder lines stay above head height.
+	for z in [-141.0,-138.0,-135.5]:
+		_yard_bar(Vector3(-99.65,y+2.67,z),Vector3(-105.0,y+2.67,z),0.065,"#343b3c")
+		emberwatch_cable_count += 1
+	for x in [-104.85,-105.15]:
+		_yard_bar(Vector3(x,y+2.67,-141.0),Vector3(x,y+2.67,-134.0),0.075,"#454b4d")
+		emberwatch_cable_count += 1
+	for z in [-141.0,-138.0,-135.5]:
+		_yard_bar(Vector3(-99.65,y+2.30,z),Vector3(-99.65,y+2.67,z),0.07,"#454b4d")
+		emberwatch_cable_count += 1
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color("#d2ccb9")
+	glow.emission_enabled = true
+	glow.emission = Color("#d2ccb9")
+	glow.emission_energy_multiplier = 0.45
+	for z in [-140.4,-135.6]:
+		_box(Vector3(-105,y+2.83,z),Vector3(1.45,0.13,0.32),"#454b4d")
+		var diffuser := _box(Vector3(-105,y+2.75,z),Vector3(1.25,0.04,0.23),"#c9c1a7")
+		diffuser.material_override = glow
+		var light := OmniLight3D.new()
+		light.name = "EmberwatchInteriorLight%d" % emberwatch_interior_lights.size()
+		light.position = Vector3(-105,y+2.65,z)
+		light.light_color = Color("#d6c6a5")
+		light.light_energy = 0.34
+		light.omni_range = 6.0
+		light.shadow_enabled = false
+		add_child(light)
+		emberwatch_interior_lights.append(light)
+
+func _build_emberwatch_sequence() -> void:
+	emberwatch_console_material = StandardMaterial3D.new()
+	emberwatch_console_material.emission_enabled = true
+	emberwatch_console_display.material_override = emberwatch_console_material
+	emberwatch_sequence_audio = AudioStreamPlayer3D.new()
+	emberwatch_sequence_audio.name = "EmberwatchDecoderAudio"
+	emberwatch_sequence_audio.position = EMBERWATCH_CONSOLE
+	emberwatch_sequence_audio.stream = _make_emberwatch_sequence_audio()
+	emberwatch_sequence_audio.unit_size = 3.0
+	emberwatch_sequence_audio.max_distance = 15.0
+	emberwatch_sequence_audio.volume_db = -20.0
+	add_child(emberwatch_sequence_audio)
+	_restore_emberwatch_sequence(false)
+
+func _make_emberwatch_sequence_audio() -> AudioStreamWAV:
+	# Original four-second synthesized decoder sweep and soft confirmation tones.
+	var count := 88200
+	var bytes := PackedByteArray()
+	bytes.resize(count*2)
+	var random := RandomNumberGenerator.new()
+	random.seed = 96096
+	var noise := 0.0
+	for i in range(count):
+		var t := float(i)/22050.0
+		noise = lerpf(noise,random.randf_range(-1.0,1.0),0.14)
+		var fade := smoothstep(0.0,0.22,t)*(1.0-smoothstep(3.65,4.0,t))
+		var value := noise*0.16
+		value += 0.12*sin(TAU*(110.0*t+18.0*t*t))
+		for start in [0.65,1.55,2.50,3.20]:
+			var u: float = t-start
+			if u>=0.0 and u<0.40:
+				value += sin(TAU*(390.0*u+80.0*u*u))*sin(PI*u/0.40)*0.32
+		bytes.encode_s16(i*2,roundi(clampf(value*fade,-1.0,1.0)*14000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.data = bytes
+	return stream
+
+func _update_emberwatch_sequence_pose() -> void:
+	if not is_instance_valid(emberwatch_console_material):
+		return
+	var color := Color("#242d31")
+	var energy := 0.0
+	var light_energy := 0.34
+	if emberwatch_sequence_running:
+		var progress := clampf(emberwatch_sequence_elapsed/EMBERWATCH_SEQUENCE_DURATION,0.0,1.0)
+		color = Color("#b36d39").lerp(Color("#82d3ad"),progress)
+		energy = 0.35+0.65*progress
+		light_energy = 0.34+0.20*sin(PI*progress)
+	elif emberwatch_transmission_found:
+		color = Color("#82d3ad")
+		energy = 0.75
+	emberwatch_console_material.albedo_color = color
+	emberwatch_console_material.emission = color
+	emberwatch_console_material.emission_energy_multiplier = energy
+	for light in emberwatch_interior_lights:
+		light.light_energy = light_energy
+
+func _restore_emberwatch_sequence(found: bool) -> void:
+	emberwatch_transmission_found = found
+	emberwatch_sequence_running = false
+	emberwatch_sequence_elapsed = EMBERWATCH_SEQUENCE_DURATION if found else 0.0
+	emberwatch_transmission_remaining = 0.0
+	if is_instance_valid(emberwatch_sequence_audio):
+		emberwatch_sequence_audio.stop()
+	_update_emberwatch_sequence_pose()
+
+func can_activate_emberwatch(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and cinder_cargo_found and not emberwatch_sequence_running and EMBERWATCH_RELAY_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-EMBERWATCH_LEVEL)<0.6 and point.distance_to(EMBERWATCH_CONSOLE)<2.2
+
+func activate_emberwatch(point: Vector3,on_foot: bool) -> bool:
+	if not can_activate_emberwatch(point,on_foot):
+		return false
+	if emberwatch_transmission_found:
+		emberwatch_transmission_remaining = 18.0
+		return true
+	emberwatch_sequence_elapsed = 0.0
+	emberwatch_sequence_running = true
+	_update_emberwatch_sequence_pose()
+	if is_instance_valid(emberwatch_sequence_audio):
+		emberwatch_sequence_audio.play()
+	return true
+
+func advance_emberwatch_sequence(delta: float) -> void:
+	emberwatch_transmission_remaining = maxf(0.0,emberwatch_transmission_remaining-maxf(delta,0.0))
+	if not emberwatch_sequence_running:
+		return
+	emberwatch_sequence_elapsed = minf(EMBERWATCH_SEQUENCE_DURATION,emberwatch_sequence_elapsed+maxf(delta,0.0))
+	if emberwatch_sequence_elapsed>=EMBERWATCH_SEQUENCE_DURATION:
+		emberwatch_sequence_running = false
+		emberwatch_transmission_found = true
+		emberwatch_transmission_remaining = 18.0
+	_update_emberwatch_sequence_pose()
+
+func _emberwatch_detail_allowed(site: Vector2) -> bool:
+	if not EMBERWATCH_SITE.grow(-3.0).has_point(site) or absf(site.x-emberwatch_road_x(site.y))<5.5:
+		return false
+	if EMBERWATCH_FOOTPATH.grow(1.4).has_point(site) or EMBERWATCH_LOOKOUT.grow(2.0).has_point(site) or Rect2(-134,-149,45,22).has_point(site):
+		return false
+	for prior in emberwatch_nature_sites:
+		if prior.distance_to(site)<1.9:
+			return false
+	return true
+
+func _emberwatch_audio_allowed(point: Vector3,on_foot: bool) -> bool:
+	var site := Vector2(point.x,point.z)
+	return on_foot and EMBERWATCH_SITE.has_point(site) and not EMBERWATCH_RELAY_SITE.has_point(site)
+
+func _update_emberwatch_audio(point: Vector3,on_foot: bool) -> void:
+	if not is_instance_valid(emberwatch_wind):
+		return
+	if not _emberwatch_audio_allowed(point,on_foot):
+		if emberwatch_wind.playing:
+			emberwatch_wind.stop()
+		return
+	emberwatch_wind.position = Vector3(clampf(point.x+4.0,-136.0,-84.0),point.y+3.0,clampf(point.z-3.0,-156.0,-84.0))
+	if not emberwatch_wind.playing:
+		emberwatch_wind.play()
+
+func _build_cinder_transfer_tunnel() -> void:
+	var y := CINDER_LEVEL
+	# Covered cut-and-cover corridor on the level terrain pad. Roof is not walkable.
+	_box(Vector3(-102.55,y+2.15,-69.8),Vector3(0.30,4.30,14.4),"#77766d",true)
+	# West wall interrupted by a 2.4 m side chamber opening at z=-72.
+	for spec in [[-66.7,8.2],[-75.1,3.8]]:
+		_box(Vector3(-109.45,y+2.15,float(spec[0])),Vector3(0.30,4.30,float(spec[1])),"#77766d",true)
+	_box(Vector3(-109.45,y+3.75,-72),Vector3(0.30,1.10,2.4),"#77766d",true)
+	_box(Vector3(-106,y+4.45,-69.8),Vector3(7.2,0.30,14.4),"#77766d",true)
+	_box(Vector3(-106,y+2.15,-77.15),Vector3(7.2,4.30,0.30),"#77766d",true)
+	# Rock-colored retaining cover outside the roof, with no terrain collision above the corridor.
+	_box(Vector3(-106,y+4.85,-69.8),Vector3(9.0,0.50,14.4),"#555b4b")
+	_box(Vector3(-106,y+0.025,-69.05),Vector3(6.6,0.05,15.9),"#898377")
+	for side in [-1.0,1.0]:
+		_box(Vector3(-106+side*0.76,y+0.13,-69.05),Vector3(0.075,0.12,15.9),"#875c45")
+		_box(Vector3(-106+side*0.76,y+0.20,-69.05),Vector3(0.055,0.025,15.9),"#727779")
+	var sleeper := BoxMesh.new()
+	sleeper.size = Vector3(2.45,0.10,0.24)
+	sleeper.material = world._material(Color("#655645"))
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = sleeper
+	group.instance_count = 20
+	for i in range(20):
+		group.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(-106,y+0.075,-76.4+float(i)*0.78)))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "CinderTunnelSleepers"
+	batch.multimesh = group
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	cinder_tunnel_sleeper_count = group.instance_count
+	# Side service cabinets leave the full central pedestrian route clear.
+	for spec in [Vector3(-108.5,y+0.95,-66.8),Vector3(-103.5,y+0.95,-73.8)]:
+		var cabinet := _box(spec,Vector3(0.8,1.9,1.6),"#676d70",true)
+		cabinet.name = "CinderTunnelServiceCabinet"
+	for z in [-65.2,-70.0,-74.7]:
+		for x in [-109.14,-102.86]:
+			_box(Vector3(x,y+2.05,z),Vector3(0.28,4.10,0.32),"#454b4d")
+		_box(Vector3(-106,y+4.09,z),Vector3(6.65,0.25,0.32),"#454b4d")
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color("#d1b58a")
+	glow.emission_enabled = true
+	glow.emission = Color("#e6bc82")
+	glow.emission_energy_multiplier = 0.55
+	for z in [-65.4,-73.6]:
+		var fixture := _box(Vector3(-106,y+3.95,z),Vector3(0.8,0.12,0.24),"#c9c1a7")
+		fixture.material_override = glow
+		var light := OmniLight3D.new()
+		light.name = "CinderTunnelEmergencyLight"
+		light.position = Vector3(-106,y+3.75,z)
+		light.light_color = Color("#e6bc82")
+		light.light_energy = 0.55
+		light.omni_range = 6.0
+		light.shadow_enabled = false
+		add_child(light)
+		cinder_tunnel_lights.append(light)
+	_sign_text("TRANSFER 02",Vector3(-106,y+2.65,-76.97),0.0,0.006)
+	cinder_gate_audio = AudioStreamPlayer3D.new()
+	cinder_gate_audio.name = "CinderGateAudio"
+	cinder_gate_audio.position = CINDER_GATE_CENTER
+	cinder_gate_audio.stream = _make_cellar_door_sound()
+	cinder_gate_audio.unit_size = 3.0
+	cinder_gate_audio.max_distance = 15.0
+	cinder_gate_audio.volume_db = -18.0
+	add_child(cinder_gate_audio)
+
+func _build_cinder_facility() -> void:
+	var y := CINDER_LEVEL
+	# Covered side chamber, connected only through the gated tunnel.
+	for spec in [[Vector3(-118.15,y+2.15,-72.5),Vector3(0.30,4.30,9.3)],[Vector3(-113.8,y+2.15,-77.15),Vector3(8.7,4.30,0.30)],[Vector3(-113.8,y+2.15,-67.85),Vector3(8.7,4.30,0.30)]]:
+		_box(spec[0],spec[1],"#77766d",true)
+	_box(Vector3(-113.8,y+4.45,-72.5),Vector3(8.7,0.30,9.3),"#77766d",true)
+	_box(Vector3(-113.8,y+4.85,-72.5),Vector3(9.0,0.50,9.5),"#555b4b")
+	_box(Vector3(-113.8,y+0.025,-72.5),Vector3(8.4,0.05,9.0),"#898377")
+	# Static freight transfer conveyor against the north wall, leaving the central aisle.
+	var belt := _box(Vector3(-113.7,y+0.85,-75.75),Vector3(5.2,0.32,1.25),"#454b4d",true)
+	belt.name = "CinderTransferConveyor"
+	for x in [-116.0,-114.5,-113.0,-111.5]:
+		_box(Vector3(x,y+0.35,-75.75),Vector3(0.18,0.7,1.1),"#676d70",true)
+	for i in range(13):
+		_box(Vector3(-116.0+float(i)*0.38,y+1.04,-75.75),Vector3(0.12,0.08,1.15),"#727779")
+	cinder_transfer_count = 1
+	for site in [Vector2(-115.8,-69.1),Vector2(-113.8,-69.1),Vector2(-111.8,-69.1)]:
+		var crate := _box(Vector3(site.x,y+0.65,site.y),Vector3(1.45,1.3,1.25),"#655645",true)
+		crate.name = "CinderSealedCargo%d" % cinder_crate_count
+		for x in [-0.48,0.48]:
+			_box(Vector3(site.x+x,y+0.65,site.y-0.64),Vector3(0.13,1.30,0.07),"#676d70")
+			_box(Vector3(site.x+x,y+1.32,site.y),Vector3(0.13,0.06,1.25),"#676d70")
+		_box(Vector3(site.x,y+0.92,site.y-0.65),Vector3(0.42,0.22,0.04),"#c9c1a7")
+		cinder_crate_count += 1
+	var desk := _box(Vector3(-117.35,y+0.48,-73.5),Vector3(1.0,0.96,1.5),"#676d70",true)
+	desk.name = "CinderCargoRecords"
+	var record := _box(CINDER_CARGO_RECORD,Vector3(0.32,0.05,0.42),"#c9c1a7")
+	cinder_cargo_indicator = StandardMaterial3D.new()
+	cinder_cargo_indicator.emission_enabled = true
+	record.material_override = cinder_cargo_indicator
+	_update_cinder_cargo_indicator()
+	_sign_text("TRANSFER RECORDS",Vector3(-117.0,y+1.5,-73.5),PI*0.5,0.004)
+	cinder_facility_light = OmniLight3D.new()
+	cinder_facility_light.name = "CinderFacilityEmergencyLight"
+	cinder_facility_light.position = Vector3(-113.8,y+3.9,-72.5)
+	cinder_facility_light.light_color = Color("#d1b58a")
+	cinder_facility_light.light_energy = 0.65
+	cinder_facility_light.omni_range = 7.0
+	cinder_facility_light.shadow_enabled = false
+	add_child(cinder_facility_light)
+	_box(Vector3(-113.8,y+4.1,-72.5),Vector3(1.0,0.15,0.28),"#c9c1a7")
+
+func _update_cinder_cargo_indicator() -> void:
+	if is_instance_valid(cinder_cargo_indicator):
+		var color := Color("#82d3ad") if cinder_cargo_found else Color("#b36d39")
+		cinder_cargo_indicator.albedo_color = color
+		cinder_cargo_indicator.emission = color
+		cinder_cargo_indicator.emission_energy_multiplier = 0.3
+
+func can_read_cinder_cargo(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and cinder_gate_progress>=1.0 and ashfall_archive_found and CINDER_FACILITY_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-CINDER_LEVEL)<0.6 and point.distance_to(CINDER_CARGO_RECORD)<2.0
+
+func read_cinder_cargo(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_cinder_cargo(point,on_foot):
+		return false
+	cinder_cargo_found = true
+	cinder_cargo_remaining = 15.0
+	_update_cinder_cargo_indicator()
+	return true
+
+func _apply_cinder_gate_pose() -> void:
+	for i in range(cinder_gate_pivots.size()):
+		var side := -1.0 if i==0 else 1.0
+		cinder_gate_pivots[i].position = CINDER_GATE_CENTER+Vector3(side*(1.65+3.45*smoothstep(0.0,1.0,cinder_gate_progress)),0,0)
+
+func set_cinder_gate_open(value: bool) -> void:
+	cinder_gate_open = value
+	cinder_gate_progress = 1.0 if value else 0.0
+	_apply_cinder_gate_pose()
+	if is_instance_valid(cinder_gate_audio):
+		cinder_gate_audio.stop()
+
+func advance_cinder_gate(delta: float) -> void:
+	if cinder_gate_open and cinder_gate_progress<1.0:
+		cinder_gate_progress = minf(1.0,cinder_gate_progress+maxf(delta,0.0)/CINDER_GATE_DURATION)
+		_apply_cinder_gate_pose()
+
+func can_open_cinder_gate(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and ashfall_archive_found and not cinder_gate_open and absf(point.y-CINDER_LEVEL)<0.6 and absf(point.x-CINDER_GATE_CENTER.x)<2.5 and point.z> -61.1 and point.z< -58.2
+
+func open_cinder_gate(point: Vector3,on_foot: bool) -> bool:
+	if not can_open_cinder_gate(point,on_foot):
+		return false
+	cinder_gate_open = true
+	if is_instance_valid(cinder_gate_audio):
+		cinder_gate_audio.play()
+	return true
+
+func _build_ashfall_industrial_details() -> void:
+	var y := ASHFALL_LEVEL
+	# Separate freight storage from the open west approach and both rail sidings.
+	_ashfall_container(Vector3(-115,y,59),"#875c45")
+	_ashfall_container(Vector3(-110,y,59),"#666f69")
+	_ashfall_container(Vector3(-86,y,20),"#79705c")
+	ashfall_loading_platform = _box(Vector3(-112,y+0.30,49),Vector3(4.0,0.60,6.0),"#a5a29a",true)
+	ashfall_loading_platform.name = "AshfallLoadingPlatform"
+	# Ramped access at south end, physical deck with a continuous sloped top.
+	var rise := 0.60
+	var run := 2.4
+	ashfall_loading_ramp = _box(Vector3(-112,y+rise*0.5-0.06,46-run*0.5),Vector3(3.2,0.12,sqrt(run*run+rise*rise)),"#a5a29a",true)
+	ashfall_loading_ramp.name = "AshfallLoadingRamp"
+	var ramp_pivot := ashfall_loading_ramp.get_parent() as Node3D
+	ramp_pivot.rotation.x = -atan2(rise,run)
+	for z in [46.3,51.7]:
+		_box(Vector3(-114.06,y+0.52,z),Vector3(0.10,0.15,0.35),"#967846")
+		_box(Vector3(-109.94,y+0.52,z),Vector3(0.10,0.15,0.35),"#967846")
+	# Stacked freight pallets outside the walkway and rail clearance.
+	for z in [48.0,50.2]:
+		_box(Vector3(-117.2,y+0.12,z),Vector3(1.7,0.24,1.35),"#655645",true)
+		_box(Vector3(-117.2,y+0.64,z),Vector3(1.45,0.80,1.15),"#87715a",true)
+		for dz in [-0.38,0.38]:
+			_box(Vector3(-117.2,y+1.06,z+dz),Vector3(1.45,0.05,0.09),"#454b4d")
+	# Static, unpowered signal heads. Dark lenses are intentional.
+	for site in [Vector2(-104,14.5),Vector2(-88,61)]:
+		_ashfall_signal(site)
+	# Open-ended industrial fence along east edge; no gate across the road.
+	for z in range(14,63,6):
+		var at := Vector3(-83.8,y,float(z))
+		_box(at+Vector3(0,0.94,0),Vector3(0.16,1.88,0.16),"#676d70",true)
+		if z<62:
+			for h in [0.55,1.55]:
+				_box(at+Vector3(0,h,3),Vector3(0.07,0.10,6),"#676d70",true)
+			for offset in [1.0,2.0,3.0,4.0,5.0]:
+				_box(at+Vector3(0,1.05,offset),Vector3(0.045,1.0,0.045),"#727779")
+			ashfall_fence_count += 1
+	# Directional sign outside the vehicle approach, facing west.
+	_box(Vector3(-121,y+0.9,37.5),Vector3(0.12,1.8,0.12),"#676d70",true)
+	_box(Vector3(-121,y+1.9,37.5),Vector3(0.12,0.55,2.4),"#454b4d")
+	_sign_text("FREIGHT ONLY",Vector3(-121.08,y+1.9,37.5),-PI*0.5,0.006)
+
+func _ashfall_container(at: Vector3,color: String) -> void:
+	var shell := _box(at+Vector3(0,1.30,0),Vector3(2.45,2.60,6.0),color,true)
+	shell.name = "AshfallContainer%d" % ashfall_container_count
+	# Shared corrugation geometry and contrasting weathered corner posts.
+	for side in [-1.0,1.0]:
+		for i in range(11):
+			var z := -2.65+float(i)*0.53
+			_box(at+Vector3(side*1.25,1.30,z),Vector3(0.07,2.30,0.11),"#676d70")
+		for z in [-2.97,2.97]:
+			_box(at+Vector3(side*1.20,1.30,z),Vector3(0.15,2.60,0.15),"#875c45")
+	for x in [-0.58,0.58]:
+		_box(at+Vector3(x,1.30,3.03),Vector3(1.10,2.35,0.07),color)
+		_box(at+Vector3(x,1.30,3.09),Vector3(0.055,2.15,0.055),"#727779")
+		_box(at+Vector3(x+0.16,1.14,3.12),Vector3(0.25,0.07,0.06),"#454b4d")
+	_box(at+Vector3(0,2.62,0),Vector3(2.53,0.10,6.05),"#676d70")
+	ashfall_container_count += 1
+
+func _ashfall_signal(site: Vector2) -> void:
+	var at := Vector3(site.x,ASHFALL_LEVEL,site.y)
+	_box(at+Vector3(0,0.13,0),Vector3(0.65,0.26,0.65),"#a5a29a",true)
+	var mast := _box(at+Vector3(0,1.75,0),Vector3(0.14,3.5,0.14),"#676d70",true)
+	mast.name = "AshfallSignal%d" % ashfall_signal_count
+	_box(at+Vector3(0,3.0,0),Vector3(0.36,0.95,0.40),"#292e31")
+	for spec in [[2.74,"#4d3533"],[3.0,"#544c33"],[3.26,"#344b40"]]:
+		var lens := _box(at+Vector3(-0.19,float(spec[0]),0),Vector3(0.05,0.20,0.22),spec[1])
+		if ashfall_signal_count==1 and is_equal_approx(float(spec[0]),3.26):
+			ashfall_beacon_material = StandardMaterial3D.new()
+			ashfall_beacon_material.albedo_color = Color("#344b40")
+			ashfall_beacon_material.emission_enabled = true
+			ashfall_beacon_material.emission = Color("#85d5cc")
+			ashfall_beacon_material.emission_energy_multiplier = 0.0
+			lens.material_override = ashfall_beacon_material
+		_box(at+Vector3(-0.24,float(spec[0])+0.13,0),Vector3(0.16,0.06,0.30),"#292e31")
+	ashfall_signal_count += 1
+
+func _build_ashfall_nightfall() -> void:
+	# Two low-cost, shadow-free local lights, separate from the town lamp budget.
+	ashfall_lamp_material = StandardMaterial3D.new()
+	ashfall_lamp_material.albedo_color = Color("#c4b598")
+	ashfall_lamp_material.emission_enabled = true
+	ashfall_lamp_material.emission = Color("#e6bc82")
+	ashfall_lamp_material.emission_energy_multiplier = 0.0
+	for at in [Vector3(-119,ASHFALL_LEVEL+3.4,31),Vector3(-114.8,ASHFALL_LEVEL+3.9,49)]:
+		_box(at+Vector3(0,0.18,0),Vector3(0.55,0.16,0.40),"#454b4d")
+		var lens := _box(at,Vector3(0.42,0.11,0.30),"#c4b598")
+		lens.material_override = ashfall_lamp_material
+		var light := OmniLight3D.new()
+		light.name = "AshfallNightLamp%d" % ashfall_night_lights.size()
+		light.position = at+Vector3(0,-0.18,0)
+		light.light_color = Color("#e6bc82")
+		light.omni_range = 10.0
+		light.light_energy = 0.0
+		light.shadow_enabled = false
+		light.visible = false
+		add_child(light)
+		ashfall_night_lights.append(light)
+	_box(Vector3(-118.6,ASHFALL_LEVEL+3.58,31),Vector3(0.8,0.14,0.15),"#676d70")
+	# Support the loading-yard lamp without placing a post on the ramp.
+	_box(Vector3(-114.8,ASHFALL_LEVEL+1.95,49),Vector3(0.12,3.90,0.12),"#676d70",true)
+	ashfall_ambient_audio = AudioStreamPlayer3D.new()
+	ashfall_ambient_audio.name = "AshfallYardWind"
+	ashfall_ambient_audio.position = Vector3(-108,ASHFALL_LEVEL+2.5,49)
+	ashfall_ambient_audio.stream = _make_west_wind()
+	ashfall_ambient_audio.unit_size = 8.0
+	ashfall_ambient_audio.max_distance = 42.0
+	ashfall_ambient_audio.volume_db = -26.0
+	add_child(ashfall_ambient_audio)
+	ashfall_metal_audio = AudioStreamPlayer3D.new()
+	ashfall_metal_audio.name = "AshfallMetalCreak"
+	ashfall_metal_audio.position = Vector3(-101,ASHFALL_LEVEL+2.0,43)
+	ashfall_metal_audio.stream = _make_ashfall_metal_sound()
+	ashfall_metal_audio.unit_size = 4.0
+	ashfall_metal_audio.max_distance = 32.0
+	ashfall_metal_audio.volume_db = -23.0
+	add_child(ashfall_metal_audio)
+
+func _make_ashfall_metal_sound() -> AudioStreamWAV:
+	# Original short, damped metal resonance; no imported audio.
+	var count := 33075
+	var bytes := PackedByteArray()
+	bytes.resize(count*2)
+	for i in range(count):
+		var t := float(i)/22050.0
+		var envelope := smoothstep(0.0,0.08,t)*exp(-3.2*t)*(1.0-smoothstep(1.2,1.5,t))
+		var value := envelope*(0.44*sin(TAU*(137.0*t+7.0*t*t))+0.23*sin(TAU*273.0*t)+0.12*sin(TAU*419.0*t))
+		bytes.encode_s16(i*2,roundi(clampf(value,-1.0,1.0)*13000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.data = bytes
+	return stream
+
+func ashfall_beacon_allowed(hour: float,daylight: float) -> bool:
+	return blackpine_transmission_found and hour>=0.0 and hour<3.0 and daylight<0.25
+
+func _update_ashfall_nightfall(delta: float,point: Vector3,on_foot: bool,daylight: float,hour: float) -> void:
+	if not is_instance_valid(ashfall_lamp_material) or not is_instance_valid(ashfall_beacon_material):
+		return
+	var near := ASHFALL_SITE.grow(12.0).has_point(Vector2(point.x,point.z))
+	var darkness := 1.0-smoothstep(0.15,0.45,daylight)
+	ashfall_lamp_material.emission_energy_multiplier = darkness*0.9 if near else 0.0
+	for light in ashfall_night_lights:
+		light.visible = near and darkness>0.01 and point.distance_to(light.position)<38.0
+		light.light_energy = darkness*0.75 if light.visible else 0.0
+	ashfall_beacon_active = near and ashfall_beacon_allowed(hour,daylight)
+	ashfall_beacon_material.albedo_color = Color("#85d5cc") if ashfall_beacon_active else Color("#344b40")
+	ashfall_beacon_material.emission_energy_multiplier = 1.15 if ashfall_beacon_active else 0.0
+	if not is_instance_valid(ashfall_ambient_audio) or not is_instance_valid(ashfall_metal_audio):
+		return
+	var outdoor := on_foot and ASHFALL_SITE.has_point(Vector2(point.x,point.z)) and not ASHFALL_DEPOT_SITE.has_point(Vector2(point.x,point.z))
+	if not outdoor:
+		ashfall_ambient_audio.stop()
+		ashfall_metal_audio.stop()
+		ashfall_metal_timer = 8.0
+		return
+	if not ashfall_ambient_audio.playing:
+		ashfall_ambient_audio.play()
+	if darkness<0.5:
+		ashfall_metal_audio.stop()
+		ashfall_metal_timer = 8.0
+		return
+	ashfall_metal_timer -= maxf(delta,0.0)
+	if ashfall_metal_timer<=0.0:
+		ashfall_metal_audio.play()
+		ashfall_metal_timer = 19.0
+
+func _build_ashfall_archive() -> void:
+	var y := ASHFALL_LEVEL
+	# Recessed document drawer in a stationary freight records cabinet.
+	var cabinet := _box(Vector3(-107.5,y+0.93,31),Vector3(1.0,1.86,1.8),"#676d70",true)
+	cabinet.name = "AshfallFreightArchive"
+	for h in [0.35,0.73,1.15,1.55]:
+		_box(Vector3(-108.02,y+h,31),Vector3(0.045,0.30,1.58),"#85877b")
+		_box(Vector3(-108.06,y+h,31),Vector3(0.05,0.07,0.34),"#343b3c")
+	# The marked drawer changes state when its manifest is read.
+	var tag := _box(Vector3(-108.06,y+1.08,31.48),Vector3(0.035,0.14,0.26),"#b36d39")
+	ashfall_archive_indicator = StandardMaterial3D.new()
+	ashfall_archive_indicator.emission_enabled = true
+	tag.material_override = ashfall_archive_indicator
+	_update_ashfall_archive_indicator()
+	_box(Vector3(-107.55,y+1.90,30.7),Vector3(0.55,0.07,0.75),"#87715a")
+	_box(Vector3(-107.55,y+1.95,30.7),Vector3(0.43,0.025,0.62),"#c9c1a7")
+	_sign_text("FREIGHT RECORDS",Vector3(-108.05,y+1.72,31),-PI*0.5,0.0035)
+
+func _update_ashfall_archive_indicator() -> void:
+	if is_instance_valid(ashfall_archive_indicator):
+		var color := Color("#82d3ad") if ashfall_archive_found else Color("#b36d39")
+		ashfall_archive_indicator.albedo_color = color
+		ashfall_archive_indicator.emission = color
+		ashfall_archive_indicator.emission_energy_multiplier = 0.30
+
+func can_read_ashfall_archive(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and blackpine_transmission_found and ASHFALL_DEPOT_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-ASHFALL_LEVEL)<0.6 and point.distance_to(ASHFALL_ARCHIVE)<2.0
+
+func read_ashfall_archive(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_ashfall_archive(point,on_foot):
+		return false
+	ashfall_archive_found = true
+	ashfall_archive_remaining = 15.0
+	_update_ashfall_archive_indicator()
+	return true
+
+func _ashfall_wagon(x: float,z: float,color: String) -> void:
+	var y := ASHFALL_LEVEL
+	var base := _box(Vector3(x,y+0.65,z),Vector3(2.7,0.65,11.0),"#454b4d",true)
+	base.name = "AshfallWagon%d" % ashfall_wagon_count
+	_box(Vector3(x,y+1.95,z),Vector3(2.75,2.4,10.6),color,true)
+	_box(Vector3(x,y+3.23,z),Vector3(2.9,0.18,10.8),"#454b4d")
+	for side in [-1.0,1.0]:
+		for dz in [-4.3,-2.15,0.0,2.15,4.3]:
+			_box(Vector3(x+side*1.40,y+1.95,z+dz),Vector3(0.075,2.36,0.12),"#676d70")
+		for dz in [-3.9,-2.5,2.5,3.9]:
+			_yard_cylinder(Vector3(x+side*0.79,y+0.43,z+dz),0.31,0.16,"#292e31",true)
+	ashfall_wagon_count += 1
+
+func _build_blackpine_station_details() -> void:
+	var y := BLACKPINE_STATION_LEVEL
+	# All solid furniture remains outside the central walking aisle.
+	var panel := _box(Vector3(-99.0,y+1.15,111.1),Vector3(1.0,2.3,1.8),"#676d70",true)
+	panel.name = "BlackpineSwitchgear"
+	for z in [110.65,111.55]:
+		_box(Vector3(-99.52,y+1.28,z),Vector3(0.06,1.75,0.82),"#85877b")
+		_box(Vector3(-99.57,y+1.55,z),Vector3(0.035,0.22,0.45),"#343b3c")
+		_box(Vector3(-99.59,y+1.09,z),Vector3(0.04,0.06,0.20),"#343b3c")
+		for dz in [-0.20,0.0,0.20]:
+			_box(Vector3(-99.59,y+0.78,z+dz),Vector3(0.035,0.10,0.08),"#967846")
+	blackpine_equipment_count += 1
+	var receiver := _box(Vector3(-99.15,y+0.63,109.0),Vector3(1.1,1.26,1.35),"#454b4d",true)
+	receiver.name = "BlackpineReceiver"
+	var display := _box(Vector3(-99.72,y+1.05,109),Vector3(0.04,0.32,0.92),"#242d31")
+	display.name = "BlackpineReceiverDisplay"
+	blackpine_receiver_indicator = StandardMaterial3D.new()
+	blackpine_receiver_indicator.emission_enabled = true
+	display.material_override = blackpine_receiver_indicator
+	_update_blackpine_receiver_indicator()
+	blackpine_receiver_audio = AudioStreamPlayer3D.new()
+	blackpine_receiver_audio.name = "BlackpineTransmissionAudio"
+	blackpine_receiver_audio.position = BLACKPINE_RECEIVER
+	blackpine_receiver_audio.stream = _make_blackpine_transmission()
+	blackpine_receiver_audio.unit_size = 2.0
+	blackpine_receiver_audio.max_distance = 12.0
+	blackpine_receiver_audio.volume_db = -20.0
+	add_child(blackpine_receiver_audio)
+	for z in [108.68,108.90,109.10,109.32]:
+		_box(Vector3(-99.75,y+0.80,z),Vector3(0.035,0.08,0.10),"#967846")
+	blackpine_equipment_count += 1
+	var bench := _box(Vector3(-106.3,y+0.94,104.8),Vector3(3.0,0.14,0.95),"#655645",true)
+	bench.name = "BlackpineMaintenanceBench"
+	for x in [-107.55,-105.05]:
+		_box(Vector3(x,y+0.43,104.8),Vector3(0.14,0.86,0.75),"#676d70",true)
+	_box(Vector3(-107.0,y+1.17,104.8),Vector3(0.66,0.32,0.52),"#875c45")
+	_box(Vector3(-105.4,y+1.06,104.8),Vector3(0.70,0.08,0.45),"#454b4d")
+	blackpine_equipment_count += 1
+	var shelf := _box(Vector3(-108.5,y+0.96,112.9),Vector3(1.6,1.92,0.65),"#676d70",true)
+	shelf.name = "BlackpinePartsShelf"
+	for h in [0.42,0.89,1.36]:
+		_box(Vector3(-108.5,y+h,112.55),Vector3(1.4,0.12,0.05),"#454b4d")
+		_box(Vector3(-108.7,y+h+0.18,112.52),Vector3(0.42,0.23,0.06),"#87715a")
+	blackpine_equipment_count += 1
+	# Overhead cable runs are decorative and remain above head height.
+	for z in [108.65,109.0,109.35]:
+		_yard_bar(Vector3(-98.5,y+2.68,z),Vector3(-105.8,y+2.68,z),0.065,"#343b3c")
+		blackpine_cable_count += 1
+	for z in [110.65,111.55]:
+		_yard_bar(Vector3(-98.48,y+2.35,z),Vector3(-98.48,y+2.68,z),0.08,"#454b4d")
+		_yard_bar(Vector3(-98.48,y+2.68,z),Vector3(-98.48,y+2.68,109.35),0.08,"#454b4d")
+		blackpine_cable_count += 2
+	# Fixed light, no simulated live electrical machinery or flashing.
+	_box(Vector3(-104,y+2.83,109),Vector3(1.55,0.13,0.32),"#454b4d")
+	var diffuser := _box(Vector3(-104,y+2.75,109),Vector3(1.30,0.04,0.23),"#c9c1a7")
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color("#c9c1a7")
+	glow.emission_enabled = true
+	glow.emission = Color("#c9c1a7")
+	glow.emission_energy_multiplier = 0.5
+	diffuser.material_override = glow
+	blackpine_station_light = OmniLight3D.new()
+	blackpine_station_light.name = "BlackpineStationLight"
+	blackpine_station_light.position = Vector3(-104,y+2.68,109)
+	blackpine_station_light.light_color = Color("#d6c6a5")
+	blackpine_station_light.light_energy = 0.38
+	blackpine_station_light.omni_range = 7.0
+	blackpine_station_light.shadow_enabled = false
+	add_child(blackpine_station_light)
+
+func _make_blackpine_transmission() -> AudioStreamWAV:
+	# Original three-second radio-like signal: filtered noise and three soft tones.
+	var count := 66150
+	var bytes := PackedByteArray()
+	bytes.resize(count*2)
+	var random := RandomNumberGenerator.new()
+	random.seed = 85085
+	var noise := 0.0
+	for i in range(count):
+		var t := float(i)/22050.0
+		noise = lerpf(noise,random.randf_range(-1.0,1.0),0.18)
+		var fade := smoothstep(0.0,0.18,t)*(1.0-smoothstep(2.65,3.0,t))
+		var value := noise*0.19
+		for start in [0.35,1.15,1.95]:
+			var u: float = t-start
+			if u>=0.0 and u<0.42:
+				value += sin(TAU*(420.0*u+90.0*u*u))*sin(PI*u/0.42)*0.45
+		bytes.encode_s16(i*2,roundi(clampf(value*fade,-1.0,1.0)*14000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.data = bytes
+	return stream
+
+func _update_blackpine_receiver_indicator() -> void:
+	if is_instance_valid(blackpine_receiver_indicator):
+		var color := Color("#82d3ad") if blackpine_transmission_found else Color("#b36d39")
+		blackpine_receiver_indicator.albedo_color = color
+		blackpine_receiver_indicator.emission = color
+		blackpine_receiver_indicator.emission_energy_multiplier = 0.65
+
+func can_inspect_blackpine(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and greywater_signal_found and BLACKPINE_STATION_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-BLACKPINE_STATION_LEVEL)<0.6 and point.distance_to(BLACKPINE_RECEIVER)<2.0
+
+func inspect_blackpine(point: Vector3,on_foot: bool) -> bool:
+	if not can_inspect_blackpine(point,on_foot):
+		return false
+	var first := not blackpine_transmission_found
+	blackpine_transmission_found = true
+	blackpine_transmission_remaining = 15.0
+	_update_blackpine_receiver_indicator()
+	if first and is_instance_valid(blackpine_receiver_audio):
+		blackpine_receiver_audio.play()
+	return true
+
+func _blackpine_detail_allowed(site: Vector2, clearance: float) -> bool:
+	if not BLACKPINE_SITE.grow(-3.0).has_point(site):
+		return false
+	if absf(site.x-blackpine_road_x(site.y))<5.0+clearance:
+		return false
+	if BLACKPINE_STATION_SITE.grow(4.0+clearance).has_point(site) or Rect2(-130,106,22,6).grow(clearance).has_point(site) or BLACKPINE_FOOTPATH.grow(clearance+1.0).has_point(site):
+		return false
+	for tree in blackpine_tree_sites:
+		if tree.distance_to(site)<clearance+0.6:
+			return false
+	return true
+
+func _build_blackpine_atmosphere() -> void:
+	# Two-meter footpath uses the same terrain grid, joining the station spur.
+	var path := SurfaceTool.new()
+	path.begin(Mesh.PRIMITIVE_TRIANGLES)
+	path.set_material(world._material(Color("#87715a")))
+	for z in range(108,150,2):
+		for v in [Vector2(-116,z),Vector2(-114,z),Vector2(-116,z+2),Vector2(-114,z),Vector2(-114,z+2),Vector2(-116,z+2)]:
+			path.add_vertex(Vector3(v.x,blackpine_height(v.x,v.y)+0.035,v.y))
+	path.generate_normals()
+	var track := MeshInstance3D.new()
+	track.name = "BlackpineFootpath"
+	track.mesh = path.commit()
+	add_child(track)
+	driving_surfaces.append({"rect":BLACKPINE_FOOTPATH,"kind":"soil"})
+	var random := RandomNumberGenerator.new()
+	random.seed = 83083
+	var grass := world.landscape.get_node("VergeGrass") as MultiMeshInstance3D
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 7
+	rock.rings = 4
+	rock.material = world._material(Color("#727269"))
+	var wood: Mesh = world.landscape._mesh("bark")
+	var sources: Array[Mesh] = [grass.multimesh.mesh,world.landscape._mesh("leaf_dark"),rock,wood,wood]
+	var names := ["BlackpineGrass","BlackpineShrubs","BlackpineRocks","BlackpineStumps","BlackpineLogs"]
+	var counts := [120,48,24,12,8]
+	for kind in range(sources.size()):
+		var transforms: Array[Transform3D] = []
+		var clearance := 2.6 if kind==4 else 0.6
+		for attempt in range(2400):
+			if transforms.size()>=counts[kind]:
+				break
+			var site := Vector2(random.randf_range(-136.0,-84.0),random.randf_range(84.0,155.0))
+			if not _blackpine_detail_allowed(site,clearance):
+				continue
+			var yaw := random.randf_range(0.0,TAU)
+			var scale := random.randf_range(0.7,1.3)
+			var size := Vector3.ONE*scale
+			var lift := 0.02
+			var rotation := Basis(Vector3.UP,yaw)
+			match kind:
+				1:
+					size = Vector3(1.0,0.65,0.85)*scale
+					lift = size.y*0.38
+				2:
+					size = Vector3(1.15,0.65,0.90)*scale
+					lift = size.y*0.24
+				3:
+					size = Vector3(0.55,0.60,0.55)*scale
+					lift = size.y*0.5
+				4:
+					size = Vector3(0.46,3.8,0.46)*scale
+					lift = size.x*0.4
+					rotation = rotation*Basis(Vector3.FORWARD,PI*0.5)
+			var at := Vector3(site.x,blackpine_height(site.x,site.y)+lift,site.y)
+			transforms.append(Transform3D(Basis(rotation.x*size.x,rotation.y*size.y,rotation.z*size.z),at))
+		var group := MultiMesh.new()
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.mesh = sources[kind]
+		group.instance_count = transforms.size()
+		for i in range(transforms.size()):
+			group.set_instance_transform(i,transforms[i])
+		var batch := MultiMeshInstance3D.new()
+		batch.name = names[kind]
+		batch.multimesh = group
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+		blackpine_detail_count += group.instance_count
+	# Existing original synthetic audio assets, limited to outdoor forest pedestrians.
+	blackpine_wind = AudioStreamPlayer3D.new()
+	blackpine_wind.name = "BlackpineWind"
+	blackpine_wind.stream = _make_west_wind()
+	blackpine_wind.unit_size = 7.0
+	blackpine_wind.max_distance = 28.0
+	blackpine_wind.volume_db = -29.0
+	add_child(blackpine_wind)
+	blackpine_bird = AudioStreamPlayer3D.new()
+	blackpine_bird.name = "BlackpineBird"
+	blackpine_bird.stream = _make_ridge_bird_sound()
+	blackpine_bird.unit_size = 3.0
+	blackpine_bird.max_distance = 23.0
+	blackpine_bird.volume_db = -25.0
+	add_child(blackpine_bird)
+
+func _blackpine_audio_allowed(point: Vector3,on_foot: bool) -> bool:
+	var site := Vector2(point.x,point.z)
+	return on_foot and BLACKPINE_SITE.has_point(site) and not BLACKPINE_STATION_SITE.has_point(site)
+
+func _update_blackpine_audio(delta: float,point: Vector3,on_foot: bool) -> void:
+	if not is_instance_valid(blackpine_wind) or not is_instance_valid(blackpine_bird):
+		return
+	if not _blackpine_audio_allowed(point,on_foot):
+		blackpine_wind.stop()
+		blackpine_bird.stop()
+		blackpine_bird_timer = 5.0
+		return
+	blackpine_wind.position = Vector3(clampf(point.x+3.0,-136.0,-84.0),point.y+3.0,clampf(point.z-4.0,84.0,156.0))
+	if not blackpine_wind.playing:
+		blackpine_wind.play()
+	if world.world_clock.daylight<0.25:
+		blackpine_bird.stop()
+		blackpine_bird_timer = 5.0
+		return
+	blackpine_bird_timer -= maxf(delta,0.0)
+	if blackpine_bird_timer<=0.0:
+		blackpine_bird.position = Vector3(clampf(point.x+8.0,-136.0,-84.0),point.y+4.0,clampf(point.z-5.0,84.0,156.0))
+		blackpine_bird.play()
+		blackpine_bird_timer = 14.0
+
+func _build_greywater_nature() -> void:
+	# Hand-placed groves on dry ground, clear of the road, basin and facility.
+	var sites: Array[Vector2] = [Vector2(-136,166),Vector2(-134,176),Vector2(-136,186),Vector2(-136,196),Vector2(-136,206),Vector2(-134,216),Vector2(-136,226),Vector2(-136,234),Vector2(-113,164),Vector2(-105,164),Vector2(-97,164),Vector2(-89,164),Vector2(-82,178),Vector2(-82,190),Vector2(-82,202),Vector2(-82,214)]
+	var random := RandomNumberGenerator.new()
+	random.seed = 80080
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	trunks.instance_count = sites.size()
+	crowns.instance_count = sites.size()
+	for i in range(sites.size()):
+		var site: Vector2 = sites[i]
+		var at := Vector3(site.x,greywater_height(site.x,site.y),site.y)
+		var h := random.randf_range(4.0,6.8)
+		var width := h*0.07
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(width,h*0.85,width)),at+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(h*0.55,h*0.80,h*0.55)),at+Vector3.UP*h*0.64))
+		var body := StaticBody3D.new()
+		body.position = at+Vector3.UP*h*0.425
+		var collider := CollisionShape3D.new()
+		var shape := CylinderShape3D.new()
+		shape.radius = width*0.5
+		shape.height = h*0.85
+		collider.shape = shape
+		body.add_child(collider)
+		add_child(body)
+	for spec in [["GreywaterTrunks",trunks],["GreywaterCrowns",crowns]]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = spec[0]
+		batch.multimesh = spec[1]
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	greywater_tree_count = sites.size()
+	# Two small decorative batches; no new collision on low ground cover.
+	var rock_sites: Array[Vector2] = []
+	for z in range(170,230,5):
+		rock_sites.append(Vector2(-119,z))
+		rock_sites.append(Vector2(-83,z))
+	var shrub_sites: Array[Vector2] = []
+	for z in range(168,232,4):
+		shrub_sites.append(Vector2(-137,z))
+		shrub_sites.append(Vector2(-84,z))
+	for kind in range(2):
+		var points: Array[Vector2] = rock_sites if kind==0 else shrub_sites
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.5
+		mesh.height = 1.0
+		mesh.radial_segments = 7
+		mesh.rings = 4
+		mesh.material = world._material(Color("#79796d") if kind==0 else Color("#526546"))
+		var group := MultiMesh.new()
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.mesh = mesh
+		group.instance_count = points.size()
+		for i in range(points.size()):
+			var site: Vector2 = points[i]
+			var scale_x := random.randf_range(0.45,1.05)
+			var scale_y := random.randf_range(0.30,0.65)
+			var at := Vector3(site.x,greywater_height(site.x,site.y)+scale_y*0.22,site.y)
+			group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(scale_x,scale_y,scale_x*0.78)),at))
+		var batch := MultiMeshInstance3D.new()
+		batch.name = "GreywaterBankRocks" if kind==0 else "GreywaterShrubs"
+		batch.multimesh = group
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+		if kind==0:
+			greywater_rock_count = points.size()
+		else:
+			greywater_shrub_count = points.size()
+
+func _build_greywater_facility() -> void:
+	var y := GREYWATER_FACILITY_LEVEL
+	_box(Vector3(-105,y+0.025,230),Vector3(12,0.05,8),"#a5a29a")
+	# Western doorway opens onto a dry path; structural wall sections remain solid.
+	for spec in [[Vector3(-105,y+1.6,226),Vector3(12,3.2,0.25)],[Vector3(-105,y+1.6,234),Vector3(12,3.2,0.25)],[Vector3(-99,y+1.6,230),Vector3(0.25,3.2,8)],[Vector3(-111,y+1.6,227.5),Vector3(0.25,3.2,3)],[Vector3(-111,y+1.6,232.5),Vector3(0.25,3.2,3)],[Vector3(-111,y+2.85,230),Vector3(0.25,0.7,2)]]:
+		_box(spec[0],spec[1],"#b1b2a9",true)
+		greywater_facility_wall_count += 1
+	var roof := _box(Vector3(-105,y+3.38,230),Vector3(12.6,0.34,8.6),"#454b4d",true)
+	roof.name = "GreywaterFacilityRoof"
+	_box(Vector3(-111.15,y+2.55,230),Vector3(0.10,0.32,2.4),"#36594e")
+	_sign_text("GREYWATER CONTROL",Vector3(-111.22,y+2.55,230),-PI*0.5,0.006)
+	for z in [227.7,232.3]:
+		_box(Vector3(-111.14,y+1.65,z),Vector3(0.04,0.95,1.4),"#43555f")
+	# Gravel apron follows the terrain mesh and does not obstruct the door.
+	var access := SurfaceTool.new()
+	access.begin(Mesh.PRIMITIVE_TRIANGLES)
+	access.set_material(world._material(Color("#8c8370")))
+	for x in range(-124,-110,2):
+		for z in range(228,232,2):
+			for point in [Vector2(x,z),Vector2(x+2,z),Vector2(x,z+2),Vector2(x+2,z),Vector2(x+2,z+2),Vector2(x,z+2)]:
+				access.add_vertex(Vector3(point.x,greywater_height(point.x,point.y)+0.035,point.y))
+	access.generate_normals()
+	var path := MeshInstance3D.new()
+	path.name = "GreywaterFacilityAccess"
+	path.mesh = access.commit()
+	add_child(path)
+	driving_surfaces.append({"rect":Rect2(-124,228,14,4),"kind":"gravel"})
+	# Equipment leaves a clear central aisle and a wide turn near the entrance.
+	var console := _box(Vector3(-100.3,y+0.62,230),Vector3(1.3,1.24,2.6),"#676d70",true)
+	console.name = "GreywaterControlConsole"
+	for z in [229.3,230.0,230.7]:
+		_box(Vector3(-100.65,y+1.35,z),Vector3(0.52,0.30,0.5),"#454b4d")
+		var screen := _box(Vector3(-100.93,y+1.35,z),Vector3(0.035,0.20,0.36),"#36594e")
+		if is_equal_approx(float(z),230.0):
+			screen.name = "GreywaterSignalDisplay"
+			greywater_signal_indicator = StandardMaterial3D.new()
+			greywater_signal_indicator.emission_enabled = true
+			screen.material_override = greywater_signal_indicator
+			_update_greywater_signal_indicator()
+	greywater_facility_equipment_count += 1
+	for z in [227.0,233.0]:
+		_box(Vector3(-101.5,y+1.05,z),Vector3(1.0,2.1,1.2),"#727779",true)
+		for h in [0.55,1.15,1.7]:
+			_box(Vector3(-102.02,y+h,z),Vector3(0.04,0.16,0.85),"#454b4d")
+		greywater_facility_equipment_count += 1
+	_box(Vector3(-106.8,y+0.92,226.65),Vector3(2.5,0.12,0.8),"#655645",true)
+	for x in [-107.75,-105.85]:
+		_box(Vector3(x,y+0.42,226.65),Vector3(0.12,0.84,0.65),"#676d70",true)
+	greywater_facility_equipment_count += 1
+	# Decorative pipework is above the walkable floor.
+	for z in [227.2,232.8]:
+		_yard_cylinder(Vector3(-99.75,y+2.45,z),0.14,2.2,"#875c45")
+		_yard_bar(Vector3(-99.75,y+2.85,z),Vector3(-103.0,y+2.85,z),0.23,"#875c45")
+	greywater_facility_light = OmniLight3D.new()
+	greywater_facility_light.name = "GreywaterFacilityLight"
+	greywater_facility_light.position = Vector3(-105,y+2.85,230)
+	greywater_facility_light.light_color = Color("#dce6e4")
+	greywater_facility_light.light_energy = 0.35
+	greywater_facility_light.omni_range = 7.0
+	greywater_facility_light.shadow_enabled = false
+	add_child(greywater_facility_light)
+
+func _update_greywater_signal_indicator() -> void:
+	if is_instance_valid(greywater_signal_indicator):
+		var color := Color("#82d3ad") if greywater_signal_found else Color("#b36d39")
+		greywater_signal_indicator.albedo_color = color
+		greywater_signal_indicator.emission = color
+		greywater_signal_indicator.emission_energy_multiplier = 0.65
+
+func can_inspect_greywater(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and north_station_found and GREYWATER_FACILITY_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-GREYWATER_FACILITY_LEVEL)<0.6 and point.distance_to(GREYWATER_CONSOLE)<2.0
+
+func inspect_greywater(point: Vector3,on_foot: bool) -> bool:
+	if not can_inspect_greywater(point,on_foot):
+		return false
+	greywater_signal_found = true
+	greywater_signal_remaining = 15.0
+	_update_greywater_signal_indicator()
+	return true
+
+func _build_valley_settlement() -> void:
+	# Two additional residential shells with contrasting siding and roof profiles.
+	for pad in [Vector3(-132,5.4,278),Vector3(-132,8.0,294)]:
+		var siding := "#b0a99a" if pad.z<285.0 else "#b8c0ad"
+		_box(pad+Vector3(0,1.4,0),Vector3(7,2.8,6),siding,true)
+		var roof := SurfaceTool.new()
+		roof.begin(Mesh.PRIMITIVE_TRIANGLES)
+		roof.set_material(world._material(Color("#56514e")))
+		var a: Vector3 = pad+Vector3(-3.85,2.82,-3.35)
+		var b: Vector3 = pad+Vector3(3.85,2.82,-3.35)
+		var c: Vector3 = pad+Vector3(-3.85,2.82,3.35)
+		var d: Vector3 = pad+Vector3(3.85,2.82,3.35)
+		var e: Vector3 = pad+Vector3(0,4.0,-3.35)
+		var g: Vector3 = pad+Vector3(0,4.0,3.35)
+		for vertex in [a,e,c,e,g,c,e,b,g,b,d,g,a,b,e,c,g,d]:
+			roof.add_vertex(vertex)
+		roof.generate_normals()
+		var node := MeshInstance3D.new()
+		node.mesh = roof.commit()
+		add_child(node)
+		_box(pad+Vector3(3.56,1.0,0),Vector3(0.12,2,1.15),"#655645")
+		for z in [-1.85,1.85]:
+			_box(pad+Vector3(3.56,1.65,z),Vector3(0.12,1.15,1.35),"#43555f")
+		_box(pad+Vector3(-1.9,3.72,1.2),Vector3(0.56,1.2,0.58),"#875c45")
+		north_valley_house_count += 1
+	# Two roadside gardens behind the existing eastern houses.
+	for z in [284.0,302.0]:
+		var y := north_valley_height(-89.5,z)
+		for dz in [-3.0,3.0]:
+			_yard_bar(Vector3(-91,north_valley_height(-91,z+dz)+0.48,z+dz),Vector3(-87,north_valley_height(-87,z+dz)+0.48,z+dz),0.11,"#655645",true)
+		for dz in [-3.0,0.0,3.0]:
+			var p := Vector3(-87,north_valley_height(-87,z+dz),z+dz)
+			_box(p+Vector3.UP*0.48,Vector3(0.13,0.96,0.13),"#655645",true)
+		_yard_bar(Vector3(-87,north_valley_height(-87,z-3)+0.55,z-3),Vector3(-87,north_valley_height(-87,z+3)+0.55,z+3),0.10,"#655645",true)
+		for dz in [-1.6,0.0,1.6]:
+			var at := Vector3(-89.3,north_valley_height(-89.3,z+dz)+0.14,z+dz)
+			_box(at,Vector3(1.3,0.24,0.85),"#87715a")
+			for dx in [-0.40,0.0,0.40]:
+				_yard_cylinder(at+Vector3(dx,0.22,0),0.10,0.26,"#596a43")
+		valley_garden_count += 1
+	# Small accessible general store; exterior and shelves are physical.
+	var y := VALLEY_STORE_LEVEL
+	_box(Vector3(-106,y+0.025,274),Vector3(8,0.05,6),"#a5a29a")
+	for spec in [[Vector3(-106,y+1.4,271),Vector3(8,2.8,0.22)],[Vector3(-106,y+1.4,277),Vector3(8,2.8,0.22)],[Vector3(-102,y+1.4,274),Vector3(0.22,2.8,6)],[Vector3(-110,y+1.4,272),Vector3(0.22,2.8,2)],[Vector3(-110,y+1.4,276),Vector3(0.22,2.8,2)],[Vector3(-110,y+2.55,274),Vector3(0.22,0.5,2)]]:
+		_box(spec[0],spec[1],"#d0c8b7",true)
+		valley_store_wall_count += 1
+	_box(Vector3(-106,y+2.96,274),Vector3(8.5,0.32,6.5),"#454b4d",true)
+	_box(Vector3(-110.55,y+2.48,274),Vector3(1.25,0.13,5.5),"#36594e")
+	_sign_text("VALLEY GENERAL STORE",Vector3(-111.20,y+2.49,274),-PI*0.5,0.006)
+	for z in [272.0,276.0]:
+		_box(Vector3(-110.13,y+1.44,z),Vector3(0.04,1.05,1.5),"#43555f")
+	_box(Vector3(-103.25,y+0.52,275.8),Vector3(1.7,1.04,0.8),"#655645",true)
+	for z in [272.2,274.4]:
+		_box(Vector3(-102.65,y+0.82,z),Vector3(0.75,1.64,1.3),"#676d70",true)
+		for h in [0.35,0.8,1.25]:
+			_box(Vector3(-103.06,y+h,z),Vector3(0.12,0.10,1.3),"#d0cdc1")
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(-106,y+2.5,274)
+	lamp.light_color = Color("#ffe1b4")
+	lamp.light_energy = 0.18
+	lamp.omni_range = 5.0
+	lamp.shadow_enabled = false
+	add_child(lamp)
+	# Bus shelter stands away from the driving lane; no service timetable yet.
+	var bx := north_valley_road_x(288.0)+5.7
+	var by := north_valley_height(bx,288.0)
+	valley_bus_stop = _box(Vector3(bx,by+2.42,288),Vector3(1.8,0.18,3.0),"#454b4d",true)
+	for z in [286.7,289.3]:
+		_box(Vector3(bx+0.70,by+1.15,z),Vector3(0.12,2.3,0.12),"#676d70",true)
+	_box(Vector3(bx+0.76,by+1.18,288),Vector3(0.10,2.36,2.6),"#43555f",true)
+	_box(Vector3(bx+0.35,by+0.48,288),Vector3(0.55,0.14,2.1),"#655645")
+	_box(Vector3(bx-0.7,by+1.2,290.0),Vector3(0.10,2.4,0.10),"#676d70")
+	_box(Vector3(bx-0.7,by+2.25,290.0),Vector3(0.12,0.48,0.55),"#36594e")
+	_sign_text("BUS",Vector3(bx-0.78,by+2.25,290),-PI*0.5,0.006)
+	# Register lamps in the existing nearest-light budget and day/night cycle.
+	for z in [270.0,282.0,294.0]:
+		var x := north_valley_road_x(z)+4.8
+		var ground := north_valley_height(x,z)
+		_box(Vector3(x,ground+2.0,z),Vector3(0.14,4.0,0.14),"#4c5051",true)
+		_box(Vector3(x-0.65,ground+3.95,z),Vector3(1.4,0.16,0.22),"#727779")
+		_box(Vector3(x-1.25,ground+3.82,z),Vector3(0.45,0.12,0.40),"#ded7c3")
+		world.world_clock.register_lamp(Vector3(x-1.25,ground+3.74,z))
+		valley_lamp_count += 1
+
+func _build_valley_life_details() -> void:
+	# Two roadside benches and two bins, outside the walking and vehicle routes.
+	for z in [280.0,292.0]:
+		var x := north_valley_road_x(z)+7.3
+		var y := north_valley_height(x,z)
+		_box(Vector3(x,y+0.46,z),Vector3(0.55,0.12,2.1),"#655645")
+		_box(Vector3(x+0.27,y+0.80,z),Vector3(0.10,0.52,2.1),"#655645")
+		for dz in [-0.75,0.75]:
+			_box(Vector3(x,y+0.20,z+dz),Vector3(0.40,0.40,0.12),"#676d70")
+		_box(Vector3(x,y+0.40,z+1.7),Vector3(0.48,0.80,0.48),"#36594e",true)
+		_box(Vector3(x,y+0.85,z+1.7),Vector3(0.52,0.10,0.52),"#454b4d")
+		valley_street_detail_count += 2
+	valley_bird = AudioStreamPlayer3D.new()
+	valley_bird.name = "ValleyBirdAmbience"
+	valley_bird.stream = _make_ridge_bird_sound()
+	valley_bird.max_distance = 23.0
+	valley_bird.unit_size = 3.0
+	valley_bird.volume_db = -25.0
+	add_child(valley_bird)
+
+func _build_valley_landscape_details() -> void:
+	# Hand-placed groves outside the settlement pads, paths and road.
+	var sites: Array[Vector2] = [Vector2(-93,248),Vector2(-93,255),Vector2(-93,262),Vector2(-86,249),Vector2(-86,257),Vector2(-86,265),Vector2(-131,250),Vector2(-132,257),Vector2(-133,264),Vector2(-135,303),Vector2(-135,309),Vector2(-135,315)]
+	var random := RandomNumberGenerator.new()
+	random.seed = 76076
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	trunks.instance_count = sites.size()
+	crowns.instance_count = sites.size()
+	for i in range(sites.size()):
+		var site: Vector2 = sites[i]
+		var at := Vector3(site.x,north_valley_height(site.x,site.y),site.y)
+		var h := random.randf_range(4.5,7.2)
+		var width := h*0.07
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(width,h*0.85,width)),at+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(h*0.55,h*0.80,h*0.55)),at+Vector3.UP*h*0.64))
+		var body := StaticBody3D.new()
+		body.position = at+Vector3.UP*h*0.425
+		var collider := CollisionShape3D.new()
+		var shape := CylinderShape3D.new()
+		shape.radius = width*0.5
+		shape.height = h*0.85
+		collider.shape = shape
+		body.add_child(collider)
+		add_child(body)
+	for spec in [["ValleyTrunks",trunks],["ValleyCrowns",crowns]]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = spec[0]
+		batch.multimesh = spec[1]
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	valley_tree_count = sites.size()
+	# Wall-mounted technical equipment, leaving the western entrance and central aisle clear.
+	var y := NORTH_STATION_LEVEL
+	var rack := _box(Vector3(-101.0,y+1.05,258.2),Vector3(0.9,2.1,1.3),"#454b4d",true)
+	rack.name = "ValleyStationRack"
+	for h in [0.55,0.9,1.25,1.6]:
+		_box(Vector3(-101.47,y+h,258.2),Vector3(0.05,0.23,1.12),"#676d70")
+		_box(Vector3(-101.51,y+h,258.54),Vector3(0.03,0.07,0.08),"#967846")
+	var workbench := _box(Vector3(-106,y+0.93,256.75),Vector3(2.4,0.12,0.85),"#655645",true)
+	workbench.name = "ValleyStationWorkbench"
+	for x in [-106.95,-105.05]:
+		_box(Vector3(x,y+0.43,256.75),Vector3(0.12,0.86,0.63),"#676d70",true)
+	_box(Vector3(-106.3,y+1.18,256.75),Vector3(0.65,0.37,0.48),"#676d70")
+	var display := _box(NORTH_STATION_CONSOLE,Vector3(0.48,0.19,0.035),"#454b4d")
+	display.name = "ValleyStationSignalDisplay"
+	north_station_indicator = StandardMaterial3D.new()
+	north_station_indicator.emission_enabled = true
+	display.material_override = north_station_indicator
+	_update_north_station_indicator()
+	var vent := _box(Vector3(-100.15,y+2.35,261),Vector3(0.08,0.42,1.35),"#454b4d")
+	vent.name = "ValleyStationVent"
+	for z in [260.5,260.75,261.0,261.25,261.5]:
+		_box(Vector3(-100.21,y+2.35,z),Vector3(0.04,0.30,0.06),"#727779")
+	valley_station_detail_count = 3
+
+func _update_north_station_indicator() -> void:
+	if is_instance_valid(north_station_indicator):
+		var color := Color("#82d3ad") if north_station_found else Color("#b36d39")
+		north_station_indicator.albedo_color = color
+		north_station_indicator.emission = color
+		north_station_indicator.emission_energy_multiplier = 0.65
+
+func can_inspect_north_station(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and west_archive_found and NORTH_STATION_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-NORTH_STATION_LEVEL)<0.6 and point.distance_to(NORTH_STATION_CONSOLE)<1.9
+
+func inspect_north_station(point: Vector3,on_foot: bool) -> bool:
+	if not can_inspect_north_station(point,on_foot):
+		return false
+	north_station_found = true
+	north_station_remaining = 15.0
+	_update_north_station_indicator()
+	return true
+
+func _update_valley_bird(delta: float,point: Vector3,on_foot: bool) -> void:
+	if not is_instance_valid(valley_bird):
+		return
+	if not on_foot or not NORTH_VALLEY_SITE.has_point(Vector2(point.x,point.z)) or world.world_clock.daylight<0.25:
+		if valley_bird.playing:
+			valley_bird.stop()
+		valley_bird_timer = 6.0
+		return
+	valley_bird_timer -= maxf(delta,0.0)
+	if valley_bird_timer<=0.0:
+		valley_bird.position = Vector3(clampf(point.x+8.0,-136.0,-84.0),point.y+4.0,clampf(point.z+5.0,244.0,316.0))
+		valley_bird.play()
+		valley_bird_timer = 12.0
 
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.
@@ -3423,6 +6361,22 @@ func journal_entries() -> Array[String]:
 		entries.append(OBSERVATORY_RECORD_TEXT)
 	if west_relay_found:
 		entries.append(WEST_RELAY_TEXT)
+	if west_archive_found:
+		entries.append(WEST_ARCHIVE_TEXT)
+	if north_station_found:
+		entries.append(NORTH_STATION_TEXT)
+	if greywater_signal_found:
+		entries.append(GREYWATER_SIGNAL_TEXT)
+	if blackpine_transmission_found:
+		entries.append(BLACKPINE_TRANSMISSION_TEXT)
+	if ashfall_archive_found:
+		entries.append(ASHFALL_ARCHIVE_TEXT)
+	if cinder_cargo_found:
+		entries.append(CINDER_CARGO_TEXT)
+	if emberwatch_transmission_found:
+		entries.append(EMBERWATCH_TRANSMISSION_TEXT)
+	if meridian_activated:
+		entries.append(MERIDIAN_RETURN_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:
@@ -3501,4 +6455,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=322.0 and p.z<=398.0)
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=-318.0 and p.z<=398.0)

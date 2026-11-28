@@ -51,11 +51,15 @@ func apply(world) -> void:
 	world.world_clock.active_lamp_budget = [3,5,8][quality]
 	world.world_clock._update_lamp_budget()
 	world.world_clock.set_cloud_quality(quality)
+	world.world_clock.set_atmosphere_quality(quality)
 	var grass := world.landscape.get_node("VergeGrass") as MultiMeshInstance3D
 	grass.multimesh.visible_instance_count = [120,280,480][quality]
 	world.landscape.set_horizon_quality(quality)
 	world.landscape.set_woodland_quality(quality)
+	world.landscape.set_local_detail_quality(quality)
 	world.country.set_nature_quality(quality)
+	world.country.set_visual_detail_quality(quality)
+	world.set_surface_quality(quality)
 	world.car.set_spray_quality(quality)
 	world.weather.rain.amount = [100,200,320][quality]
 	world.weather.snow.amount = [60,120,180][quality]

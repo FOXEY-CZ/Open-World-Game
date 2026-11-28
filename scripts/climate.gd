@@ -55,7 +55,7 @@ func refresh() -> void:
 	clock.set_seasonal_sun(12.0+seasonal_sun*3.5,49.0+seasonal_sun*21.0)
 	landscape.set_climate_palette(leaf_color,evergreen_color,grass_color)
 	for material in materials.values():
-		if material is ShaderMaterial and int(material.get_shader_parameter("surface_kind"))==1:
+		if material is ShaderMaterial and int(material.get_shader_parameter("surface_kind")) in [1,9]:
 			material.set_shader_parameter("climate_grass_color",grass_color)
 			material.set_shader_parameter("climate_grass_amount",0.48)
 

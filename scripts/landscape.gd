@@ -7,6 +7,7 @@ const FoliageShader = preload("res://shaders/foliage.gdshader")
 const BarkShader = preload("res://shaders/tree_bark.gdshader")
 var foliage_materials: Array[ShaderMaterial] = []
 var foliage_kinds: Dictionary = {}
+var foliage_quality := 2
 var snow_cover := 0.0
 var grass_count := 0
 var horizon_tree_count := 0
@@ -42,7 +43,7 @@ func _ready() -> void:
 
 func _hill_height(x: float, z: float) -> float:
 	var outside := Vector2(maxf(absf(x)-85.0,0.0),maxf(maxf(-z-55.0,z-405.0),0.0)).length()
-	var west_outside := Vector2(maxf(maxf(-x-145.0,x+75.0),0.0),maxf(maxf(315.0-z,z-405.0),0.0)).length()
+	var west_outside := Vector2(maxf(maxf(-x-145.0,x+75.0),0.0),maxf(maxf(-325.0-z,z-405.0),0.0)).length()
 	outside = minf(outside,west_outside)
 	var edge := smoothstep(5.0, 55.0, outside)
 	var distant := smoothstep(25.0,95.0,outside)
@@ -60,7 +61,7 @@ func _make_hills() -> void:
 	for x in range(-340, 340, 10):
 		for z in range(-340, 500, 10):
 			# Leave the shallow pond basin unobstructed by backdrop triangles.
-			if Rect2(x,z,10,10).intersects(Rect2(44,119,14,14)) or Rect2(x,z,10,10).intersects(Rect2(-16,176,10,18)) or Rect2(x,z,10,10).intersects(Rect2(-6,186,16,8)) or Rect2(x,z,10,10).intersects(Rect2(44,294,10,20)) or Rect2(x,z,10,10).intersects(Rect2(54,304,16,10)) or Rect2(x,z,10,10).intersects(Rect2(62,294,8,10)) or Rect2(x,z,10,10).intersects(Rect2(60,282,10,12)):
+			if Rect2(x,z,10,10).intersects(Rect2(-140,-320,60,560)) or Rect2(x,z,10,10).intersects(Rect2(44,119,14,14)) or Rect2(x,z,10,10).intersects(Rect2(-16,176,10,18)) or Rect2(x,z,10,10).intersects(Rect2(-6,186,16,8)) or Rect2(x,z,10,10).intersects(Rect2(44,294,10,20)) or Rect2(x,z,10,10).intersects(Rect2(54,304,16,10)) or Rect2(x,z,10,10).intersects(Rect2(62,294,8,10)) or Rect2(x,z,10,10).intersects(Rect2(60,282,10,12)):
 				continue
 			var a := Vector3(x, _hill_height(x, z), z)
 			var b := Vector3(x + 10, _hill_height(x + 10, z), z)
@@ -77,6 +78,18 @@ func _make_hills() -> void:
 	hills.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(hills)
 
+# Sample the same diagonal and 10 m grid as the rendered backdrop mesh.
+func _backdrop_ground_height(x: float,z: float) -> float:
+	var gx := floorf(x/10.0)*10.0
+	var gz := floorf(z/10.0)*10.0
+	var u := (x-gx)/10.0
+	var v := (z-gz)/10.0
+	var b := _hill_height(gx+10.0,gz)
+	var c := _hill_height(gx,gz+10.0)
+	if u+v<=1.0:
+		return _hill_height(gx,gz)*(1.0-u-v)+b*u+c*v
+	return b*(1.0-v)+c*(1.0-u)+_hill_height(gx+10.0,gz+10.0)*(u+v-1.0)
+
 func _build_horizon_forest() -> void:
 	# Two inexpensive silhouette batches, outside all playable areas.
 	# Each quality prefix samples all four edges and all three forest rows.
@@ -91,16 +104,19 @@ func _build_horizon_forest() -> void:
 			var side := i%4
 			var row := floori(float(i)/4.0)%3
 			var column := (floori(float(i)/12.0)*7)%10
-			var along := -85.0+column*19.0+random.randf_range(-4.0,4.0)+kind*5.0
-			along += 5.0*sin(float(column)*2.1+float(row)*0.8+kind)
+			var jitter := random.randf_range(-4.0,4.0)+kind*5.0+5.0*sin(float(column)*2.1+float(row)*0.8+kind)
+			var across := -140.0+column*24.0+jitter
 			var distance := 19.0+float(row)*17.0+random.randf_range(0.0,9.0)+5.0*sin(float(column)*1.3+float(side))
 			var p := Vector3.ZERO
+			# The world is now L-shaped, with a much longer western arm.
 			match side:
-				0: p = Vector3(85.0+distance,0,along+40.0)
-				1: p = Vector3(-85.0-distance,0,along+40.0)
-				2: p = Vector3(along,0,405.0+distance)
-				3: p = Vector3(along,0,-55.0-distance)
-			p.y = _hill_height(p.x,p.z)
+				0: p = Vector3(85.0+distance,0,-50.0+column*49.0+jitter)
+				1: p = Vector3(-145.0-distance,0,-320.0+column*78.0+jitter)
+				2: p = Vector3(across,0,405.0+distance)
+				3:
+					var edge := -325.0 if across< -66.0 else -55.0
+					p = Vector3(across,0,edge-distance)
+			p.y = _backdrop_ground_height(p.x,p.z)-0.06
 			var h := random.randf_range(7.0,12.0)*(0.86+0.20*sin(float(column)*1.8+row))
 			var width := h*(0.46 if kind==0 else 0.65)
 			var basis := Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(width,h,width))
@@ -172,6 +188,7 @@ func _mesh(key: String) -> PrimitiveMesh:
 			var bark := ShaderMaterial.new()
 			bark.shader = BarkShader
 			bark.set_shader_parameter("bark_color",color)
+			bark.set_shader_parameter("bark_quality",foliage_quality)
 			mesh.material = bark
 		else:
 			mesh.material = foliage_material(color,false,"evergreen" if key=="pine" else "leaf")
@@ -223,6 +240,15 @@ func _tree(p: Vector3, h: float, style: int, solid: bool) -> void:
 				var rotation := Basis(Quaternion(Vector3.UP,delta.normalized()))
 				_part("limb",(start+end)*0.5,Vector3(h*0.040,length,h*0.040),rotation,false)
 
+func _crown_vertex_tint(point: Vector3) -> Color:
+	# Shaded crown interior and lighter tips; stable across shared vertices.
+	var radial := Vector2(point.x,point.z).length()
+	var exposed := smoothstep(0.06,0.46,radial)
+	var upper := smoothstep(-0.45,0.48,point.y)
+	var mottling := 0.035*sin(point.x*29.0+point.z*21.0+point.y*13.0)
+	var tone := clampf(0.73+0.14*exposed+0.10*upper+mottling,0.65,1.0)
+	return Color(tone,tone,tone,1.0)
+
 func _near_crown_mesh(key: String) -> ArrayMesh:
 	# Irregular branch clusters instead of smooth spheres or simple cones.
 	# Keep the existing unit bounds and foliage materials.
@@ -253,9 +279,11 @@ func _near_crown_mesh(key: String) -> ArrayMesh:
 			var next := (side+1)%14
 			if profile[row].y>0.0:
 				for vertex in [rings[row][side],rings[row][next],rings[row+1][side]]:
+					surface.set_color(_crown_vertex_tint(vertex))
 					surface.add_vertex(vertex)
 			if profile[row+1].y>0.0:
 				for vertex in [rings[row][next],rings[row+1][next],rings[row+1][side]]:
+					surface.set_color(_crown_vertex_tint(vertex))
 					surface.add_vertex(vertex)
 	surface.generate_normals()
 	surface.index()
@@ -282,7 +310,9 @@ func foliage_material(color: Color, grass: bool = false, kind: String = "leaf") 
 	var mat := ShaderMaterial.new()
 	mat.shader = FoliageShader
 	mat.set_shader_parameter("foliage_color",color)
+	mat.set_shader_parameter("foliage_quality",foliage_quality)
 	mat.set_shader_parameter("rooted_grass",grass)
+	mat.set_shader_parameter("instance_variation",0.14 if grass else (0.06 if kind=="evergreen" else 0.10))
 	mat.set_shader_parameter("needle_foliage",kind=="evergreen")
 	mat.set_shader_parameter("seasonal_tint",seasonal_tint)
 	mat.set_shader_parameter("wind_vector",foliage_wind)
@@ -513,6 +543,12 @@ func set_canopy_light(daylight: float) -> void:
 
 func set_woodland_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
+	foliage_quality = q
+	if meshes.has("bark"):
+		var bark := meshes["bark"].material as ShaderMaterial
+		bark.set_shader_parameter("bark_quality",q)
+	for mat in foliage_materials:
+		mat.set_shader_parameter("foliage_quality",q)
 	var names := ["WoodlandRoots","WoodlandDeadwood","WoodlandFerns","WoodlandStumps","WoodlandMushrooms","CanopyTwigs","CanopyLeafSprays"]
 	var budgets := [[48,96,144],[16,32,48],[48,96,144],[8,16,24],[48,96,144],[0,144,288],[0,144,288]]
 	for i in range(names.size()):
@@ -521,6 +557,26 @@ func set_woodland_quality(quality: int) -> void:
 			node.multimesh.visible_instance_count = budgets[i][q]
 			if names[i]=="CanopyLeafSprays":
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q==2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+# Local MultiMesh batches span both town edges (about 160 x 100 m).
+# Use conservative centre-based distances, with hysteresis instead of
+# alpha fading (also suitable for the Compatibility renderer).
+# Keep the major tree silhouettes, terrain and all colliders untouched.
+func set_local_detail_quality(quality: int) -> void:
+	var q := clampi(quality,0,2)
+	var names := ["VergeGrass","WoodlandRoots","WoodlandDeadwood","WoodlandFerns","WoodlandStumps","WoodlandMushrooms","CanopyTwigs","CanopyLeafSprays"]
+	for node_name in names:
+		var node := get_node_or_null(node_name) as MultiMeshInstance3D
+		if node == null:
+			continue
+		var distances := [145.0,185.0,0.0]
+		if node_name == "VergeGrass":
+			distances = [135.0,175.0,0.0]
+		elif node_name.begins_with("Canopy"):
+			distances = [165.0,205.0,0.0]
+		node.visibility_range_end = distances[q]
+		node.visibility_range_end_margin = 12.0 if q<2 else 0.0
+		node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 
 func set_climate_palette(leaf: Color, evergreen: Color, grass: Color) -> void:
 	for mat in foliage_materials:

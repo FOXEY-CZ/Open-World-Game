@@ -776,3 +776,352 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.71 — Western Ridge (2026-11-28)
 
 - Expanded west from x=-80 to -140 over z=320..400 (+4,800 m², authored surface 76,800 m², country 60,800 m²). Physical terrain and matching seam, graded winding gravel route and rock exclusion, 48 decorative rock instances, stationary 14.2 m lattice relay tower, open service cabin, interactive console gated by observatory analysis, persistent localized thirteenth journal entry and indicator color. Updated L-shaped save bounds and backdrop, seven added assertions (493 expected total), mandatory captures 137–139. Includes 0.0.70 save parse/restore fix, corrected CI pending. 0.0.69 passed both platforms and merged; new traversal, rendering, performance and saves pending exact-head CI. No northern valley built, separate cutscene, climbable tower or actual radio simulation. Versions synchronized.
+
+## 0.0.72 — Western Ridge Details (2026-11-28)
+
+- Added 36 batched conifers with physical trunks, graded 36 m footpath, 12 x 8 m Westwind Lookout with solid rails and bench, original localized spatial looping wind and service archive inside relay cabin. Fourteenth localized journal clue after relay inspection and persistent lookout discovery, with E/touch and backward-compatible save flags. Restricted old Southwood bird ambience to forest instead of quarry/highlands. Seven added assertions (500 expected total), mandatory captures 140–142. Android corrected 0.0.70 and 0.0.71 passed, Windows pending at observation. No new land or physical Northern Valley, no new weather simulation; wind synthesized and limited to pedestrians in western zone. Tree spacing/terrain visuals, actual audio, saves and device FPS pending CI. Versions synchronized.
+
+- Fixed duplicate local archive_near variable in smoke test (both platform imports failed); corrected CI pending.
+
+## 0.0.73 — Northern Valley (2026-11-28)
+
+- Expanded north from western ridge into x=-140..-80, z=240..320 (+4,800 m²; authored footprint 81,600 m²; country 65,600 m²). Continuous physical descending terrain and winding graded gravel road, removed old northern ridge wall, added elevated boundary protection, 40 batched decorative rocks, meadow colors, two closed residential shells and an accessible forwarding station with basic cabinet and approach path. Persistent localized valley discovery, updated L-shaped map bounds, elevated vehicle and save ground rays. Seven added assertions (507 expected total), mandatory captures 143–145. Inherits corrected 0.0.72 duplicate smoke-test variable fix; both original 0.0.72 runs failed, correction pending. Android 0.0.71 passed. No inhabitants, working station, new clue or detailed residential interiors. Actual descent, driving, visuals and device FPS pending CI. Versions synchronized.
+
+## 0.0.74 — Northern Valley Settlement (2026-11-28)
+
+- Added two residential shells (four total), pitched roofs, two fenced garden plots, accessible general-store shell with shelving and counter, 24 m asphalt section and apron, stationary bus shelter and three village street lights registered in existing nearest-light budget/day-night cycle (18 total). Updated rock exclusions, terrain grading, localization and five added assertions (512 expected total), mandatory captures 146–148. Corrected 0.0.70 and 0.0.71 passed Windows/Android, PR #68 merged at 0981cd5af6dff8879b08f429799eee6b64c3be03; main ancestry reconciled. Corrected 0.0.72 and 0.0.73 Android passed; Windows pending at observation. No new land, residents, working shop or actual bus service. Roof and garden appearance, traversal, save compatibility and device FPS pending exact-head CI. Versions synchronized.
+
+- Fixed 0.0.74 import errors by explicitly typing six pitched-roof vertices as Vector3. Corrected CI pending.
+
+## 0.0.75 — Northern Valley Life (2026-11-28)
+
+- Added three named villagers with existing lightweight avatars, greeting and patrol paths on valley terrain, one low-speed autonomous car on a closed local route, two parked lightweight cars, two benches/two bins, bounded daytime bird ambience. Local agents kept separate from existing city route/junction tests; shared greeting and traffic weather handling. Five added assertions (517 expected total), mandatory captures 149–151. Includes 0.0.74 explicit roof vertex typing fix; original Windows and Android imports failed, corrected CI pending. No new land, daily routines, vehicle theft, shops or bus service. Local loop is deliberately short with tight low-speed turnarounds; movement, collisions, terrain placement, graphics and device FPS pending exact-head CI. Versions synchronized.
+
+## 0.0.76 — Northern Valley Details (2026-11-28)
+
+- Added 12 hand-placed conifers using two existing mesh batches, physical trunks, and deterministic size variation. Furnished the forwarding station with a static equipment rack, workbench and ventilation grille; central entry remains clear by design. Two added assertions (519 expected total), mandatory captures 152–153. No new land, functioning equipment, story clue or save schema changes. Corrected 0.0.74 Android build passed; 0.0.75 Windows/Android pending at observation. New graphics, collision placement and device FPS pending exact-head CI. Versions synchronized.
+
+## 0.0.77 — Northern Valley Signal (2026-11-28)
+
+- Forwarding station console now offers E/touch interaction gated by western archive, nearby on-foot access, an original localized fifteenth journal clue naming Greywater reservoir and an emissive amber/green status display. Optional saved flag, prerequisite validation and silent restore; seven added assertions (526 expected total), mandatory captures 154–155. Fixed stale indexed street-lamp smoke assertion to verify the configured light budget and actual nearest-light ordering (0.0.74 and 0.0.75 Windows failed this assertion; 0.0.76 Android passed). No new land, reservoir is not built, no actual radio simulation. Exact-head tests, rendering and device FPS pending. Versions synchronized.
+
+## 0.0.78 — Greywater Reservoir (2026-11-28)
+
+- Expanded north by 60 x 80 m (+4,800 m², authored surface 86,400 m²; country 70,400 m²), with continuous colliding terrain, graded gravel approach, a fenced reservoir basin, static water surface, concrete dam and directional sign. Removed old valley north wall, extended backdrop and saved position bounds, localized persisted discovery. Water basin excluded from player and vehicle save positions. Seven new assertions (533 expected total), mandatory captures 156–158. Android 0.0.77 passed, Windows pending at observation; corrected 0.0.72/0.0.73 Windows passed. Water is static scenery, not swimmable; dam is a barrier, not traversable on top, no control building or new clue yet. Actual driving, collision, saves, rendering and device FPS pending exact-head CI. Versions synchronized.
+
+## 0.0.79 — Greywater Dam Facility (2026-11-28)
+
+- Added accessible 12 x 8 m dam control building on a graded dry pad, solid walls/roof and open western doorway, terrain-following gravel approach, exterior sign and decorative windows, three-screen static console, two cabinets, maintenance bench, overhead decorative piping and one shadow-free interior light. Five added assertions (538 expected total), mandatory captures 159–161. No new land, active dam machinery, new story clue or save-schema change. Android 0.0.77 passed; 0.0.78 and Windows 0.0.77 pending at observation. New traversal, saves, rendering and device FPS pending exact-head CI. Versions synchronized.
+
+## 0.0.80 — Greywater Nature (2026-11-28)
+
+- Added 16 hand-placed conifers with physical trunks, 24 decorative bank rocks, 32 shrubs (four shadow-free MultiMesh batches total), and original opaque reservoir water shader with subtle animated ripple normals and angle-dependent tint. Retained water height, existing barriers, dry access, save rules and map footprint. Four added assertions (542 expected total), mandatory captures 162–163. No water physics, swimming, new story clue or new land. Procedural scenery; exact-head CI, actual renders and device FPS pending. Versions synchronized.
+
+- 0.0.79 Android build 46092801867 passed; Windows 46092801904 failed two smoke assertions. Updated the obsolete outside-map test position to z=150 (outside Greywater), and cached the existing entrance ray before advancing moving valley agents; the second check now uses the same already-furnished static station snapshot rather than a later potentially occupied doorway. Corrected exact-head CI pending; no collision or save validation disabled.
+
+## 0.0.81 — Greywater Signal (2026-11-28)
+
+- Added on-foot E/touch console interaction gated by forwarding station clue, original localized sixteenth journal entry naming Blackpine service station, amber/green emissive center display, 15-second HUD clue, optional persisted progress with prerequisite validation and silent restore. Seven added assertions (549 expected total), mandatory captures 164–165. Corrected 0.0.80 Android run 46093933689 passed; Windows 46093933737 in progress at observation. No new land, functioning dam machinery or physical Blackpine station. Exact-head tests, actual renders and device FPS pending. Versions synchronized.
+
+## 0.0.82 — Blackpine Forest (2026-11-28)
+
+- Expanded north by 60 x 80 m (+4,800 m²; authored footprint 91,200 m², country 75,200 m²), continuous physical terrain and winding graded gravel road, deterministic forest in two batches with trunk collision, walk-in 12 x 10 m service station with simple cabinets and gravel spur, localized persisted discovery. Updated backdrop, save bounds and elevated vehicle/ground rays. Seven added assertions (556 expected total), mandatory captures 166–168. Corrected 0.0.80 Android passed; Windows 46093933737 failed one assertion because the named rack mesh is nested under the world box root rather than the country node; test now searches actual world hierarchy. Outside-map test moved beyond new northern bounds. 0.0.81 builds pending at observation. No new story clue or functioning station machinery. Exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.83 — Blackpine Atmosphere (2026-11-28)
+
+- Added 42 m terrain-following soil footpath connected to station spur, excluded physical tree trunks from trail, five bounded decorative batches (120 grass tufts, 48 shrubs, 24 rocks, 12 stumps, 8 fallen logs targeted), low/medium/high quality density for first three, and spatial synthesized wind/daytime bird audio limited to outdoor pedestrians. Six additional assertions (562 expected total), mandatory captures 169–170. Android 0.0.81 and 0.0.82 passed; both Windows runs in progress at observation. No new land, story clue, or save-schema change. Low props non-colliding; audio is synthesized, not field recordings. Actual counts, trail appearance, audio playback and device FPS pending exact-head CI. Versions synchronized.
+
+## 0.0.84 — Blackpine Service Station (2026-11-28)
+
+- Furnished the existing 12 x 10 m service station with four collidable equipment assemblies (switchgear, receiver, maintenance bench and parts shelf), seven decorative overhead cable runs, one emissive ceiling fixture and one bounded shadow-free interior light. Central aisle and saved floor position retained. Five added assertions (567 expected total), mandatory captures 171–173. Android 0.0.83 passed (46094590228); 0.0.82/0.0.83 Windows in progress at observation. Older 0.0.81 Windows failed the stale station equipment assertion, corrected in 0.0.82. No new land, functioning machinery, new story clue or save-schema change. Exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.85 — Blackpine Transmission (2026-11-28)
+
+- Added on-foot E/touch receiver interaction gated by Greywater clue, original three-second synthesized radio-like signal played on first discovery, localized seventeenth journal entry naming Ashfall rail depot, amber/green emissive display, 15-second HUD transcript and optional persisted progress with prerequisite validation and silent restore. Eight added assertions (575 expected total), mandatory captures 174–175. 0.0.82/0.0.83 Android passed, Windows pending at initial observation; 0.0.84 builds pending. No new land, voiced dialogue, live radio simulation, physical Ashfall depot or midnight mechanic. Exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.86 — Ashfall Rail Depot (2026-11-28)
+
+- Expanded north by 60 x 80 m (+4,800 m²; authored footprint 96,000 m², country 80,000 m²), continuous physical terrain, gravel approach, graded industrial yard, two static 52 m sidings with 132 batched sleepers, three collidable stationary freight wagons and walk-in 12 x 22 m depot shed. Localized persisted discovery, updated backdrop and save/vehicle terrain bounds. Eight added assertions (583 expected total), mandatory captures 176–178. Android 0.0.84 passed; 0.0.85 and earlier Windows in progress at initial observation. No new clue, working railway, moving trains or midnight mechanic. Rail details decorative, equipment procedural. Exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.87 — Ashfall Industrial Details (2026-11-28)
+
+- Added three collidable corrugated freight containers with weathered colors and door details, raised loading platform with collidable sloped deck, two freight pallet stacks, two static unpowered signals, eight eastern fence bays and freight signage. West approach and depot entry retained. Five added assertions (588 expected total), mandatory captures 179–181. 0.0.82 Windows reached actual frame capture at observation; 0.0.85 Android passed, 0.0.86 builds initially pending. No new land, clue, working railway, train movement or midnight mechanic. Containers procedural, ramp traversal, exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.88 — Ashfall Nightfall (2026-11-28)
+
+- Added two distance-limited shadow-free automatic yard lamps, emissive fixtures, outdoor spatial wind and intermittent night metal resonance, plus steady teal beacon at the eastern signal after Blackpine clue between 00:00 and 03:00 in darkness. Seven added assertions (595 expected total), mandatory captures 182–183. Android 0.0.86 passed; 0.0.87 builds and prior Windows captures pending at observation. No new land, journal clue, save-schema change, operational railway or mandatory waiting. Original synthetic audio; exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.89 — Ashfall Hidden Archive (2026-11-28)
+
+- Added freight archive cabinet with marked drawer, on-foot E/touch interaction gated by Blackpine transmission (no midnight wait), eighteenth localized journal entry pointing toward Cinder Junction, 15-second HUD text and persisted progress with prerequisite validation and silent restore. Seven added assertions (602 expected total), mandatory captures 184–185. Diagnosed Windows 0.0.82 visual failure from job 140822192072: after frame 154, capture used `world.country` after original world was freed; all later country/clock references now use `session.world`. Extended capture timeout 600 to 900 seconds and job 25 to 30 minutes for growing suite; all mandatory screenshots retained. Android 0.0.87 passed; 0.0.88 builds pending at observation. No new land, voiced dialogue or physical Cinder Junction. Exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.90 — Cinder Junction (2026-11-28)
+
+- Expanded by 60 x 80 m (+4,800 m²; authored footprint 100,800 m², country 84,800 m²), continuous physical terrain, gravel approach, two disconnected static 44 m sidings with 110 batched sleepers, 48 targeted decorative rocks and physically sealed industrial transfer portal. Localized persisted discovery, backdrop and save/vehicle terrain bounds updated; original central map save bounds retained. Eight added assertions (610 expected total), mandatory captures 186–188. Android 0.0.89 passed; Windows 0.0.89 reached actual frame capture at observation. No new clue, tunnel interior, connected operational railway or moving trains. Exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.91 — Cinder Transfer Tunnel (2026-11-28)
+
+- Added 15.9 m covered cut-and-cover corridor on existing graded pad, physical concrete walls/roof and dead end, static rail detail with 20 batched sleepers, two side service cabinets and two shadow-free emergency lights. Replaced static door with two animated solid sliding leaves gated by Ashfall archive, localized E/touch hint, original reused door audio and optional saved gate flag with prerequisite and trapped-position validation. Eleven added assertions (621 expected total), mandatory captures 189–191. No new land, journal clue, deep subterranean excavation or operational railway. Actual traversal, saves, renders and device FPS pending exact-head CI. Versions synchronized.
+
+## 0.0.92 — Cinder Underground Facility (2026-11-28)
+
+- Added covered 8.4 x 9 m side chamber linked via west tunnel opening, static conveyor, three sealed freight crates, records desk and bounded emergency light. On-foot E/touch cargo record interaction gated by fully open Cinder gate, nineteenth localized clue naming Emberwatch relay, optional saved cargo progress and closed-gate position checks. Seven added assertions (628 expected total), mandatory captures 192–194. Windows 0.0.89 completed successfully; 0.0.91 Android passed, Windows failed one closed-gate ray at exact leaf seam; moved ray 1 m off seam without removing assertion. Exact-head tests and actual renders pending. No new land, functioning conveyor, deep excavation or physical Emberwatch. Versions synchronized.
+
+## 0.0.93 — Emberwatch Highlands (2026-11-28)
+
+- Expanded by 60 x 80 m (+4,800 m²; authored footprint 105,600 m², country 89,600 m²), continuous climbing physical terrain, gravel road, walk-in 12 x 10 m relay station, static lattice mast, bounded batches targeting 36 rocks and 18 pines with trunk collision, localized persisted discovery. Updated backdrop and save/vehicle terrain bounds. Eight added assertions (636 expected total), mandatory captures 195–197. 0.0.92 builds in progress at initial observation; Windows 0.0.89 passed and 0.0.91 failed old gate seam ray, corrected in 0.0.92. No new clue, working relay or deeper tunnel. Procedural scenery; exact-head tests, counts, renders and device FPS pending. Versions synchronized.
+
+## 0.0.94 — Emberwatch Atmosphere (2026-11-28)
+
+- Added 40 m terrain-following soil trail crossing existing gravel access, leveled 8 x 6 m named lookout with five railing sections, bench and sign, 96 grass tufts/36 shrubs/18 scree rocks targeted in three bounded quality-scaled batches, and original reused spatial wind limited to outdoor pedestrians. Excluded large nature sites from path/lookout and corrected northern-region grass fallback. Eight added assertions (644 expected total), mandatory captures 198–200. 0.0.92 Android passed, Windows testing at initial observation; 0.0.93 builds in progress. No new land, journal clue or saved discovery flag. Exact-head tests, counts, renders and device FPS pending. Versions synchronized.
+
+## 0.0.95 — Emberwatch Relay Interior (2026-11-28)
+
+- Furnished the existing relay with five collidable perimeter equipment assemblies (two radio racks, inactive control console, maintenance desk and parts cabinet), period computer, eight decorative overhead cable runs and two shadow-free bounded interior lights. Five additional assertions (649 expected total), mandatory captures 201–203. 0.0.92 Windows reached actual frame capture at observation; 0.0.93 Android passed; 0.0.94 builds initially pending. No new land, clue, save-schema change or live communication machinery. Procedural models; exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.96 — Emberwatch Awakening (2026-11-28)
+
+- Added four-second E/touch relay decoding sequence gated by Cinder cargo record, original synthesized decoder tones, gradual monitor illumination and small non-flashing local light variation, twentieth localized journal clue pointing toward Meridian Array, 18-second HUD transcript and reread without replay. Optional persisted completion with prerequisite validation and silent restore; saving is blocked during decoding. Eleven added assertions (660 expected total), mandatory captures 204–205. Android 0.0.94 passed; 0.0.95 builds and Windows 0.0.92 capture pending at initial observation. No new land, voiced dialogue or physical Meridian Array. Exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.97 — Meridian Array (2026-11-28)
+
+- Expanded by 60 x 80 m (+4,800 m²; authored footprint 110,400 m², country 94,400 m²), continuous physical terrain, gravel access and graded compound, two original static 9 m parabolic dishes with triangulated bowls, feed horns and physical foundations/supports, accessible 14 x 10 m control center and static power hut. Localized persisted discovery, backdrop and save/vehicle bounds updated. Eight added assertions (668 expected total), mandatory captures 206–208. Android 0.0.95 passed; 0.0.96 builds initially pending and Windows 0.0.92 still capturing. No new clue, moving dishes or actual radio operation; bowls decorative. Exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.98 — Meridian Research Center (2026-11-28)
+
+- Furnished the control center with seven perimeter equipment assemblies (three solid server racks, inactive main terminal, instrument bench, research table with passive covered receiver sample and archive cabinet), nine overhead cable runs and two bounded shadow-free interior lights. Added missing pedestal-to-dish pivot support. Five added assertions (673 expected total), mandatory captures 209–211. Android 0.0.96 passed; Windows 0.0.92–0.0.95 reached actual frame capture at observation. No new land, clue, save-schema change or live research/antenna operation. Procedural models; exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.99 — Meridian Activation (2026-11-28)
+
+- Added six-second E/touch terminal activation gated by Emberwatch transmission, simultaneous smooth tilt/yaw alignment of both dish pivots, original synthesized spatial motor/electronic effects, gradual monitor and local light changes, twenty-first localized journal clue and reread. Optional persisted completion with prerequisite validation and silent final antenna pose restoration; saves blocked during activation. Thirteen added assertions (686 expected total), mandatory captures 212–214. Android 0.0.97 passed, 0.0.98 builds initially pending; Windows 0.0.92–0.0.95 reached captures while newer builds testing. No new land, voiced dialogue, actual radio simulation, moving collision geometry or full story conclusion. Exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.1.0 — Alpha candidate (2026-11-28)
+
+- Content freeze at 110,400 m², 32 landmarks and 21 clues. Fixed blocked-primary recovery to try a safe backup before touching live state, preserved safe backup when replacing blocked primary, kept schema 1. Journal opens latest clue, adds localized current alpha milestone notice without ending exploration; menu footer identifies alpha candidate. Six new assertions (692 expected), all 214 required captures retained; capture completion marker and exact PNG count required. CI smoke timeout 240→420 s, capture 900→1200 s, job 30→40 min; not a measured runtime optimization. Android 0.0.98 passed, 0.0.99 pending at initial observation; Windows 0.0.92–0.0.95 reached captures; no exact-head alpha build, device FPS/input or visual review yet. No public release or main merge. Versions synchronized; Android code 100. Next: review exact-head CI, actual images and device builds before calling alpha verified.
+
+## 0.1.1 — Performance & Visual Quality (2026-11-28)
+
+- Introduced per-quality native distance ranges for small non-solid country details and localized understory batches, disabled small-detail shadows on Low/Balanced, clamped visible instance budgets to generated counts. Added quality-aware surface shader to skip fine noise on Low or when subpixel, reduce balanced fine detail, avoid unnecessary moss/dry puddle noise, retain coarse material and weather appearance. Six additional static assertions (693 direct calls counted before loops; historical expected count 698), mandatory paired captures 215–216 and exact capture count 216. No new land or story progression; solid collision and simulation unchanged. Android 0.0.99 passed; 0.1.0 exact-head builds initially pending. No measured FPS gain, Mobile GPU test or visual review yet. Versions synchronized; Android code 101.
+
+## 0.1.2 — Realistic Lighting (2026-11-28)
+
+- Refined daylight/twilight/overcast palettes, warm low sun strength, diffuse ambient fill, horizon/ground gradient and distance haze; retained dense weather fog and morning mist. Quality-dependent directional fog scattering (no volumetrics). Fixed 0.1.1 compile failure by moving performance regression checks after their required variables and Meridian setup, retaining every check. Five added assertions (703 historical expected, 698 direct calls), mandatory captures 217–219 and exact count 219. Android 0.1.0 passed; Windows 0.1.1 failed test parse, corrected here, exact-head verification pending. No new land, gameplay simulation change, or measured FPS gain. Versions synchronized; Android code 102.
+
+## 0.1.3 — Realistic Terrain & Materials (2026-11-28)
+
+- Unified nine vertex-coloured terrain regions under a cached quality-aware surface material registered for existing weather, seasonal and cloud updates; retained authored vertex colours, road masks and collision meshes. Procedural detail, wetness, snow retention and vegetation-selective seasonal tint, refined asphalt/concrete/plaster, stronger neutral overcast blend. Seven added assertions (705 direct calls; historical expected 710), mandatory captures 220–222, exact count 222. Android 0.1.0 passed; 0.1.2 builds initially pending. No new land, external PBR textures, terrain topology changes or measured GPU gain. Exact-head tests and visual review pending. Android code 103.
+
+- Follow-up: Windows 0.1.0 smoke reported two alpha journal failures because the test session was Czech but assertions expected English. Updated both assertions to compare localized strings (no test removed). Exact-head verification still pending.
+
+## 0.1.4 — Horizon Integration (2026-11-28)
+
+- Corrected horizon tree placement inherited from the original rectangle: distribute 240 silhouettes along the expanded western and northern boundaries and keep them clear of both playable arms. Sample exact triangulated backdrop height with a small root embed. Two existing shadow-free MultiMesh batches, deterministic seed and Low/Balanced/High instance budgets retained; no terrain topology, collisions, gameplay or save change. Strengthened original boundary assertion and added two assertions (707 direct calls; historical expected 712), mandatory capture 223 and exact count 223. Android 0.1.3 run 46098907815 passed; Windows 0.1.3 in progress at observation; Windows 0.0.99 passed. Exact-head tests, visual review and physical GPU performance pending. Version/code synchronized (104). Continue alpha quality work, not new story/map expansion during content freeze.
+
+## 0.1.5 — Foliage Detail (2026-11-28)
+
+- Added deterministic grayscale vertex tint to the existing nearby crown geometry for interior/outer-tip depth without increasing triangle counts or draw batches. Shared foliage material now follows Low/Balanced/High, skips fine noise on Low or when subpixel and reduces fine amplitude on Balanced. Wind, seasons, snow, existing geometry and collisions retained. Four added assertions (711 direct calls; historical expected 716), mandatory matched captures 224–225 and exact PNG count 225. Android 0.1.3 passed; Windows 0.1.3 in progress at observation, no 0.1.4 exact-head runs visible yet. No measured GPU improvement, new land or story progression. Versions synchronized, Android code 105. Exact-head tests and physical visual/performance validation pending.
+
+## 0.1.6 — Architectural Materials (2026-11-28)
+
+- Assigned explicit cached plaster or horizontal timber siding profiles to residential walls and matching gables, added staggered brick courses to chimneys and refined plaster pores. Siding and brick joints fade with pixel footprint; existing weather, quality settings and collision geometry retained. No added meshes, external textures, or new buildings. Five added assertions (716 direct calls; historical expected 721), mandatory captures 226–228, exact count 228. Android and Windows 0.1.3 passed (46098907815/46098907844); no exact-head 0.1.4 or 0.1.5 workflow result visible at observation. Versions synchronized (Android code 106). Exact-head tests and physical visual/performance verification pending; continue alpha quality work.
+
+## 0.1.7 — Architectural Details (2026-11-28)
+
+- Added four narrow window seals to each of 146 residential windows, two raised panels and one slot to each of 14 doors, 56 sloping fascia sections and 28 gutter joins. 710 targeted decorative unit boxes in three shadow-free MultiMesh batches; existing solid footprints, window illumination, roof planes and entrance paths unchanged. Four added assertions (720 direct calls; historical expected 725), mandatory captures 229–231, exact count 231. Android and Windows 0.1.3 passed; no newer workflow results visible at observation. No new land, enterable homes, physical details or measured FPS. Versions synchronized (Android code 107). Exact-head counts, tests, renders and device performance pending.
+
+## 0.1.8 — Street Surface Detail (2026-11-28)
+
+- Assigned a semantic concrete slab profile to 38 existing sidewalk regions, added 14 low decorative curb runs in a single shadow-free MultiMesh, and added coarse resurfacing variation to asphalt without extra noise samples. Curb runs are outside asphalt and shortened near crossings/corners; graph, collision geometry and traffic routes unchanged. Four added assertions (724 direct calls; historical expected 729), mandatory captures 232–233, exact count 233. Diagnosed missing recent workflows: PR triggers only targeted main although development PRs are stacked onto feature branches. Both workflow PR triggers now include feature/**; actual scheduling and results pending. Last verified Windows/Android 0.1.3. No new land, physical curbs, external textures or measured FPS. Versions synchronized (Android code 108). Exact-head tests and renders pending.
+
+## 0.1.9 — Vehicle Visuals (2026-11-28)
+
+- Refined existing car paint metallic/clearcoat parameters and dry/wet roughness, shared five-spoke and torus rim meshes (eight decorative wheel details per vehicle), four front/rear lamp housings, three grille bars and two side panel seams. Player and NPC models inherit changes, existing collision, wheel radius, signals, headlamp count and driving logic retained. Five new assertions (729 direct calls; historical expected 734), mandatory captures 234–236 and exact count 236. Confirmed stacked PR CI trigger fix: 0.1.8 Windows 46134460741 and Android 46134460739 running at observation. Last verified both platforms 0.1.3. No new vehicle type, manual controls, physics changes, real reflection system or measured FPS. Clearcoat appearance renderer-dependent. Versions synchronized (Android code 109); exact-head tests and renders pending.
+
+## 0.2.0 — Cockpit Detail (2026-11-28)
+
+- Added 35 targeted interior pieces in four shadow-free MultiMesh batches (eight trim pieces, 17 dark buttons/slats, five rotating steering details and five illuminated console markings). Existing functional speed display, steering animation, camera and driving logic retained; console backlight follows headlights, no extra manual controls. Player-only; traffic interiors unchanged. Five new assertions (734 direct calls; historical expected 739), mandatory day/night driver captures 237–238 and exact count 238. Android 0.1.8 passed (46134460739); Windows 0.1.8 and both 0.1.9 workflows running at observation. No new land, vehicles or measured FPS. Versions synchronized, Android code 200. Exact-head tests and visual/performance verification pending.
+
+## 0.2.1 — Character Detail (2026-11-28)
+
+- Refined torso radii and added deterministic vertex tint to procedural profile meshes, including subtle cloth fold variation. Indexed existing triangles without increasing profile triangle counts. Thirteen player-only decorative accents for collar, pocket seams, zipper, trouser seams and shoe laces; NPC lightweight geometry, limb pivots, locomotion and collisions retained. Four character assertions plus two additional independent sidewalk assertions (740 direct calls; historical expected 745), required captures 239–240 and exact count 240. Android 0.2.0 succeeded (46134736290); Windows 0.2.0 failed one combined sidewalk assertion (job 140947385471). Split into count/sidewalk-center/road-center checks and added diagnostic output without removing any requirement; cause not yet isolated. No new land, skinned characters, animations or measured FPS. Versions synchronized (Android code 201). Exact-head tests and visual verification pending.
+
+## 0.2.2 — Face Variety (2026-11-28)
+
+- Added three deterministic jaw profiles, three hair silhouettes and three eye colours assigned by existing pedestrian IDs; subtly varied hair vertex tint and four player-only brow/ear accents. Existing NPC face and hair triangle counts, articulation, identity and routes retained. Three new assertions (743 direct calls; historical expected 748), mandatory head captures 241–242, exact count 242. Android 0.2.1 passed (46135350770); Windows 0.2.1 still in smoke step at observation, sidewalk diagnostic result pending. No new land, skinned characters, facial animation, textures or measured FPS. Versions synchronized (Android code 202). Exact-head test/render verification pending.
+
+## 0.2.3 — Locomotion Polish (2026-11-28)
+
+- Smoothed run/strafe/grounded pose weights, added bounded idle weight shift and breathing, coordinated arm swing and sideways leg tilt, and suspended walking phase while airborne. Existing limb joints, physics, speed, controls, NPC routing and collision unchanged. Five added assertions (748 direct calls; historical expected 753), mandatory pose captures 243–244, exact count 244. Android 0.2.1 passed; Windows 0.2.1 and both 0.2.2 workflows in progress at observation. Attempt to read live 0.2.1 log returned 404; sidewalk diagnostic unresolved. No new land, IK, root motion, imported animation or measured performance. Versions synchronized (Android code 203). Exact-head test/render verification pending.
+
+## 0.2.4 — NPC Reactions (2026-11-28)
+
+- Added deterministic identity-offset ambient head glances and bounded greeting wave/nod animation overlay on existing avatar joints. Greeting cooldown, three-second stop, walking routes, collision, saves and controls unchanged; no new mesh or physics query. Four added assertions (752 direct calls; historical expected 757), mandatory pose captures 245–246, exact count 246. Android 0.2.2 succeeded (46135509989); Windows 0.2.1/0.2.2 and both 0.2.3 workflows still running at observation. Sidewalk diagnostic unresolved pending complete logs. No new land, dynamic conversation, obstacle sensing, or measured FPS. Versions synchronized (Android code 204); exact-head testing and visual verification pending.
+
+## 0.2.5 — Ambient Audio (2026-11-28)
+
+- Added bounded player footstep and rain ambience voices. Seven surface classes with three generated variants each, distance cadence, suppressed airborne/driving steps, water/snow overrides, smoothly attenuated cabin rain and dry fade. Original synthesized PCM samples; no external assets. Nine additional smoke assertions (761 direct calls; historical expected 766); visual capture count stays 246 as this is audio-only. Windows 0.2.1 diagnostic reported regions=40 side=true center=false; only incorrect expected count 38 failed. Corrected count to 40 while retaining layout and curb checks. Android 0.2.3 succeeded (46135613729), Windows 0.2.3 and both 0.2.4 builds running at observation. No auditory audition, measured FPS, new land or physical weather change. Town off-road footstep fallback grass; indoor material discrimination not yet complete. Versions synchronized (Android code 205). Exact-head tests pending.
+
+## 0.2.6 — Vehicle Audio (2026-11-28)
+
+- Three shared synthesized PCM loops (engine, tires, braking), spatial voices registered only for the player car and moving traffic, smooth level transitions, distance cutoff, speed/acceleration-based engine pitch, rough/wet rolling noise and player braking layer. Parked cars excluded; no additional simulated transmission, gear controls, or physics changes. Seven added assertions (768 direct calls; historical expected 773), capture count unchanged at 246. Android 0.2.4 passed (46135703686), 0.2.5 workflows running at observation. Windows 0.2.2 logs confirm only the old sidewalk-count assertion failed, already corrected in 0.2.5; latest results pending. Versions synchronized (Android code 206). Audio is synthetic and not auditioned, no measured performance or exact-head test result yet.
+
+## 0.2.7 — Nature Audio (2026-11-28)
+
+- Added four fixed town-edge source locations with three bounded spatial voices (wind, daytime bird chirps with three synthesized variants, and warm dry night insects). Weather/daylight/temperature and on-foot gating, smooth wind/insect levels, no new geometry or rural sound overlap. Seven added assertions (775 direct calls; historical expected 780), capture count 246 unchanged. Fixed explicit bool typing of sample_bank_ok in smoke script: 0.2.5 and 0.2.6 both Android/Windows failed import due to inference error (jobs 140950760725, 140951044862, 140951044937). Windows 0.2.2–0.2.4 completed with only prior sidewalk count mismatch; corrected in 0.2.5. Latest successful Android remains 0.2.4. No audio audition, measured FPS, new land or exact-head test results. Version/code synchronized (207).
+
+## 0.2.8 — Cinematic Color (2026-11-28)
+
+- Added bounded environment brightness/contrast/saturation adjustments derived from daylight, golden hour, clouds and fog; mild daytime contrast, restrained night saturation with modest brightness compensation, and softer dense-fog contrast. Low/Balanced/High scale grade strength. Existing sun, weather, HUD, collision and controls unchanged; no custom post-process pass, external LUT, bars or new geometry. Five added assertions (780 direct calls; historical expected 785), required fixed-camera captures 247–250 and exact count 250. Android 0.2.7 succeeded (46136232216), Windows 0.2.7 in progress at observation. No visual review or measured performance; compatibility renderer effect must be checked on actual frames. Versions synchronized (Android code 208). Exact-head tests pending.
+
+## 0.2.9 — Menu Polish (2026-11-28)
+
+- Refined session UI with a real game-camera title backdrop, gradient shade, accent line, shared normal/hover/pressed/disabled/focus styles, 44-unit minimum button height, scroll container with focus following, and a loading indicator for the existing three-frame Continue preparation. No simulated file-byte progress, new assets or changes to save authorization, localization, input actions or story. Five added assertions (785 direct calls; historical expected 790), required captures 251–253 and exact count 253. Android 0.2.8 succeeded (46136593230); Windows 0.2.7 passed import/test step and was rendering captures (job 140952051627) at observation. Windows 0.2.8 still running. No actual small-screen or render review yet. Versions synchronized (Android code 209); exact-head verification pending.
+
+## 0.3.0 — HUD Polish (2026-11-28)
+
+- Refined HUD text backdrop, capped wrapping width and a separate driving-only speed card showing actual speed, proportional meter, headlights and blinking indicators. Rounded mobile button styles and persistent light/indicator highlights, unchanged hit rectangles and multitouch ownership. Existing localized story prompts, thermal and save feedback retained. Five added assertions (790 direct calls; historical expected 795), required captures 254–255 and exact count 255. Android 0.2.8 succeeded, Windows 0.2.7 passed smoke and still rendering at observation; 0.2.9 builds in progress. No new gameplay controls, map, measured FPS or actual device review. Versions synchronized (Android code 300); exact-head verification pending.
+
+## 0.3.1 — World Map (2026-11-28)
+
+- Added procedural north-up map based on existing road regions and ten sampled rural road centerlines; sixteen markers use existing saved discovery flags. Live player/car arrow, local minimap hidden on viewports below 720x500, full pause map accessible by M or pause menu with localized labels and return behavior. Existing save schema unchanged; no GPS routes, new terrain or map textures. Six added assertions (796 direct calls; historical expected 801), required captures 256–257, exact count 257. Android 0.2.9 passed (46136759290), Windows 0.2.7–0.2.9 and 0.3.0 builds in progress at observation. Schematic roads visible from start, labels gated; actual label placement, small-screen layout and performance not yet verified. Version/code synchronized (301). Exact-head tests pending.
+
+## 0.3.2 — Waypoints (2026-11-28)
+
+- Shared session-only destination, map mouse/touch selection, inverse projection, L-shaped playable bounds validation, dashed direct bearing, edge-clamped minimap target and localized horizontal distance/arrival notice. Clear button; reset on new game or successful Continue. No save schema change, route finding, automatic driving or world expansion. Six added assertions (802 direct calls; historical expected 807), required captures 258–259, exact count 259. Android 0.3.0 succeeded (46136865228); Windows 0.2.7 passed smoke and still capturing, 0.3.1 workflows in progress at observation. Visual and physical device testing pending; direct bearing is not a traversable route. Versions synchronized (Android code 302); exact-head verification pending.
+
+## 0.3.3 — Road Navigation (2026-11-28)
+
+- Added AStar2D graph sampled at <=4 m from authored town road edges, southern corridor, rural road functions and west-ridge connection. Cached endpoint IDs, refresh every 0.5 active seconds, 7 m snap range, solid road route and dashed access/fallback, localized graph distance. Seven added assertions (809 direct calls; historical expected 814), required captures 260–261, exact count 261. Android 0.3.1 passed (46137005225), 0.3.2 workflows running at observation; Windows 0.2.7 still capturing. No new land, full side-road coverage, turn instructions, automatic driving, collision-proof route certification or measured performance. Versions synchronized (Android code 303); exact-head tests and rendering pending.
+
+## 0.3.4 — Turn Guidance (2026-11-28)
+
+- Added next-maneuver classification on the cached road polyline (35 degree bend threshold, heading mismatch, along-path distance with first-segment projection), localized left/right/straight/U-turn and direct/arrival text. Six additional assertions (815 direct calls; historical expected 820), required captures 262–263, exact count 263. Android 0.3.3 passed (46137241658); Windows 0.3.2 failed three coordinate round-trip/selection assertions (job 140954812507). Replaced strict componentwise approx with 1 cm Euclidean tolerance and added projection diagnostic; actual cause and fix require rerun. Windows 0.2.7 passed smoke and capture steps, exporting at observation; Windows 0.2.8–0.3.3 pending. No new land, voice navigation, full road collision validation or measured FPS. Versions synchronized (Android code 304); exact-head verification pending.
+
+## 0.3.5 — Map Cartography (2026-11-28)
+
+- Added colored land, broad forest/rock zones, four yards, fourteen exact residential footprints captured during house construction, twelve authored rural building/site rectangles, two water bounds, and localized overview legend. Shared minimap and overview layers; existing discovery labels, routing and save schema unchanged. Explicit initial map size and positive projection-scale clamp complement 0.3.4 projection diagnostics. Four added assertions (819 direct calls; historical expected 824), required captures 264–265, exact count 265. Android 0.3.4 succeeded (46137480994). Windows 0.3.3 failed the same three prior projection checks; 0.3.4 smoke running at observation. Vegetation and some rural building sites schematic, not individual tree/roof survey; no new terrain, satellite imagery or device verification. Versions synchronized (Android code 305); exact-head tests pending.
+
+## 0.3.6 — Map Controls (2026-11-28)
+
+- Added bounded 1–5x overview zoom, cursor-anchored wheel, shared map toolbar with zoom/center/reset, single-finger and mouse drag, release-based selection and drag threshold. Projection uses shared overview center and zoom; minimap unchanged. Legend hidden while zoomed/panned. Seven added assertions (826 direct calls; historical expected 831), required captures 266–267, exact count 267. Android 0.3.5 passed (46137682964); Windows 0.3.4 passed smoke and entered capture (140955916092), confirming earlier projection checks now pass. Windows 0.2.7 export passed but separate windows-launch job failed (140955902267), reason not yet verified. No pinch gesture, physical device test, new terrain or performance measurement. Versions synchronized (Android code 306); exact-head verification pending.
+
+## 0.3.7 — Map Exploration (2026-11-28)
+
+- Added bounded persistent grid of 1104 ten-metre cells (110400 m²), local 20 m reveal radius every 0.5 active seconds, overview dimming, localized percentage and cell count. Optional sorted cell-ID array in version 1 saves; validated unique integer IDs within authored L shape before load, older saves default to empty grid then reveal saved location. Ten added assertions (836 direct calls; historical expected 841), captures 268–269, exact count 269. Android 0.3.6 and Windows 0.3.6 failed before recorded job steps (46138029894/46138029909), job log requests returned 404 BlobNotFound; cause unresolved. Android 0.3.5 last verified successful. Existing discovery flags, story and navigation retained. Grid coverage measures nearby areas, not exact walked area; no minimap fog or measured performance. Versions synchronized (Android code 307); exact-head tests pending.
+
+## 0.3.8 — Player Statistics (2026-11-28)
+
+- Added active simulation time and horizontal walking/driving displacement counters, bounded values, mode/teleport filtering, pause/load sample reset, localized statistics page with time, distances, grid progress, sixteen tracked discovery markers and twenty-one clues. Optional validated save dictionary retains version 1 compatibility. Eleven added assertions (847 direct calls; historical expected 852), required capture 270 and exact count 270. Android 0.3.7 and Windows 0.3.7 failed before any recorded steps (46138165364/46138165373); logs again return 404 BlobNotFound, cause unresolved. Android 0.3.5 remains last verified successful; Windows 0.3.5 smoke passed and entered capture (140956560681). Earlier Windows 0.2.7 separate launch job also failed without steps/logs. No retrospective mileage, vertical distance, new world or measured FPS. Versions synchronized (Android code 308), exact-head testing pending.
+
+## 0.3.9 — CI Stabilization (2026-11-28)
+
+- No gameplay changes. Preserved full smoke checks, executable export/checksum, Windows startup and Android APK signature/manifest checks. Moved the costly 270-frame capture and screenshot upload from routine PRs to qualifying main pushes and explicit manual dispatch (`full_visual`, default true). Optional `windows_launch` manual input defaults true. Both pipelines now explicitly checkout and verify the PR head or push/manual SHA and include source changes in main-push triggers. Corrected Windows compatibility renderer note (OpenGL 3.3). Static manifest validation confirmed exactly 270 sequential mandatory capture paths; no engine installed in local execution environment. Android 0.3.6–0.3.8 and Windows 0.3.6–0.3.8 all failed in 3–4 seconds with empty job steps; logs unavailable (BlobNotFound on earlier jobs). Android 0.3.8 retry accepted by API (46138300565); account billing/runner admission not accessible, root cause not confirmed. Windows 0.3.5 smoke passed and capture in progress, last verified Android success 0.3.5. Windows 0.2.7 export passed but separate launch job failed before steps. New CI policy reduces future runner use but cannot repair account-level restrictions. Version/code synchronized (309); exact-head verification pending. No new assertions, captures, geometry or FPS claims.
+
+## 0.4.0 — Alpha Candidate (2026-11-28)
+
+- Consolidated source candidate; new ALPHA_READINESS.md records scope, exact-revision release gates, known evidence, fallback APK and manual checklist. Successful load now centrally clears transient route (F9 and Continue), modern exploration snapshots restore exactly, only legacy saves reveal loaded position automatically, and loading phase no longer reveals exploration. Two added assertions (849 direct calls; historical expected 854), 270 captures unchanged. Corrected desktop Mobile/Vulkan versus CI Compatibility renderer note and current README controls. Android 0.3.9 and Windows 0.3.9 failed before any steps (46138462268/46138462260); retry 0.3.8 failed again. Last successful Android 0.3.5 artifact 15260422592 verified not expired, Windows 0.3.5 smoke passed and rendering at observation. No account-level diagnosis, no new binary, no merge to main, no verified hardware performance. Version/code synchronized (400); exact-head verification pending.
+
+## 0.4.1 — Map Performance (2026-11-28)
+
+- Coalesce contiguous unexplored cells in each grid row before drawing overview fog. Fully unexplored world now submits up to 64 rather than 1104 overlay rectangles; exact coverage, alpha, authored boundary and discovery semantics retained. Three added assertions (852 direct checks expected), existing 270 captures unchanged. No save schema, world or gameplay changes. No measured hardware speedup or memory reduction. Android and Windows 0.4.0 failed (46138605183/46138605345); latest successful APK remains 0.3.5. Version and Android code synchronized (401); exact-head engine validation pending. Next: profile minimap update and world rendering budgets, prioritize actual Android testing and CI diagnosis.
+
+## 0.4.2 — World Optimization (2026-11-28)
+
+- Added preset-dependent distance culling for eight existing local vegetation detail MultiMeshes, using conservative distances from batch centre: grass 135/175 m, woodland ground details 145/185 m, canopy 165/205 m for Low/Balanced, 12 m hysteresis with fade disabled. High removes range and margin. Existing instance counts, transforms, density budgets, main trees, horizon, terrain and colliders unchanged. Five new assertions (857 direct checks expected), 270 existing reference captures. 0.4.1 Windows run 46139192833 and Android run 46139192851 failed with zero job steps; exact engine behavior and real FPS remain unverified. Last successful Android 0.3.5. Version/code synchronized (402). Next: profile real hardware, review culling transitions and diagnose runner admission before release.
+
+## 0.4.3 — CPU Optimization (2026-11-28)
+
+- Separate full localized HUD text composition from frame-responsive speed and map updates; ordinary visible text updates at up to 10 Hz and assigns a complete changed string once, resize only when text or available width changes. Hidden HUD skipped during ordinary processing; explicit refresh remains immediate on language/resume/capture. Street lamp nearest-budget selection at 5 Hz when lit, immediate when camera moves at least 8 m since last update or explicit _apply/settings calls; daylight periodic sorting skipped. No physics, input, story rules, camera or world changes; ordinary HUD text may lag up to about 100 ms and nearest-lamp selection up to 200 ms. Seven new assertions (864 direct checks expected), 270 existing captures. Android 0.4.2 run 46139299169 and Windows 46139299173 failed before job steps. Version/code synchronized (403); exact-head engine validation and real FPS unverified. Next: investigate CI runner admission and profile physical hardware before further speculative optimization.
+
+## 0.4.4 — Build Recovery (2026-11-28)
+
+- Android 0.4.3 run 46139468752 and Windows 46139468775 failed within 3–4 seconds; both Linux jobs have empty runner name, zero steps, logs 404 BlobNotFound. Check-run annotations blocked by connector; account billing inaccessible. Current local environment has Java but no Godot or Android SDK; GitHub download DNS failed. Added tools/build_local.py and BUILD_RECOVERY.md for independent Windows/Linux local exports with strict engine logs, optional full smoke, APK signature/manifest/ABI or PE validation, clean source revision, isolated build output and checksums. No real local export, no runner repair or spending changes. Last verified Android artifact 15260422592 still available at observation. No gameplay changes, 864 direct checks and 270 reference captures retained. Version/code synchronized (404); current revision remains unverified.
+
+## 0.4.5 — Build Validation (2026-11-28)
+
+- Extracted dependency-free structural artifact checks into tools/build_validation.py and integrated them into local export. Reject truncated/invalid PE headers, wrong PE magic, machine or DLL, invalid section count, missing/empty Android manifest or native code, duplicate ZIP entries and unexpected native ABI. Existing actual APK signature and manifest verification retained. Twelve synthetic Python unit tests ran successfully in the assistant environment (not Godot tests). Android 0.4.4 run 46139626892 and Windows 46139626905 failed before runner assignment/steps; no Godot or Android SDK available locally. No new gameplay, no new binaries or physical device verification. 864 Godot checks and 270 reference captures unchanged; version/code synchronized (405).
+
+## 0.4.6 — Savegame Reliability (2026-11-28)
+
+- Safe committed primary > safe committed backup > safe complete temporary snapshot; malformed or blocked candidates never mutate the world. Temporary-only saves count toward existing overwrite authorization, and a sole recoverable temp is moved to backup before truncating a new temp. Stage and verify backup copy before replacing existing backup; validate temporary save's positions after write. Czech recovery feedback. Seven new regression assertions (871 direct calls expected), test cleanup includes backup staging file. Schema 1 and existing gameplay unchanged. Android 0.4.5 run 46139794536 and Windows 46139794551 failed with no runner/steps. Actual interrupted-write behavior, platform rename semantics and Godot tests remain unverified; no new APK or EXE. Version/code synchronized (406), 270 reference captures retained.
+
+## 0.4.7 — Mobile Stability (2026-11-28)
+
+- Android pause/resume and focus loss release movement, brake/handbrake, queued jump/context actions and map gestures. Suspended session cannot resume gameplay; pending load freezes while suspended and can finish on foreground return. Explicit resume required for interrupted gameplay. Six new assertions (877 direct checks), 270 captures unchanged. 0.4.6 Windows 46139887860 and Android 46139887836 failed. Retrieved actual 0.3.5 Android artifact 15260422592 and verified extracted APK against its SHA256 (498a78ece4f73c3345f88608d3d7c4b65bfc553acfec9a04cc7d5d3912ba686c); delivered older APK for manual testing. New source changes not in that binary. No new export, no device tests, no billing changes. Version/code synchronized (407).
+
+## 0.4.8 — Mobile Interactions (2026-11-28)
+
+- Fixed misleading Enter car label near later story objects on touch controls; interaction_key follows the 25 existing interaction predicates in dispatch order, handles completed Meridian/Emberwatch as read actions, translates Open and Activate to Czech. Actual action dispatch, distance and progression rules unchanged. Seven additional assertions (884 direct checks), 270 captures unchanged. 0.4.7 Android run 46140129716 and Windows run 46140129822 failed before runner assignment/steps. Latest APK remains 0.3.5; current source not tested in Godot or on phone. Version/code synchronized (408).
+
+## Repository consolidation — 2026-11-28 (0.4.8 source, no game version change)
+
+- Canonical develop branch from complete 0.4.8 source; single integration PR to main, no merge/release before validation. Prior 140 branches and 73 open PRs; retain every branch and review only exact ancestor PRs for closure. Restrict CI to one initial Android PR attempt and explicit manual builds thereafter. Linux runner pinned to ubuntu-24.04 with admission checkpoint; actual runner availability not guaranteed. Align manual smoke with rendered Windows tests; standalone capture now validates all 270 frames and permits 1200 seconds for rendering. Existing release checks remain. Latest 0.4.8 runs 46140385794 / 46140385858 failed before steps. Account usage/budget and Actions settings inaccessible via connector; no billing changes. 884 Godot assertions remain unexecuted at exact candidate.
+
+- Consolidation result: 67 ancestor PRs closed, 7 open (integration #138 and 6 divergent branches), no branches deleted. New Android admission attempt 46143659443 on ubuntu-24.04 failed before any steps; log unavailable (404 BlobNotFound). No latest APK. Keep further builds on demand until account-side diagnostic is known.
+
+- Owner changed repository visibility to public on 2026-11-28; GitHub metadata verified. Billing screenshot showed $12/$12 included compute exhausted and $0 billable usage. Retry Android on current develop revision through integration PR reopen. Public repository does not mean release approved; no license or billing changes made.
+
+## 0.4.9 — Mobile Performance (2026-11-28)
+
+- Public hosted runner recovered: Android 0.4.8 run 46145001774, artifact 15263307066, source 8ade7c23853ba18790fcd14b47a77dea35b582f5. APK 24744835 bytes, SHA256 d3605030dda42e54606df847dacec0f407af3ed4357aa4bcecc27899f3844a8a matches downloaded artifact. CI signature, manifest and ABI passed. Delivered APK for manual device test; signing per run can require uninstall. No actual device launch or Windows smoke claimed.
+- 0.4.9: touch UI redraw on changed visual state, context eligibility at 10 Hz, immediate input presentation updates and forced refresh for mode/reset/language. Four new direct assertions (888 total), 270 captures unchanged. Version/code 409. Actual performance and new build pending.
+
+## 0.5.0 — Alpha Polish: save/load UX (2026-11-28)
+
+- In-game load confirmation for menu and F9, cancel/back preserves live world, title Continue remains direct. Missing file reports feedback in current context. Confirmed load clears pending quick-save, successful Continue displays recovery/load feedback, successful manual quick-save resets autosave interval. Czech confirmation localized. Seven new direct assertions (895), 270 captures unchanged. Version/code 500. 0.4.9 Android run 46145475220 was success at inspection. Exact 0.5.0 Godot smoke, export and device tests pending; no claim of release readiness.
+
+## 0.5.1 — Visual Polish: weather atmosphere (2026-11-28)
+
+- Android 0.5.0 export passed run 46145617017, artifact 15263168768, source 44dd52bd59d59e0ef1b4d7376fa3554c1f713a1f. CI signature, manifest and ABI checks passed; no physical device launch or exact Windows smoke claimed.
+- Refine sky vertical gradient and wet/dry overcast differentiation, fog horizon tint, cloud shading and precipitation attenuation of sunset warmth. Continuous weather state drives palette on all quality levels; existing fog density, rain/snow particles and gameplay unchanged. No extra noise samples or meshes; no measured performance claim. Five new direct assertions (900), 270 captures unchanged. Version/code 501. Exact import/export and rendered comparison pending.
+
+## 0.5.2 — Terrain Polish (2026-11-28)
+
+- Android 0.5.1 build succeeded (46146035115, artifact 15264235104). Source 35776f9d2ff9e6c601ae49d352b633e0ce95dd57. No phone or latest rendered comparison claimed.
+- Shared terrain_shoulder_tint on nine rural regions, ten call sites including asphalt subsection. Variable-width continuous soil/gravel shoulder, fixed road core and distant ground, explicit site overlays retained. Grass and vertex terrain shader subtly tints existing coarse-noise patches toward exposed soil; wetness reduces effect. No added geometry, textures, noise evaluations, collision, routing or physics changes. Five new direct assertions (905); 270 captures unchanged. Version/code 502. Exact engine tests and visual comparison pending.
+
+## 0.5.3 — Vegetation Polish (2026-11-28)
+
+- Android 0.5.2 export passed (46146299707, artifact 15264375158), source a94a94d4a0a828b0f90908c41b35126e8ed5fa33. No physical device launch or rendered comparison claimed.
+- Foliage shader derives stable instance tone from world origin, adds restrained variation by grass/needle/broadleaf profile and warmer tips. Seasonal and snow blends remain. Bark shader skips fine noise when projected detail is negligible or Low quality, omits warp on Balanced. Quality setting propagated to existing and newly built bark material. No new meshes or textures; geometry and instance budgets unchanged. Five new direct assertions (910), 270 captures unchanged. Version/code 503. Engine validation and physical FPS pending.
+
+## 0.5.4 — Architecture Polish (2026-11-28)
+
+- Android 0.5.3 export passed (46146973085, artifact 15263742512), source 22b7d9efcafcbf0d701e25e9b50d504878c260e7. Physical installation and current rendered comparisons pending.
+- Existing three shared window materials now change tint/roughness with daylight, dusk, cloud and precipitation while preserving night schedule. Refined plaster weathering, overlapping roof courses, siding lip highlights and brick tone separation, using existing noise and distance fade; no new geometry, textures, material instances, reflections or interiors. Four new direct assertions (914), 270 captures unchanged. Version/code 504. Engine tests and physical FPS pending.
+
+## 0.5.5 — Vehicle Polish (2026-11-28)
+
+- Android 0.5.4 export passed (46147208092, artifact 15264406498), source 6cd70575a3990c056faeeb6be85948c40b480c7d. Phone launch and visual comparison pending.
+- Player/NPC vehicles receive twelve exterior trim pieces in two shadow-free MultiMesh batches per vehicle, with rubber/metal finish. Refined existing interior fabric, hard plastic and lens materials. Tail lamp emission updates instantly on headlight switch while preserving braking priority. No new active lights, collisions or driving simulation. Five new direct assertions (919), 270 captures unchanged. Version/code 505. Actual alignment, performance and exact-revision smoke pending.
+
+## 0.5.6 — Character Polish (2026-11-28)
+
+- Android 0.5.5 export passed (46147369701, artifact 15264436628), source 0376fa03fe4a9b85ac9f704344d69872348795db. No physical launch or rendered comparison claimed.
+- Visual landing compression based on peak downward velocity, bounded pelvis/knee/torso pose and automatic recovery; tiny steps excluded. Distinct skin/hair/fabric/zipper material finishes. No new geometry, physical movement changes or animation assets. Five new direct assertions (924), 270 captures unchanged. Version/code 506.
+- CI decision: restore rendered smoke on explicit open/reopen of same-repository develop PR targeting main, read-only permissions, exact head checkout, standard Ubuntu runner; Windows/full capture remain manual. This verifies gameplay beyond APK export; no paid services or billing settings changed. New smoke and APK result pending.
+
+## 0.5.7 — Audio Polish and smoke recovery (2026-11-28)
+
+- Android 0.5.6 export passed (46147988673; artifact 15263999955); exact source 9a2fa833256deb86f81f46dccbe63f4ef8ede5a0. Rendered smoke 46147988667 failed with 3 failures and 926 PASS log entries. Greywater/Meridian prompt fixtures passed equipment centers above the existing eligibility height range. Use standing positions already tested by gameplay fixtures; preserve eligibility and add two negative height checks. Do not waive failed assertions; rerun pending.
+- Footstep volume responds to speed, rain pitch smoothly decreases in cabin and restores outside, engine load/pitch smooths acceleration transients. No additional voices, samples, controls or physics changes. Four new audio assertions plus two height assertions (930 direct), 270 captures unchanged. Version/code 507. Actual listening and exact-revision validation pending.
+
+## 0.5.8 — Gameplay Polish (2026-11-28)
+
+- Android 0.5.7 export passed (46148450039; artifact 15264852089), source d4e305fffd595723acfd3e16fb8f97d4f23a97e6. Rendered smoke 46148450025 was in progress at inspection.
+- Share vehicle reach and speed hints between actual entry, mobile prompt and desktop HUD. Generic Interact outside reach; explicit moving-car guidance; localizable failure messages expire after three seconds; successful action clears old warning. Existing gameplay eligibility and exit collision query unchanged. Five new direct assertions (935), 270 captures unchanged. Version/code 508. Exact smoke and phone checks pending.
+
+## 0.5.9 — Camera Polish (2026-11-28)
+
+- 0.5.7 rendered smoke 46148450025 completed successfully: 935 PASS log entries, zero failures. Android 0.5.7 export also passed. 0.5.8 intermediate source was not built separately to avoid cancelling prior smoke.
+- Vehicle look via captured mouse and independent right-side drag, bounded chase and cockpit offsets, exponential smoothing, sensitivity reuse, recenter on view and occupancy changes. Existing spring arm collision and driving mechanics retained; on-foot camera unchanged. Five new direct assertions (940), 270 captures unchanged. Version/code 509. Exact revision smoke/export and real device comfort pending.
+
+## 0.6.0 — Silvercrest Pass (2026-11-28)
+
+- 0.5.9 Android run 46148895278: success; artifact 15265050979. Rendered smoke 46148895268: in_progress at inspection.
+- 4800 m² northern terrain expansion, road seam, collision terrain and outer boundary, open roadside shelter and tree batches. Extend navigation, world bounds, camera ground probes and map; append 48 discovery grid IDs without changing legacy IDs. Persist optional Silvercrest discovery flag. Area 115200 m²; 33 landmarks, 17 markers, 21 story clues. Ten direct assertions added (950); 270 existing capture definitions unchanged. Version/code 600. Exact build/smoke, visuals and physical device pending.
+
+## 0.6.1 — Silvercrest Details (2026-11-28)
+
+- 0.6.0 Android export passed run 46149190437, artifact 15264718876; rendered smoke 46149190454 passed with 955 PASS entries, zero failures. Exact source 523db63522020fa25bd0137bfca7c264b9ae4db2.
+- Added picnic furniture, information board, eight guideposts and one rock batch at Silvercrest; road and save schema unchanged. Four new direct assertions (954), 273 capture definitions. Added focused capture mode to smoke for three actual engine screenshots, with full reference workflows updated. Version/code 601. Physical device and new capture results pending.

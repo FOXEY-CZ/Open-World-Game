@@ -24,7 +24,9 @@ func _to_vec(value: Array) -> Vector3:
 func capture(world) -> Dictionary:
 	return {
 		"version": VERSION,
-		"exploration": {"ranger_discovered":world.country.ranger_discovered,"ranger_note_found":world.country.ranger_note_found,"relay_discovered":world.country.relay_discovered,"relay_note_found":world.country.relay_note_found,"post_discovered":world.country.post_discovered,"post_note_found":world.country.post_note_found,"cellar_note_found":world.country.cellar_note_found,"cellar_door_open":world.country.cellar_door_open,"archive_note_found":world.country.archive_note_found,"archive_panel_open":world.country.archive_panel_open,"lookout_discovered":world.country.lookout_discovered,"cave_note_found":world.country.cave_note_found,"quarry_discovered":world.country.quarry_discovered,"quarry_report_found":world.country.quarry_report_found,"pump_station_seen":world.country.pump_station_seen,"pump_receiver_found":world.country.pump_receiver_found,"mine_report_found":world.country.mine_report_found,"signal_door_open":world.country.signal_door_open,"signal_record_found":world.country.signal_record_found,"signal_event_done":world.country.signal_event_done,"highland_seen":world.country.highland_seen,"observatory_seen":world.country.observatory_seen,"observatory_record_found":world.country.observatory_record_found,"west_relay_found":world.country.west_relay_found},
+		"map_exploration": world.map_exploration.snapshot(),
+		"player_statistics": world.player_statistics.snapshot(),
+		"exploration": {"ranger_discovered":world.country.ranger_discovered,"ranger_note_found":world.country.ranger_note_found,"relay_discovered":world.country.relay_discovered,"relay_note_found":world.country.relay_note_found,"post_discovered":world.country.post_discovered,"post_note_found":world.country.post_note_found,"cellar_note_found":world.country.cellar_note_found,"cellar_door_open":world.country.cellar_door_open,"archive_note_found":world.country.archive_note_found,"archive_panel_open":world.country.archive_panel_open,"lookout_discovered":world.country.lookout_discovered,"cave_note_found":world.country.cave_note_found,"quarry_discovered":world.country.quarry_discovered,"quarry_report_found":world.country.quarry_report_found,"pump_station_seen":world.country.pump_station_seen,"pump_receiver_found":world.country.pump_receiver_found,"mine_report_found":world.country.mine_report_found,"signal_door_open":world.country.signal_door_open,"signal_record_found":world.country.signal_record_found,"signal_event_done":world.country.signal_event_done,"highland_seen":world.country.highland_seen,"observatory_seen":world.country.observatory_seen,"observatory_record_found":world.country.observatory_record_found,"west_relay_found":world.country.west_relay_found,"west_archive_found":world.country.west_archive_found,"west_lookout_seen":world.country.west_lookout_seen,"north_valley_seen":world.country.north_valley_seen,"north_station_found":world.country.north_station_found,"greywater_seen":world.country.greywater_seen,"greywater_signal_found":world.country.greywater_signal_found,"blackpine_seen":world.country.blackpine_seen,"blackpine_transmission_found":world.country.blackpine_transmission_found,"ashfall_seen":world.country.ashfall_seen,"ashfall_archive_found":world.country.ashfall_archive_found,"cinder_seen":world.country.cinder_seen,"cinder_gate_open":world.country.cinder_gate_open,"cinder_cargo_found":world.country.cinder_cargo_found,"emberwatch_seen":world.country.emberwatch_seen,"emberwatch_transmission_found":world.country.emberwatch_transmission_found,"meridian_seen":world.country.meridian_seen,"meridian_activated":world.country.meridian_activated,"silvercrest_seen":world.country.silvercrest_seen},
 		"player": {"position":_vec(world.player.global_position),"yaw":wrapf(world.player.rotation.y,-PI,PI),"pitch":world.player.pitch,"first_person":world.player.first_person,"outfit":world.player.thermal.outfit,"exposure":world.player.thermal.exposure},
 		"car": {"position":_vec(world.car.global_position),"yaw":wrapf(world.car.rotation.y,-PI,PI),"lights":world.car.headlights_on},
 		"clock": {"day":world.world_clock.day,"hour":world.world_clock.hour},
@@ -37,6 +39,10 @@ func validate(data: Variant, world) -> bool:
 	for key in ["player","car","clock","weather"]:
 		if not data.get(key) is Dictionary:
 			return false
+	if not world.player_statistics.valid_snapshot(data.get("player_statistics",{})):
+		return false
+	if not world.map_exploration.valid_snapshot(data.get("map_exploration",[])):
+		return false
 	var exploration: Variant = data.get("exploration",{})
 	if not exploration is Dictionary or not exploration.get("ranger_discovered",false) is bool or not exploration.get("ranger_note_found",false) is bool:
 		return false
@@ -44,7 +50,37 @@ func validate(data: Variant, world) -> bool:
 		return false
 	if not exploration.get("post_discovered",false) is bool or not exploration.get("post_note_found",false) is bool:
 		return false
-	if not exploration.get("cellar_note_found",false) is bool or not exploration.get("cellar_door_open",false) is bool or not exploration.get("archive_note_found",false) is bool or not exploration.get("archive_panel_open",false) is bool or not exploration.get("lookout_discovered",false) is bool or not exploration.get("cave_note_found",false) is bool or not exploration.get("quarry_discovered",false) is bool or not exploration.get("quarry_report_found",false) is bool or not exploration.get("pump_station_seen",false) is bool or not exploration.get("pump_receiver_found",false) is bool or not exploration.get("mine_report_found",false) is bool or not exploration.get("signal_door_open",false) is bool or not exploration.get("signal_record_found",false) is bool or not exploration.get("signal_event_done",false) is bool or not exploration.get("highland_seen",false) is bool or not exploration.get("observatory_seen",false) is bool or not exploration.get("observatory_record_found",false) is bool or not exploration.get("west_relay_found",false) is bool:
+	if not exploration.get("cellar_note_found",false) is bool or not exploration.get("cellar_door_open",false) is bool or not exploration.get("archive_note_found",false) is bool or not exploration.get("archive_panel_open",false) is bool or not exploration.get("lookout_discovered",false) is bool or not exploration.get("cave_note_found",false) is bool or not exploration.get("quarry_discovered",false) is bool or not exploration.get("quarry_report_found",false) is bool or not exploration.get("pump_station_seen",false) is bool or not exploration.get("pump_receiver_found",false) is bool or not exploration.get("mine_report_found",false) is bool or not exploration.get("signal_door_open",false) is bool or not exploration.get("signal_record_found",false) is bool or not exploration.get("signal_event_done",false) is bool or not exploration.get("highland_seen",false) is bool or not exploration.get("observatory_seen",false) is bool or not exploration.get("observatory_record_found",false) is bool or not exploration.get("west_relay_found",false) is bool or not exploration.get("west_archive_found",false) is bool or not exploration.get("west_lookout_seen",false) is bool or not exploration.get("north_valley_seen",false) is bool:
+		return false
+	if not exploration.get("greywater_signal_found",false) is bool or (exploration.get("greywater_signal_found",false) and not exploration.get("north_station_found",false)):
+		return false
+	if not exploration.get("blackpine_transmission_found",false) is bool or (exploration.get("blackpine_transmission_found",false) and not exploration.get("greywater_signal_found",false)):
+		return false
+	if not exploration.get("ashfall_archive_found",false) is bool or (exploration.get("ashfall_archive_found",false) and not exploration.get("blackpine_transmission_found",false)):
+		return false
+	if not exploration.get("cinder_gate_open",false) is bool or (exploration.get("cinder_gate_open",false) and not exploration.get("ashfall_archive_found",false)):
+		return false
+	if not exploration.get("cinder_cargo_found",false) is bool or (exploration.get("cinder_cargo_found",false) and not exploration.get("cinder_gate_open",false)):
+		return false
+	if not exploration.get("emberwatch_transmission_found",false) is bool or (exploration.get("emberwatch_transmission_found",false) and not exploration.get("cinder_cargo_found",false)):
+		return false
+	if not exploration.get("meridian_activated",false) is bool or (exploration.get("meridian_activated",false) and not exploration.get("emberwatch_transmission_found",false)):
+		return false
+	if not exploration.get("meridian_seen",false) is bool or not exploration.get("silvercrest_seen",false) is bool:
+		return false
+	if not exploration.get("emberwatch_seen",false) is bool:
+		return false
+	if not exploration.get("cinder_seen",false) is bool:
+		return false
+	if not exploration.get("ashfall_seen",false) is bool:
+		return false
+	if not exploration.get("blackpine_seen",false) is bool:
+		return false
+	if not exploration.get("greywater_seen",false) is bool:
+		return false
+	if not exploration.get("north_station_found",false) is bool or (exploration.get("north_station_found",false) and not exploration.get("west_archive_found",false)):
+		return false
+	if exploration.get("west_archive_found",false) and not exploration.get("west_relay_found",false):
 		return false
 	if exploration.get("west_relay_found",false) and not exploration.get("observatory_record_found",false):
 		return false
@@ -66,15 +102,15 @@ func validate(data: Variant, world) -> bool:
 	var c: Dictionary = data.car
 	var t: Dictionary = data.clock
 	var w: Dictionary = data.weather
-	var low := Vector3(-138.0,-0.1,-48.0)
-	var player_low := Vector3(-138.0,-3.15,-48.0)
+	var low := Vector3(-138.0,-0.1,-318.0)
+	var player_low := Vector3(-138.0,-3.15,-318.0)
 	var high := Vector3(78.0,20.0,398.0)
 	var player_high := Vector3(78.0,20.0,398.0)
 	if not _vector(p.get("position"),player_low,player_high) or not _vector(c.get("position"),low,high):
 		return false
-	if (float(p.position[0])< -78.0 and float(p.position[2])<322.0) or (float(c.position[0])< -78.0 and float(c.position[2])<322.0):
+	if (float(p.position[0])>=-78.0 and float(p.position[2])< -48.0) or (float(c.position[0])>=-78.0 and float(c.position[2])< -48.0):
 		return false
-	if (float(p.position[2])<320.0 and float(p.position[1])>4.0) or (float(c.position[2])<320.0 and float(c.position[1])>4.0):
+	if (float(p.position[0])>=-78.0 and float(p.position[2])<320.0 and float(p.position[1])>4.0) or (float(c.position[0])>=-78.0 and float(c.position[2])<320.0 and float(c.position[1])>4.0):
 		return false
 	if float(p.position[1])< -0.75 and not world.country.underground_contains(Vector2(float(p.position[0]),float(p.position[2]))):
 		return false
@@ -106,7 +142,7 @@ func _read(file_path: String, world) -> Dictionary:
 
 func _player_ground_position(p: Vector3, world) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x,24.0 if p.z>=320.0 else 5.0,p.z),Vector3(p.x,-4.0 if world.country.underground_contains(Vector2(p.x,p.z)) else -1.0,p.z),4)
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x,24.0 if p.z>=320.0 or (p.x< -78.0 and p.z>=-320.0) else 5.0,p.z),Vector3(p.x,-4.0 if world.country.underground_contains(Vector2(p.x,p.z)) else -1.0,p.z),4)
 	var hit := space.intersect_ray(ray)
 	p.y = 0.05 if hit.is_empty() else float(hit.position.y)+0.05
 	return p
@@ -114,6 +150,9 @@ func _player_ground_position(p: Vector3, world) -> Vector3:
 func _safe_positions(data: Dictionary, world) -> bool:
 	var p := _to_vec(data.player.position)
 	var c := _to_vec(data.car.position)
+	# The fenced reservoir is scenery; reject saved positions in its basin.
+	if world.country.GREYWATER_BASIN.grow(0.6).has_point(Vector2(p.x,p.z)) or world.country.GREYWATER_BASIN.grow(1.0).has_point(Vector2(c.x,c.z)):
+		return false
 	# No saved vehicles inside the reserved pond patch.
 	if world.country.POND_CUTOUT.grow(0.1).has_point(Vector2(c.x,c.z)) or world.country.underground_contains(Vector2(c.x,c.z),0.1) or world.country.ROCK_CAVE_SITE.grow(1.0).has_point(Vector2(c.x,c.z)) or world.country.PUMP_FLOODED_BAY.grow(0.1).has_point(Vector2(c.x,c.z)):
 		return false
@@ -147,6 +186,13 @@ func _safe_positions(data: Dictionary, world) -> bool:
 		return false
 	if not saved_signal_open and p.y< -1.5 and world.country.SIGNAL_CHAMBER_CUTOUT.has_point(Vector2(p.x,p.z)):
 		return false
+	var saved_cinder_gate: bool = data.get("exploration",{}).get("cinder_gate_open",false)
+	# Gate leaves move into fixed solid piers when open; validate the saved state.
+	for gate_body in world.country.cinder_gate_bodies:
+		if is_instance_valid(gate_body):
+			excluded.append(gate_body.get_rid())
+	if not saved_cinder_gate and (world.country.CINDER_TUNNEL_SITE.grow(0.45).has_point(Vector2(p.x,p.z)) or world.country.CINDER_TUNNEL_SITE.grow(2.3).has_point(Vector2(c.x,c.z)) or world.country.CINDER_FACILITY_SITE.grow(0.45).has_point(Vector2(p.x,p.z)) or world.country.CINDER_FACILITY_SITE.grow(2.3).has_point(Vector2(c.x,c.z))):
+		return false
 	query.exclude = excluded
 	query.collision_mask = 7
 	var capsule := CapsuleShape3D.new()
@@ -163,8 +209,20 @@ func _safe_positions(data: Dictionary, world) -> bool:
 	query.transform = Transform3D(car_basis,c+Vector3(0,0.70,0))
 	return space.intersect_shape(query,1).is_empty()
 
+# Existence is intentionally conservative: even damaged files require
+# explicit permission before replacing a previous personal world.
+func has_save_files() -> bool:
+	for suffix in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(path+suffix):
+			return true
+	return false
+
+func _read_safe(file_path: String, world) -> Dictionary:
+	var data := _read(file_path,world)
+	return data if not data.is_empty() and _safe_positions(data,world) else {}
+
 func save_world(world) -> bool:
-	if world.country.signal_event_running:
+	if world.country.signal_event_running or world.country.emberwatch_sequence_running or world.country.meridian_activation_running:
 		message = "Wait for signal decoding to finish"
 		return false
 	if world.player.driving or not world.player.is_on_floor() or absf(world.car.speed)>0.1:
@@ -175,6 +233,13 @@ func save_world(world) -> bool:
 		message = "Cannot save here; move to an open area"
 		return false
 	var temp := path+".tmp"
+	var previous := _read_safe(path,world)
+	# If an interrupted write is the only recoverable snapshot, move it
+	# to the backup before opening the temporary file for truncation.
+	if previous.is_empty() and _read_safe(path+".bak",world).is_empty() and not _read_safe(temp,world).is_empty():
+		if DirAccess.rename_absolute(temp,path+".bak")!=OK:
+			message = "Backup failed; previous save retained"
+			return false
 	var file := FileAccess.open(temp,FileAccess.WRITE)
 	if file==null:
 		message = "Save could not be opened"
@@ -183,12 +248,17 @@ func save_world(world) -> bool:
 	file.flush()
 	var write_error := file.get_error()
 	file.close()
-	if write_error!=OK or _read(temp,world).is_empty():
+	if write_error!=OK or _read_safe(temp,world).is_empty():
 		message = "Save write failed"
 		return false
-	# Keep the last valid snapshot, never replace it with a malformed primary.
-	if not _read(path,world).is_empty():
-		if DirAccess.copy_absolute(path,path+".bak")!=OK:
+	# Stage and verify the backup before replacing the previous backup.
+	# An incomplete copy must not truncate the last valid backup.
+	if not previous.is_empty():
+		var backup_temp := path+".bak.tmp"
+		if DirAccess.copy_absolute(path,backup_temp)!=OK or _read_safe(backup_temp,world).is_empty():
+			message = "Backup failed; previous save retained"
+			return false
+		if DirAccess.rename_absolute(backup_temp,path+".bak")!=OK:
 			message = "Backup failed; previous save retained"
 			return false
 	if DirAccess.rename_absolute(temp,path)!=OK:
@@ -198,16 +268,26 @@ func save_world(world) -> bool:
 	return true
 
 func load_world(world) -> bool:
-	var data := _read(path,world)
-	var recovered := false
+	var data: Dictionary = {}
+	var recovery_message := "Personal world loaded"
+	var blocked := false
+	# Prefer committed data. An uncommitted but complete temporary save
+	# is a last resort, never preferred to a valid primary or backup.
+	for suffix in ["",".bak",".tmp"]:
+		var candidate := _read(path+suffix,world)
+		if candidate.is_empty():
+			continue
+		if not _safe_positions(candidate,world):
+			blocked = true
+			continue
+		data = candidate
+		if suffix==".bak":
+			recovery_message = "Backup restored"
+		elif suffix==".tmp":
+			recovery_message = "Interrupted save recovered"
+		break
 	if data.is_empty():
-		data = _read(path+".bak",world)
-		recovered = not data.is_empty()
-	if data.is_empty():
-		message = "No valid personal world save"
-		return false
-	if not _safe_positions(data,world):
-		message = "Saved position is blocked; load not applied"
+		message = "Saved position is blocked; load not applied" if blocked else "No valid personal world save"
 		return false
 	# Validate everything before changing the live world. Never restore motion.
 	world.car.set_occupied(false)
@@ -244,6 +324,12 @@ func load_world(world) -> bool:
 	world.landscape.set_snow_cover(world.weather.snow_cover)
 	world.player.thermal.advance(0.0,world.climate.temperature_c,world.weather.wind.length(),world.weather.rain_intensity(),false)
 	var exploration: Dictionary = data.get("exploration",{})
-	world.country.restore_exploration(exploration.get("ranger_discovered",false),exploration.get("ranger_note_found",false),exploration.get("relay_discovered",false),exploration.get("relay_note_found",false),exploration.get("post_discovered",false),exploration.get("post_note_found",false),exploration.get("cellar_note_found",false),exploration.get("cellar_door_open",false),exploration.get("archive_note_found",false),exploration.get("archive_panel_open",exploration.get("archive_note_found",false)),exploration.get("lookout_discovered",false),exploration.get("cave_note_found",false),exploration.get("quarry_discovered",false),exploration.get("quarry_report_found",false),exploration.get("pump_station_seen",false),exploration.get("pump_receiver_found",false),exploration.get("mine_report_found",false),exploration.get("signal_door_open",false),exploration.get("signal_record_found",false),exploration.get("signal_event_done",false),exploration.get("highland_seen",false),exploration.get("observatory_seen",false),exploration.get("observatory_record_found",false),exploration.get("west_relay_found",false))
-	message = "Backup restored" if recovered else "Personal world loaded"
+	world.country.restore_exploration(exploration.get("ranger_discovered",false),exploration.get("ranger_note_found",false),exploration.get("relay_discovered",false),exploration.get("relay_note_found",false),exploration.get("post_discovered",false),exploration.get("post_note_found",false),exploration.get("cellar_note_found",false),exploration.get("cellar_door_open",false),exploration.get("archive_note_found",false),exploration.get("archive_panel_open",exploration.get("archive_note_found",false)),exploration.get("lookout_discovered",false),exploration.get("cave_note_found",false),exploration.get("quarry_discovered",false),exploration.get("quarry_report_found",false),exploration.get("pump_station_seen",false),exploration.get("pump_receiver_found",false),exploration.get("mine_report_found",false),exploration.get("signal_door_open",false),exploration.get("signal_record_found",false),exploration.get("signal_event_done",false),exploration.get("highland_seen",false),exploration.get("observatory_seen",false),exploration.get("observatory_record_found",false),exploration.get("west_relay_found",false),exploration.get("west_archive_found",false),exploration.get("west_lookout_seen",false),exploration.get("north_valley_seen",false),exploration.get("north_station_found",false),exploration.get("greywater_seen",false),exploration.get("greywater_signal_found",false),exploration.get("blackpine_seen",false),exploration.get("blackpine_transmission_found",false),exploration.get("ashfall_seen",false),exploration.get("ashfall_archive_found",false),exploration.get("cinder_seen",false),exploration.get("cinder_gate_open",false),exploration.get("cinder_cargo_found",false),exploration.get("emberwatch_seen",false),exploration.get("emberwatch_transmission_found",false),exploration.get("meridian_seen",false),exploration.get("meridian_activated",false),exploration.get("silvercrest_seen",false))
+	world.player_statistics.restore(data.get("player_statistics",{}))
+	world.map_exploration.restore(data.get("map_exploration",[]))
+	# Restore modern snapshots exactly. Legacy saves have no recorded grid.
+	if not data.has("map_exploration"):
+		world.map_exploration.reveal(world.minimap.player_point())
+	world.clear_waypoint()
+	message = recovery_message
 	return true

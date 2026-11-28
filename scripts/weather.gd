@@ -281,6 +281,7 @@ func _apply() -> void:
 	clock.cloud_wind = Vector2(wind.x,wind.z)
 	clock.cloud_cover = state.x
 	clock.weather_fog = state.z
+	clock.precipitation = state.y
 	clock._apply()
 	for material in surface_materials.values():
 		if material is ShaderMaterial:

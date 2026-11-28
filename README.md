@@ -1,20 +1,30 @@
 # Roads Yet Unknown (working title)
-A FOXEY Games project. Private development repository.
+A FOXEY Games project. Public source development repository; not a public game release or a grant of a distribution license.
 
-## Prototype 0.0.36 (development branch)
+## Alpha candidate 0.6.1 (development branch; not release-approved)
+
+**Active development:** use the [develop branch](https://github.com/FOXEY-CZ/Open-World-Game/tree/develop). See [REPOSITORY_WORKFLOW.md](REPOSITORY_WORKFLOW.md) for the single integration PR and on-demand builds. Main remains the previous baseline until verified.
+
+**Current scope:** 115,200 m² authored world, 33 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
+
+**Build status:** Android 0.6.0 [successful export](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46149190437), [APK artifact](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46149190437/artifacts/15264718876). Rendered smoke [46149190454](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46149190454) passed: 955 PASS entries, zero failures. 0.6.1 awaits exact validation; phone launch remains unverified.
+
+**Start here:** explore, drive, investigate locations on foot using E or the touch interaction button, and open the pause-menu Journal for the latest found clue. Save on solid ground outside active decoding events. Existing schema-1 saves remain compatible; a blocked primary can recover a safe backup. The journal marks the current alpha story milestone without ending free exploration.
+
+### Historical prototype notes
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
 Download the repository, extract it, open Godot Project Manager, Import the root project.godot, then press F6 only for the current scene or F5 to launch the game.
 
 ### Desktop controls
-WASD movement, mouse look, Shift sprint, Space jump, V toggles FPS/TPS, Escape releases mouse; click to capture again.
+WASD movement, mouse look, Shift sprint, Space jump, V toggles FPS/TPS, Escape opens the pause menu, M opens the map. E interacts or enters/exits the car; L controls flashlight/headlights. While driving, Q/R indicate, H toggles hazards, Space brakes and Shift is handbrake. F greets nearby pedestrians; F5 saves; F9 opens a load confirmation.
 
 ### Touch controls (untested)
 Left drag moves, right drag looks. On-screen buttons for jumping, sprinting and switching view.
 
 ### Validation
-Actions → Godot smoke test. Runs on relevant main-branch changes and can be dispatched manually. Includes headless import/startup and basic movement, sprint, avatar animation, camera and collision assertions. Not a visual or physical-device input test. The PR Windows build workflow passed all 69 gameplay, landscape, material, character, vehicle, cockpit, handling, NPC, traffic and road network assertions using software OpenGL Compatibility, generated screenshots and successfully exported and launched a Windows executable headlessly. One known dummy renderer teardown diagnostic is explicitly reported as a warning; physical-device rendering/input remain unverified. The separate legacy headless smoke workflow may still report that renderer issue.
+Actions → Godot smoke test → Run workflow → develop. Manual rendered smoke only. Includes headless import/startup and basic movement, sprint, avatar animation, camera and collision assertions. Not a visual or physical-device input test. The PR Windows build workflow passed all 69 gameplay, landscape, material, character, vehicle, cockpit, handling, NPC, traffic and road network assertions using software OpenGL Compatibility, generated screenshots and successfully exported and launched a Windows executable headlessly. One known dummy renderer teardown diagnostic is explicitly reported as a warning; physical-device rendering/input remain unverified. The separate legacy headless smoke workflow may still report that renderer issue.
 
 See DEVELOPMENT_STATUS.md for the design and actual implementation status.
 
@@ -28,7 +38,7 @@ The test street now contains three related house styles with detailed exterior t
 Street furnishings include ten marked parking bays, eight front gardens, four benches, six bins and one pedestrian crossing. Parking spaces are visual only; there are no vehicles or parking rules yet.
 
 ### Windows standalone build (no Godot editor required to play)
-Open Actions → Windows prototype build → select a successful run (or Run workflow on main). Download the RoadsYetUnknown-Windows-x64 artifact, extract the archive and launch RoadsYetUnknown.exe. The build is unsigned and private; the included SHA256SUMS.txt and SOURCE_COMMIT.txt identify the binary and source revision. It uses the Mobile renderer and requires compatible graphics drivers. Builds run automatically on changes to the preset/build workflow, and otherwise only on manual request to limit CI usage. The workflow must pass the smoke tests before export. Verified build: https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46051445101 (artifacts expire 2026-12-04). The Windows launch test is headless, not a graphics benchmark.
+Open Actions → Windows prototype build → select a successful run (or Run workflow on develop). Download the RoadsYetUnknown-Windows-x64 artifact, extract the archive and launch RoadsYetUnknown.exe. The build is unsigned and private; the included SHA256SUMS.txt and SOURCE_COMMIT.txt identify the binary and source revision. It uses the Mobile renderer and requires compatible graphics drivers. Current develop workflow runs on manual request only to limit CI usage. The workflow must pass the smoke tests before export. Verified build: https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46051445101 (artifacts expire 2026-12-04). The Windows launch test is headless, not a graphics benchmark.
 
 0.0.8 landscape: three procedural tree silhouettes, batched near/far vegetation, and a non-playable rolling terrain backdrop. Automated rendering and landscape assertions passed; actual screenshots inspected. Real GPU performance remains unverified, and the assets are still prototype quality.
 
@@ -160,3 +170,231 @@ Extended 0.0.47 with Southwood Listening Post: an 8 x 6 m concrete station with 
 Extended 0.0.47 with a 10 x 14 m earth-covered surface shelter (Shelter 07), nine collision-bearing wall/roof pieces, offset baffles, accessible entrance, gravel approach and crates. Flat ground floor: not yet a true underground or multi-level system. Added player look-direction SpotLight3D flashlight (L or touch), usable on foot in both camera modes, automatically hidden in vehicle, shadows on High only, no battery management. Five additional assertions (339 expected total), mandatory captures 78–80 including same interior with light off/on. Southwood terrain collision corrected to dedicated layer 4 to avoid vehicle hull obstruction. No real traversal or visual/device verification yet.
 
 Extended 0.0.47 with a real below-grade cellar adjacent to Shelter 07: 10 x 18 m terrain opening, continuous eight-meter ramp descending three meters, 10 x 10 m underground chamber, solid walls/roof and vehicle-only barriers. Removed overlapping backdrop triangles and lowered decorative base plane. Underground player saves allowed only within the cutout with a height consistency check; car saves there rejected. Five additional assertions (344 expected total), including actual ramp descent/ascent and save roundtrip; required captures 81–82. Ramp rather than stairs, no opening doors or underground quest yet. Current roof saves above chamber rejected to prevent loading onto lower floor. Runtime, visuals and physical device performance unverified. Verified revised 0.0.46 Windows 46070840828 and Android 46070840762; merged PR #42 at b3fcc6f721b5b26dd434f2c119ec38cff19b8631.
+
+### Northern Valley Details (0.0.76)
+12 batched conifers and static technical equipment in the forwarding station. The new branch includes settlement and local traffic/residents from 0.0.74–0.0.75. Build and visual verification pending.
+
+### Northern Valley Signal (0.0.77)
+Inspect the forwarding station console after reading the western relay archive. A new saved journal clue names Greywater reservoir; the reservoir itself is not built yet. Windows light-budget regression assertion corrected; verification pending.
+
+### Greywater Reservoir (0.0.78)
+New 4,800 m² northern terrain with gravel approach, fenced static water and concrete dam; discovery saves persist. No swimming or operating dam controls. Total authored footprint 86,400 m². Verification pending.
+
+### Greywater Dam Facility (0.0.79)
+Walk-in control building with static console, maintenance bench, cabinets, pipework and interior light on dry graded ground. No operating dam controls yet. Verification pending.
+
+### Greywater Nature (0.0.80)
+Sixteen conifers with physical trunks, 24 decorative bank rocks, 32 shrubs and an animated opaque reservoir water material. No swimming or water physics; verification pending.
+
+### Greywater Signal (0.0.81)
+Inspect the reservoir console on foot after the forwarding station clue to discover a saved journal entry pointing to Blackpine service station. Blackpine is named but not yet built. Verification pending.
+
+### Blackpine Forest (0.0.82)
+New 4,800 m² northern terrain with winding gravel approach, batched colliding conifers and a walk-in service station. Total authored footprint 91,200 m². Verification pending.
+
+### Blackpine Atmosphere (0.0.83)
+42 m soil footpath from the station spur, 212 targeted decorative forest-floor instances, graphics quality controls for grass/shrubs/rocks, localized synthesized wind and daytime bird ambience. Logs/stumps/rocks are decorative, not colliding obstacles. Verification pending.
+
+### Blackpine Service Station (0.0.84)
+Furnished service station with switchgear, receiver, maintenance bench, parts shelf, overhead cabling and one bounded interior light. Static equipment, no live electrical simulation or new clue. Verification pending.
+
+### Blackpine Transmission (0.0.85)
+Inspect the Blackpine receiver after the reservoir clue. Original three-second radio-like tones and a saved localized transcript point toward Ashfall rail depot. Ashfall is named, not built. Verification pending.
+
+### Ashfall Rail Depot (0.0.86)
+New 4,800 m² northern industrial yard with connected gravel road, two 52 m static sidings, 132 batched sleepers, three stationary freight wagons and walk-in depot shed. Total authored footprint 96,000 m². No operational railway. Verification pending.
+
+### Ashfall Industrial Details (0.0.87)
+Three weathered static freight containers, raised loading platform with sloped access, freight pallets, two unpowered rail signals, eight eastern fence bays and freight signage. No operational railway or new clue. Verification pending.
+
+### Ashfall Nightfall (0.0.88)
+Two local shadow-free night lamps, original synthesized wind and metal creaks, and a steady mysterious beacon active only between 00:00 and 03:00 in darkness after Blackpine transmission. No new clue, railway simulation or save schema change. Verification pending.
+
+### Ashfall Hidden Archive (0.0.89)
+Freight records cabinet, localized eighteenth clue pointing toward Cinder Junction, saved archive progress. Corrected stale freed-world references in late visual captures. No mandatory midnight wait. Verification pending.
+
+### Cinder Junction (0.0.90)
+New 4,800 m² rocky northern industrial area, continuous gravel road, two disconnected static 44 m sidings, 110 sleepers, 48 targeted decorative rocks and physically sealed transfer portal. Total authored footprint 100,800 m². No accessible tunnel interior or working railway yet. Verification pending.
+
+### Cinder Transfer Tunnel (0.0.91)
+15.9 m covered cut-and-cover corridor on the existing terrain pad, static rail details, two service cabinets and two emergency lights. Animated paired sliding portal leaves unlock after Ashfall archive; persisted gate state and interior save checks. Not a deep excavated tunnel. Verification pending.
+
+### Cinder Underground Facility (0.0.92)
+Covered 8.4 x 9 m side chamber, static transfer conveyor, three sealed crates, emergency light and localized nineteenth clue toward Emberwatch. Saved cargo progress, closed-gate position checks. Corrects closed gate ray at leaf seam. Verification pending.
+
+### Emberwatch Highlands (0.0.93)
+New 4,800 m² highland area, continuous climbing gravel road, walk-in relay station with 12.4 m lattice tower, 36 targeted rocks and 18 targeted pines. Total authored footprint 105,600 m². No live relay or new clue. Verification pending.
+
+### Emberwatch Atmosphere (0.0.94)
+40 m terrain-following trail with gravel access crossing, 8 x 6 m lookout with railings and bench, three quality-scaled foliage/scree batches targeting 150 instances, outdoor synthesized wind. Corrected grass surface fallback in northern regions. No new land or story clue. Verification pending.
+
+### Emberwatch Relay Interior (0.0.95)
+Five perimeter equipment assemblies, two radio racks, inactive control console, period computer maintenance desk, parts cabinet, eight overhead cable runs and two bounded interior lights. Central aisle and saved interior position retained. No new clue or live radio simulation. Verification pending.
+
+### Emberwatch Awakening (0.0.96)
+Four-second relay decoding event gated by Cinder cargo record, original synthesized audio, gradual console and local light changes, twentieth localized clue toward Meridian Array, reread and silent saved completion. No new land. Verification pending.
+
+### Meridian Array (0.0.97)
+New 4,800 m² highland research compound with two original static 9 m parabolic dishes, solid foundations and supports, walk-in 14 x 10 m control center, static power hut and continuous gravel access. Total authored footprint 110,400 m². No live array or new clue. Verification pending.
+
+### Meridian Research Center (0.0.98)
+Seven perimeter equipment assemblies including three server racks, inactive main terminal, instrument bench, covered receiver sample table and archive cabinet, nine overhead cable runs and two bounded interior lights. Added dish pedestal-to-pivot support. No new clue or live research machinery. Verification pending.
+
+### Meridian Activation (0.0.99)
+Six-second terminal activation after Emberwatch transmission, two animated dish pivots, original spatial motor and electronic sound, smooth local lighting and twenty-first localized clue. Persistent final alignment and return record. No new land or completed full story. Verification pending.
+
+### Alpha candidate (0.1.0)
+Fixed safe backup fallback and backup preservation after blocked-save recovery, latest-clue journal navigation and current milestone notice, alpha menu label, explicit complete-capture marker and exact 214 PNG check. Extended smoke/capture timeout without dropping checks. 692 expected smoke assertions. Exact-revision CI and physical-device validation pending.
+
+### Performance & Visual Quality (0.1.1)
+Native visibility ranges for small non-solid decoration (Low 45 m / Balanced 85 m / High 140 m), local understory batches (95/145/230 m), lower small-detail shadow budgets and a quality-aware surface shader that skips fine noise on Low and avoids dry puddle calculations. Collisions and story state unchanged. Paired Low/High captures added. Performance improvement is not yet measured on physical hardware.
+
+### Realistic Lighting (0.1.2)
+Rebalanced warm low sun, cool ambient fill and neutral overcast light; more coherent sky and distance fog, morning mist preserved, quality-dependent directional fog sun scattering without volumetric effects. Fixed 0.1.1 smoke test declaration order. Three matched-view captures for noon, golden hour and fog. Visual and device verification pending.
+
+### Realistic Terrain & Materials (0.1.3)
+Nine vertex-coloured terrain regions share a quality-aware weather/season material, retaining authored colours and collision geometry while adding procedural mottling, wetness, snow and vegetation-selective seasonal tint. Refined asphalt flecks, concrete pores and plaster variation. No external textures or changed terrain topology. Three new engine capture targets; visual and GPU validation pending.
+
+### Horizon Integration (0.1.4)
+Repositions the existing 240 distant tree silhouettes around both arms of the expanded world, with conservative crown clearance and height sampled from the actual backdrop triangle grid. Keeps the two batches, deterministic seed and existing quality budgets. Adds western Meridian horizon capture. No new land or physical tree collision; exact-head verification pending.
+
+### Foliage Detail (0.1.5)
+Nearby custom crowns carry deterministic vertex shading for interior depth and tip variation, while the shared foliage shader reduces fine procedural noise on Low and Balanced and skips subpixel detail. Existing crown topology, batches, collision, wind, seasonal response and snow retained. Matched Low/High captures required; device performance and visuals pending.
+
+### Architectural Materials (0.1.6)
+Residential walls and gables use cached semantic plaster or timber-siding materials, independent of paint colour, and chimneys have staggered procedural brick courses. Distance filtering, shared weather response and existing collision/geometry retained. Three required facade captures; actual visual and GPU validation pending.
+
+### Architectural Details (0.1.7)
+Four seals per residential window, two raised door panels and a slot, sloping roof fascia and gutter joins. 710 targeted decorative unit boxes in three shared shadow-free MultiMeshes; original collision and window lighting retained. No accessible residential interiors. Three required close-up captures; exact-head verification pending.
+
+### Street Surface Detail (0.1.8)
+38 existing sidewalk regions use weather-aware slab materials, 14 low decorative curb runs are batched outside asphalt, and road shading gains subtle resurfacing variation. Road graph, collision and crossings retained. Windows and Android PR triggers now include feature branches; exact-head verification pending.
+
+### Vehicle Visuals (0.1.9)
+Metallic paint with clearcoat parameters and wetness response, shared five-spoke alloy meshes and rim rings on rotating wheels, dark front/rear lamp housings, grille bars and side panel seams on player and traffic vehicles. Existing physics, lights logic, collision and automatic rain effects retained. Actual appearance varies by renderer; verification pending.
+
+### Cockpit Detail (0.2.0)
+35 decorative pieces in four shadow-free player-only batches: ventilation slats, console and door controls, cluster surround and steering wheel relief. Automatic console illumination follows existing headlights; speed display remains functional. No new manual systems or NPC interior cost. Day/night first-person captures pending.
+
+### Character Detail (0.2.1)
+Refined torso proportions, deterministic vertex tint on procedural profiles, indexed geometry and thirteen player-only clothing accents (collar, pockets, zipper, denim seams and laces). NPC lightweight geometry and existing articulation/collision preserved. Two required character close-ups. Existing Windows sidewalk assertion now has independent diagnostics; verification pending.
+
+### Face Variety (0.2.2)
+Three procedural jaw shapes, three hair silhouettes, stable identity-based eye colours and subtle hair vertex tint. Four player-only eyebrow/ear accents. NPC face topology and existing animation, identities, paths and collisions retained. Two required head close-ups; visual verification pending.
+
+### Locomotion Polish (0.2.3)
+Smoothed running, lateral and airborne animation blends, subtle idle breathing and weight shift, coordinated limb movement and paused gait phase in the air. Existing movement, collision and input unchanged. Two required pose captures; exact-head verification pending.
+
+### NPC Reactions (0.2.4)
+Identity-offset ambient head glances and a brief procedural greeting wave and nod layered over existing locomotion. Bounded pose inputs, smooth return to gait, unchanged greeting duration, routes and collision. No new mesh, AI pathfinding or interaction controls. Two required social pose captures; exact-head verification pending.
+
+### Ambient Audio (0.2.5)
+21 original synthesized footstep samples across seven surfaces, distance-based cadence, snow/water priority and a fading rain loop attenuated in vehicles. Two bounded audio voices; no external assets. Corrected sidewalk test expectation to 40 from observed runtime diagnostic. Audio is not yet auditioned; exact-head verification pending.
+
+### Vehicle Audio (0.2.6)
+Shared original engine, tire and braking loops. Speed/load pitch variation, rough/wet surface rolling noise, spatial attenuation and distance-gated playback for active traffic; parked vehicles remain silent. Existing driving mechanics unchanged. Audio requires listening review.
+
+### Nature Audio (0.2.7)
+Three spatial voices at four town-edge sites: wind responds to weather, daytime birds cycle three generated chirps, and warm dry nights activate insects. No overlap with existing rural sound regions; no playback in vehicles. Fixed explicit bool type in the audio smoke test that blocked 0.2.5–0.2.6 builds. Listening and exact-head verification pending.
+
+### Cinematic Color (0.2.8)
+Bounded built-in environment brightness, contrast and saturation grading driven by daylight, golden hour, cloud and fog. A gentler Low preset, no new overlay, LUT, cinematic bars or physics changes. Four matching-camera validation captures; actual rendered appearance depends on renderer and requires review.
+
+### Menu Polish (0.2.9)
+Refined translucent title backdrop using the real game camera, shared styled buttons with focus and disabled states, accent line, scrollable menu content and a preparation indicator for Continue. Existing localized strings, save protection and menu flow retained. The progress bar represents preparation frames, not file I/O. Three required UI captures; actual mobile layout and appearance pending review.
+
+### HUD Polish (0.3.0)
+Readable translucent information panel, driving-only speed card and proportional meter, live light/indicator status, rounded mobile buttons and persistent active-state highlights. Existing localized story prompts and touch input ownership retained. Two required HUD captures; small-screen layout and actual appearance pending review.
+
+### World Map (0.3.1)
+North-up schematic map built from existing asphalt regions, rural surface rectangles and ten sampled road centerlines. Player/vehicle heading arrow, sixteen discovery-gated location markers, local minimap and full pause map (M or pause menu). Small viewports hide the minimap. No new saved fields, navigation routing or external map assets; labels and layout require render review.
+
+### Waypoints (0.3.2)
+Select a destination on the world map with mouse or touch; direct dashed bearing, edge-clamped minimap target and horizontal distance in metres. Clear the destination manually. Session-only marker resets on new game or successful Continue; not GPS routing. Six checks and two required captures; actual touch/layout review pending.
+
+### Road Navigation (0.3.3)
+AStar2D shortest paths on sampled town junctions, the southern corridor and authored rural centerlines. Cached snapped endpoints, half-second route refresh, solid road guidance with dashed access segments and direct-bearing fallback when outside the 7 m snap range. Route distance excludes off-road access. Side paths and collision validation are not complete; no autonomous driving. Two required route captures.
+
+### Turn Guidance (0.3.4)
+Localized left/right/straight/U-turn guidance based on the next route bend, along-path distance, heading and arrival/fallback status. Added centimetre-tolerance map projection checks with diagnostic output after 0.3.2 Windows failures. Two required HUD captures; no voice navigation, lane guidance or collision certification.
+
+### Map Cartography (0.3.5)
+Colored L-shaped land coverage, broad forest/rock zones, fourteen real residential footprints, twelve rural building sites, four yards and authored pond/reservoir bounds. Localized overview legend; discovery-gated labels remain unchanged. Initialized map size and clamped projection scale. Two required map captures; actual rendered clarity pending.
+
+### Map Controls (0.3.6)
+Overview zoom from 1x to 5x, cursor-anchored mouse wheel, plus/minus toolbar, mouse or single-finger panning, center-on-player and reset. Release-based selection distinguishes taps from drags. No pinch gesture yet; small-screen physical touch verification pending. Seven added checks and two required captures.
+
+### Map Exploration (0.3.7)
+Persistent 1104-cell exploration grid with 10 m tiles, 20 m nearby reveal radius and half-second sampling of the player/vehicle position. Unvisited areas are dimmed on the overview; roads remain visible. Localized explored percentage and tile counts. Optional save field retains compatibility with earlier saves; malformed and duplicate cell IDs rejected. Ten additional checks and two required captures.
+
+### Player Statistics (0.3.8)
+Pause-menu statistics for active play time, horizontal walking and driving distance, total distance, map exploration, sixteen tracked discovered locations and twenty-one story clues. Optional validated save data, discontinuity filtering and sample reset when loading or pausing. Eleven additional assertions and one required capture. Earlier CI runs failed before job steps; exact-head verification pending.
+
+### CI Stabilization (0.3.9)
+Development PRs retain complete smoke tests, Windows export and Windows launch verification, plus Android APK export/signature checks. The costly full 270-frame reference capture now runs on qualifying main pushes or manual Windows workflow dispatch with `full_visual` enabled (default true). Manual dispatch can optionally skip the separate Windows launch job. Both workflows explicitly checkout and verify the source head SHA. Main-push path filters include source changes. The six 0.3.6–0.3.8 runs failed before job steps; no logs available, so runner admission/account limits remain unverified. Retry requested for Android 0.3.8. No CI success claimed for 0.3.9.
+
+### Alpha Candidate 0.4.0
+Consolidated source candidate with shared successful-load cleanup, exact modern exploration restore, legacy-only initial reveal and no exploration accumulation during loading. Two new regression checks. Full release gates remain blocked by runner admission failures and physical-device verification; see ALPHA_READINESS.md. No new land or story content.
+
+### 0.4.1 — Map Performance
+Adjacent unvisited map cells are drawn as non-overlapping horizontal runs; a fully unexplored overview needs at most 64 fog rectangles instead of 1104. Three regression assertions cover empty, partially explored and fully explored maps. Save format, map geometry and exploration rules unchanged. No measured GPU or FPS improvement claimed.
+
+### 0.4.2 — World Optimization
+Eight existing town vegetation detail batches now use conservative centre-distance culling on Low/Balanced presets: grass 135/175 m, woodland floor 145/185 m, canopy detail 165/205 m, with a 12 m hysteresis margin. High keeps previous range behavior. Main trees, horizon, terrain, collisions, density budgets and saves are unchanged. Five source regression checks; actual culling appearance and speedup require engine/device testing.
+
+### 0.4.3 — CPU Optimization
+Ordinary visible HUD text composition runs at up to 10 Hz, commits one complete text value only when changed, and skips hidden HUDs. Explicit refresh, speed display and minimap remain immediate/frame-responsive. Street lamps skip periodic sorting in daylight and refresh at 5 Hz at night, immediately on large camera movement or explicit lighting/graphics updates. Seven regression assertions added; physical performance and exact-revision execution remain unverified.
+
+### 0.4.4 — Build Recovery
+Independent local Python export helper for Godot 4.3 with optional full rendered smoke test, strict import/export logs, APK signature/manifest/ABI or Windows PE verification, isolated outputs and source/checksum records. See BUILD_RECOVERY.md. Hosted CI failure remains unresolved; no new binaries or game mechanics.
+
+### 0.4.5 — Build Validation
+Hardened local PE32+ and APK archive structural checks with 12 dependency-free synthetic tests. The Android SDK signature and manifest checks remain mandatory. No gameplay changes or new binaries.
+
+### 0.4.6 — Savegame Reliability
+Load priority is valid safe primary, then backup, then complete safe interrupted temporary save. Temporary-only saves are protected by the existing replacement confirmation. A recoverable temporary snapshot is preserved before reuse; old primary is copied to a staged verified backup before replacing the backup. Seven additional Godot regression checks; schema 1 unchanged. This is not a guarantee against filesystem/hardware failure; exact engine and interrupted-write behavior remain unverified.
+
+### 0.4.7 — Mobile Stability
+Android focus loss and suspension release held inputs and cancel map gestures; gameplay remains paused on return until explicit resume. Pending user-requested loads and autosave processing do not advance while suspended. Six additional Godot regression assertions. Latest successfully exported Android artifact remains 0.3.5; current source requires device validation.
+
+### 0.4.8 — Mobile Interactions
+Touch interaction button now follows the existing interaction priority and eligibility predicates for all 25 story actions, with contextual inspect/read/open/activate labels in English and Czech. No change to actual interaction rules or story progression. Seven additional Godot regression assertions; device testing pending.
+
+### 0.4.9 — Mobile Performance
+Touch overlay redraws on presentation changes rather than every frame; context eligibility refreshed at 10 Hz and immediately after mode/language/reset changes. Input remains event-driven; four regression checks added. No measured FPS claim until phone tests.
+
+### 0.5.0 — Alpha Polish: save/load UX
+In-game loading via pause or F9 asks before discarding progress. Cancel returns to pause; title Continue stays direct. Missing save keeps gameplay active and reports feedback. Confirmed load clears pending quick-save; successful load/recovery reports its result in HUD; successful manual save resets autosave timer. Seven new assertions. No save format change.
+
+### 0.5.1 — Visual Polish: weather atmosphere
+Distinct vertical gradients for dry overcast and wet sky, darker rain clouds, mist-colored horizons and softer sunset warmth during precipitation. Low graphics uses the same procedural sky colors without cloud geometry. Existing weather transitions, fog density, budgets and save schema unchanged; no additional noise samples. Five new regression assertions. Rendered comparison and physical GPU performance pending.
+
+### 0.5.2 — Terrain Polish
+Shared visual-only shoulder tint on nine vertex-coloured terrain regions (highland, west ridge, north valley, Greywater, Blackpine, Ashfall, Cinder, Emberwatch, Meridian). Continuous world-position variation in soil and gravel transitions; preserve road cores, distant terrain and explicit site overlays. Subtle earth patches in grass shaders reuse coarse noise. No added meshes, textures, draw calls or noise samples. Five new regression assertions; rendered appearance pending.
+
+### 0.5.3 — Vegetation Polish
+Stable per-instance foliage colour variation for grass, needles and broadleaf canopies; subtle warm tips and cluster tones retain seasonal tint and snow. Bark shader uses coarse noise only on Low, one additional fine noise on Balanced and optional warped grain on High; fine detail skipped when projected detail is negligible. No new meshes, texture assets or instance budgets. Five new regression assertions check material configuration, not rendered pixel accuracy. Real render comparison and GPU profiling pending.
+
+### 0.5.4 — Architecture Polish
+Three existing shared opaque window materials respond to daylight, cloud cover, precipitation and dusk, with distinct restrained tints and wet roughness. Existing night emission schedule retained. Plaster weathering, roof overlaps, timber lap highlights and brick tone separation reuse existing shader noise and distance fades. No new geometry, textures, materials, actual reflections or interiors. Four new direct assertions for window parameters. Rendered comparison and device profiling pending.
+
+### 0.5.5 — Vehicle Polish
+Twelve decorative exterior trim pieces on player and traffic vehicles, combined into two shadow-free MultiMesh batches per vehicle. Rubbing strips, handle inserts, bumper intake and plate surround. Differentiated fabric, rubber, hard plastic and metal finishes; smoother lenses. Tail lamps respond to the headlight switch immediately without overriding braking. Existing driving, collision and control behavior retained. Five new assertions; rendered alignment and performance pending.
+
+### 0.5.6 — Character Polish
+Visual landing compression uses previous airborne downward speed and decays automatically; tiny steps do not trigger heavy landing. Distinct skin, hair, cloth and zipper finishes reuse cached materials. No collider, controls, physics or triangle-budget changes. Five new assertions. Rendered smoke also requested on opening/reopening the internal develop integration PR, restricted to same-repository head; Windows and full capture remain manual. Physical-device testing pending.
+
+### 0.5.7 — Audio Polish and smoke recovery
+Speed-dependent footstep volume, smoothly lowered cabin rain pitch, smoothed engine load and pitch transitions, retaining existing voice and sample budgets. Correct Greywater and Meridian mobile prompt fixtures to use existing valid standing-player positions rather than elevated equipment centers; assert rejection of invalid heights. Six new direct assertions. Exact rendered smoke and real listening pending.
+
+### 0.5.8 — Gameplay Polish
+Vehicle reach and speed restrictions shared by desktop and mobile hints. Generic Interact when no eligible story action or nearby car, explicit moving-car hints, localized failure feedback that expires after three seconds. Story success clears old interaction warnings. Existing story predicates, reach bounds, speed threshold and exit collision checks retained. Five new assertions; exact smoke pending.
+
+### 0.5.9 — Camera Polish
+Mouse and independent right-side touch look now work in occupied vehicles. Chase camera orbits on the existing collision-aware spring arm; cockpit look is bounded more tightly. Exponential smoothing and existing sensitivity setting apply; switching views or occupancy recenters immediately. No steering or movement changes. Five new assertions. Exact rendered validation and physical device comfort pending.
+
+### 0.6.0 — World Expansion: Silvercrest Pass
+60 x 80 m fictional mountain extension beyond Meridian, continuous gravel road, physical terrain, roadside shelter, bench and batched conifers. World area 115200 m², 33 landmarks and 17 discovery markers; 1152 map cells (48 appended IDs preserve existing saves), navigation and save bounds extended. Existing story remains 21 clues. Ten added direct assertions; new capture and exact runtime validation pending.
+
+### 0.6.1 — Silvercrest Details
+Picnic table, benches, information board, eight roadside markers and one decorative rock batch. Physical furniture outside the through-road, no new story flags or save format changes. Four new direct assertions. Three new reference capture definitions (273 total), plus a focused Silvercrest-only capture checkpoint in rendered smoke. Actual screenshots pending.

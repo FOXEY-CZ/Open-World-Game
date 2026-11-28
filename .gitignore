@@ -29,3 +29,6 @@ mono_crash.*.json
 
 # Local native export output
 /build/
+
+# Local Python build helper cache
+/tools/__pycache__/
