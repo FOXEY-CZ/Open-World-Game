@@ -790,3 +790,5 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.74 — Northern Valley Settlement (2026-11-28)
 
 - Added two residential shells (four total), pitched roofs, two fenced garden plots, accessible general-store shell with shelving and counter, 24 m asphalt section and apron, stationary bus shelter and three village street lights registered in existing nearest-light budget/day-night cycle (18 total). Updated rock exclusions, terrain grading, localization and five added assertions (512 expected total), mandatory captures 146–148. Corrected 0.0.70 and 0.0.71 passed Windows/Android, PR #68 merged at 0981cd5af6dff8879b08f429799eee6b64c3be03; main ancestry reconciled. Corrected 0.0.72 and 0.0.73 Android passed; Windows pending at observation. No new land, residents, working shop or actual bus service. Roof and garden appearance, traversal, save compatibility and device FPS pending exact-head CI. Versions synchronized.
+
+- Fixed 0.0.74 import errors by explicitly typing six pitched-roof vertices as Vector3. Corrected CI pending.
