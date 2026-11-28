@@ -72,6 +72,13 @@ func _run() -> void:
 		var near_pine := landscape.get_node("pine_near") as MultiMeshInstance3D
 		var near_pine_geometry := near_pine.multimesh.mesh as ArrayMesh
 		_check(near_pine_geometry!=null and near_pine_geometry.surface_get_array_index_len(0)==714, "Nearby conifer crown has layered 238-triangle silhouette")
+		var crown_tints: PackedColorArray = near_pine_geometry.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		var shade_min := 1.0
+		var shade_max := 0.0
+		for tint in crown_tints:
+			shade_min = minf(shade_min,tint.r)
+			shade_max = maxf(shade_max,tint.r)
+		_check(crown_tints.size()==near_pine_geometry.surface_get_array_len(0) and shade_max-shade_min>0.10, "Nearby crowns contain baked tip and interior shading")
 		var canopy_twigs := landscape.get_node("CanopyTwigs") as MultiMeshInstance3D
 		var canopy_leaves := landscape.get_node("CanopyLeafSprays") as MultiMeshInstance3D
 		_check(landscape.canopy_detail_count==576 and canopy_twigs.multimesh.instance_count==288 and canopy_leaves.multimesh.instance_count==288, "576 canopy detail instances in two batches")
@@ -964,6 +971,10 @@ func _run() -> void:
 	_check(fern_budget_batch.multimesh.visible_instance_count==48 and mushroom_budget_batch.multimesh.visible_instance_count==48, "Low quality limits woodland floor density")
 	var canopy_budget_batch := session_world.landscape.get_node("CanopyLeafSprays") as MultiMeshInstance3D
 	_check(canopy_budget_batch.multimesh.visible_instance_count==0 and canopy_budget_batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Low quality disables fine canopy geometry and shadows")
+	var low_foliage := true
+	for material in session_world.landscape.foliage_materials:
+		low_foliage = low_foliage and int(material.get_shader_parameter("foliage_quality"))==0
+	_check(low_foliage, "Low quality disables fine shader noise on all foliage materials")
 	var sun: DirectionalLight3D = session_world.get_node("Sun")
 	var grass: MultiMeshInstance3D = session_world.landscape.get_node("VergeGrass")
 	_check(not sun.shadow_enabled and grass.multimesh.visible_instance_count==120 and session_world.weather.rain.amount==100 and session_world.weather.snow.amount==60, "Low quality reduces actual graphics budgets")
@@ -976,7 +987,15 @@ func _run() -> void:
 	_check(not restored.set_options(3,0,0) and restored.quality==0, "Invalid device settings rejected")
 	session.change_device_options(1,1,2)
 	_check(sun.shadow_enabled and is_equal_approx(sun.directional_shadow_max_distance,55.0) and grass.multimesh.visible_instance_count==280 and horizon_batch.multimesh.visible_instance_count==80 and Engine.max_fps==60, "Balanced settings apply intermediate budget")
+	var balanced_foliage := true
+	for material in session_world.landscape.foliage_materials:
+		balanced_foliage = balanced_foliage and int(material.get_shader_parameter("foliage_quality"))==1
+	_check(balanced_foliage, "Balanced quality applies intermediate foliage shader detail")
 	session.change_device_options(2,2,1)
+	var high_foliage := true
+	for material in session_world.landscape.foliage_materials:
+		high_foliage = high_foliage and int(material.get_shader_parameter("foliage_quality"))==2
+	_check(high_foliage, "High quality restores foliage shader detail")
 	_check(fern_budget_batch.multimesh.visible_instance_count==144 and mushroom_budget_batch.multimesh.visible_instance_count==144, "High quality restores woodland floor density")
 	_check(canopy_budget_batch.multimesh.visible_instance_count==288 and canopy_budget_batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "High quality restores fine canopy geometry and shadows")
 	session_world.landscape.set_canopy_light(0.65)

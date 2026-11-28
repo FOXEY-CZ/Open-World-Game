@@ -9,16 +9,19 @@ uniform vec3 wind_vector = vec3(0.0);
 uniform float wind_phase = 0.0;
 uniform bool rooted_grass = false;
 uniform bool needle_foliage = false;
+uniform int foliage_quality = 2;
 uniform float canopy_daylight : hint_range(0.0,1.0) = 0.0;
 uniform float snow_cover : hint_range(0.0,1.0) = 0.0;
 varying vec3 world_normal;
 varying vec3 foliage_position;
+varying vec3 mesh_tint;
 
 varying float blade_weight;
 
 void vertex() {
 	world_normal = NORMAL;
 	foliage_position = VERTEX;
+	mesh_tint = COLOR.rgb;
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	float phase = wind_phase * 1.8 + origin.x * 0.29 + origin.z * 0.19;
 	float wave = sin(phase) * 0.65 + sin(phase * 1.73 + 0.8) * 0.35;
@@ -50,11 +53,15 @@ void fragment() {
 		float frequency = needle_foliage ? 28.0 : 17.0;
 		float detail = 1.0-smoothstep(0.3,1.1,footprint*frequency);
 		float clusters = detail_noise(p*3.5);
-		float leaves = detail_noise(p*frequency);
-		shade *= 0.83+0.28*clusters+0.22*(leaves-0.5)*detail;
+		float leaves = 0.5;
+		if (foliage_quality > 0 && detail > 0.002) {
+			leaves = detail_noise(p*frequency);
+		}
+		float fine_strength = foliage_quality == 1 ? 0.65 : 1.0;
+		shade *= 0.77+0.38*clusters+0.30*(leaves-0.5)*detail*fine_strength;
 	}
 	float snow = snow_cover * (rooted_grass ? 0.35 : smoothstep(0.1,0.75,normalize(world_normal).y));
-	ALBEDO = mix(mix(foliage_color.rgb,seasonal_color.rgb,seasonal_amount) * seasonal_tint.rgb * shade,vec3(0.86,0.90,0.95),snow);
+	ALBEDO = mix(mix(foliage_color.rgb,seasonal_color.rgb,seasonal_amount) * seasonal_tint.rgb * mesh_tint * shade,vec3(0.86,0.90,0.95),snow);
 	// Cheap backlighting approximation, not physical transmission.
 	if (!rooted_grass) {
 		float underside = 1.0-smoothstep(-0.15,0.65,normalize(world_normal).y);

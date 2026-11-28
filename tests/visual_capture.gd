@@ -1360,6 +1360,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("223-meridian-western-horizon.png")):
 		quit(1)
 		return
+	var final_pine := session.world.landscape.get_node("pine_near") as MultiMeshInstance3D
+	var crown_center := final_pine.multimesh.get_instance_transform(0).origin
+	quality_camera.global_position = crown_center+Vector3(-4.0,-0.5,5.0)
+	quality_camera.look_at(crown_center+Vector3.UP*1.1)
+	session.world.landscape.set_woodland_quality(0)
+	if not await _save_frame(folder.path_join("224-foliage-low.png")):
+		quit(1)
+		return
+	session.world.landscape.set_woodland_quality(2)
+	if not await _save_frame(folder.path_join("225-foliage-high.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

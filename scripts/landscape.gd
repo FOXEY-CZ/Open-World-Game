@@ -7,6 +7,7 @@ const FoliageShader = preload("res://shaders/foliage.gdshader")
 const BarkShader = preload("res://shaders/tree_bark.gdshader")
 var foliage_materials: Array[ShaderMaterial] = []
 var foliage_kinds: Dictionary = {}
+var foliage_quality := 2
 var snow_cover := 0.0
 var grass_count := 0
 var horizon_tree_count := 0
@@ -238,6 +239,15 @@ func _tree(p: Vector3, h: float, style: int, solid: bool) -> void:
 				var rotation := Basis(Quaternion(Vector3.UP,delta.normalized()))
 				_part("limb",(start+end)*0.5,Vector3(h*0.040,length,h*0.040),rotation,false)
 
+func _crown_vertex_tint(point: Vector3) -> Color:
+	# Shaded crown interior and lighter tips; stable across shared vertices.
+	var radial := Vector2(point.x,point.z).length()
+	var exposed := smoothstep(0.06,0.46,radial)
+	var upper := smoothstep(-0.45,0.48,point.y)
+	var mottling := 0.035*sin(point.x*29.0+point.z*21.0+point.y*13.0)
+	var tone := clampf(0.73+0.14*exposed+0.10*upper+mottling,0.65,1.0)
+	return Color(tone,tone,tone,1.0)
+
 func _near_crown_mesh(key: String) -> ArrayMesh:
 	# Irregular branch clusters instead of smooth spheres or simple cones.
 	# Keep the existing unit bounds and foliage materials.
@@ -268,9 +278,11 @@ func _near_crown_mesh(key: String) -> ArrayMesh:
 			var next := (side+1)%14
 			if profile[row].y>0.0:
 				for vertex in [rings[row][side],rings[row][next],rings[row+1][side]]:
+					surface.set_color(_crown_vertex_tint(vertex))
 					surface.add_vertex(vertex)
 			if profile[row+1].y>0.0:
 				for vertex in [rings[row][next],rings[row+1][next],rings[row+1][side]]:
+					surface.set_color(_crown_vertex_tint(vertex))
 					surface.add_vertex(vertex)
 	surface.generate_normals()
 	surface.index()
@@ -297,6 +309,7 @@ func foliage_material(color: Color, grass: bool = false, kind: String = "leaf") 
 	var mat := ShaderMaterial.new()
 	mat.shader = FoliageShader
 	mat.set_shader_parameter("foliage_color",color)
+	mat.set_shader_parameter("foliage_quality",foliage_quality)
 	mat.set_shader_parameter("rooted_grass",grass)
 	mat.set_shader_parameter("needle_foliage",kind=="evergreen")
 	mat.set_shader_parameter("seasonal_tint",seasonal_tint)
@@ -528,6 +541,9 @@ func set_canopy_light(daylight: float) -> void:
 
 func set_woodland_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
+	foliage_quality = q
+	for mat in foliage_materials:
+		mat.set_shader_parameter("foliage_quality",q)
 	var names := ["WoodlandRoots","WoodlandDeadwood","WoodlandFerns","WoodlandStumps","WoodlandMushrooms","CanopyTwigs","CanopyLeafSprays"]
 	var budgets := [[48,96,144],[16,32,48],[48,96,144],[8,16,24],[48,96,144],[0,144,288],[0,144,288]]
 	for i in range(names.size()):
