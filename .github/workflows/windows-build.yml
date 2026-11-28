@@ -285,6 +285,8 @@ jobs:
           test -s visual-capture/217-paint-shop-menu.png
           test -s visual-capture/218-sport-brakes-menu.png
           test -s visual-capture/219-vehicle-resale.png
+          test -s visual-capture/220-my-vehicles-menu.png
+          test -s visual-capture/221-vehicle-locator-hud.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
