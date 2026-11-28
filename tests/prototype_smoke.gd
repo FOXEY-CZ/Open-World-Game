@@ -2770,6 +2770,9 @@ func _run() -> void:
 	painting_car.set_occupied(true)
 	session_world.economy.cash = 60
 	_check(session_world.open_workshop() and session.menu_state=="workshop", "Stopped owned car opens workshop")
+	_check(not session.buy_paint("red"), "Paint requires dedicated paint menu")
+	session.show_workshop_paint()
+	_check(session.menu_state=="workshop_paint" and not session_world.buy_vehicle_repair(), "Paint menu cannot purchase repair")
 	var previous_condition: float = painting_car.condition
 	var previous_fuel: float = painting_car.fuel
 	_check(session.buy_paint("red") and painting_car.paint_id=="red" and session_world.economy.cash==35, "Paint purchase applies selected color and charges once")
@@ -2780,7 +2783,16 @@ func _run() -> void:
 	painted_snapshot.car.paint = "invalid"
 	_check(not slot.validate(painted_snapshot,session_world), "Unknown saved paint rejected")
 	session._go_back()
+	_check(session.menu_state=="workshop", "Paint menu returns to workshop")
+	painting_car.condition = 50.0
+	session_world.economy.cash = 29
+	_check(session_world.repair_quote()==30 and not session.repair_at_workshop() and painting_car.condition==50.0 and session_world.economy.cash==29, "Workshop repair rejects insufficient funds")
+	session_world.economy.cash = 30
+	_check(session.repair_at_workshop() and painting_car.condition==100.0 and session_world.economy.cash==0, "Workshop repair restores condition and charges correct price")
+	_check(not session.repair_at_workshop() and painting_car.fuel==previous_fuel and painting_car.paint_id=="red", "Repair preserves fuel and paint and cannot charge twice")
+	session._go_back()
 	_check(session.menu_state=="playing", "Workshop back resumes game")
+	_check(not session_world.buy_vehicle_repair(), "Repair rejected outside authorized menus")
 	_check(not session_world.buy_engine_upgrade(), "Engine purchase requires tuning menu")
 	_check(not session_world.restore_factory_engine(), "Engine restore requires tuning menu")
 	_check(session_world.open_workshop(), "Workshop reopens for tuning")
