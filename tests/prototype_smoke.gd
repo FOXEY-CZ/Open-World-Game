@@ -531,6 +531,25 @@ func _run() -> void:
 	_check(stopping_distances[1]>stopping_distances[0]*1.4 and stopping_distances[1]<7.0, "Wet road increases actual stopping distance")
 	print("Stopping distance dry/wet at 36 km/h: ",stopping_distances)
 	_check(car.grip<0.7 and car.steering_grip()<0.8, "Wet road reduces braking and steering grip")
+	weather.wetness = 0.0
+	weather._apply()
+	car.set_brake_upgrade(true)
+	car.set_occupied(true)
+	car.global_position = Vector3(0,0.02,20)
+	car.rotation.y = 0.0
+	car.speed = 0.0
+	await _frames(3)
+	car.speed = 10.0
+	car.brake = true
+	var sport_brake_origin: Vector3 = car.global_position
+	var sport_brake_impacts: int = car.impact_count
+	await _frames(120)
+	var sport_brake_distance: float = car.global_position.distance_to(sport_brake_origin)
+	_check(absf(car.speed)<0.05 and car.impact_count==sport_brake_impacts and sport_brake_distance<stopping_distances[0]*0.9 and sport_brake_distance>2.0, "Sport brakes shorten actual dry stopping distance")
+	print("Sport brake stopping distance at 36 km/h: ",sport_brake_distance)
+	car.set_brake_upgrade(false)
+	weather.wetness = 0.9
+	weather._apply()
 	var spray_old_speed: float = car.speed
 	car.speed = 12.0
 	car.set_road_conditions(1.0,0.0,0.0,"asphalt")
@@ -2795,6 +2814,7 @@ func _run() -> void:
 	_check(not session_world.buy_vehicle_repair(), "Repair rejected outside authorized menus")
 	_check(not session_world.buy_engine_upgrade(), "Engine purchase requires tuning menu")
 	_check(not session_world.restore_factory_engine(), "Engine restore requires tuning menu")
+	_check(not session_world.toggle_vehicle_brakes(), "Brake upgrade requires tuning menu")
 	_check(session_world.open_workshop(), "Workshop reopens for tuning")
 	session.show_workshop_tuning()
 	session_world.economy.cash = 200
@@ -2817,6 +2837,18 @@ func _run() -> void:
 	_check(not session.restore_engine() and not session.buy_engine() and session_world.economy.cash==30, "Repeated restore and unaffordable reinstall refused")
 	var restored_snapshot: Dictionary = slot.capture(session_world)
 	_check(not restored_snapshot.car.engine_upgrade and restored_snapshot.car.wheel_style=="trail" and slot.validate(restored_snapshot,session_world), "Restored engine persists without changing wheels")
+	_check(not session.change_brakes() and not painting_car.brake_upgrade and session_world.economy.cash==30, "Insufficient balance prevents sport brakes")
+	session_world.economy.cash = 100
+	var stock_braking: float = painting_car.braking_acceleration()
+	_check(session.change_brakes() and painting_car.brake_upgrade and session_world.economy.cash==35, "Sport brake installation costs 65 dollars")
+	_check(is_equal_approx(painting_car.braking_acceleration(),stock_braking*1.20), "Sport brakes multiply existing grip-limited braking")
+	var brake_snapshot: Dictionary = slot.capture(session_world)
+	_check(brake_snapshot.car.brake_upgrade and slot.validate(brake_snapshot,session_world), "Brake upgrade serialized per car")
+	brake_snapshot.car.brake_upgrade = "invalid"
+	_check(not slot.validate(brake_snapshot,session_world), "Invalid brake upgrade rejected")
+	brake_snapshot.car.erase("brake_upgrade")
+	_check(slot.validate(brake_snapshot,session_world), "Legacy save without brake upgrade accepted")
+	_check(session.change_brakes() and not painting_car.brake_upgrade and session_world.economy.cash==35 and is_equal_approx(painting_car.braking_acceleration(),stock_braking), "Factory brakes restored without refund")
 	session._go_back()
 	_check(session.menu_state=="workshop", "Tuning submenu returns to workshop")
 	session._go_back()
