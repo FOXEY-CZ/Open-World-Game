@@ -131,6 +131,8 @@ const CZECH := {
 	"My vehicles": "Moje vozidla",
 	"Navigation": "Navigace",
 	"Public map": "Mapa veřejných míst",
+	"Select a numbered destination on the map.": "Vyber očíslovaný cíl na mapě.",
+	"Start navigation": "Spustit navigaci",
 	"White arrow: your position": "Bílá šipka: tvoje poloha",
 	"You are outside this map area": "Nacházíš se mimo oblast této mapy",
 	"Destination": "Cíl",
