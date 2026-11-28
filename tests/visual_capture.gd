@@ -1622,6 +1622,17 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("263-navigation-direct-guidance.png")):
 		quit(1)
 		return
+	session.show_map("playing")
+	if not await _save_frame(folder.path_join("264-map-cartography-overview.png")):
+		quit(1)
+		return
+	session.resume_game()
+	paused = true
+	session.world.player.global_position = Vector3(15,0.05,16)
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("265-map-cartography-local.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

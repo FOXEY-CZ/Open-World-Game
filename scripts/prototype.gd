@@ -56,6 +56,7 @@ const RoadNavigationScript = preload("res://scripts/road_navigation.gd")
 var road_navigation := RoadNavigationScript.new()
 var navigation_refresh := 0.0
 var minimap: WorldMapScript
+var residential_footprints: Array[Rect2] = []
 var waypoint_active := false
 var waypoint_position := Vector2.ZERO
 var speed_panel: PanelContainer
@@ -382,6 +383,7 @@ func _flush_architecture_details() -> void:
 	architecture_detail_transforms.clear()
 
 func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
+	residential_footprints.append(Rect2(Vector2(p.x-5.0,p.z-6.0),Vector2(10.0,12.0)))
 	# Three related fixed architectural types; retain the footprint for physics tests.
 	var extra: float = 2.8 if style == 1 else 0.0
 	var height := 3.4 + extra

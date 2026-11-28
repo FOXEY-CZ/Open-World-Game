@@ -1059,6 +1059,10 @@ func _run() -> void:
 	_check(session.buttons.get_child(0).disabled, "Continue disabled for absent save")
 	_check(session.overview_map.road_lines.size()==10 and session.overview_map.discovered_markers().is_empty(), "Map uses ten authored rural road lines and hides undiscovered labels")
 	_check(session.overview_map.markers.size()==16 and session_world.minimap.road_regions.size()>10, "Map contains sixteen discovery-gated markers and authored road regions")
+	_check(session_world.residential_footprints.size()==14 and session.overview_map.building_regions.size()==26, "Cartography includes fourteen actual residential footprints and twelve rural building sites")
+	_check(session.overview_map.water_regions.has(session_world.country.GREYWATER_BASIN) and session.overview_map.water_regions.has(session_world.country.POND_CUTOUT), "Cartography uses authored reservoir and pond bounds")
+	_check(session.overview_map.forest_regions.has(session_world.country.BLACKPINE_SITE) and session.overview_map.rocky_regions.has(session_world.country.QUARRY_SITE), "Cartography depicts forest and quarry regions")
+	_check(session.overview_map.building_regions==session_world.minimap.building_regions and session.overview_map.water_regions==session_world.minimap.water_regions, "Minimap and overview share cartographic footprints")
 	_check(session.menu_scroll is ScrollContainer and session.menu_scroll.follow_focus and session.menu_scroll.horizontal_scroll_mode==ScrollContainer.SCROLL_MODE_DISABLED, "Menu uses scrollable keyboard and touch layout")
 	_check(session.menu_shade.color.a<0.5 and not session.loading_progress.visible, "Title keeps the real game backdrop visible")
 	var title_button := session.buttons.get_child(1) as Button

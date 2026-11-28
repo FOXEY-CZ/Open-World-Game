@@ -3,7 +3,19 @@ extends Control
 const WORLD_BOUNDS := Rect2(-145,-245,230,650)
 signal target_changed
 const TARGET_COLOR := Color("#efbd6b")
-const MAP_COLOR := Color("#172a31")
+const MAP_COLOR := Color("#14262d")
+const LAND_COLOR := Color("#425649")
+const WOOD_COLOR := Color("#304b3d")
+const ROCK_COLOR := Color("#656961")
+const BUILDING_COLOR := Color("#b2ad9b")
+const WATER_COLOR := Color("#437e91")
+const YARD_COLOR := Color("#777b6e")
+const LAND_AREAS: Array[Rect2] = [Rect2(-80,-50,160,450),Rect2(-140,-240,60,640)]
+var forest_regions: Array[Rect2] = []
+var rocky_regions: Array[Rect2] = []
+var building_regions: Array[Rect2] = []
+var yard_regions: Array[Rect2] = []
+var water_regions: Array[Rect2] = []
 const ROAD_COLOR := Color("#829c9a")
 const TRAIL_COLOR := Color("#a49b7d")
 var world
@@ -18,12 +30,22 @@ func configure(game_world, full_map: bool) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP if overview else Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
 	custom_minimum_size = Vector2(380,420) if overview else Vector2(160,136)
+	size = custom_minimum_size
 	for region in world.road_network.asphalt_regions:
 		road_regions.append(region)
 	for surface in world.country.driving_surfaces:
 		if surface.kind in ["asphalt","gravel","concrete"]:
 			road_regions.append(surface.rect)
 	var country = world.country
+	# Broad vegetation/rock zones are schematic; building and water footprints
+	# are derived from the actual authored geometry, not an external map.
+	forest_regions.assign([Rect2(-80,140,68,120),Rect2(18,140,62,120),country.BLACKPINE_SITE])
+	rocky_regions.assign([country.QUARRY_SITE,country.WEST_RIDGE_SITE,Rect2(-80,320,160,80),country.EMBERWATCH_SITE])
+	building_regions.assign(world.residential_footprints)
+	for footprint in [country.PROCESSING_HALL_SITE,country.QUARRY_OFFICE_SITE,country.OBSERVATORY_BUILDING,country.WEST_RELAY_SITE,country.MERIDIAN_CONTROL_SITE,country.EMBERWATCH_RELAY_SITE,country.ASHFALL_DEPOT_SITE,country.BLACKPINE_STATION_SITE,country.GREYWATER_FACILITY_SITE,country.NORTH_STATION_SITE,country.VALLEY_STORE_SITE,country.SHELTER_SITE]:
+		building_regions.append(footprint)
+	yard_regions.assign([country.ASHFALL_YARD,country.MERIDIAN_YARD,country.OBSERVATORY_PARKING,country.VALLEY_STORE_APRON])
+	water_regions.assign([country.POND_CUTOUT,country.GREYWATER_BASIN])
 	for spec in [["meridian_road_x",-240,-160],["emberwatch_road_x",-160,-80],["cinder_road_x",-80,0],["ashfall_road_x",0,80],["blackpine_road_x",80,160],["greywater_road_x",160,240],["north_valley_road_x",240,320],["north_ridge_access_x",320,372],["highland_road_x",320,400]]:
 		var line := PackedVector2Array()
 		for z in range(int(spec[1]),int(spec[2])+1,4):
@@ -72,7 +94,7 @@ func discovered_markers() -> Array[Dictionary]:
 	return visible_markers
 
 func map_scale() -> float:
-	return minf((size.x-28.0)/WORLD_BOUNDS.size.x,(size.y-28.0)/WORLD_BOUNDS.size.y) if overview else 1.45
+	return maxf(0.001,minf((size.x-28.0)/WORLD_BOUNDS.size.x,(size.y-28.0)/WORLD_BOUNDS.size.y)) if overview else 1.45
 
 func map_point(point: Vector2) -> Vector2:
 	var center := WORLD_BOUNDS.get_center() if overview else player_point()
@@ -111,10 +133,31 @@ func waypoint_screen_point() -> Vector2:
 	var scale_factor := maxf(absf(offset.x)/maxf(extent.x,1.0),absf(offset.y)/maxf(extent.y,1.0))
 	return center+offset/maxf(scale_factor,1.0)
 
+func _draw_regions(regions: Array[Rect2], color: Color) -> void:
+	var scale_factor := map_scale()
+	for region in regions:
+		var screen_rect := Rect2(map_point(region.position),region.size*scale_factor)
+		if screen_rect.intersects(Rect2(Vector2.ZERO,size)):
+			draw_rect(screen_rect,color)
+
+func _draw_legend(font: Font) -> void:
+	# The legend occupies the unused upper-right part of the L-shaped overview.
+	var origin := Vector2(size.x-104.0,32.0)
+	var entries := [[WOOD_COLOR,"Forest"],[WATER_COLOR,"Water"],[BUILDING_COLOR,"Buildings"],[ROAD_COLOR,"Roads"],[ROCK_COLOR,"Rocky terrain"]]
+	for i in range(entries.size()):
+		var at := origin+Vector2(0,i*17.0)
+		draw_rect(Rect2(at,Vector2(9,9)),entries[i][0])
+		draw_string(font,at+Vector2(14,9),world.language.label(entries[i][1]),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#dceee7"))
+
 func _draw() -> void:
 	if not is_instance_valid(world) or size.x<30.0 or size.y<30.0:
 		return
 	draw_rect(Rect2(Vector2.ZERO,size),MAP_COLOR)
+	_draw_regions(LAND_AREAS,LAND_COLOR)
+	_draw_regions(forest_regions,WOOD_COLOR)
+	_draw_regions(rocky_regions,ROCK_COLOR)
+	_draw_regions(yard_regions,YARD_COLOR)
+	_draw_regions(water_regions,WATER_COLOR)
 	var scale_factor := map_scale()
 	for region in road_regions:
 		var screen_rect := Rect2(map_point(region.position),region.size*scale_factor)
@@ -126,7 +169,10 @@ func _draw() -> void:
 			points.append(map_point(point))
 		if points.size()>1:
 			draw_polyline(points,TRAIL_COLOR,maxf(2.0,scale_factor*4.0),true)
+	_draw_regions(building_regions,BUILDING_COLOR)
 	var font := ThemeDB.fallback_font
+	if overview:
+		_draw_legend(font)
 	for marker in discovered_markers():
 		var at := map_point(marker.point)
 		if not Rect2(Vector2.ZERO,size).has_point(at):
