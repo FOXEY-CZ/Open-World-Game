@@ -1241,6 +1241,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("198-pineway-police-blue.png")):
 		quit(1)
 		return
+	session.world.car.set_occupied(false)
+	session.world.player.set_driving(false)
+	session.world.player.global_position = police_at+Vector3(0,0.05,7.0)
+	session.world.police.speed = 0.0
+	session.resume_game()
+	if not session.world.open_surrender():
+		push_error("Surrender capture could not open confirmation")
+		quit(1)
+		return
+	if not await _save_frame(folder.path_join("199-police-surrender.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

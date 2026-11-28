@@ -2518,6 +2518,31 @@ func _run() -> void:
 	session_world.wanted_remaining = 0.0
 	session_world.update_police(0.0)
 	_check(not patrol.pursuit_active and not patrol.visible and not patrol.siren.playing and patrol.collision_layer==0, "Cleared wanted status retires police and siren")
+	_check(not session_world.open_surrender(), "Cannot surrender without active wanted status")
+	session_world.wanted_level = 2
+	session_world.wanted_remaining = 90.0
+	session_world.update_police(0.0)
+	_check(patrol.pursuit_active and not session_world.can_surrender(), "Distant police cannot receive surrender")
+	touch_player.global_position = patrol.global_position+Vector3(0,0.05,7.0)
+	touch_player.velocity = Vector3.ZERO
+	patrol.speed = 4.0
+	_check(not session_world.can_surrender(), "Moving police cannot receive surrender")
+	patrol.speed = 0.0
+	_check(session_world.open_surrender() and session.menu_state=="confirm_surrender", "Nearby stopped police opens surrender")
+	var cash_before_surrender: int = session_world.economy.cash
+	session._go_back()
+	_check(session_world.wanted_level==2 and session_world.economy.cash==cash_before_surrender and session.menu_state=="playing", "Cancel surrender preserves state")
+	session_world.economy.cash = 75
+	_check(session_world.surrender_fine()==75 and not session_world.surrender_to_police(), "Fine capped at available balance; confirmation required")
+	_check(session_world.open_surrender() and session.confirm_surrender(), "Confirmed surrender processes arrest")
+	_check(session_world.economy.cash==0 and session_world.wanted_level==0 and is_zero_approx(session_world.wanted_remaining), "Surrender charges fine and clears wanted")
+	_check(not session_world.stolen_vehicles.sport and not session_world.owned_vehicles.sport and session_world.active_vehicle_id=="starter" and session_world.car==touch_car, "Stolen access revoked and active car restored to owned starter")
+	_check(session_world.owned_vehicles.trail and not patrol.pursuit_active and not patrol.siren.playing, "Owned vehicles remain and police response ends")
+	_check(not session.confirm_surrender() and session_world.economy.cash==0, "Surrender cannot charge twice")
+	touch_player.global_position = Vector3(26.0,0.05,68.0)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(slot.save_world(session_world) and slot.load_world(session_world) and session_world.wanted_level==0 and not session_world.stolen_vehicles.sport and session_world.economy.cash==0, "Arrest aftermath persists")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
