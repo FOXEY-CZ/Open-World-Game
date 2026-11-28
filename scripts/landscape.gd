@@ -42,7 +42,7 @@ func _ready() -> void:
 
 func _hill_height(x: float, z: float) -> float:
 	var outside := Vector2(maxf(absf(x)-85.0,0.0),maxf(maxf(-z-55.0,z-405.0),0.0)).length()
-	var west_outside := Vector2(maxf(maxf(-x-145.0,x+75.0),0.0),maxf(maxf(95.0-z,z-405.0),0.0)).length()
+	var west_outside := Vector2(maxf(maxf(-x-145.0,x+75.0),0.0),maxf(maxf(45.0-z,z-405.0),0.0)).length()
 	outside = minf(outside,west_outside)
 	var edge := smoothstep(5.0, 55.0, outside)
 	var distant := smoothstep(25.0,95.0,outside)

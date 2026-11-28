@@ -77,6 +77,7 @@ const CZECH := {
 	"Dam Inspection Passage": "Kontrolní chodba hráze",
 	"Dam Access Chamber": "Přístupová komora hráze",
 	"Northstar Research Station": "Výzkumná stanice Northstar",
+	"Northstar Meadows": "Louky Northstar",
 	"Start research analysis": "Spustit výzkumnou analýzu",
 	"E: start research analysis": "E: spustit výzkumnou analýzu",
 	"Analyzing beacon...": "Probíhá analýza signálu...",

@@ -841,3 +841,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.84 — Research Beacon Analysis (2026-11-28)
 
 - 0.0.83 Android 46158204072 passed; Windows 46158204115 reached capture at observation. Added two original low-poly laboratory instruments, status display, keyboard and fixed cable runs. Five-second analysis requires chamber archive, on-foot proximity; leaving cancels and allows retry. Orange/blue/green display, localized PC/touch prompt and countdown, eighteenth journal clue and backward-compatible completion-only save. Nine additional assertions (566 expected), mandatory captures 165–166. No additional land, audio, actual second array or multiplayer. Exact-head tests, appearance and FPS pending; versions synchronized.
+
+## 0.0.85 — Northstar Meadows (2026-11-28)
+
+- Verified 0.0.83 Windows/Android, merged PR #151 at 42daf07e349c950999f66a3673c3bf4cf80fa22a. 0.0.84 Android 46158837684 passed; Windows 46158837620 reached capture at observation. Expanded north by 60 x 50 m (3,000 m²; total footprint 93,000 m², country 77,000 m²); continuous rolling physical terrain, winding gravel road and picnic viewpoint with table, benches, timber fence and sign. Three quality-scaled MultiMesh batches (160 grass, 48 shrubs, 24 decorative stones), save bounds and backdrop updated. Six new assertions (572 expected), mandatory captures 167–168. No new clue, NPC road, tree forest or multiplayer. Versions synchronized; exact-head tests, appearance and device FPS pending.
