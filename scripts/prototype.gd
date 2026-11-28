@@ -64,6 +64,14 @@ const TAXI_POINTS := {"rest_town":[TAXI_PICKUP,TAXI_DROPOFF],"town_service":[TAX
 const TAXI_WAIT_POINTS := {"rest_town":Vector3(14.5,0,120),"town_service":Vector3(-64,0,39.5),"service_rest":Vector3(8,0,71.5)}
 var taxi_passenger: Node3D
 var taxi_passenger_style := ""
+const TAXI_ANIMATION_DURATION := 1.4
+var taxi_animation_kind := 0 # 1 boarding, 2 exiting
+var taxi_animation_elapsed := 0.0
+var taxi_animation_origin := Vector3.ZERO
+var taxi_animation_side := Vector3.ZERO
+var taxi_animation_seat := Vector3.ZERO
+var taxi_animation_car_origin := Vector3.ZERO
+var taxi_animation_yaw := 0.0
 const TAXI_COLORS := {"rest_town":["#496e7a","#cba48b"],"town_service":["#875b42","#8a624b"],"service_rest":["#687950","#e0b59b"]}
 var destination_dwell := 0.0
 var arrival_notice_remaining := 0.0
@@ -951,8 +959,59 @@ func _build_taxi_passenger() -> void:
 		taxi_passenger.add_child(part)
 	taxi_passenger.hide()
 
+func reset_taxi_animation() -> void:
+	taxi_animation_kind = 0
+	taxi_animation_elapsed = 0.0
+
+func begin_taxi_animation(boarding: bool) -> void:
+	taxi_animation_kind = 1 if boarding else 2
+	taxi_animation_elapsed = 0.0
+	taxi_animation_origin = taxi_passenger.global_position
+	taxi_animation_side = car.to_global(Vector3(1.65,0,0.88))
+	taxi_animation_seat = car.to_global(Vector3(0.37,0.70,0.88))
+	taxi_animation_car_origin = car.global_position
+	taxi_animation_yaw = car.global_rotation.y
+	refresh_taxi_passenger()
+
+func advance_taxi_animation(delta: float) -> void:
+	if taxi_animation_kind==0:
+		return
+	if not player.driving or absf(car.speed)>0.8 or car.global_position.distance_to(taxi_animation_car_origin)>0.5 or absf(wrapf(car.global_rotation.y-taxi_animation_yaw,-PI,PI))>0.15:
+		reset_taxi_animation()
+	else:
+		taxi_animation_elapsed += maxf(delta,0.0)
+		if taxi_animation_elapsed>=TAXI_ANIMATION_DURATION:
+			reset_taxi_animation()
+	refresh_taxi_passenger()
+
+func pose_taxi_animation() -> void:
+	var t := clampf(taxi_animation_elapsed/TAXI_ANIMATION_DURATION,0.0,1.0)
+	var phase := t*2.0
+	var f: float = smoothstep(0.0,1.0,fmod(phase,1.0))
+	var seat_scale := Vector3.ONE*0.42
+	taxi_passenger.show()
+	if taxi_animation_kind==1:
+		if t<0.5:
+			taxi_passenger.global_position = taxi_animation_origin.lerp(taxi_animation_side,f)
+			taxi_passenger.scale = Vector3.ONE
+		else:
+			taxi_passenger.global_position = taxi_animation_side.lerp(taxi_animation_seat,f)
+			taxi_passenger.scale = Vector3.ONE.lerp(seat_scale,f)
+	else:
+		if t<0.5:
+			taxi_passenger.global_position = taxi_animation_seat.lerp(taxi_animation_side,f)
+			taxi_passenger.scale = seat_scale.lerp(Vector3.ONE,f)
+		else:
+			var away := taxi_animation_side+Vector3(cos(taxi_animation_yaw),0,-sin(taxi_animation_yaw))*1.5
+			taxi_passenger.global_position = taxi_animation_side.lerp(away,f)
+			taxi_passenger.scale = Vector3.ONE
+	taxi_passenger.global_rotation = Vector3(0,taxi_animation_yaw,0)
+
 func refresh_taxi_passenger() -> void:
 	if not is_instance_valid(taxi_passenger):
+		return
+	if taxi_animation_kind!=0:
+		pose_taxi_animation()
 		return
 	taxi_passenger.visible = economy.taxi_stage>0
 	if economy.taxi_stage>0 and taxi_passenger_style!=economy.taxi_id:
@@ -977,7 +1036,7 @@ func can_start_taxi(id: String = "rest_town") -> bool:
 	return economy.can_start_taxi(id) and bool(owned_vehicles.get(active_vehicle_id,false)) and wanted_level==0
 
 func can_interact_taxi() -> bool:
-	if economy.taxi_stage==0 or session==null or session.menu_state!="playing" or not player.driving or not bool(owned_vehicles.get(active_vehicle_id,false)) or wanted_level>0 or absf(car.speed)>0.8:
+	if taxi_animation_kind!=0 or economy.taxi_stage==0 or session==null or session.menu_state!="playing" or not player.driving or not bool(owned_vehicles.get(active_vehicle_id,false)) or wanted_level>0 or absf(car.speed)>0.8:
 		return false
 	return car.global_position.distance_to(taxi_target())<3.0
 
@@ -989,7 +1048,7 @@ func interact_taxi() -> bool:
 	var success := economy.board_taxi() if boarding else economy.finish_taxi()
 	if success:
 		interaction_message = language.label("Passenger boarded") if boarding else "%s: $%d" % [language.label("Taxi trip complete"),reward]
-		refresh_taxi_passenger()
+		begin_taxi_animation(boarding)
 	return success
 
 func taxi_progress_text() -> String:
@@ -1720,6 +1779,7 @@ func _physics_process(_delta: float) -> void:
 		get_tree().quit(0)
 
 func _process(_delta: float) -> void:
+	advance_taxi_animation(_delta)
 	if is_instance_valid(landscape) and is_instance_valid(weather):
 		landscape.update_foliage(weather.wind,weather.wind_time)
 		landscape.set_snow_cover(weather.snow_cover)
