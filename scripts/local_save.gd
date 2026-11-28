@@ -445,7 +445,7 @@ func load_world(world) -> bool:
 		world.fleet[key].set_occupied(false)
 	# Grandfather existing fleet saves; pre-fleet saves own only the starter.
 	world.tracked_vehicle_id = ""
-	world.tracked_place_id = ""
+	world.clear_place_navigation()
 	world.owned_vehicles = data.get("owned_vehicles",{"starter":true,"sport":data.has("parked_vehicles"),"trail":data.has("parked_vehicles")}).duplicate(true)
 	var crime: Dictionary = data.get("crime",{})
 	world.stolen_vehicles = crime.get("stolen",{"sport":false,"trail":false}).duplicate(true)

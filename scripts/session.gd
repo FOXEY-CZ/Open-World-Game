@@ -103,6 +103,7 @@ func _build_menu() -> void:
 	content.add_child(public_map)
 	public_map.configure(world)
 	public_map.destination_pressed.connect(select_map_destination)
+	public_map.waypoint_pressed.connect(select_map_waypoint)
 	public_map.hide()
 	buttons = VBoxContainer.new()
 	buttons.add_theme_constant_override("separation",8)
@@ -335,7 +336,7 @@ func show_navigation() -> void:
 		var suffix: String = language.label("Selected") if world.tracked_place_id==id else world.navigation_to(destination.point)
 		_button("%s — %s" % [label,suffix],func(): select_destination(id),world.tracked_place_id==id)
 	_button("Public map",show_public_map)
-	if not world.tracked_place_id.is_empty():
+	if not world.tracked_place_id.is_empty() or world.custom_waypoint_active:
 		_button("Clear destination",clear_destination)
 	_button("Back",func(): show_inventory())
 
@@ -350,11 +351,17 @@ func show_public_map() -> void:
 	var origin: Vector3 = world.car.global_position if world.player.driving else world.player.global_position
 	var note := language.label("White arrow: your position") if public_map.contains_world(origin) else language.label("You are outside this map area")
 	var selection: String = world.tracked_place_navigation()
-	_set_menu("public_map","Public map",note+"\n"+language.label("Select a numbered destination on the map.")+"\n"+" | ".join(legend)+("\n"+selection if not selection.is_empty() else ""))
+	_set_menu("public_map","Public map",note+"\n"+language.label("Select a numbered destination or tap the map for a custom waypoint.")+"\n"+" | ".join(legend)+("\n"+selection if not selection.is_empty() else ""))
 	public_map.show()
 	public_map.queue_redraw()
-	_button("Start navigation",resume_game,world.tracked_place_id.is_empty())
+	_button("Start navigation",resume_game,world.tracked_place_id.is_empty() and not world.custom_waypoint_active)
 	_button("Back",show_navigation)
+
+func select_map_waypoint(point: Vector2) -> bool:
+	if menu_state!="public_map" or not world.track_custom_waypoint(point):
+		return false
+	show_public_map()
+	return true
 
 func select_map_destination(id: String) -> bool:
 	if menu_state!="public_map" or not world.PUBLIC_DESTINATIONS.has(id):
@@ -375,7 +382,7 @@ func select_destination(id: String) -> bool:
 func clear_destination() -> void:
 	if menu_state!="navigation":
 		return
-	world.tracked_place_id = ""
+	world.clear_place_navigation()
 	show_navigation()
 
 func show_my_vehicles() -> void:

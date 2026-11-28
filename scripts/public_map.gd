@@ -4,6 +4,7 @@ const BOUNDS := Rect2(-140,-49,220,194)
 const MAP_SIZE := Vector2(400,280)
 const PICK_RADIUS := 18.0
 signal destination_pressed(id: String)
+signal waypoint_pressed(point: Vector2)
 var world
 var font: Font
 
@@ -23,6 +24,10 @@ func map_rect() -> Rect2:
 func map_point(point: Vector2) -> Vector2:
 	var rect := map_rect()
 	return rect.position+(point-BOUNDS.position)/BOUNDS.size*rect.size
+
+func world_point(local_position: Vector2) -> Vector2:
+	var rect := map_rect()
+	return BOUNDS.position+(local_position-rect.position)/rect.size*BOUNDS.size
 
 func destination_at(local_position: Vector2) -> String:
 	if not is_instance_valid(world) or not map_rect().has_point(local_position):
@@ -49,6 +54,8 @@ func _gui_input(event: InputEvent) -> void:
 	var id := destination_at(at)
 	if not id.is_empty():
 		destination_pressed.emit(id)
+	elif map_rect().has_point(at):
+		waypoint_pressed.emit(world_point(at))
 	accept_event()
 
 func contains_world(point: Vector3) -> bool:
@@ -85,6 +92,10 @@ func _draw() -> void:
 		draw_circle(at,10.0,Color("#24343a"))
 		draw_circle(at,9.0,Color("#ffc96c") if world.tracked_place_id==id else Color("#a1ffe3"))
 		draw_string(font,at+Vector2(-8,5),str(index),HORIZONTAL_ALIGNMENT_CENTER,16,13,Color("#142a31"))
+	if world.custom_waypoint_active:
+		var pin := map_point(world.custom_waypoint)
+		draw_circle(pin,11.0,Color("#24343a"))
+		draw_colored_polygon(PackedVector2Array([pin+Vector2(0,-9),pin+Vector2(9,0),pin+Vector2(0,9),pin+Vector2(-9,0)]),Color("#ffc96c"))
 	var origin: Vector3 = world.car.global_position if world.player.driving else world.player.global_position
 	if contains_world(origin):
 		var at := map_point(Vector2(origin.x,origin.z))
