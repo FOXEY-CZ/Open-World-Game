@@ -383,6 +383,17 @@ func _spawn_traffic() -> void:
 		npc_car.route = road_network.lane_loop(ids)
 		traffic_root.add_child(npc_car)
 		traffic.append(npc_car)
+	var rural := TrafficScript.new()
+	rural.name = "Traffic_2"
+	rural.traffic_id = "t003"
+	rural.body_color = Color("#54776d")
+	rural.cruise_speed = 5.2
+	rural.uses_city_junctions = false
+	rural.follow_terrain_visual = true
+	rural.route = country.cedar_traffic_route()
+	rural.position = Vector3(-102.5,2.47,24)
+	traffic_root.add_child(rural)
+	traffic.append(rural)
 
 func _spawn_pedestrians() -> void:
 	var population := Node3D.new()
@@ -531,7 +542,8 @@ func _physics_process(_delta: float) -> void:
 	car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,country.driving_surface_at(car_point))
 	car.set_rain_visuals(weather.rain_intensity(),_delta)
 	for npc_car in traffic:
-		npc_car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover)
+		var npc_point := Vector2(npc_car.global_position.x,npc_car.global_position.z)
+		npc_car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,country.driving_surface_at(npc_point))
 		npc_car.set_rain_visuals(weather.rain_intensity(),_delta)
 		npc_car.update_automatic_lights(maxf(world_clock.street_light_level,maxf(weather.state.y,weather.state.z)),world_clock.observer_position)
 	var npc := nearby_pedestrian()

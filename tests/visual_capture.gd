@@ -1060,6 +1060,19 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("172-town-west-approach.png")):
 		quit(1)
 		return
+	world.traffic[2].reset_route_position(Vector3(-102.5,2.47,24))
+	world.traffic[2].show()
+	quality_camera.global_position = Vector3(-96,6,27)
+	quality_camera.look_at(Vector3(-103,3.3,23))
+	if not await _save_frame(folder.path_join("173-cedar-traffic.png")):
+		quit(1)
+		return
+	world.traffic[2].reset_route_position(Vector3(-87,0.8,44.5))
+	quality_camera.global_position = Vector3(-78,5,39)
+	quality_camera.look_at(Vector3(-88,1.8,44.5))
+	if not await _save_frame(folder.path_join("174-cedar-traffic-slope.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

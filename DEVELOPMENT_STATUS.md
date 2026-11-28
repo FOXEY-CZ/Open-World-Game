@@ -853,3 +853,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.87 — Cedar Town Link (2026-11-28)
 
 - Verified 0.0.84, 0.0.85 and 0.0.86 Windows/Android, merged PR #154 at fc433fe4da00297d9ff8d75ee1785ca89308ed24. Added 66 m west-to-town asphalt connection at z=43: 24 m graded Cedar Glen overlay plus city road approach to southwest junction. Opened matching west/east boundary sections, retained meadow seam, added signs, moved western roadside tree positions and horizon tree batch outside playable land. Player-driven loop connection; six-node/seven-edge NPC graph unchanged. Six additional assertions (583 expected), mandatory captures 171–172. No added map area, NPC route, or story clue; end-to-end loop traversal and exact-head tests pending.
+
+## 0.0.88 — Cedar Glen Traffic (2026-11-28)
+
+- Verified 0.0.87 Windows 46160504174 and Android 46160504175; merged PR #155 at 6f7a0b131992f48754a495a83609395d815ec8bd. Added third ambient vehicle (t003), independent paved Cedar-to-town shuttle loop with graded route samples, rounded corners and broad turnarounds, slope-aligned vehicle visuals, original obstacle braking, weather grip and lights. Kept shared city junction reservation limited to the two original cars and city graph unchanged. Updated existing route sample test, three new assertions (586 expected), mandatory captures 173–174. No extra land or story, no full western circuit or NPC pedestrian expansion; exact-head tests and full loop traversal pending.

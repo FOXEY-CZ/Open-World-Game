@@ -117,8 +117,8 @@ func _run() -> void:
 				routes_valid = false
 	_check(identities.size() == 4, "Pedestrians have unique identities")
 	_check(routes_valid, "Pedestrian waypoints stay on sidewalks")
-	_check(world.traffic.size() == 2, "Two traffic vehicles spawned")
-	if world.traffic.size() != 2:
+	_check(world.traffic.size() == 3, "Three traffic vehicles spawned")
+	if world.traffic.size() != 3:
 		quit(1)
 		return
 	var north = world.traffic[0]
@@ -127,7 +127,7 @@ func _run() -> void:
 	var all_on_road := true
 	for npc_car in world.traffic:
 		for point in npc_car.route.get_baked_points():
-			if not roads.is_road(Vector2(point.x,point.z)):
+			if world.country.driving_surface_at(Vector2(point.x,point.z))!="asphalt":
 				all_on_road = false
 	_check(all_on_road, "All baked lane route samples stay on asphalt")
 	_check(not roads.is_road(Vector2(world.car.global_position.x,world.car.global_position.z)), "Player vehicle starts outside travel lanes")
@@ -2005,6 +2005,28 @@ func _run() -> void:
 	var cedar_link_saved: bool = slot.save_world(session_world)
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(cedar_link_saved and slot.load_world(session_world) and absf(touch_player.global_position.z-43.0)<0.5, "Cedar connector player position restores")
+	var cedar_npc = session_world.traffic[2]
+	_check(cedar_npc.traffic_id=="t003" and not cedar_npc.uses_city_junctions and cedar_npc.route.get_baked_length()>120.0 and cedar_npc.route.get_point_position(0).is_equal_approx(cedar_npc.route.get_point_position(cedar_npc.route.point_count-1)), "Cedar NPC has separate closed shuttle route")
+	var cedar_npc_min := 100.0
+	var cedar_npc_max := -100.0
+	var cedar_npc_on_asphalt := true
+	for point in cedar_npc.route.get_baked_points():
+		cedar_npc_min = minf(cedar_npc_min,point.y)
+		cedar_npc_max = maxf(cedar_npc_max,point.y)
+		if country.driving_surface_at(Vector2(point.x,point.z))!="asphalt":
+			cedar_npc_on_asphalt = false
+	_check(cedar_npc_on_asphalt and cedar_npc_min<0.15 and cedar_npc_max>2.3, "Cedar NPC route stays on paved lanes and follows slope")
+	cedar_npc.collision_layer = 1
+	cedar_npc.collision_mask = 3
+	cedar_npc.traffic_active = true
+	cedar_npc.show()
+	cedar_npc.reset_route_position(Vector3(-83,country.cedar_glen_height(-83,44.5)+0.07,44.5))
+	await _frames(150)
+	_check(cedar_npc.global_position.x> -79.0 and absf(cedar_npc.global_position.y)<0.2 and not cedar_npc.yielding, "Cedar NPC drives across sloped town seam")
+	cedar_npc.traffic_active = false
+	cedar_npc.collision_layer = 0
+	cedar_npc.collision_mask = 0
+	cedar_npc.hide()
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

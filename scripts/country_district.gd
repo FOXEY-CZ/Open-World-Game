@@ -6,6 +6,8 @@ const AREA := 80000.0
 const CEDAR_GLEN_LEVEL := 2.4
 const CEDAR_TOWN_LINK := Rect2(-104,40,66,6)
 const CEDAR_LINK_Z := 43.0
+const CEDAR_TURN_PAD := Rect2(-111,2,14,12)
+const CEDAR_JUNCTION_PAD := Rect2(-109,36,13,12)
 const CEDAR_GLEN_SITE := Rect2(-140,0,60,50)
 const CEDAR_GLEN_DRIVEWAYS := [Rect2(-120,10,13,4),Rect2(-101,10,8,4),Rect2(-120,32,13,4),Rect2(-101,32,8,4)]
 var cedar_glen_house_count := 0
@@ -391,7 +393,7 @@ func driving_surface_at(point: Vector2) -> String:
 		return "gravel"
 	if point.y>=260.0 and point.y<=west_ridge_trail_z(-110.0) and absf(point.x-north_valley_road_x(point.y))<=3.0:
 		return "gravel"
-	if CEDAR_TOWN_LINK.has_point(point):
+	if CEDAR_TOWN_LINK.has_point(point) or CEDAR_TURN_PAD.has_point(point) or CEDAR_JUNCTION_PAD.has_point(point):
 		return "asphalt"
 	if CEDAR_GLEN_SITE.has_point(point):
 		if absf(point.x-cedar_glen_road_x(point.y))<=3.0:
@@ -4495,6 +4497,7 @@ func _build_cedar_glen() -> void:
 	_box(Vector3(-80.5,cedar_glen_height(-80.5,35.5)+0.2,35.5),Vector3(0.25,8,7),"#70746a",true)
 	_box(Vector3(-80.5,cedar_glen_height(-80.5,48.5)+0.2,48.5),Vector3(0.25,8,3),"#70746a",true)
 	_build_cedar_town_link()
+	_build_cedar_traffic_pads()
 	for x in range(-136,-80,8):
 		_box(Vector3(x,cedar_glen_height(x,0.5)+0.2,0.5),Vector3(8,8,0.25),"#70746a",true)
 	_box(Vector3(-82,cedar_glen_height(-82,0.5)+0.2,0.5),Vector3(4,8,0.25),"#70746a",true)
@@ -4554,6 +4557,62 @@ func _build_cedar_town_link() -> void:
 		_box(Vector3(point.x,y+0.9,point.y),Vector3(0.10,1.8,0.10),"#676d70",true)
 		_box(Vector3(point.x,y+1.85,point.y),Vector3(2.6,0.65,0.12),"#36594e")
 		_sign_text(spec[1],Vector3(point.x,y+1.85,point.y+0.08),0.0,0.007)
+
+
+func _build_cedar_traffic_pads() -> void:
+	for area in [CEDAR_TURN_PAD,CEDAR_JUNCTION_PAD]:
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		surface.set_material(world._material(Color("#626360")))
+		for x in range(int(area.position.x),int(area.end.x)):
+			for z in range(int(area.position.y),int(area.end.y)):
+				var a := Vector3(x,cedar_glen_height(x,z)+0.055,z)
+				var b := Vector3(x+1,cedar_glen_height(x+1,z)+0.055,z)
+				var c := Vector3(x,cedar_glen_height(x,z+1)+0.055,z+1)
+				var d := Vector3(x+1,cedar_glen_height(x+1,z+1)+0.055,z+1)
+				for vertex in [a,b,c,b,d,c]:
+					surface.add_vertex(vertex)
+		surface.generate_normals()
+		var node := MeshInstance3D.new()
+		node.mesh = surface.commit()
+		add_child(node)
+
+func _cedar_route_point(curve: Curve3D,p: Vector2) -> void:
+	var y := cedar_glen_height(p.x,p.y) if p.x< -80.0 else 0.0
+	curve.add_point(Vector3(p.x,y+0.07,p.y))
+
+func _cedar_route_line(curve: Curve3D,a: Vector2,b: Vector2) -> void:
+	var steps := maxi(1,ceili(a.distance_to(b)/0.6))
+	for i in range(1,steps+1):
+		_cedar_route_point(curve,a.lerp(b,float(i)/float(steps)))
+
+func _cedar_route_corner(curve: Curve3D,a: Vector2,b: Vector2,c: Vector2) -> void:
+	for i in range(1,17):
+		var t := float(i)/16.0
+		_cedar_route_point(curve,a.lerp(b,t).lerp(b.lerp(c,t),t))
+
+func cedar_traffic_route() -> Curve3D:
+	# A standalone shuttle loop on the new road. It turns before the city junction.
+	var curve := Curve3D.new()
+	curve.bake_interval = 0.15
+	_cedar_route_point(curve,Vector2(-70,44.5))
+	_cedar_route_corner(curve,Vector2(-70,44.5),Vector2(-66,44.5),Vector2(-64,46.2))
+	for i in range(1,25):
+		var angle := PI*float(i)/24.0
+		_cedar_route_point(curve,Vector2(-64+3.2*sin(angle),43+3.2*cos(angle)))
+	_cedar_route_corner(curve,Vector2(-64,39.8),Vector2(-66,41.5),Vector2(-70,41.5))
+	_cedar_route_line(curve,Vector2(-70,41.5),Vector2(-97,41.5))
+	_cedar_route_corner(curve,Vector2(-97,41.5),Vector2(-102.5,41.5),Vector2(-102.5,36))
+	_cedar_route_line(curve,Vector2(-102.5,36),Vector2(-102.5,14))
+	_cedar_route_corner(curve,Vector2(-102.5,14),Vector2(-100.8,11),Vector2(-100.8,8))
+	for i in range(1,25):
+		var angle := PI*float(i)/24.0
+		_cedar_route_point(curve,Vector2(-104+3.2*cos(angle),8-3.2*sin(angle)))
+	_cedar_route_corner(curve,Vector2(-107.2,8),Vector2(-107.2,11),Vector2(-105.5,14))
+	_cedar_route_line(curve,Vector2(-105.5,14),Vector2(-105.5,36))
+	_cedar_route_corner(curve,Vector2(-105.5,36),Vector2(-105.5,44.5),Vector2(-96,44.5))
+	_cedar_route_line(curve,Vector2(-96,44.5),Vector2(-70,44.5))
+	return curve
 
 func _update_west_relay_indicator() -> void:
 	if is_instance_valid(west_relay_indicator):

@@ -29,7 +29,7 @@ func update_traffic(vehicles: Array) -> void:
 		var candidates: Array = []
 		var owner = owners.get(id)
 		for vehicle in vehicles:
-			if not vehicle.traffic_active or vehicle.route == null or vehicle.route.get_baked_length() <= 0.0:
+			if not vehicle.traffic_active or not vehicle.uses_city_junctions or vehicle.route == null or vehicle.route.get_baked_length() <= 0.0:
 				continue
 			var distances := _offsets(vehicle,center)
 			if distances.x <= REQUEST_RANGE or distances.y <= CLEARANCE:
