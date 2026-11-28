@@ -1463,6 +1463,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("221-vehicle-locator-hud.png")):
 		quit(1)
 		return
+	session.pause_game()
+	session.show_inventory()
+	session.show_navigation()
+	if session.menu_state!="navigation" or not await _save_frame(folder.path_join("222-public-navigation-menu.png")):
+		quit(1)
+		return
+	if not session.select_destination("market"):
+		push_error("Public navigation capture could not select market")
+		quit(1)
+		return
+	paused = true
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("223-public-navigation-hud.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
