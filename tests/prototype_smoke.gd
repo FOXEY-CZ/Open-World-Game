@@ -1973,6 +1973,12 @@ func _run() -> void:
 	_check(slot.validate(ashfall_save,session_world) and slot._safe_positions(ashfall_save,session_world), "Ashfall depot accepts safe interior save")
 	country.update_discovery(0.0,Vector3(ashfall_x,4.0,70),true)
 	_check(country.ashfall_seen and slot.capture(session_world).exploration.ashfall_seen, "Ashfall discovery is persisted")
+	_check(country.ashfall_container_count==3 and is_instance_valid(session_world.find_child("AshfallContainer0",true,false)), "Ashfall has three stationary freight containers")
+	_check(country.ashfall_signal_count==2 and country.ashfall_fence_count==8, "Ashfall unpowered signals and east fence constructed")
+	_check(is_instance_valid(country.ashfall_loading_platform) and is_instance_valid(country.ashfall_loading_ramp) and country.ashfall_loading_ramp.get_parent().rotation.x<0.0, "Ashfall loading platform has sloped physical access")
+	var ashfall_container_ray := PhysicsRayQueryParameters3D.create(Vector3(-119,5.5,59),Vector3(-114,5.5,59),1)
+	_check(not country_space.intersect_ray(ashfall_container_ray).is_empty(), "Ashfall container blocks physical passage")
+	_check(country_space.intersect_ray(ashfall_entry).is_empty() and country_space.intersect_ray(ashfall_seam).is_empty(), "Ashfall industrial details preserve approach and entrance")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

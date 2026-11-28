@@ -180,6 +180,11 @@ var ashfall_track_count := 0
 var ashfall_sleeper_count := 0
 var ashfall_wagon_count := 0
 var ashfall_wall_count := 0
+var ashfall_container_count := 0
+var ashfall_signal_count := 0
+var ashfall_fence_count := 0
+var ashfall_loading_platform: MeshInstance3D
+var ashfall_loading_ramp: MeshInstance3D
 const BLACKPINE_SITE := Rect2(-140,80,60,80)
 const BLACKPINE_STATION_SITE := Rect2(-110,104,12,10)
 const BLACKPINE_STATION_LEVEL := 4.2
@@ -358,6 +363,7 @@ func build(game_world) -> void:
 	_build_blackpine_atmosphere()
 	_build_blackpine_station_details()
 	_build_ashfall()
+	_build_ashfall_industrial_details()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -3858,6 +3864,76 @@ func _build_ashfall() -> void:
 	spur.mesh = access.commit()
 	add_child(spur)
 	driving_surfaces.append({"rect":Rect2(-130,28,12,6),"kind":"gravel"})
+
+func _build_ashfall_industrial_details() -> void:
+	var y := ASHFALL_LEVEL
+	# Separate freight storage from the open west approach and both rail sidings.
+	_ashfall_container(Vector3(-115,y,59),"#875c45")
+	_ashfall_container(Vector3(-110,y,59),"#666f69")
+	_ashfall_container(Vector3(-86,y,20),"#79705c")
+	ashfall_loading_platform = _box(Vector3(-112,y+0.30,49),Vector3(4.0,0.60,6.0),"#a5a29a",true)
+	ashfall_loading_platform.name = "AshfallLoadingPlatform"
+	# Ramped access at south end, physical deck with a continuous sloped top.
+	var rise := 0.60
+	var run := 2.4
+	ashfall_loading_ramp = _box(Vector3(-112,y+rise*0.5-0.06,46-run*0.5),Vector3(3.2,0.12,sqrt(run*run+rise*rise)),"#a5a29a",true)
+	ashfall_loading_ramp.name = "AshfallLoadingRamp"
+	var ramp_pivot := ashfall_loading_ramp.get_parent() as Node3D
+	ramp_pivot.rotation.x = -atan2(rise,run)
+	for z in [46.3,51.7]:
+		_box(Vector3(-114.06,y+0.52,z),Vector3(0.10,0.15,0.35),"#967846")
+		_box(Vector3(-109.94,y+0.52,z),Vector3(0.10,0.15,0.35),"#967846")
+	# Stacked freight pallets outside the walkway and rail clearance.
+	for z in [48.0,50.2]:
+		_box(Vector3(-117.2,y+0.12,z),Vector3(1.7,0.24,1.35),"#655645",true)
+		_box(Vector3(-117.2,y+0.64,z),Vector3(1.45,0.80,1.15),"#87715a",true)
+		for dz in [-0.38,0.38]:
+			_box(Vector3(-117.2,y+1.06,z+dz),Vector3(1.45,0.05,0.09),"#454b4d")
+	# Static, unpowered signal heads. Dark lenses are intentional.
+	for site in [Vector2(-104,14.5),Vector2(-88,61)]:
+		_ashfall_signal(site)
+	# Open-ended industrial fence along east edge; no gate across the road.
+	for z in range(14,63,6):
+		var at := Vector3(-83.8,y,float(z))
+		_box(at+Vector3(0,0.94,0),Vector3(0.16,1.88,0.16),"#676d70",true)
+		if z<62:
+			for h in [0.55,1.55]:
+				_box(at+Vector3(0,h,3),Vector3(0.07,0.10,6),"#676d70",true)
+			for offset in [1.0,2.0,3.0,4.0,5.0]:
+				_box(at+Vector3(0,1.05,offset),Vector3(0.045,1.0,0.045),"#727779")
+			ashfall_fence_count += 1
+	# Directional sign outside the vehicle approach, facing west.
+	_box(Vector3(-121,y+0.9,37.5),Vector3(0.12,1.8,0.12),"#676d70",true)
+	_box(Vector3(-121,y+1.9,37.5),Vector3(0.12,0.55,2.4),"#454b4d")
+	_sign_text("FREIGHT ONLY",Vector3(-121.08,y+1.9,37.5),-PI*0.5,0.006)
+
+func _ashfall_container(at: Vector3,color: String) -> void:
+	var shell := _box(at+Vector3(0,1.30,0),Vector3(2.45,2.60,6.0),color,true)
+	shell.name = "AshfallContainer%d" % ashfall_container_count
+	# Shared corrugation geometry and contrasting weathered corner posts.
+	for side in [-1.0,1.0]:
+		for i in range(11):
+			var z := -2.65+float(i)*0.53
+			_box(at+Vector3(side*1.25,1.30,z),Vector3(0.07,2.30,0.11),"#676d70")
+		for z in [-2.97,2.97]:
+			_box(at+Vector3(side*1.20,1.30,z),Vector3(0.15,2.60,0.15),"#875c45")
+	for x in [-0.58,0.58]:
+		_box(at+Vector3(x,1.30,3.03),Vector3(1.10,2.35,0.07),color)
+		_box(at+Vector3(x,1.30,3.09),Vector3(0.055,2.15,0.055),"#727779")
+		_box(at+Vector3(x+0.16,1.14,3.12),Vector3(0.25,0.07,0.06),"#454b4d")
+	_box(at+Vector3(0,2.62,0),Vector3(2.53,0.10,6.05),"#676d70")
+	ashfall_container_count += 1
+
+func _ashfall_signal(site: Vector2) -> void:
+	var at := Vector3(site.x,ASHFALL_LEVEL,site.y)
+	_box(at+Vector3(0,0.13,0),Vector3(0.65,0.26,0.65),"#a5a29a",true)
+	var mast := _box(at+Vector3(0,1.75,0),Vector3(0.14,3.5,0.14),"#676d70",true)
+	mast.name = "AshfallSignal%d" % ashfall_signal_count
+	_box(at+Vector3(0,3.0,0),Vector3(0.36,0.95,0.40),"#292e31")
+	for spec in [[2.74,"#4d3533"],[3.0,"#544c33"],[3.26,"#344b40"]]:
+		_box(at+Vector3(-0.19,float(spec[0]),0),Vector3(0.05,0.20,0.22),spec[1])
+		_box(at+Vector3(-0.24,float(spec[0])+0.13,0),Vector3(0.16,0.06,0.30),"#292e31")
+	ashfall_signal_count += 1
 
 func _ashfall_wagon(x: float,z: float,color: String) -> void:
 	var y := ASHFALL_LEVEL

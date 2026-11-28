@@ -842,3 +842,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.86 — Ashfall Rail Depot (2026-11-28)
 
 - Expanded north by 60 x 80 m (+4,800 m²; authored footprint 96,000 m², country 80,000 m²), continuous physical terrain, gravel approach, graded industrial yard, two static 52 m sidings with 132 batched sleepers, three collidable stationary freight wagons and walk-in 12 x 22 m depot shed. Localized persisted discovery, updated backdrop and save/vehicle terrain bounds. Eight added assertions (583 expected total), mandatory captures 176–178. Android 0.0.84 passed; 0.0.85 and earlier Windows in progress at initial observation. No new clue, working railway, moving trains or midnight mechanic. Rail details decorative, equipment procedural. Exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.87 — Ashfall Industrial Details (2026-11-28)
+
+- Added three collidable corrugated freight containers with weathered colors and door details, raised loading platform with collidable sloped deck, two freight pallet stacks, two static unpowered signals, eight eastern fence bays and freight signage. West approach and depot entry retained. Five added assertions (588 expected total), mandatory captures 179–181. 0.0.82 Windows reached actual frame capture at observation; 0.0.85 Android passed, 0.0.86 builds initially pending. No new land, clue, working railway, train movement or midnight mechanic. Containers procedural, ramp traversal, exact-head tests, renders and device FPS pending. Versions synchronized.

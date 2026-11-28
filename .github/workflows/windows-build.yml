@@ -244,6 +244,9 @@ jobs:
           test -s visual-capture/176-ashfall-overview.png
           test -s visual-capture/177-ashfall-depot.png
           test -s visual-capture/178-ashfall-freight-wagons.png
+          test -s visual-capture/179-ashfall-containers.png
+          test -s visual-capture/180-ashfall-loading-platform.png
+          test -s visual-capture/181-ashfall-rail-signals.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.86 (development branch)
+## Prototype 0.0.87 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -193,3 +193,6 @@ Inspect the Blackpine receiver after the reservoir clue. Original three-second r
 
 ### Ashfall Rail Depot (0.0.86)
 New 4,800 m² northern industrial yard with connected gravel road, two 52 m static sidings, 132 batched sleepers, three stationary freight wagons and walk-in depot shed. Total authored footprint 96,000 m². No operational railway. Verification pending.
+
+### Ashfall Industrial Details (0.0.87)
+Three weathered static freight containers, raised loading platform with sloped access, freight pallets, two unpowered rail signals, eight eastern fence bays and freight signage. No operational railway or new clue. Verification pending.
