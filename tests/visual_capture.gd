@@ -1472,6 +1472,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("240-character-denim-and-shoes.png")):
 		quit(1)
 		return
+	quality_camera.global_position = display_player.avatar.head.global_position+Vector3(0.16,0.02,-0.59)
+	quality_camera.look_at(display_player.avatar.head.global_position+Vector3(0,0.025,0))
+	if not await _save_frame(folder.path_join("241-character-face.png")):
+		quit(1)
+		return
+	var face_npc = session.world.pedestrians[1]
+	var face_npc_target: Vector3 = face_npc.avatar.head.global_position
+	quality_camera.global_position = face_npc_target+face_npc.global_transform.basis*Vector3(0.20,0.04,-0.70)
+	quality_camera.look_at(face_npc_target+Vector3(0,0.03,0))
+	if not await _save_frame(folder.path_join("242-resident-face.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

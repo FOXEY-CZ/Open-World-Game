@@ -19,6 +19,12 @@ var jacket_color := Color("#41534e")
 var trouser_color := Color("#343c49")
 var skin_color := Color("#b18b70")
 var hair_color := Color("#3d342d")
+var face_style := 0
+var hair_style := 0
+var eye_color := Color("#39413e")
+var face_profile: MeshInstance3D
+var hair_profile: MeshInstance3D
+var facial_detail_count := 0
 var walk_reference := 4.2
 var lightweight := false
 
@@ -38,14 +44,24 @@ func _ready() -> void:
 	_profile(torso, Vector3.ZERO, [Vector3(0.45,0.09,0.08), Vector3(0.50,0.085,0.075), Vector3(0.55,0.065,0.065)], dark)
 	_profile(torso, Vector3.ZERO, [Vector3(0.50,0.064,0.065),Vector3(0.62,0.063,0.062)], skin)
 	head = _joint(torso, Vector3(0,0.66,0))
-	_profile(head, Vector3.ZERO, [Vector3(-0.095,0.049,0.065),Vector3(-0.065,0.079,0.085),Vector3(0.015,0.100,0.103),Vector3(0.080,0.095,0.097),Vector3(0.125,0.069,0.075),Vector3(0.145,0.025,0.035)], skin)
-	_profile(head, Vector3(0,0.005,0.012), [Vector3(0.045,0.101,0.097),Vector3(0.095,0.098,0.099),Vector3(0.142,0.072,0.077),Vector3(0.155,0.018,0.025)], hair_color)
+	var jaw_scale: float = [1.0,0.88,1.10][clampi(face_style,0,2)]
+	face_profile = _profile(head, Vector3.ZERO, [Vector3(-0.095,0.049*jaw_scale,0.065),Vector3(-0.065,0.079*jaw_scale,0.085),Vector3(0.015,0.100,0.103),Vector3(0.080,0.095,0.097),Vector3(0.125,0.069,0.075),Vector3(0.145,0.025,0.035)], skin)
+	var hair_rings: Array
+	match clampi(hair_style,0,2):
+		1: hair_rings = [Vector3(0.054,0.098,0.095),Vector3(0.095,0.098,0.099),Vector3(0.137,0.072,0.077),Vector3(0.149,0.018,0.025)]
+		2: hair_rings = [Vector3(0.032,0.103,0.099),Vector3(0.095,0.105,0.104),Vector3(0.158,0.076,0.081),Vector3(0.172,0.024,0.029)]
+		_: hair_rings = [Vector3(0.045,0.101,0.097),Vector3(0.095,0.098,0.099),Vector3(0.142,0.072,0.077),Vector3(0.155,0.018,0.025)]
+	hair_profile = _profile(head, Vector3(0,0.005,0.012), hair_rings, hair_color)
 	_ellipsoid(head, Vector3(0,-0.008,-0.102), Vector3(0.035,0.055,0.045), skin)
 	_box(head, Vector3(0,-0.053,-0.081), Vector3(0.053,0.008,0.015), Color("#80594d"))
 	for side in [-1.0,1.0]:
 		_ellipsoid(head, Vector3(side * 0.098,-0.01,0.005), Vector3(0.036,0.068,0.038), skin)
 		_ellipsoid(head, Vector3(side * 0.039,0.018,-0.091), Vector3(0.034,0.012,0.018), Color("#d6c9b9"))
-		_ellipsoid(head, Vector3(side * 0.039,0.018,-0.101), Vector3(0.013,0.012,0.008), Color("#39413e"))
+		_ellipsoid(head, Vector3(side * 0.039,0.018,-0.101), Vector3(0.013,0.012,0.008), eye_color)
+		if not lightweight:
+			_ellipsoid(head,Vector3(side*0.039,0.037,-0.099),Vector3(0.037,0.008,0.012),hair_color.darkened(0.15))
+			_ellipsoid(head,Vector3(side*0.102,-0.012,-0.007),Vector3(0.020,0.038,0.014),skin.darkened(0.16))
+			facial_detail_count += 2
 		var thigh := _joint(pelvis, Vector3(side * 0.104,-0.035,0))
 		thighs.append(thigh)
 		_profile(thigh, Vector3.ZERO, [Vector3(-0.445,0.071,0.072),Vector3(-0.33,0.078,0.083),Vector3(-0.16,0.093,0.105),Vector3(0.035,0.101,0.113)], jeans)
@@ -105,7 +121,8 @@ func _profile_tint(point: Vector3, color: Color) -> Color:
 		front = -horizontal.normalized().y*0.5+0.5
 	var fabric := color==jacket_color or color==trouser_color
 	var folds := sin(point.y*43.0+point.x*19.0)*0.045 if fabric else 0.0
-	var shade := clampf(0.82+front*0.14+folds,0.72,1.0)
+	var hair_tone := sin(atan2(point.z,point.x)*6.0+point.y*21.0)*0.035 if color==hair_color and horizontal.length_squared()>0.000001 else 0.0
+	var shade := clampf(0.82+front*0.14+folds+hair_tone,0.72,1.0)
 	return Color(shade,shade,shade,1.0)
 
 func _joint(parent: Node3D, at: Vector3) -> Node3D:

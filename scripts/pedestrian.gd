@@ -35,6 +35,12 @@ func _ready() -> void:
 	avatar.trouser_color = trouser_color
 	avatar.skin_color = skin_color
 	avatar.hair_color = hair_color
+	# Existing persistent identities provide stable cosmetic variation.
+	var appearance_index := int(identity_id.substr(1)) if identity_id.begins_with("p") else 0
+	avatar.face_style = posmod(appearance_index,3)
+	avatar.hair_style = posmod(appearance_index+1,3)
+	var eye_palette: Array[Color] = [Color("#39413e"),Color("#63503d"),Color("#496575")]
+	avatar.eye_color = eye_palette[posmod(appearance_index,eye_palette.size())]
 	avatar.walk_reference = walking_speed
 	avatar.lightweight = true
 	add_child(avatar)

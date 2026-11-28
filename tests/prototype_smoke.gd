@@ -170,6 +170,16 @@ func _run() -> void:
 			if absf(absf(point.x) - 5.15) > 0.01 or absf(point.z) > 38.1:
 				routes_valid = false
 	_check(identities.size() == 4, "Pedestrians have unique identities")
+	var face_styles: Dictionary = {}
+	var hair_styles: Dictionary = {}
+	var npc_face_budget := true
+	for npc in world.pedestrians:
+		face_styles[npc.avatar.face_style] = true
+		hair_styles[npc.avatar.hair_style] = true
+		npc_face_budget = npc_face_budget and npc.avatar.lightweight and npc.avatar.facial_detail_count==0 and npc.avatar.face_profile.mesh.surface_get_array_index_len(0)==288 and npc.avatar.hair_profile.mesh.surface_get_array_index_len(0)==192
+	_check(face_styles.size()==3 and hair_styles.size()==3, "Town residents have three deterministic face and hair variants")
+	_check(npc_face_budget, "NPC faces retain existing lightweight triangle budget")
+	_check(player.avatar.facial_detail_count==4 and player.avatar.face_profile.get_parent()==player.avatar.head and player.avatar.hair_profile.get_parent()==player.avatar.head, "Player eyebrows and ear details follow articulated head")
 	_check(routes_valid, "Pedestrian waypoints stay on sidewalks")
 	_check(world.traffic.size() == 2, "Two traffic vehicles spawned")
 	if world.traffic.size() != 2:
