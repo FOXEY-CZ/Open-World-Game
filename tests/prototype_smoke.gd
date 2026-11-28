@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==17 and country.tree_count==24, "Seventeen country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==18 and country.tree_count==24, "Eighteen country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1773,6 +1773,17 @@ func _run() -> void:
 	var link_ground := PhysicsRayQueryParameters3D.create(Vector3(-78,24,314),Vector3(-78,-1,314),4)
 	var link_hit: Dictionary = country_space.intersect_ray(link_ground)
 	_check(not link_hit.is_empty() and absf(link_hit.position.y-country.quarry_height(-78,314))<0.03, "Link uses continuous physical terrain")
+	_check(country.valley_cabin_wall_count==9 and is_equal_approx(country.north_valley_height(-126,286),country.VALLEY_CABIN_LEVEL), "Valley cabin on level terrain")
+	var cabin_entry_ray := PhysicsRayQueryParameters3D.create(Vector3(-120,5.2,286),Vector3(-124,5.2,286),1)
+	_check(country_space.intersect_ray(cabin_entry_ray).is_empty() and country.driving_surface_at(Vector2(-119,286))=="gravel", "Forest cabin entrance and path remain open")
+	var cabin_wall_ray := PhysicsRayQueryParameters3D.create(Vector3(-129,5.5,286),Vector3(-131,5.5,286),1)
+	_check(not country_space.intersect_ray(cabin_wall_ray).is_empty(), "Forest cabin has physical wall")
+	country.set_nature_quality(0)
+	var valley_grass: MultiMeshInstance3D = country.get_node("ValleyGrass")
+	var valley_shrubs: MultiMeshInstance3D = country.get_node("ValleyShrubs")
+	_check(country.valley_understory_count==192 and valley_grass.multimesh.visible_instance_count==48 and valley_shrubs.multimesh.visible_instance_count==16, "Valley foliage respects low quality budget")
+	country.set_nature_quality(2)
+	_check(valley_grass.multimesh.visible_instance_count==144 and valley_shrubs.multimesh.visible_instance_count==48, "Valley foliage restores high quality budget")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
