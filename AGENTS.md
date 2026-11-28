@@ -12,15 +12,15 @@ Repository: FOXEY-CZ/Open-World-Game. This is the durable source of truth for re
 6. Merge only after required Windows and Android CI passes for the relevant head, ancestry is reconciled, and no known regression is left unresolved. Never report a test, APK, EXE, merge or device playtest as successful without evidence. A failed or pending build is not a verified release.
 7. At the end of EACH development increment, update DEVELOPMENT_STATUS.md on the actual working branch with version, features, changed behavior, tests, limitations, dependencies and the precise next action. Update the handoff snapshot in this file on main when canonical lineage or blockers change; reconcile this doc-only change when merging branches. Include the current branch/PR/head SHA and verified vs pending CI in the user-facing report. If GitHub access fails, say so and do not pretend to have progressed.
 
-## Handoff snapshot (2026-11-28, UTC)
+## Handoff snapshot (2026-11-28 UTC / 2026-11-29 local)
 
 This snapshot is a starting point, not a substitute for checking GitHub live.
 
-- Last observed stable gameplay baseline: 0.4.6, PR #213, main merge a5c7d5e76e616e85664138c46203ecb3971a08a3; Windows 46197938867 and Android 46197938869 passed.
-- Canonical development chain: #214 (0.4.7 route selection, 7a66be559e3d55a3ffb34ee3f4032bb2031b4c76) → #215 (0.4.8 taxi GPS and variants, 4c9e7b03f96042ec624d133250e97f0c792ebf07) → #216 (0.4.9 boarding transitions, 4441ced0330cb356142f56bb683bb7448ac72f18) → #217 (0.5.0 ride ratings, 4924e080afdde58954c4778b9b915bb9e2be5b8b) → #218 (0.5.1 contextual civilian dialogue, branch feature/civilian-dialogue-051, head 313af84172a44177678550de0d4ef6dbfc949451). Each later head contains its predecessor; ancestry checked.
-- #214 and #215: both Windows and Android passed. #216 and #217: Android passed, Windows in progress at observation. #218: Android 46199048798 passed; Windows 46199048801 failed.
+- Last observed stable gameplay baseline: 0.5.0, PR #217 merged at c89db642bb74aba758a22955ef441f396de2aabd; Windows 46198857138 and Android 46198857106 passed. #214 (0.4.7), #215 (0.4.8), #216 (0.4.9) also passed both platforms and were merged in dependency order. Their main merge SHAs: 59f0531daed0ec49d55f9ff3a2c46406f48cc232, 1c41b6fe05a90d21b91af1a8ba146886dd60cdbc, 8ad7c9f5ceee3bc92d9ce2d3213b611401c0f3f5.
+- Canonical development head: #218 (0.5.1 contextual civilian dialogue), branch feature/civilian-dialogue-051, head baf8aae4b1c12bde431329fdd64be9a864d86796. Contains #214–#217 changes; ancestry checked.
+- Original #218 Windows 46199048801 failed exactly one assertion because the Czech UI fixture expected an English market greeting. Android passed. Corrected smoke fixture asserts both complete localized greetings and restores Czech; production code unchanged. Corrected head Windows 46199875154 and Android 46199875150 in progress when observed. 1022 expected smoke checks, 247 mandatory captures.
 - #219 (feature/taxi-gps-047, head eb5a35dd69d2b91f0b567cd2d7dbf9d4cecf2ecd) is an accidental duplicate from older main; the intended lineage already includes GPS in #215 and later. Do not merge #219 or develop from it. Retain its branch for audit.
-- NEXT: inspect failed Windows job 46199048801 for #218, identify root cause, fix on canonical head while preserving #214–#217 changes. Recheck predecessor CI and reconcile verified PRs in dependency order. Do not start new gameplay features until the failing check is understood. Device testing remains unverified.
+- NEXT: check both corrected #218 workflows on the exact head; diagnose any remaining failure before new features. Merge #218 only after both pass and ancestry is reconciled. Then choose a focused next gameplay increment from verified main. Device testing remains unverified.
 
 ## Product guardrails
 
