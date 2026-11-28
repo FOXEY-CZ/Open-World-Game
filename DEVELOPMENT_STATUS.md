@@ -948,3 +948,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.2.2 — Face Variety (2026-11-28)
 
 - Added three deterministic jaw profiles, three hair silhouettes and three eye colours assigned by existing pedestrian IDs; subtly varied hair vertex tint and four player-only brow/ear accents. Existing NPC face and hair triangle counts, articulation, identity and routes retained. Three new assertions (743 direct calls; historical expected 748), mandatory head captures 241–242, exact count 242. Android 0.2.1 passed (46135350770); Windows 0.2.1 still in smoke step at observation, sidewalk diagnostic result pending. No new land, skinned characters, facial animation, textures or measured FPS. Versions synchronized (Android code 202). Exact-head test/render verification pending.
+
+## 0.2.3 — Locomotion Polish (2026-11-28)
+
+- Smoothed run/strafe/grounded pose weights, added bounded idle weight shift and breathing, coordinated arm swing and sideways leg tilt, and suspended walking phase while airborne. Existing limb joints, physics, speed, controls, NPC routing and collision unchanged. Five added assertions (748 direct calls; historical expected 753), mandatory pose captures 243–244, exact count 244. Android 0.2.1 passed; Windows 0.2.1 and both 0.2.2 workflows in progress at observation. Attempt to read live 0.2.1 log returned 404; sidewalk diagnostic unresolved. No new land, IK, root motion, imported animation or measured performance. Versions synchronized (Android code 203). Exact-head test/render verification pending.

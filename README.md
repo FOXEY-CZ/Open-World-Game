@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Alpha candidate 0.2.2 (development branch)
+## Alpha candidate 0.2.3 (development branch)
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
@@ -277,3 +277,6 @@ Refined torso proportions, deterministic vertex tint on procedural profiles, ind
 
 ### Face Variety (0.2.2)
 Three procedural jaw shapes, three hair silhouettes, stable identity-based eye colours and subtle hair vertex tint. Four player-only eyebrow/ear accents. NPC face topology and existing animation, identities, paths and collisions retained. Two required head close-ups; visual verification pending.
+
+### Locomotion Polish (0.2.3)
+Smoothed running, lateral and airborne animation blends, subtle idle breathing and weight shift, coordinated limb movement and paused gait phase in the air. Existing movement, collision and input unchanged. Two required pose captures; exact-head verification pending.

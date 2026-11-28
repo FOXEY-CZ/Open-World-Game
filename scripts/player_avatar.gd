@@ -10,6 +10,9 @@ var upper_arms: Array[Node3D] = []
 var forearms: Array[Node3D] = []
 var phase: float = 0.0
 var blend: float = 0.0
+var run_blend := 0.0
+var strafe_blend := 0.0
+var grounded_blend := 1.0
 var palette: Dictionary = {}
 var profile_palette: Dictionary = {}
 var clothing_detail_count := 0
@@ -201,26 +204,40 @@ func update_pose(delta: float, local_velocity: Vector3, grounded: bool) -> void:
 	var moving := clampf(speed / walk_reference, 0.0, 1.0)
 	var running := clampf((speed - 4.2) / 2.8, 0.0, 1.0)
 	var smoothing := 1.0 - exp(-12.0 * delta)
+	var transition := 1.0-exp(-8.0*delta)
 	idle_time += delta
-	blend = lerpf(blend, moving, smoothing)
+	blend = lerpf(blend,moving,smoothing)
+	run_blend = lerpf(run_blend,running,transition)
+	strafe_blend = lerpf(strafe_blend,clampf(local_velocity.x/maxf(walk_reference,0.1),-1.0,1.0),transition)
+	grounded_blend = lerpf(grounded_blend,1.0 if grounded else 0.0,smoothing)
 	var reverse := -1.0 if local_velocity.z > 0.2 else 1.0
-	phase = fposmod(phase + delta * lerpf(8.0 if not lightweight else 5.8, 12.0, running) * moving * reverse, TAU)
-	var bob := absf(sin(phase)) * 0.029 * blend if grounded else -0.035
-	pelvis.position.y = lerpf(pelvis.position.y, 0.91 + bob + sin(idle_time * 2.0) * 0.004 * (1.0 - blend), smoothing)
-	pelvis.rotation.y = lerpf(pelvis.rotation.y, sin(phase) * 0.07 * blend, smoothing)
-	torso.rotation.y = lerpf(torso.rotation.y, -sin(phase) * 0.12 * blend, smoothing)
-	torso.rotation.x = lerpf(torso.rotation.x, -0.14 * running if grounded else -0.12, smoothing)
-	torso.rotation.z = lerpf(torso.rotation.z, clampf(local_velocity.x / 7.0,-1.0,1.0) * -0.075, smoothing)
-	head.rotation.y = lerpf(head.rotation.y, -pelvis.rotation.y - torso.rotation.y, smoothing)
+	# Do not advance the walking cycle in mid-air.
+	if grounded:
+		phase = fposmod(phase + delta * lerpf(8.0 if not lightweight else 5.8,12.0,run_blend)*moving*reverse,TAU)
+	var idle_weight := (1.0-blend)*grounded_blend
+	var bob := lerpf(-0.035,absf(sin(phase))*lerpf(0.021,0.034,run_blend)*blend,grounded_blend)
+	var breathing := sin(idle_time*1.7)
+	var weight_shift := sin(idle_time*0.72)*idle_weight
+	pelvis.position.y = lerpf(pelvis.position.y,0.91+bob+breathing*0.004*idle_weight,smoothing)
+	pelvis.position.x = lerpf(pelvis.position.x,0.012*weight_shift,smoothing)
+	pelvis.rotation.y = lerpf(pelvis.rotation.y,sin(phase)*0.07*blend*grounded_blend,smoothing)
+	torso.rotation.y = lerpf(torso.rotation.y,-sin(phase)*0.12*blend*grounded_blend+strafe_blend*0.12,smoothing)
+	torso.rotation.x = lerpf(torso.rotation.x,lerpf(-0.12,-0.14*run_blend,grounded_blend)+breathing*0.008*idle_weight,smoothing)
+	torso.rotation.z = lerpf(torso.rotation.z,-strafe_blend*0.075+weight_shift*0.018,smoothing)
+	head.rotation.y = lerpf(head.rotation.y,-pelvis.rotation.y-torso.rotation.y,smoothing)
+	head.rotation.x = lerpf(head.rotation.x,0.05*run_blend*grounded_blend,smoothing)
 	for i in range(2):
-		var stride := sin(phase + float(i) * PI) * blend
-		var lift := maxf(0.0, cos(phase + float(i) * PI)) * blend
-		var leg_target := stride * lerpf(0.42,0.68,running) if grounded else 0.35
-		var knee_target := -lift * lerpf(0.72,1.1,running) if grounded else -0.75
-		var arm_target := -stride * lerpf(0.34,0.62,running) if grounded else 0.32
+		var side := -1.0 if i==0 else 1.0
+		var cycle := phase+float(i)*PI
+		var stride := sin(cycle)*blend
+		var lift := maxf(0.0,cos(cycle))*blend
+		var leg_target := lerpf(0.35,stride*lerpf(0.42,0.68,run_blend)*(1.0-0.42*absf(strafe_blend)),grounded_blend)
+		var knee_target := lerpf(-0.75,-lift*lerpf(0.72,1.1,run_blend),grounded_blend)
+		var arm_target := lerpf(0.32,-sin(cycle+0.12)*blend*lerpf(0.34,0.62,run_blend),grounded_blend)
 		thighs[i].rotation.x = lerpf(thighs[i].rotation.x,leg_target,smoothing)
+		thighs[i].rotation.z = lerpf(thighs[i].rotation.z,strafe_blend*0.12*grounded_blend+side*0.018*idle_weight,smoothing)
 		shins[i].rotation.x = lerpf(shins[i].rotation.x,knee_target,smoothing)
-		feet[i].rotation.x = lerpf(feet[i].rotation.x, -0.55 * (leg_target + knee_target), smoothing)
+		feet[i].rotation.x = lerpf(feet[i].rotation.x,-0.55*(leg_target+knee_target),smoothing)
 		upper_arms[i].rotation.x = lerpf(upper_arms[i].rotation.x,arm_target,smoothing)
-		upper_arms[i].rotation.z = 0.10 if i == 0 else -0.10
-		forearms[i].rotation.x = lerpf(forearms[i].rotation.x,0.14 + 0.78 * running,smoothing)
+		upper_arms[i].rotation.z = lerpf(upper_arms[i].rotation.z,-side*(0.10+absf(strafe_blend)*0.035),smoothing)
+		forearms[i].rotation.x = lerpf(forearms[i].rotation.x,0.14+0.78*run_blend+0.04*lift*grounded_blend,smoothing)

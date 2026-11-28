@@ -1484,6 +1484,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("242-resident-face.png")):
 		quit(1)
 		return
+	quality_camera.global_position = display_player.global_position+Vector3(2.4,1.45,-2.8)
+	quality_camera.look_at(display_player.global_position+Vector3(0,0.95,0))
+	for pose_frame in range(60):
+		display_player.avatar.update_pose(1.0/60.0,Vector3(0,0,-7.0),true)
+	if not await _save_frame(folder.path_join("243-character-running-pose.png")):
+		quit(1)
+		return
+	for pose_frame in range(60):
+		display_player.avatar.update_pose(1.0/60.0,Vector3(4.2,0,0),true)
+	if not await _save_frame(folder.path_join("244-character-strafe-pose.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

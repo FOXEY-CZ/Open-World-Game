@@ -232,6 +232,17 @@ func _run() -> void:
 	_check(jacket_colors.size()==jacket_mesh.surface_get_array_len(0) and tint_high-tint_low>0.10, "Jacket mesh includes shaded cloth folds")
 	_check(jacket_mesh.surface_get_array_index_len(0)==576 and walker.avatar.torso_profile.mesh.surface_get_array_index_len(0)==288, "Player and NPC retain existing torso triangle budgets")
 	_check(player.avatar.torso_profile.get_parent()==player.avatar.torso and player.avatar.torso_profile.mesh.surface_get_material(0).vertex_color_use_as_albedo, "Clothing shading follows articulated torso")
+	# Separate visual rig fixture avoids disturbing live movement tests.
+	var pose_fixture = player.AvatarScript.new()
+	root.add_child(pose_fixture)
+	for i in range(60):
+		pose_fixture.update_pose(1.0/60.0,Vector3(4.2,0,0),true)
+	_check(pose_fixture.strafe_blend>0.95 and pose_fixture.thighs[0].rotation.z>0.08 and pose_fixture.torso.rotation.z< -0.05, "Lateral gait leans and articulates sideways")
+	var frozen_phase: float = pose_fixture.phase
+	for i in range(30):
+		pose_fixture.update_pose(1.0/60.0,Vector3(0,0,-4.2),false)
+	_check(is_equal_approx(pose_fixture.phase,frozen_phase) and pose_fixture.grounded_blend<0.02, "Airborne walking phase pauses")
+	pose_fixture.queue_free()
 	var start: Vector3 = player.position
 	player.touch_move = Vector2(0, -1)
 	await _frames(60)
@@ -244,14 +255,17 @@ func _run() -> void:
 	player.touch_sprint = true
 	await _frames(60)
 	_check(Vector2(player.velocity.x, player.velocity.z).length() > 5.5, "Sprint speed")
+	_check(player.avatar.run_blend>0.45 and player.avatar.run_blend<=1.0, "Sprint blends into running pose")
 	player.touch_move = Vector2.ZERO
 	player.touch_sprint = false
 	await _frames(30)
 	_check(player.avatar.blend < 0.1, "Avatar returns toward idle")
+	_check(player.avatar.run_blend<0.10 and absf(player.avatar.pelvis.position.x)<=0.013, "Running pose fades into bounded idle weight shift")
 	var jump_start: float = player.position.y
 	player.jump_requested = true
 	await _frames(15)
 	_check(player.position.y > jump_start + 0.3, "Jump raises player")
+	_check(player.avatar.grounded_blend<0.25, "Airborne pose blends out of grounded gait")
 	await _frames(90)
 	_check(player.is_on_floor(), "Player lands after jumping")
 	player.position = Vector3(8.0, 0.1, -27.0)
