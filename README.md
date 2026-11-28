@@ -1,13 +1,13 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Public source development repository; not a public game release or a grant of a distribution license.
 
-## Alpha candidate 0.5.6 (development branch; not release-approved)
+## Alpha candidate 0.5.7 (development branch; not release-approved)
 
 **Active development:** use the [develop branch](https://github.com/FOXEY-CZ/Open-World-Game/tree/develop). See [REPOSITORY_WORKFLOW.md](REPOSITORY_WORKFLOW.md) for the single integration PR and on-demand builds. Main remains the previous baseline until verified.
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
-**Build status:** Android 0.5.5 [successful export](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46147369701), [APK artifact](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46147369701/artifacts/15264436628). Phone launch and rendered comparison remain unverified. 0.5.6 is a newer source candidate pending exact-revision validation. See [ALPHA_READINESS.md](ALPHA_READINESS.md) and [BUILD_RECOVERY.md](BUILD_RECOVERY.md).
+**Build status:** Android 0.5.6 [successful export](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46147988673), [APK artifact](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46147988673/artifacts/15263999955). Rendered smoke [46147988667](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46147988667) reported 926 passes and 3 failures in contextual-label test fixtures at elevated console centers. 0.5.7 corrects fixture positions to match existing valid standing-player positions and adds audio polish; rerun pending. Physical launch and listening remain unverified.
 
 **Start here:** explore, drive, investigate locations on foot using E or the touch interaction button, and open the pause-menu Journal for the latest found clue. Save on solid ground outside active decoding events. Existing schema-1 saves remain compatible; a blocked primary can recover a safe backup. The journal marks the current alpha story milestone without ending free exploration.
 
@@ -383,3 +383,6 @@ Twelve decorative exterior trim pieces on player and traffic vehicles, combined 
 
 ### 0.5.6 — Character Polish
 Visual landing compression uses previous airborne downward speed and decays automatically; tiny steps do not trigger heavy landing. Distinct skin, hair, cloth and zipper finishes reuse cached materials. No collider, controls, physics or triangle-budget changes. Five new assertions. Rendered smoke also requested on opening/reopening the internal develop integration PR, restricted to same-repository head; Windows and full capture remain manual. Physical-device testing pending.
+
+### 0.5.7 — Audio Polish and smoke recovery
+Speed-dependent footstep volume, smoothly lowered cabin rain pitch, smoothed engine load and pitch transitions, retaining existing voice and sample budgets. Correct Greywater and Meridian mobile prompt fixtures to use existing valid standing-player positions rather than elevated equipment centers; assert rejection of invalid heights. Six new direct assertions. Exact rendered smoke and real listening pending.

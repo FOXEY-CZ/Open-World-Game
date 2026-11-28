@@ -1,4 +1,4 @@
-# Roads Yet Unknown — 0.5.6 alpha readiness
+# Roads Yet Unknown — 0.5.7 alpha readiness
 Date: 2026-11-28. Development candidate in a public source repository; not a public game release.
 
 ## Scope
@@ -32,7 +32,9 @@ Date: 2026-11-28. Development candidate in a public source repository; not a pub
 | 0.5.3 Android export | Passed (46146973085; artifact 15263742512) |
 | 0.5.4 Android export | Passed (46147208092; artifact 15264406498) |
 | 0.5.5 Android export | Passed (46147369701; artifact 15264436628) |
-| 0.5.6 exact head import, smoke, export, launch and full reference capture | Pending |
+| 0.5.6 Android export | Passed (46147988673; artifact 15263999955) |
+| 0.5.6 rendered smoke | Failed: 3 contextual label fixture assertions; 926 PASS entries (46147988667) |
+| 0.5.7 exact head import, smoke, export, launch and full reference capture | Pending |
 | Real desktop rendering/input/performance | Pending |
 | Real Android installation, touch, resume and performance | Pending |
 | Audio listening and actual latest map appearance | Pending |

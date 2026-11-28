@@ -98,12 +98,18 @@ func update_steps(delta: float,speed: float,grounded: bool,driving: bool,surface
 	last_surface = kind
 	step_count += 1
 	step_voice.stream = samples[kind][last_variant]
+	var effort := smoothstep(1.0,7.0,speed)
+	step_voice.volume_db = lerpf(-18.0,-10.0,effort)
 	step_voice.pitch_scale = 1.0+0.035*float(last_variant-1)+0.04*smoothstep(4.0,7.0,speed)
 	step_voice.play()
 
 func update_rain(delta: float,liquid: float,driving: bool) -> void:
 	var target := clampf(liquid,0.0,1.0)*(0.42 if driving else 1.0)
-	rain_level = move_toward(rain_level,target,maxf(delta,0.0)*0.8)
+	var dt := maxf(delta,0.0)
+	rain_level = move_toward(rain_level,target,dt*0.8)
+	# A lower pitch approximates rain heard through the cabin, without
+	# a separate recording, filter bus or extra playback voice.
+	rain_voice.pitch_scale = move_toward(rain_voice.pitch_scale,0.78 if driving else 1.0,dt*0.7)
 	if rain_level>0.005:
 		rain_voice.volume_db = linear_to_db(maxf(rain_level*0.30,0.001))
 		if not rain_voice.playing:

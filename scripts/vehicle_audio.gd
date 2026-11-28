@@ -59,7 +59,7 @@ func register_vehicle(vehicle: Node3D, player_owned: bool) -> void:
 	var engine := _voice(vehicle,"EngineAudio",engine_stream)
 	var tires := _voice(vehicle,"TireAudio",tire_stream)
 	var brake: AudioStreamPlayer3D = _voice(vehicle,"BrakeAudio",brake_stream) if player_owned else null
-	voices[vehicle] = {"engine":engine,"tires":tires,"brake":brake,"player":player_owned,"engine_level":0.0,"tire_level":0.0,"brake_level":0.0,"previous_speed":0.0}
+	voices[vehicle] = {"engine":engine,"tires":tires,"brake":brake,"player":player_owned,"engine_level":0.0,"tire_level":0.0,"brake_level":0.0,"previous_speed":0.0,"engine_load":0.0,"engine_pitch":0.85}
 
 func _apply_voice(voice: AudioStreamPlayer3D, level: float, pitch: float) -> void:
 	if voice==null:
@@ -80,7 +80,9 @@ func update_vehicle(vehicle: Node3D, delta: float, speed: float, active: bool, b
 	var motion := absf(speed)
 	var near := active and vehicle.global_position.distance_squared_to(listener)<MAX_DISTANCE*MAX_DISTANCE
 	var ratio := clampf(motion/15.0,0.0,1.0)
-	var load := clampf((motion-float(state["previous_speed"]))/maxf(dt,0.001)/5.0,0.0,1.0)
+	var target_load := clampf((motion-float(state["previous_speed"]))/maxf(dt,0.001)/5.0,0.0,1.0) if near else 0.0
+	var load := move_toward(float(state["engine_load"]),target_load,dt*3.0)
+	state["engine_load"] = load
 	var rough := 1.0 if surface in ["gravel","soil","grass"] else 0.45
 	var engine_target := (0.18+0.20*ratio+0.09*load) if near else 0.0
 	var tire_target := smoothstep(0.5,12.0,motion)*(0.10+0.12*rough+0.06*clampf(wetness,0.0,1.0)) if near else 0.0
@@ -89,6 +91,8 @@ func update_vehicle(vehicle: Node3D, delta: float, speed: float, active: bool, b
 	state["tire_level"] = move_toward(float(state["tire_level"]),tire_target,dt*1.8)
 	state["brake_level"] = move_toward(float(state["brake_level"]),brake_target,dt*2.0)
 	state["previous_speed"] = motion
-	_apply_voice(state["engine"],state["engine_level"],0.85+1.35*ratio+0.20*load)
+	# Smooth transient engine pitch; preserve speed-driven target and voice budget.
+	state["engine_pitch"] = move_toward(float(state["engine_pitch"]),0.85+1.35*ratio+0.20*load,dt*2.4) if near else 0.85
+	_apply_voice(state["engine"],state["engine_level"],state["engine_pitch"])
 	_apply_voice(state["tires"],state["tire_level"],0.70+0.65*ratio)
 	_apply_voice(state["brake"],state["brake_level"],0.85+0.30*ratio)

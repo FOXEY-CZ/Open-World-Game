@@ -90,12 +90,18 @@ func _run() -> void:
 	_check(audio_fixture.last_surface=="snow" and audio_fixture.last_variant==1, "Snow overrides ground and alternates variants")
 	audio_fixture.update_steps(1.0,4.2,true,false,"grass",0.3,0.8)
 	_check(audio_fixture.last_surface=="water" and audio_fixture.last_variant==2, "Wading overrides snow footstep")
+	audio_fixture.update_steps(1.0,1.0,true,false,"asphalt",0.0,0.0)
+	var quiet_step: float = audio_fixture.step_voice.volume_db
+	audio_fixture.update_steps(1.0,7.0,true,false,"asphalt",0.0,0.0)
+	_check(audio_fixture.step_voice.volume_db>quiet_step+5.0, "Sprint footsteps have stronger impact than slow walking")
 	audio_fixture.update_rain(2.0,1.0,false)
 	_check(is_equal_approx(audio_fixture.rain_level,1.0) and audio_fixture.rain_voice.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD, "Rain fades in with bounded loop")
 	audio_fixture.update_rain(2.0,1.0,true)
 	_check(is_equal_approx(audio_fixture.rain_level,0.42), "Vehicle attenuates rain ambience")
+	_check(is_equal_approx(audio_fixture.rain_voice.pitch_scale,0.78), "Cabin rain uses softer lower pitched loop")
 	audio_fixture.update_rain(2.0,0.0,false)
 	_check(is_zero_approx(audio_fixture.rain_level) and not audio_fixture.rain_voice.playing, "Dry weather fades out rain")
+	_check(is_equal_approx(audio_fixture.rain_voice.pitch_scale,1.0), "Leaving cabin restores outdoor rain pitch")
 	audio_fixture.queue_free()
 	var vehicle_audio_fixture = world.VehicleAudioScript.new()
 	root.add_child(vehicle_audio_fixture)
@@ -112,6 +118,8 @@ func _run() -> void:
 	vehicle_audio_fixture.update_vehicle(sound_car,1.0,0.0,true,false,"asphalt",0.0,Vector3.ZERO)
 	_check(car_sound["engine_level"]>0.1 and is_zero_approx(car_sound["tire_level"]), "Occupied stationary vehicle idles without tire noise")
 	var idle_pitch: float = car_sound["engine"].pitch_scale
+	vehicle_audio_fixture.update_vehicle(sound_car,0.01,12.0,true,false,"asphalt",0.0,Vector3.ZERO)
+	_check(car_sound["engine"].pitch_scale>idle_pitch and car_sound["engine"].pitch_scale-idle_pitch<0.03 and float(car_sound["engine_load"])<0.04, "Engine acceleration transients are smoothed")
 	vehicle_audio_fixture.update_vehicle(sound_car,1.0,12.0,true,false,"asphalt",0.0,Vector3.ZERO)
 	_check(car_sound["engine"].pitch_scale>idle_pitch and car_sound["tire_level"]>0.1, "Engine pitch and rolling noise respond to speed")
 	var dry_tires: float = car_sound["tire_level"]
@@ -1516,15 +1524,21 @@ func _run() -> void:
 	var prompt_old_ember: bool = prompt_country.emberwatch_transmission_found
 	var prompt_old_meridian: bool = prompt_country.meridian_activated
 	prompt_country.north_station_found = true
-	_check(mobile.interaction_key(prompt_country.GREYWATER_CONSOLE,true)=="Inspect", "Greywater console uses contextual mobile inspect label")
+	# The interaction accepts a standing player beside the console, not
+	# the elevated equipment mesh center. Match the gameplay fixture below.
+	var grey_prompt_point := Vector3(-102.15,2.85,230)
+	_check(prompt_country.can_inspect_greywater(grey_prompt_point,true) and mobile.interaction_key(grey_prompt_point,true)=="Inspect", "Greywater console uses contextual mobile inspect label")
+	_check(mobile.interaction_key(prompt_country.GREYWATER_CONSOLE,true)=="Enter car", "Greywater prompt rejects equipment height rather than bypassing eligibility")
 	prompt_country.ashfall_archive_found = true
 	var prompt_gate: Vector3 = Vector3(prompt_country.CINDER_GATE_CENTER.x,prompt_country.CINDER_LEVEL,-59.5)
 	_check(mobile.interaction_key(prompt_gate,true)=="Open", "Cinder gate uses contextual mobile open label")
 	prompt_country.emberwatch_transmission_found = true
 	prompt_country.meridian_activated = false
-	_check(mobile.interaction_key(prompt_country.MERIDIAN_TERMINAL,true)=="Activate", "Meridian terminal uses contextual mobile activation label")
+	var meridian_prompt_point := Vector3(-105.75,13.05,-225)
+	_check(prompt_country.can_activate_meridian(meridian_prompt_point,true) and mobile.interaction_key(meridian_prompt_point,true)=="Activate", "Meridian terminal uses contextual mobile activation label")
+	_check(mobile.interaction_key(prompt_country.MERIDIAN_TERMINAL,true)=="Enter car", "Meridian prompt rejects elevated terminal center")
 	prompt_country.meridian_activated = true
-	_check(mobile.interaction_key(prompt_country.MERIDIAN_TERMINAL,true)=="Read log", "Completed Meridian terminal uses contextual mobile read label")
+	_check(mobile.interaction_key(meridian_prompt_point,true)=="Read log", "Completed Meridian terminal uses contextual mobile read label")
 	prompt_country.north_station_found = prompt_old_north
 	prompt_country.ashfall_archive_found = prompt_old_ashfall
 	prompt_country.emberwatch_transmission_found = prompt_old_ember
