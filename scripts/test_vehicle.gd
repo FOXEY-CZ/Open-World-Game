@@ -23,6 +23,8 @@ var reverse_material: StandardMaterial3D
 var headlamp_material: StandardMaterial3D
 var headlamps: Array[SpotLight3D] = []
 var lamp_housing_count := 0
+var exterior_detail_count := 0
+var exterior_detail_batches: Array[MultiMeshInstance3D] = []
 var rim_detail_count := 0
 var rim_spoke_mesh: ArrayMesh
 var rim_ring_mesh: TorusMesh
@@ -266,6 +268,7 @@ func _ready() -> void:
 	for y in [0.665,0.71,0.755]:
 		_box(self,Vector3(0,y,-2.193),Vector3(0.55,0.013,0.016),Color("#70777a"))
 	_box(self,Vector3(0,0.70,2.18),Vector3(0.49,0.14,0.025),Color("#d4d7cf"))
+	_build_exterior_details()
 	if traffic_visual:
 		return
 	_build_cockpit()
@@ -296,6 +299,42 @@ func _ready() -> void:
 	for child in get_children():
 		if child is Node3D and child != collider and child != terrain_visual:
 			child.reparent(terrain_visual,true)
+
+# Decorative trim reuses two unit-box batches per vehicle. No new
+# collision shapes, active lights, controls or transparent surfaces.
+func _build_exterior_details() -> void:
+	var rubber: Array[Transform3D] = []
+	var bright: Array[Transform3D] = []
+	for side in [-1.0,1.0]:
+		# Side rubbing strips and bright inserts in the two door handles.
+		_cockpit_piece(rubber,Vector3(side*0.888,0.59,-0.36),Vector3(0.025,0.055,0.66))
+		_cockpit_piece(rubber,Vector3(side*0.888,0.59,0.72),Vector3(0.025,0.055,0.61))
+		_cockpit_piece(bright,Vector3(side*0.917,0.87,0.47),Vector3(0.012,0.021,0.11))
+		# Front lower intake and rear plate surround, within bumper width.
+		_cockpit_piece(rubber,Vector3(side*0.41,0.52,-2.205),Vector3(0.30,0.075,0.028))
+		_cockpit_piece(bright,Vector3(side*0.27,0.70,2.193),Vector3(0.025,0.14,0.018))
+	for y in [0.625,0.775]:
+		_cockpit_piece(bright,Vector3(0,y,2.193),Vector3(0.565,0.018,0.018))
+	_exterior_batch("VehicleRubberTrim",_material(Color("#202428")),rubber)
+	_exterior_batch("VehicleBrightTrim",_material(Color("#a5aaad")),bright)
+
+func _exterior_batch(batch_name: String, mat: Material, transforms: Array[Transform3D]) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE
+	mesh.material = mat
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = mesh
+	batch.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		batch.set_instance_transform(i,transforms[i])
+	var node := MultiMeshInstance3D.new()
+	node.name = batch_name
+	node.multimesh = batch
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	exterior_detail_batches.append(node)
+	exterior_detail_count += transforms.size()
 
 func _add_headlamp(side: float) -> void:
 	var beam := SpotLight3D.new()
@@ -473,7 +512,7 @@ func _update_cockpit_lighting() -> void:
 func _lamp_material(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
-	mat.roughness = 0.32
+	mat.roughness = 0.24
 	mat.emission_enabled = true
 	mat.emission = color
 	mat.emission_energy_multiplier = 0.0
@@ -496,6 +535,9 @@ func toggle_headlights() -> void:
 func set_headlights(enabled: bool) -> void:
 	headlights_on = enabled
 	headlamp_material.emission_energy_multiplier = 2.0 if headlights_on else 0.0
+	# Tail lamps follow the headlight switch immediately, without changing
+	# the current braking/reversing state or waiting for the next tick.
+	brake_material.emission_energy_multiplier = 3.0 if brake_lights_on else (0.45 if headlights_on else 0.0)
 	_update_cockpit_lighting()
 	for lamp in headlamps:
 		lamp.visible = headlights_on
@@ -528,6 +570,15 @@ func _material(color: Color) -> StandardMaterial3D:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
 		mat.roughness = 0.66
+		# Distinguish fabric, rubber, hard plastic and bright metal without
+		# extra textures or materials beyond the existing colour cache.
+		if color in [Color("#44484b"),Color("#222326")]:
+			mat.roughness = 0.95
+		elif color in [Color("#262b30"),Color("#202428"),Color("#292d31")]:
+			mat.roughness = 0.82
+		elif color in [Color("#92979a"),Color("#a5aaad"),Color("#686e70")]:
+			mat.metallic = 0.42
+			mat.roughness = 0.38
 		palette[color] = mat
 	return palette[color]
 

@@ -1089,3 +1089,8 @@ Read this file and relevant source files before each development change. Update 
 
 - Android 0.5.3 export passed (46146973085, artifact 15263742512), source 22b7d9efcafcbf0d701e25e9b50d504878c260e7. Physical installation and current rendered comparisons pending.
 - Existing three shared window materials now change tint/roughness with daylight, dusk, cloud and precipitation while preserving night schedule. Refined plaster weathering, overlapping roof courses, siding lip highlights and brick tone separation, using existing noise and distance fade; no new geometry, textures, material instances, reflections or interiors. Four new direct assertions (914), 270 captures unchanged. Version/code 504. Engine tests and physical FPS pending.
+
+## 0.5.5 — Vehicle Polish (2026-11-28)
+
+- Android 0.5.4 export passed (46147208092, artifact 15264406498), source 6cd70575a3990c056faeeb6be85948c40b480c7d. Phone launch and visual comparison pending.
+- Player/NPC vehicles receive twelve exterior trim pieces in two shadow-free MultiMesh batches per vehicle, with rubber/metal finish. Refined existing interior fabric, hard plastic and lens materials. Tail lamp emission updates instantly on headlight switch while preserving braking priority. No new active lights, collisions or driving simulation. Five new direct assertions (919), 270 captures unchanged. Version/code 505. Actual alignment, performance and exact-revision smoke pending.

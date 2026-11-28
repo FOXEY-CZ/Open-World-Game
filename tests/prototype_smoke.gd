@@ -360,6 +360,12 @@ func _run() -> void:
 			rim_meshes_shared = rim_meshes_shared and spokes!=null and ring!=null and spokes.mesh==car.rim_spoke_mesh and ring.mesh==car.rim_ring_mesh
 		_check(rim_meshes_shared, "Rim details rotate with wheels and reuse resources")
 		_check(car.lamp_housing_count==4 and north.lamp_housing_count==4 and north.rim_detail_count==8, "Player and NPC vehicles share exterior detail design")
+		_check(car.exterior_detail_count==12 and north.exterior_detail_count==12 and car.exterior_detail_batches.size()==2 and north.exterior_detail_batches.size()==2, "Player and NPC exterior trim uses twelve pieces in two batches")
+		var vehicle_trim_valid := true
+		for batch in car.exterior_detail_batches:
+			vehicle_trim_valid = vehicle_trim_valid and batch.get_child_count()==0 and batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_check(vehicle_trim_valid, "Vehicle exterior trim adds no collision or shadows")
+		_check(car.palette[Color("#44484b")].roughness>0.9 and car.palette[Color("#a5aaad")].metallic>0.4, "Vehicle fabric and bright trim have distinct material finish")
 		_check(not world.interact_vehicle(), "Vehicle entry rejected at distance")
 		# Retain the original isolated driving fixture on the main road.
 		car.global_position = Vector3(2.15,0.02,26.0)
@@ -391,6 +397,15 @@ func _run() -> void:
 		car.toggle_headlights()
 		_check(car.headlights_on and car.headlamps.size() == 2 and car.headlamps[0].visible, "Headlights switch on")
 		_check(is_equal_approx(car.cockpit_backlight.emission_energy_multiplier,0.8), "Dashboard illumination follows headlights")
+		car._update_signals(false)
+		car.set_headlights(false)
+		car.set_headlights(true)
+		_check(is_equal_approx(car.brake_material.emission_energy_multiplier,0.45), "Tail lamps immediately follow headlight switch")
+		car._update_signals(true)
+		car.set_headlights(false)
+		_check(is_equal_approx(car.brake_material.emission_energy_multiplier,3.0), "Headlight switch preserves braking lamp intensity")
+		car._update_signals(false)
+		car.set_headlights(true)
 		car.toggle_headlights()
 		_check(not car.headlights_on and not car.headlamps[0].visible, "Headlights switch off")
 		_check(is_zero_approx(car.cockpit_backlight.emission_energy_multiplier), "Dashboard illumination turns off with headlights")
