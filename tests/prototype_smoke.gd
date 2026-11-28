@@ -2630,14 +2630,14 @@ func _run() -> void:
 	# Isolated navigation fixture on the clear southern main road.
 	var nav_npc = load("res://scripts/pedestrian.gd").new()
 	nav_npc.name = "NavigationFixture"
-	nav_npc.position = Vector3(0,0.05,143)
+	nav_npc.position = Vector3(0,0.05,110)
 	nav_npc.walking_speed = 2.0
-	nav_npc.route.assign([Vector3(0,0.05,143),Vector3(0,0.05,151)])
+	nav_npc.route.assign([Vector3(0,0.05,110),Vector3(0,0.05,118)])
 	session_world.add_child(nav_npc)
 	nav_npc.set_physics_process(false)
 	var nav_wall := StaticBody3D.new()
 	nav_wall.collision_layer = 1
-	nav_wall.position = Vector3(0,0.8,145.0)
+	nav_wall.position = Vector3(0,0.8,112.0)
 	var nav_shape := BoxShape3D.new()
 	nav_shape.size = Vector3(1.0,1.6,0.6)
 	var nav_collider := CollisionShape3D.new()
@@ -2645,7 +2645,7 @@ func _run() -> void:
 	nav_wall.add_child(nav_collider)
 	session_world.add_child(nav_wall)
 	await _frames(3)
-	var nav_goal := Vector3(0,0.05,151)
+	var nav_goal := Vector3(0,0.05,118)
 	_check(not nav_npc._navigation_clear(Vector3(0,0,1),2.0), "Navigation detects solid obstacle in straight route")
 	var detour: Vector3 = nav_npc.navigate_toward(nav_goal,3.8,0.35,0.16)
 	_check(nav_npc.navigation_avoiding and absf(detour.x)>0.3 and detour.length()>0.1, "Shared navigation selects a free side instead of walking into obstacle")
@@ -2660,7 +2660,7 @@ func _run() -> void:
 	nav_npc.reset_navigation()
 	nav_npc.set_physics_process(true)
 	await _frames(210)
-	_check(nav_npc.global_position.z>146.0, "Pedestrian advances beyond the physical obstacle")
+	_check(nav_npc.global_position.z>113.0, "Pedestrian advances beyond the physical obstacle")
 	nav_wall.queue_free()
 	await _frames(2)
 	nav_npc.reset_navigation()
@@ -2683,6 +2683,24 @@ func _run() -> void:
 	_check(outer_resident.routine_state=="walk", "Urban resident resumes daytime schedule")
 	outer_resident.pause_remaining = 0.0
 	_check(outer_resident.greet(outer_resident.global_position+Vector3.RIGHT).contains("Lovely day"), "New civilian role has distinct greeting")
+	# Test pose cadence independently of movement and collision.
+	outer_resident.set_detail_distance(5.0,0)
+	_check(outer_resident.detail_tier==0 and is_zero_approx(outer_resident.pose_interval), "Nearby civilian retains full animation cadence")
+	outer_resident.set_detail_distance(30.0,0)
+	_check(outer_resident.detail_tier==1 and is_equal_approx(outer_resident.pose_interval,0.08), "Medium-distance civilian uses reduced animation cadence")
+	outer_resident.set_detail_distance(100.0,0)
+	var pose_count: int = outer_resident.visual_update_count
+	outer_resident.update_visual_pose(0.10,Vector3.ZERO)
+	_check(outer_resident.visual_update_count==pose_count and outer_resident.detail_tier==2, "Distant civilian skips unnecessary pose updates")
+	outer_resident.update_visual_pose(0.16,Vector3.ZERO)
+	_check(outer_resident.visual_update_count==pose_count+1 and outer_resident.is_physics_processing() and outer_resident.collision_layer==2, "Distant pose refresh retains physics and collision")
+	outer_resident.set_detail_distance(30.0,2)
+	_check(outer_resident.detail_tier==0 and is_zero_approx(outer_resident.pose_interval), "High quality increases full animation radius")
+	session_world.set_npc_detail_quality(0)
+	touch_player.global_position = outer_resident.global_position+Vector3(0,0.05,3)
+	session_world.update_npc_detail(0.25)
+	_check(outer_resident.detail_tier==0 and foot.pose_interval==0.0, "World detail follows player and leaves police animation unchanged")
+	session_world.set_npc_detail_quality(2)
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

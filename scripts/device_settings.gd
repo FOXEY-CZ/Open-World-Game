@@ -1,5 +1,5 @@
 extends RefCounted
-## Visual budgets only. Simulation and saved-world data are unaffected.
+## Visual budgets, including distance-based NPC pose cadence. Physics and saves are unaffected.
 const DEFAULT_PATH := "user://device_settings.cfg"
 const QUALITY_NAMES := ["Low","Balanced","High"]
 const FPS_LIMITS := [30,60,0]
@@ -56,6 +56,7 @@ func apply(world) -> void:
 	world.landscape.set_horizon_quality(quality)
 	world.landscape.set_woodland_quality(quality)
 	world.country.set_nature_quality(quality)
+	world.set_npc_detail_quality(quality)
 	for key in world.fleet:
 		world.fleet[key].set_spray_quality(quality)
 	world.weather.rain.amount = [100,200,320][quality]

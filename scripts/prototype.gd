@@ -41,6 +41,8 @@ var traffic_signs: TrafficSignsScript
 var road_network: RoadNetworkScript
 var traffic: Array[TrafficScript] = []
 var pedestrians: Array[PedestrianScript] = []
+var npc_detail_quality := 2
+var npc_detail_elapsed := 0.25
 var greeting_message := ""
 var greeting_remaining := 0.0
 var greeting_requested := false
@@ -672,6 +674,19 @@ func _spawn_pedestrians() -> void:
 		population.add_child(resident)
 		pedestrians.append(resident)
 
+func set_npc_detail_quality(value: int) -> void:
+	npc_detail_quality = clampi(value,0,2)
+	npc_detail_elapsed = 0.25
+
+func update_npc_detail(delta: float) -> void:
+	npc_detail_elapsed += maxf(delta,0.0)
+	if npc_detail_elapsed<0.25:
+		return
+	npc_detail_elapsed = 0.0
+	var observer: Vector3 = car.global_position if player.driving else player.global_position
+	for resident in pedestrians:
+		resident.set_detail_distance(resident.global_position.distance_to(observer),npc_detail_quality)
+
 func nearby_pedestrian() -> PedestrianScript:
 	if player.driving:
 		return null
@@ -1149,6 +1164,7 @@ func _physics_process(_delta: float) -> void:
 		npc_car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,country.driving_surface_at(npc_point))
 		npc_car.set_rain_visuals(weather.rain_intensity(),_delta)
 		npc_car.update_automatic_lights(maxf(world_clock.street_light_level,maxf(weather.state.y,weather.state.z)),world_clock.observer_position)
+	update_npc_detail(_delta)
 	for resident in pedestrians:
 		if resident.rural_resident or resident.has_daily_schedule:
 			resident.update_daily_routine(world_clock.hour)

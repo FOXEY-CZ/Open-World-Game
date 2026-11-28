@@ -32,6 +32,10 @@ var navigation_refresh := 0.0
 var navigation_detour := 0.0
 var navigation_stuck := 0.0
 var navigation_avoiding := false
+var detail_tier := 0
+var pose_interval := 0.0
+var pose_elapsed := 0.0
+var visual_update_count := 0
 
 func _ready() -> void:
 	# NPCs yield to world/player/car; on-foot and car collision masks are unchanged.
@@ -63,6 +67,24 @@ func _ready() -> void:
 		for side in [-1.0,1.0]:
 			avatar._box(avatar.torso,Vector3(side*0.12,0.30,-0.143),Vector3(0.045,0.30,0.023),trouser_color.darkened(0.22))
 
+func set_detail_distance(distance: float, quality: int) -> void:
+	var q := clampi(quality,0,2)
+	var near := [20.0,28.0,36.0][q] as float
+	var far := [45.0,65.0,90.0][q] as float
+	var next_tier := 0 if distance<=near else (1 if distance<=far else 2)
+	if next_tier!=detail_tier:
+		detail_tier = next_tier
+		pose_elapsed = 0.0
+	pose_interval = [0.0,0.08,0.25][detail_tier]
+
+func update_visual_pose(delta: float, actual: Vector3) -> void:
+	pose_elapsed += maxf(delta,0.0)
+	if pose_interval>0.0 and pose_elapsed<pose_interval:
+		return
+	avatar.update_pose(pose_elapsed,global_transform.basis.inverse()*actual,is_on_floor())
+	pose_elapsed = 0.0
+	visual_update_count += 1
+
 func reset_navigation() -> void:
 	navigation_direction = Vector3.ZERO
 	navigation_refresh = 0.0
@@ -73,7 +95,10 @@ func reset_navigation() -> void:
 func _navigation_clear(direction: Vector3, distance: float) -> bool:
 	if direction.length_squared()<0.01:
 		return false
-	if test_move(global_transform,direction*distance):
+	# Raise the sweep slightly so a resting capsule does not hit its own floor.
+	var probe := global_transform
+	probe.origin.y += 0.06
+	if test_move(probe,direction*distance):
 		return false
 	# Probe the actual ground layer before stepping off a ledge or onto a roof.
 	var ahead := global_position+direction*distance
@@ -201,4 +226,4 @@ func _physics_process(delta: float) -> void:
 			reset_navigation()
 	else:
 		blocked_time = 0.0
-	avatar.update_pose(delta,global_transform.basis.inverse()*actual,is_on_floor())
+	update_visual_pose(delta,actual)
