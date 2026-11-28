@@ -1418,6 +1418,32 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("233-street-wet-surface.png")):
 		quit(1)
 		return
+	session.world.weather.set_weather("Clear",true)
+	session.world.weather.wetness = 0.0
+	session.world.weather._apply()
+	session.world.world_clock.set_hour(14.0)
+	var display_car = session.world.car
+	display_car.global_position = Vector3(2.0,0.02,12.0)
+	display_car.rotation.y = 0.0
+	display_car.terrain_visual.rotation = Vector3.ZERO
+	display_car.set_rain_visuals(0.0,90.0)
+	quality_camera.global_position = display_car.to_global(Vector3(3.2,1.7,-4.1))
+	quality_camera.look_at(display_car.to_global(Vector3(0,0.8,-0.5)))
+	if not await _save_frame(folder.path_join("234-vehicle-metallic-paint.png")):
+		quit(1)
+		return
+	quality_camera.global_position = display_car.to_global(Vector3(2.2,0.63,-1.60))
+	quality_camera.look_at(display_car.to_global(Vector3(0.87,0.34,-1.30)))
+	if not await _save_frame(folder.path_join("235-vehicle-alloy-wheel.png")):
+		quit(1)
+		return
+	session.world.world_clock.set_hour(22.0)
+	display_car.set_headlights(true)
+	quality_camera.global_position = display_car.to_global(Vector3(2.6,1.4,-3.7))
+	quality_camera.look_at(display_car.to_global(Vector3(0,0.74,-2.15)))
+	if not await _save_frame(folder.path_join("236-vehicle-lamp-housings.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

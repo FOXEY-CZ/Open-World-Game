@@ -22,6 +22,10 @@ var brake_material: StandardMaterial3D
 var reverse_material: StandardMaterial3D
 var headlamp_material: StandardMaterial3D
 var headlamps: Array[SpotLight3D] = []
+var lamp_housing_count := 0
+var rim_detail_count := 0
+var rim_spoke_mesh: ArrayMesh
+var rim_ring_mesh: TorusMesh
 var speed := 0.0
 var road_wetness := 0.0
 var road_snow := 0.0
@@ -75,7 +79,8 @@ func set_rain_visuals(liquid: float, delta: float) -> void:
 	var target := clampf(liquid,0.0,1.0)
 	paint_wetness = move_toward(paint_wetness,target,maxf(delta,0.0)/(8.0 if target>paint_wetness else 90.0))
 	var paint := _material(body_color)
-	paint.roughness = lerpf(0.66,0.23,paint_wetness)
+	paint.roughness = lerpf(0.48,0.21,paint_wetness)
+	paint.clearcoat_roughness = lerpf(0.32,0.12,paint_wetness)
 	paint.albedo_color = body_color.darkened(paint_wetness*0.12)
 	# Surface wetness survives the rain; snow and unpaved terrain do not
 	# use this paved-road spray approximation.
@@ -181,6 +186,12 @@ func _ready() -> void:
 	collider.position.y = 0.70
 	add_child(collider)
 	var paint := body_color
+	var paint_material := _material(paint)
+	paint_material.metallic = 0.32
+	paint_material.roughness = 0.48
+	paint_material.clearcoat_enabled = true
+	paint_material.clearcoat = 0.45
+	paint_material.clearcoat_roughness = 0.32
 	var trim := Color("#262b30")
 	indicator_left = _lamp_material(Color("#c77b18"))
 	indicator_right = _lamp_material(Color("#c77b18"))
@@ -221,8 +232,14 @@ func _ready() -> void:
 		_beam(Vector3(side*0.64,1.44,-0.29),Vector3(side*0.65,1.44,0.87),0.055,paint)
 		_box(self,Vector3(side*0.895,0.87,0.47),Vector3(0.035,0.045,0.17),trim)
 		_box(self,Vector3(side*0.96,1.03,-0.61),Vector3(0.23,0.12,0.23),paint)
-		_lamp(Vector3(side*0.62,0.75,-2.085),Vector3(0.33,0.16,0.11),headlamp_material)
-		_lamp(Vector3(side*0.62,0.75,2.085),Vector3(0.33,0.16,0.11),brake_material)
+		# Dark housings behind the lenses, with the original emission materials.
+		for end in [-1.0,1.0]:
+			_box(self,Vector3(side*0.62,0.75,end*2.12),Vector3(0.39,0.21,0.08),trim)
+			lamp_housing_count += 1
+		_lamp(Vector3(side*0.62,0.75,-2.17),Vector3(0.33,0.16,0.06),headlamp_material)
+		_lamp(Vector3(side*0.62,0.75,2.17),Vector3(0.33,0.16,0.06),brake_material)
+		# Subtle panel separation on the otherwise continuous body shell.
+		_box(self,Vector3(side*0.895,0.65,0.34),Vector3(0.012,0.43,0.018),trim)
 		_lamp(Vector3(side*0.38,0.75,2.145),Vector3(0.13,0.10,0.04),reverse_material)
 		var indicator: StandardMaterial3D = indicator_left if side < 0.0 else indicator_right
 		_lamp(Vector3(side*0.81,0.75,-1.98),Vector3(0.13,0.12,0.12),indicator)
@@ -243,6 +260,8 @@ func _ready() -> void:
 	_box(self,Vector3(0,0.52,-2.12),Vector3(1.48,0.17,0.15),trim)
 	_box(self,Vector3(0,0.52,2.12),Vector3(1.48,0.17,0.15),trim)
 	_box(self,Vector3(0,0.71,-2.17),Vector3(0.65,0.17,0.035),trim)
+	for y in [0.665,0.71,0.755]:
+		_box(self,Vector3(0,y,-2.193),Vector3(0.55,0.013,0.016),Color("#70777a"))
 	_box(self,Vector3(0,0.70,2.18),Vector3(0.49,0.14,0.025),Color("#d4d7cf"))
 	if traffic_visual:
 		return
@@ -464,12 +483,46 @@ func _wheel(parent: Node3D, side: float) -> void:
 		mesh.bottom_radius = mesh.top_radius
 		mesh.height = 0.24 if i == 0 else 0.025
 		mesh.radial_segments = 24
-		mesh.material = _material(Color("#222326") if i == 0 else Color("#a4a8aa"))
+		mesh.material = _material(Color("#222326") if i == 0 else Color("#45494b"))
 		var instance := MeshInstance3D.new()
 		instance.mesh = mesh
 		instance.rotation.z = PI*0.5
 		instance.position.x = side*0.128 if i == 1 else 0.0
 		parent.add_child(instance)
+	# Reuse one five-spoke mesh and one rim ring across all four rotating wheels.
+	if rim_spoke_mesh == null:
+		var alloy := _material(Color("#a4a8aa"))
+		alloy.metallic = 0.60
+		alloy.roughness = 0.34
+		var spoke := BoxMesh.new()
+		spoke.size = Vector3(0.022,0.145,0.037)
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for index in range(5):
+			var basis := Basis(Vector3.RIGHT,float(index)*TAU/5.0)
+			surface.append_from(spoke,0,Transform3D(basis,basis*Vector3(0,0.093,0)))
+		surface.set_material(alloy)
+		rim_spoke_mesh = surface.commit()
+		rim_ring_mesh = TorusMesh.new()
+		rim_ring_mesh.inner_radius = 0.166
+		rim_ring_mesh.outer_radius = 0.19
+		rim_ring_mesh.rings = 24
+		rim_ring_mesh.ring_segments = 6
+		rim_ring_mesh.material = alloy
+	var spokes := MeshInstance3D.new()
+	spokes.name = "AlloySpokes"
+	spokes.mesh = rim_spoke_mesh
+	spokes.position.x = side*0.151
+	spokes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(spokes)
+	var ring := MeshInstance3D.new()
+	ring.name = "AlloyRimRing"
+	ring.mesh = rim_ring_mesh
+	ring.rotation.z = PI*0.5
+	ring.position.x = side*0.151
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(ring)
+	rim_detail_count += 2
 
 func set_occupied(active: bool) -> void:
 	occupied = active

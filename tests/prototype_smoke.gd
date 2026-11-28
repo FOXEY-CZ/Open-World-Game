@@ -240,6 +240,16 @@ func _run() -> void:
 	var car = world.get_node_or_null("TestCar")
 	_check(car != null, "Test vehicle exists")
 	if car != null:
+		var vehicle_paint: StandardMaterial3D = car.palette[car.body_color]
+		_check(vehicle_paint.metallic>0.25 and vehicle_paint.clearcoat_enabled and is_equal_approx(vehicle_paint.roughness,0.48), "Vehicle paint has metallic clearcoat finish")
+		_check(car.rim_detail_count==8 and car.rim_spoke_mesh!=null and car.rim_ring_mesh!=null, "Four alloy wheels use shared five-spoke and ring meshes")
+		var rim_meshes_shared := true
+		for rotor in car.wheel_rotors:
+			var spokes := rotor.get_node_or_null("AlloySpokes") as MeshInstance3D
+			var ring := rotor.get_node_or_null("AlloyRimRing") as MeshInstance3D
+			rim_meshes_shared = rim_meshes_shared and spokes!=null and ring!=null and spokes.mesh==car.rim_spoke_mesh and ring.mesh==car.rim_ring_mesh
+		_check(rim_meshes_shared, "Rim details rotate with wheels and reuse resources")
+		_check(car.lamp_housing_count==4 and north.lamp_housing_count==4 and north.rim_detail_count==8, "Player and NPC vehicles share exterior detail design")
 		_check(not world.interact_vehicle(), "Vehicle entry rejected at distance")
 		# Retain the original isolated driving fixture on the main road.
 		car.global_position = Vector3(2.15,0.02,26.0)
@@ -586,6 +596,7 @@ func _run() -> void:
 	car.set_road_conditions(1.0,0.0,0.0,"asphalt")
 	car.set_rain_visuals(1.0,8.0)
 	_check(car.paint_wetness>0.99 and car.palette[car.body_color].roughness<0.25, "Rain wets vehicle paint and reduces roughness")
+	_check(is_equal_approx(car.palette[car.body_color].clearcoat_roughness,0.12), "Rain smooths the paint clearcoat")
 	_check(car.windshield_water>0.99 and car.wipers_active and car.wiper_pivots.size()==2, "Rain accumulates on windshield and activates two wipers")
 	var old_wiper_angle: float = car.wiper_angle
 	car.set_rain_visuals(1.0,0.2)
