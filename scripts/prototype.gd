@@ -22,6 +22,9 @@ var session
 const LanguageScript = preload("res://scripts/interface_language.gd")
 var language := LanguageScript.new()
 const TouchControlsScript = preload("res://scripts/touch_controls.gd")
+const WorldMapScript = preload("res://scripts/world_map.gd")
+var map_atlas: Texture2D
+var minimap: WorldMapScript
 var touch_controls: TouchControlsScript
 var save_request := 0
 var save_feedback := 0.0
@@ -625,6 +628,12 @@ func _build_hud() -> void:
 	hud.add_theme_constant_override("shadow_offset_x", 2)
 	hud.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(hud)
+	map_atlas = WorldMapScript.build_atlas(self)
+	minimap = WorldMapScript.new()
+	minimap.name = "Minimap"
+	layer.add_child(minimap)
+	minimap.configure(self,map_atlas,true)
+	_layout_minimap()
 	if OS.has_feature("android") or DisplayServer.is_touchscreen_available():
 		build_touch_overlay()
 
@@ -636,6 +645,15 @@ func build_touch_overlay() -> void:
 	hud_layer.add_child(touch_controls)
 	touch_controls.configure(self)
 	hud.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_layout_minimap()
+
+func _layout_minimap() -> void:
+	if not is_instance_valid(minimap):
+		return
+	var view := get_viewport().get_visible_rect().size
+	var side := clampf(view.y*0.22,90.0,150.0)
+	minimap.size = Vector2(side,side)
+	minimap.position = Vector2(view.x-side-12.0,72.0) if touch_mode() else Vector2(16.0,view.y-side-16.0)
 
 func touch_mode() -> bool:
 	return is_instance_valid(touch_controls)
@@ -713,6 +731,7 @@ func _process(_delta: float) -> void:
 
 func refresh_hud() -> void:
 	if is_instance_valid(hud):
+		_layout_minimap()
 		if touch_mode():
 			hud.size.x = maxf(120.0,get_viewport().get_visible_rect().size.x-160.0*touch_controls.layout_scale(get_viewport().get_visible_rect().size)-18.0)
 		var hint := language.label("Left drag: move | Right drag: look") if touch_mode() else language.label("WASD | Shift | Space | V: FPS/TPS | Esc: menu")

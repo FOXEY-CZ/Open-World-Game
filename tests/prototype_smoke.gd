@@ -2200,6 +2200,17 @@ func _run() -> void:
 	touch_player.velocity = Vector3.ZERO
 	await _frames(12)
 	_check(session_world.deliver_market_package() and session_world.economy.cash==delivery_cash_before+105, "Forest cabin pays selected reward")
+	_check(session_world.map_atlas.get_width()==110 and session_world.map_atlas.get_height()==225 and session_world.minimap.miniature, "Map atlas generated and minimap configured")
+	var map_test_rect := Rect2(0,0,220,450)
+	_check(session_world.minimap.map_position(Vector2(-140,-50),session_world.minimap.WORLD_BOUNDS,map_test_rect)==Vector2.ZERO and session_world.minimap.map_position(Vector2(80,400),session_world.minimap.WORLD_BOUNDS,map_test_rect)==Vector2(220,450), "World map coordinate transform")
+	var map_local_bounds: Rect2 = session_world.minimap.view_bounds()
+	_check(map_local_bounds.size==Vector2(100,100) and map_local_bounds.get_center().distance_to(Vector2(touch_player.global_position.x,touch_player.global_position.z))<0.01, "Minimap follows current player")
+	session.show_world_map("playing")
+	_check(session.menu_state=="world_map" and paused and session.full_map.visible and not session.full_map.zoomed, "Full world map pauses and opens")
+	session.full_map.zoomed = true
+	_check(session.full_map.view_bounds().size==Vector2(100,100), "Full map supports local zoom")
+	session.close_world_map()
+	_check(session.menu_state=="playing" and not paused and not session.full_map.visible, "Map closes and resumes game")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

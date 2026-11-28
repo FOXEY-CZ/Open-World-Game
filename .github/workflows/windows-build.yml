@@ -252,6 +252,8 @@ jobs:
           test -s visual-capture/184-first-person-parcel.png
           test -s visual-capture/185-waterworks-parcel-drop.png
           test -s visual-capture/186-cabin-parcel-drop.png
+          test -s visual-capture/187-world-map.png
+          test -s visual-capture/188-local-map.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

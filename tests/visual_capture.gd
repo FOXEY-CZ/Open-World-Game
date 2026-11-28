@@ -1145,6 +1145,17 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("186-cabin-parcel-drop.png")):
 		quit(1)
 		return
+	session.resume_game()
+	session.show_world_map("playing")
+	if not await _save_frame(folder.path_join("187-world-map.png")):
+		quit(1)
+		return
+	session.full_map.zoomed = true
+	session.full_map.queue_redraw()
+	if not await _save_frame(folder.path_join("188-local-map.png")):
+		quit(1)
+		return
+	session.close_world_map()
 	paused = false
 	quit(0)
 

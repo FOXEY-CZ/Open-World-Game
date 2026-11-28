@@ -884,3 +884,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.94 — Delivery Destinations (2026-11-28)
 
 - 0.0.92 Windows and Android completed successfully. 0.0.93 Android 46165385276 passed; Windows 46165385263 still testing at observation. Added two selectable delivery destinations: Old Waterworks ($45) and Valley Forest Cabin ($60), retaining Northstar Meadows ($25), two drop boxes, localized selection menu, relative eight-direction HUD arrow and straight-line distance from player/car. Destination-specific reward and proximity validation, save compatibility default to meadows, unknown destination rejected. Nine additional assertions (640 expected), captures 185–186. No new land, full road routing, minimap or new job category. Exact-head tests pending.
+
+## 0.0.95 — World Map (2026-11-28)
+
+- 0.0.93 Android 46165385276 passed, Windows 46165385263 reached captures. 0.0.94 Android 46165664624 passed, Windows still testing. Added a 110x225 cached schematic atlas sampled at 2 m from existing road/surface data, north-up HUD minimap centered on player/car, full pause map with local zoom, player heading, vehicle and active delivery markers, PC M and pause-menu access for touch. Six new assertions (646 expected), captures 187–188. Map is a schematic not a rendered aerial view; no free pan, road routing, waypoint placement or detailed building footprints yet. Exact-head tests and device layout pending.
