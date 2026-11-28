@@ -435,7 +435,6 @@ func _physics_process(delta: float) -> void:
 		if load_frames<=0:
 			pending_load = false
 			if world.local_save.load_world(world):
-				world.clear_waypoint()
 				save_authorized = true
 				autosave_elapsed = 0.0
 				resume_game()

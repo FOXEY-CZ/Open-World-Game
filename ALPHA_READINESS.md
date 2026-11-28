@@ -1,0 +1,36 @@
+# Roads Yet Unknown — 0.4.0 alpha readiness
+Date: 2026-11-28. Private development candidate; not a public release.
+
+## Scope
+- 110400 m² authored world, 32 named landmarks, 21 story clues, 16 discovery-gated map markers.
+- Single-player only; Windows x64 and Android arm64 intended exports.
+- Navigation, exploration and statistics included at source level, with optional schema-1 save fields.
+
+## Evidence and blockers
+| Gate | State |
+| --- | --- |
+| Android 0.3.5 export and signature | Passed run 46137682964; artifact 15260422592, expires 2026-12-05 11:00 UTC |
+| Windows 0.3.5 import and smoke | Passed; full captures still running at last observation |
+| Android and Windows 0.3.6–0.3.9 | Failed before any job steps (3–4 s); no usable logs |
+| Android 0.3.8 retry | Failed, attempt 2 |
+| 0.4.0 exact head import, smoke, export, launch and full reference capture | Pending |
+| Real desktop rendering/input/performance | Pending |
+| Real Android installation, touch, resume and performance | Pending |
+| Audio listening and actual latest map appearance | Pending |
+
+Runner admission is a suspected infrastructure/account issue, not a confirmed diagnosis. Inspect the repository Actions run page and account Actions usage/billing settings. Do not mark the candidate verified on the basis of an older binary. No billing changes made.
+
+## Source and build procedure
+Use this branch, not main or an arbitrary older branch. Godot 4.3 is the pinned baseline. Import project.godot and run F5. The source revision and binary SHA256 must match the expected build metadata. Manual Windows workflow should run with full_visual=true and windows_launch=true for release validation. All 270 expected reference images must exist, with the completion marker and zero smoke failures. Development APK signing is per-run; preserve local saves before uninstalling any previous build.
+
+## Manual acceptance checklist
+- Start a new personal world; save and continue; verify protected saves and backup recovery.
+- Walk, sprint, jump, change camera, drive, brake, exit; verify controls on desktop and actual touch hardware.
+- Check time/weather, graphics settings, text localization and pause/resume.
+- Open map with M or menu; zoom/pan, tap to choose a destination, drag without changing destination, clear destination.
+- Follow route across town and rural segments; verify no false shortcuts, especially mountain connections; check direct fallback.
+- Explore and revisit land; save, load and verify grid/statistics. Verify F9 and Continue clear temporary route. Ensure old saves load.
+- Inspect actual screenshots and listen to procedural audio; measure FPS on target devices.
+- Verify story journal and current Meridian milestone without revealing future content.
+
+No public release or merge to main until an explicit release decision and current-revision evidence.

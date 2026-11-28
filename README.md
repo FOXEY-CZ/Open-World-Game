@@ -1,9 +1,11 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Alpha candidate 0.3.9 (development branch)
+## Alpha candidate 0.4.0 (development branch; not release-approved)
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
+
+**Build status:** latest verified Android export is [0.3.5](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46137682964); 0.3.6–0.3.9 Actions runs failed before job steps. 0.4.0 is a source candidate, not an available or tested binary. See [ALPHA_READINESS.md](ALPHA_READINESS.md) for gates and current blockers.
 
 **Start here:** explore, drive, investigate locations on foot using E or the touch interaction button, and open the pause-menu Journal for the latest found clue. Save on solid ground outside active decoding events. Existing schema-1 saves remain compatible; a blocked primary can recover a safe backup. The journal marks the current alpha story milestone without ending free exploration.
 
@@ -14,7 +16,7 @@ Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; t
 Download the repository, extract it, open Godot Project Manager, Import the root project.godot, then press F6 only for the current scene or F5 to launch the game.
 
 ### Desktop controls
-WASD movement, mouse look, Shift sprint, Space jump, V toggles FPS/TPS, Escape releases mouse; click to capture again.
+WASD movement, mouse look, Shift sprint, Space jump, V toggles FPS/TPS, Escape opens the pause menu, M opens the map. E interacts or enters/exits the car; L controls flashlight/headlights. While driving, Q/R indicate, H toggles hazards, Space brakes and Shift is handbrake. F greets nearby pedestrians; F5/F9 save/load.
 
 ### Touch controls (untested)
 Left drag moves, right drag looks. On-screen buttons for jumping, sprinting and switching view.
@@ -328,3 +330,6 @@ Pause-menu statistics for active play time, horizontal walking and driving dista
 
 ### CI Stabilization (0.3.9)
 Development PRs retain complete smoke tests, Windows export and Windows launch verification, plus Android APK export/signature checks. The costly full 270-frame reference capture now runs on qualifying main pushes or manual Windows workflow dispatch with `full_visual` enabled (default true). Manual dispatch can optionally skip the separate Windows launch job. Both workflows explicitly checkout and verify the source head SHA. Main-push path filters include source changes. The six 0.3.6–0.3.8 runs failed before job steps; no logs available, so runner admission/account limits remain unverified. Retry requested for Android 0.3.8. No CI success claimed for 0.3.9.
+
+### Alpha Candidate 0.4.0
+Consolidated source candidate with shared successful-load cleanup, exact modern exploration restore, legacy-only initial reveal and no exploration accumulation during loading. Two new regression checks. Full release gates remain blocked by runner admission failures and physical-device verification; see ALPHA_READINESS.md. No new land or story content.

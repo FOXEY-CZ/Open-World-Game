@@ -379,7 +379,7 @@ jobs:
           test -s build/windows/RoadsYetUnknown.exe
           file build/windows/RoadsYetUnknown.exe | grep -E 'PE32\+.*x86-64'
           git rev-parse HEAD > build/windows/SOURCE_COMMIT.txt
-          printf 'Roads Yet Unknown - private unsigned development build\nWASD move | Mouse look | Shift sprint | Space jump | V FPS/TPS | Esc release mouse\nWindows x86_64 with OpenGL 3.3-compatible graphics required for the selected renderer.\n' > build/windows/START_HERE.txt
+          printf 'Roads Yet Unknown - private unsigned development build\nWASD move | Mouse look | Shift sprint | Space jump | V FPS/TPS | Esc release mouse\nWindows x86_64: compatible graphics drivers required for the project renderer (Mobile/Vulkan by default on desktop). CI reference frames use OpenGL Compatibility.\n' > build/windows/START_HERE.txt
           cd build/windows
           sha256sum RoadsYetUnknown.exe > SHA256SUMS.txt
       - name: Upload diagnostic logs

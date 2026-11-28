@@ -859,7 +859,8 @@ func _physics_process(_delta: float) -> void:
 	if navigation_refresh>=0.5:
 		navigation_refresh = 0.0
 		refresh_navigation()
-		map_exploration.reveal(minimap.player_point())
+		if session==null or session.menu_state=="playing":
+			map_exploration.reveal(minimap.player_point())
 	junction_control.update_traffic(traffic)
 	player.water_depth = 0.0 if player.driving else maxf(maxf(country.pond_depth_at(player.global_position),country.creek_depth_at(player.global_position)),country.pump_depth_at(player.global_position))
 	country.update_pond_ripples(_delta,player.global_position,not player.driving and player.is_on_floor())

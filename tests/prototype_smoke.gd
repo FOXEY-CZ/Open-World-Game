@@ -1194,7 +1194,9 @@ func _run() -> void:
 	_check(slot.save_world(session_world), "Session creates an isolated save")
 	session_world.player_statistics.restore({})
 	exploration_grid.restore([])
+	_check(session_world.set_waypoint(Vector2(0,120)), "Transient destination set before save restore")
 	_check(slot.load_world(session_world) and exploration_grid.snapshot()==expected_grid, "Saved map exploration restores from disk")
+	_check(not session_world.waypoint_active and session_world.road_navigation.route.is_empty(), "All successful load paths clear transient route")
 	_check(session_world.player_statistics.snapshot()==stats_snapshot and not session_world.player_statistics.has_previous, "Statistics restore from actual save without displacement carryover")
 	var saved_hour: float = session_world.world_clock.hour
 	session.pause_game()
