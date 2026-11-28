@@ -880,7 +880,7 @@ func can_sell_vehicle(id: String) -> bool:
 	return not offered.occupied and absf(offered.speed)<0.2 and offered.global_position.distance_to(bay)<0.75
 
 func sell_vehicle(id: String) -> bool:
-	if session==null or session.menu_state!="confirm_vehicle_sale" or not can_sell_vehicle(id):
+	if session==null or session.menu_state!="confirm_vehicle_sale" or session.pending_vehicle_sale!=id or not can_sell_vehicle(id):
 		return false
 	var quote := resale_quote(id)
 	var offered: VehicleScript = fleet[id]
