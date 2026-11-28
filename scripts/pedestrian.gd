@@ -207,6 +207,15 @@ func local_tip() -> String:
 		"Student","Resident": return "You can choose taxi trips in the work overview."
 		_: return "Cedar Glen Market offers delivery jobs."
 
+func local_tip_destination() -> String:
+	match occupation:
+		"Mechanic","Workshop mechanic","Technician": return "workshop"
+		"Courier","Postal worker","Shopkeeper": return "market"
+		"Service clerk": return "fuel"
+		"Gardener": return "farm"
+		"Jogger","Student","Resident": return ""
+		_: return "market"
+
 func update_daily_routine(hour: float) -> void:
 	if (not rural_resident and not has_daily_schedule) or stationary_clerk:
 		return
