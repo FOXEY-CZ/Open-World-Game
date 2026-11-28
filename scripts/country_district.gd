@@ -4,7 +4,7 @@ const SOUTH_END := 400.0
 const WIDTH := 160.0
 const AREA := 65600.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -178,6 +178,13 @@ var north_valley_seen := false
 var north_valley_rock_count := 0
 var north_valley_house_count := 0
 var north_station_wall_count := 0
+const VALLEY_STORE_SITE := Rect2(-110,271,8,6)
+const VALLEY_STORE_LEVEL := 4.4
+const VALLEY_STORE_APRON := Rect2(-116,270,6,8)
+var valley_store_wall_count := 0
+var valley_garden_count := 0
+var valley_lamp_count := 0
+var valley_bus_stop: MeshInstance3D
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -281,6 +288,7 @@ func build(game_world) -> void:
 	_build_western_ridge()
 	_build_western_details()
 	_build_northern_valley()
+	_build_valley_settlement()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -307,8 +315,10 @@ func driving_surface_at(point: Vector2) -> String:
 	# Latest overlays take precedence; road network remains authoritative.
 	if world.road_network.is_road(point):
 		return "asphalt"
+	if VALLEY_STORE_APRON.has_point(point):
+		return "asphalt"
 	if point.x< -80.0 and point.y>=240.0 and point.y<=320.0 and absf(point.x-north_valley_road_x(point.y))<=3.0:
-		return "gravel"
+		return "asphalt" if point.y>=270.0 and point.y<=294.0 else "gravel"
 	if point.x< -80.0 and point.y>=320.0 and point.y<=372.0 and absf(point.x-north_ridge_access_x(point.y))<=3.0:
 		return "gravel"
 	if point.x>=-130.0 and point.x<=highland_road_x(360.0)+2.0 and absf(point.y-west_ridge_trail_z(point.x))<=3.0:
@@ -3326,6 +3336,11 @@ func north_valley_height(x: float,z: float) -> float:
 	for pad in [Vector3(-97,4.8,284),Vector3(-97,7.0,302)]:
 		var distance := Vector2(maxf(absf(x-pad.x)-6.0,0.0),maxf(absf(z-pad.z)-5.0,0.0)).length()
 		base = lerpf(pad.y,base,smoothstep(0.0,6.0,distance))
+	for pad in [Vector3(-132,5.4,278),Vector3(-132,8.0,294)]:
+		var distance := Vector2(maxf(absf(x-pad.x)-5.0,0.0),maxf(absf(z-pad.z)-4.0,0.0)).length()
+		base = lerpf(pad.y,base,smoothstep(0.0,4.0,distance))
+	var store_distance := Vector2(maxf(absf(x+110.0)-6.0,0.0),maxf(absf(z-274.0)-4.0,0.0)).length()
+	base = lerpf(VALLEY_STORE_LEVEL,base,smoothstep(0.0,3.0,store_distance))
 	return lerpf(base,west_ridge_height(x,320.0),smoothstep(308.0,320.0,z))
 
 func _build_northern_valley() -> void:
@@ -3346,8 +3361,12 @@ func _build_northern_valley() -> void:
 				var mottled := 0.5+0.5*sin(vertex.x*0.19+vertex.z*0.14)
 				var ground := Color("#596a43").lerp(Color("#84906a"),mottled)
 				var tint := Color("#9b907d").lerp(ground,smoothstep(2.0,4.5,absf(vertex.x-north_valley_road_x(vertex.z))))
+				if vertex.z>=270.0 and vertex.z<=294.0:
+					tint = Color("#626360").lerp(ground,smoothstep(2.0,4.5,absf(vertex.x-north_valley_road_x(vertex.z))))
 				if NORTH_STATION_SITE.has_point(Vector2(vertex.x,vertex.z)):
 					tint = Color("#89867d")
+				if VALLEY_STORE_APRON.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#626360")
 				surface.set_color(tint)
 				surface.add_vertex(vertex)
 	surface.generate_normals()
@@ -3386,6 +3405,8 @@ func _build_northern_valley() -> void:
 	for i in range(40):
 		var z := random.randf_range(245.0,314.0)
 		var x := random.randf_range(-137.0,-134.0) if i%2==0 else random.randf_range(-87.0,-84.0)
+		if z>=268.0 and z<=310.0:
+			z = 244.0+random.randf_range(0.0,8.0)
 		var size := Vector3(random.randf_range(0.8,2.8),random.randf_range(0.6,1.7),random.randf_range(0.8,2.4))
 		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),Vector3(x,north_valley_height(x,z)+size.y*0.22,z)))
 	var batch := MultiMeshInstance3D.new()
@@ -3431,6 +3452,90 @@ func _build_northern_valley() -> void:
 	_box(Vector3(sx,sy+1.0,312),Vector3(0.12,2,0.12),"#676d70")
 	_box(Vector3(sx,sy+1.9,312),Vector3(3.2,0.60,0.12),"#36594e")
 	_sign_text("NORTHERN VALLEY",Vector3(sx,sy+1.9,312.08),0.0,0.007)
+
+func _build_valley_settlement() -> void:
+	# Two additional residential shells with contrasting siding and roof profiles.
+	for pad in [Vector3(-132,5.4,278),Vector3(-132,8.0,294)]:
+		var siding := "#b0a99a" if pad.z<285.0 else "#b8c0ad"
+		_box(pad+Vector3(0,1.4,0),Vector3(7,2.8,6),siding,true)
+		var roof := SurfaceTool.new()
+		roof.begin(Mesh.PRIMITIVE_TRIANGLES)
+		roof.set_material(world._material(Color("#56514e")))
+		var a := pad+Vector3(-3.85,2.82,-3.35)
+		var b := pad+Vector3(3.85,2.82,-3.35)
+		var c := pad+Vector3(-3.85,2.82,3.35)
+		var d := pad+Vector3(3.85,2.82,3.35)
+		var e := pad+Vector3(0,4.0,-3.35)
+		var g := pad+Vector3(0,4.0,3.35)
+		for vertex in [a,e,c,e,g,c,e,b,g,b,d,g,a,b,e,c,g,d]:
+			roof.add_vertex(vertex)
+		roof.generate_normals()
+		var node := MeshInstance3D.new()
+		node.mesh = roof.commit()
+		add_child(node)
+		_box(pad+Vector3(3.56,1.0,0),Vector3(0.12,2,1.15),"#655645")
+		for z in [-1.85,1.85]:
+			_box(pad+Vector3(3.56,1.65,z),Vector3(0.12,1.15,1.35),"#43555f")
+		_box(pad+Vector3(-1.9,3.72,1.2),Vector3(0.56,1.2,0.58),"#875c45")
+		north_valley_house_count += 1
+	# Two roadside gardens behind the existing eastern houses.
+	for z in [284.0,302.0]:
+		var y := north_valley_height(-89.5,z)
+		for dz in [-3.0,3.0]:
+			_yard_bar(Vector3(-91,north_valley_height(-91,z+dz)+0.48,z+dz),Vector3(-87,north_valley_height(-87,z+dz)+0.48,z+dz),0.11,"#655645",true)
+		for dz in [-3.0,0.0,3.0]:
+			var p := Vector3(-87,north_valley_height(-87,z+dz),z+dz)
+			_box(p+Vector3.UP*0.48,Vector3(0.13,0.96,0.13),"#655645",true)
+		_yard_bar(Vector3(-87,north_valley_height(-87,z-3)+0.55,z-3),Vector3(-87,north_valley_height(-87,z+3)+0.55,z+3),0.10,"#655645",true)
+		for dz in [-1.6,0.0,1.6]:
+			var at := Vector3(-89.3,north_valley_height(-89.3,z+dz)+0.14,z+dz)
+			_box(at,Vector3(1.3,0.24,0.85),"#87715a")
+			for dx in [-0.40,0.0,0.40]:
+				_yard_cylinder(at+Vector3(dx,0.22,0),0.10,0.26,"#596a43")
+		valley_garden_count += 1
+	# Small accessible general store; exterior and shelves are physical.
+	var y := VALLEY_STORE_LEVEL
+	_box(Vector3(-106,y+0.025,274),Vector3(8,0.05,6),"#a5a29a")
+	for spec in [[Vector3(-106,y+1.4,271),Vector3(8,2.8,0.22)],[Vector3(-106,y+1.4,277),Vector3(8,2.8,0.22)],[Vector3(-102,y+1.4,274),Vector3(0.22,2.8,6)],[Vector3(-110,y+1.4,272),Vector3(0.22,2.8,2)],[Vector3(-110,y+1.4,276),Vector3(0.22,2.8,2)],[Vector3(-110,y+2.55,274),Vector3(0.22,0.5,2)]]:
+		_box(spec[0],spec[1],"#d0c8b7",true)
+		valley_store_wall_count += 1
+	_box(Vector3(-106,y+2.96,274),Vector3(8.5,0.32,6.5),"#454b4d",true)
+	_box(Vector3(-110.55,y+2.48,274),Vector3(1.25,0.13,5.5),"#36594e")
+	_sign_text("VALLEY GENERAL STORE",Vector3(-111.20,y+2.49,274),-PI*0.5,0.006)
+	for z in [272.0,276.0]:
+		_box(Vector3(-110.13,y+1.44,z),Vector3(0.04,1.05,1.5),"#43555f")
+	_box(Vector3(-103.25,y+0.52,275.8),Vector3(1.7,1.04,0.8),"#655645",true)
+	for z in [272.2,274.4]:
+		_box(Vector3(-102.65,y+0.82,z),Vector3(0.75,1.64,1.3),"#676d70",true)
+		for h in [0.35,0.8,1.25]:
+			_box(Vector3(-103.06,y+h,z),Vector3(0.12,0.10,1.3),"#d0cdc1")
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(-106,y+2.5,274)
+	lamp.light_color = Color("#ffe1b4")
+	lamp.light_energy = 0.18
+	lamp.omni_range = 5.0
+	lamp.shadow_enabled = false
+	add_child(lamp)
+	# Bus shelter stands away from the driving lane; no service timetable yet.
+	var bx := north_valley_road_x(288.0)+5.7
+	var by := north_valley_height(bx,288.0)
+	valley_bus_stop = _box(Vector3(bx,by+2.42,288),Vector3(1.8,0.18,3.0),"#454b4d",true)
+	for z in [286.7,289.3]:
+		_box(Vector3(bx+0.70,by+1.15,z),Vector3(0.12,2.3,0.12),"#676d70",true)
+	_box(Vector3(bx+0.76,by+1.18,288),Vector3(0.10,2.36,2.6),"#43555f",true)
+	_box(Vector3(bx+0.35,by+0.48,288),Vector3(0.55,0.14,2.1),"#655645")
+	_box(Vector3(bx-0.7,by+1.2,290.0),Vector3(0.10,2.4,0.10),"#676d70")
+	_box(Vector3(bx-0.7,by+2.25,290.0),Vector3(0.12,0.48,0.55),"#36594e")
+	_sign_text("BUS",Vector3(bx-0.78,by+2.25,290),-PI*0.5,0.006)
+	# Register lamps in the existing nearest-light budget and day/night cycle.
+	for z in [270.0,282.0,294.0]:
+		var x := north_valley_road_x(z)+4.8
+		var ground := north_valley_height(x,z)
+		_box(Vector3(x,ground+2.0,z),Vector3(0.14,4.0,0.14),"#4c5051",true)
+		_box(Vector3(x-0.65,ground+3.95,z),Vector3(1.4,0.16,0.22),"#727779")
+		_box(Vector3(x-1.25,ground+3.82,z),Vector3(0.45,0.12,0.40),"#ded7c3")
+		world.world_clock.register_lamp(Vector3(x-1.25,ground+3.74,z))
+		valley_lamp_count += 1
 
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.

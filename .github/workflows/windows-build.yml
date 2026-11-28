@@ -211,6 +211,9 @@ jobs:
           test -s visual-capture/143-northern-valley.png
           test -s visual-capture/144-valley-settlement.png
           test -s visual-capture/145-forwarding-station.png
+          test -s visual-capture/146-valley-general-store.png
+          test -s visual-capture/147-valley-houses.png
+          test -s visual-capture/148-valley-bus-stop.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

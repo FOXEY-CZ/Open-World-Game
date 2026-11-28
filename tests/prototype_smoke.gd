@@ -362,7 +362,7 @@ func _run() -> void:
 	clock.running = false
 	world.climate.running = false
 	clock.set_seasonal_sun(12.0,65.0)
-	_check(clock.street_lights.size()==15, "Fifteen street lamps registered")
+	_check(clock.street_lights.size()==18, "Eighteen street lamps registered")
 	clock.set_hour(12.0)
 	_check(clock.sun.visible and clock.sun.light_energy>0.7 and clock.daylight>0.95 and clock.active_lamp_count()==0, "Noon sun and unlit street lamps")
 	_check(clock.cloud_dome!=null and clock.cloud_material!=null and float(clock.cloud_material.get_shader_parameter("daylight"))>0.95, "Cloud dome receives noon daylight")
@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==19 and country.tree_count==24, "Nineteen country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==20 and country.tree_count==24, "Twenty country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1777,7 +1777,7 @@ func _run() -> void:
 	var nv_seam_ray := PhysicsRayQueryParameters3D.create(Vector3(-128,12.5,322),Vector3(-128,12.5,318),1)
 	_check(country_space.intersect_ray(nv_seam_ray).is_empty() and country.driving_surface_at(Vector2(-128,320))=="gravel" and country.driving_surface_at(Vector2(nv_road_x,300))=="gravel", "Northern road crosses former boundary")
 	var nv_station_ray := PhysicsRayQueryParameters3D.create(Vector3(-113,4.4,261),Vector3(-107,4.4,261),1)
-	_check(country.north_station_wall_count==6 and country.north_valley_house_count==2 and country_space.intersect_ray(nv_station_ray).is_empty(), "Valley settlement and station entrance constructed")
+	_check(country.north_station_wall_count==6 and country.north_valley_house_count==4 and country_space.intersect_ray(nv_station_ray).is_empty(), "Valley settlement and station entrance constructed")
 	var nv_pose: Vector3 = session_world.car.sample_terrain_pose(Vector3(nv_road_x,8,300),0.0)
 	_check(nv_pose.x>5.0 and absf(nv_pose.x-nv_ground_hit.position.y)<0.4, "Vehicle supports elevated northern valley")
 	var nv_save: Dictionary = slot.capture(session_world)
@@ -1785,6 +1785,15 @@ func _run() -> void:
 	_check(slot.validate(nv_save,session_world) and slot._safe_positions(nv_save,session_world), "Northern valley accepts elevated save position")
 	country.update_discovery(0.0,Vector3(nv_road_x,nv_ground_hit.position.y+0.05,300),true)
 	_check(country.north_valley_seen and slot.capture(session_world).exploration.north_valley_seen, "Northern valley discovery is persisted")
+	_check(country.north_valley_house_count==4 and country.valley_garden_count==2, "Valley has four homes and two gardens")
+	_check(country.driving_surface_at(Vector2(country.north_valley_road_x(280),280))=="asphalt" and country.driving_surface_at(Vector2(country.north_valley_road_x(300),300))=="gravel" and country.driving_surface_at(Vector2(-113,274))=="asphalt", "Village asphalt transitions to mountain gravel")
+	var valley_shop_entry := PhysicsRayQueryParameters3D.create(Vector3(-112,5.6,274),Vector3(-107,5.6,274),1)
+	var valley_shop_wall := PhysicsRayQueryParameters3D.create(Vector3(-112,5.6,272),Vector3(-107,5.6,272),1)
+	_check(country.valley_store_wall_count==6 and country_space.intersect_ray(valley_shop_entry).is_empty() and not country_space.intersect_ray(valley_shop_wall).is_empty(), "General store has clear entry and solid wall")
+	_check(is_instance_valid(country.valley_bus_stop) and country.valley_lamp_count==3 and session_world.world_clock.street_lights.size()==18, "Bus shelter and budgeted village lamps constructed")
+	var valley_shop_save: Dictionary = slot.capture(session_world)
+	valley_shop_save.player.position = [-106.0,4.45,274.0]
+	_check(slot.validate(valley_shop_save,session_world) and slot._safe_positions(valley_shop_save,session_world), "General store interior accepts saved position")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
