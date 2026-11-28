@@ -13,7 +13,11 @@ on:
   push:
     branches: [main]
     paths:
+      - 'project.godot'
       - 'export_presets.cfg'
+      - 'scripts/**'
+      - 'scenes/**'
+      - 'shaders/**'
       - '.github/workflows/android-build.yml'
 permissions:
   contents: read
@@ -29,6 +33,14 @@ jobs:
       GODOT: /tmp/godot/Godot_v4.3-stable_linux.x86_64
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Record source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

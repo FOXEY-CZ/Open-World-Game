@@ -1,6 +1,15 @@
 name: Windows prototype build
 on:
   workflow_dispatch:
+    inputs:
+      full_visual:
+        description: Render and validate all 270 reference screenshots
+        type: boolean
+        default: true
+      windows_launch:
+        description: Verify the exported executable on a Windows runner
+        type: boolean
+        default: true
   pull_request:
     branches: [main, 'feature/**']
     paths:
@@ -14,6 +23,11 @@ on:
   push:
     branches: [main]
     paths:
+      - 'project.godot'
+      - 'scripts/**'
+      - 'scenes/**'
+      - 'shaders/**'
+      - 'tests/**'
       - 'export_presets.cfg'
       - '.github/workflows/windows-build.yml'
 permissions:
@@ -30,6 +44,14 @@ jobs:
       GODOT: /tmp/godot/Godot_v4.3-stable_linux.x86_64
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Record source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
       - name: Install pinned engine and Windows export template
         shell: bash
         run: |
@@ -59,6 +81,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/smoke.log; then exit 1; fi
           grep -F 'Prototype smoke: 0 failures' /tmp/smoke.log
       - name: Capture actual game frames
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.full_visual)
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         shell: bash
@@ -338,7 +361,9 @@ jobs:
           test -s visual-capture/270-player-statistics.png
           grep -Fx "RYU_CAPTURE_COMPLETE" /tmp/capture.log
           test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 270
-      - uses: actions/upload-artifact@v4
+      - name: Upload full visual reference set
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.full_visual)
+        uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
           path: visual-capture/*.png
@@ -354,7 +379,7 @@ jobs:
           test -s build/windows/RoadsYetUnknown.exe
           file build/windows/RoadsYetUnknown.exe | grep -E 'PE32\+.*x86-64'
           git rev-parse HEAD > build/windows/SOURCE_COMMIT.txt
-          printf 'Roads Yet Unknown - private unsigned development build\nWASD move | Mouse look | Shift sprint | Space jump | V FPS/TPS | Esc release mouse\nWindows x86_64 with Vulkan-capable graphics required for the selected renderer.\n' > build/windows/START_HERE.txt
+          printf 'Roads Yet Unknown - private unsigned development build\nWASD move | Mouse look | Shift sprint | Space jump | V FPS/TPS | Esc release mouse\nWindows x86_64 with OpenGL 3.3-compatible graphics required for the selected renderer.\n' > build/windows/START_HERE.txt
           cd build/windows
           sha256sum RoadsYetUnknown.exe > SHA256SUMS.txt
       - name: Upload diagnostic logs
@@ -378,6 +403,7 @@ jobs:
           retention-days: 7
   windows-launch:
     needs: export
+    if: github.event_name != 'workflow_dispatch' || inputs.windows_launch
     runs-on: windows-latest
     timeout-minutes: 5
     steps:

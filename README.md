@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Alpha candidate 0.3.8 (development branch)
+## Alpha candidate 0.3.9 (development branch)
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
@@ -325,3 +325,6 @@ Persistent 1104-cell exploration grid with 10 m tiles, 20 m nearby reveal radius
 
 ### Player Statistics (0.3.8)
 Pause-menu statistics for active play time, horizontal walking and driving distance, total distance, map exploration, sixteen tracked discovered locations and twenty-one story clues. Optional validated save data, discontinuity filtering and sample reset when loading or pausing. Eleven additional assertions and one required capture. Earlier CI runs failed before job steps; exact-head verification pending.
+
+### CI Stabilization (0.3.9)
+Development PRs retain complete smoke tests, Windows export and Windows launch verification, plus Android APK export/signature checks. The costly full 270-frame reference capture now runs on qualifying main pushes or manual Windows workflow dispatch with `full_visual` enabled (default true). Manual dispatch can optionally skip the separate Windows launch job. Both workflows explicitly checkout and verify the source head SHA. Main-push path filters include source changes. The six 0.3.6–0.3.8 runs failed before job steps; no logs available, so runner admission/account limits remain unverified. Retry requested for Android 0.3.8. No CI success claimed for 0.3.9.
