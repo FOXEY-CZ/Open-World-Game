@@ -65,6 +65,14 @@ func accept_delivery(id: String = "meadows") -> bool:
 	parcel_in_trunk = false
 	return true
 
+func cancel_delivery() -> bool:
+	if not delivery_active:
+		return false
+	delivery_active = false
+	parcel_in_trunk = false
+	delivery_id = "meadows"
+	return true
+
 func transfer_parcel() -> bool:
 	if not delivery_active:
 		return false
