@@ -17,6 +17,8 @@ const ITEM_DURATION := {"water":20.0,"snack":40.0,"flashlight_batteries":90.0}
 var delivery_active := false
 var parcel_in_trunk := false
 var deliveries_completed := 0
+var recorded_delivery_count := 0
+var recorded_delivery_earnings := 0
 var sprint_bonus_remaining := 0.0
 var light_bonus_remaining := 0.0
 var cash := START_CASH
@@ -126,13 +128,16 @@ func complete_delivery() -> bool:
 		return false
 	delivery_active = false
 	parcel_in_trunk = false
+	var reward := delivery_reward()
 	deliveries_completed += 1
-	cash += delivery_reward()
+	recorded_delivery_count += 1
+	recorded_delivery_earnings += reward
+	cash += reward
 	delivery_id = "meadows"
 	return true
 
 func snapshot() -> Dictionary:
-	return {"farm_step":farm_step,"farm_shifts":farm_shifts,"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
+	return {"farm_step":farm_step,"farm_shifts":farm_shifts,"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"recorded_delivery_count":recorded_delivery_count,"recorded_delivery_earnings":recorded_delivery_earnings,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
 
 func restore(data: Dictionary) -> void:
 	farm_step = int(data.get("farm_step",0))
@@ -142,6 +147,8 @@ func restore(data: Dictionary) -> void:
 	delivery_id = str(data.get("delivery_id","meadows")) if delivery_active else "meadows"
 	parcel_in_trunk = delivery_active and bool(data.get("parcel_in_trunk",false))
 	deliveries_completed = int(data.get("deliveries_completed",0))
+	recorded_delivery_count = int(data.get("recorded_delivery_count",0))
+	recorded_delivery_earnings = int(data.get("recorded_delivery_earnings",0))
 	sprint_bonus_remaining = float(data.get("sprint_bonus_remaining",0.0))
 	light_bonus_remaining = float(data.get("light_bonus_remaining",0.0))
 	inventory = {}

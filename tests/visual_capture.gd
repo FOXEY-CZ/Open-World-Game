@@ -1567,6 +1567,15 @@ func _capture() -> void:
 	if session.menu_state!="work_overview" or not await _save_frame(folder.path_join("236-work-overview.png")):
 		quit(1)
 		return
+	session.world.economy.cancel_delivery()
+	session.world.economy.deliveries_completed = 3
+	session.world.economy.recorded_delivery_count = 2
+	session.world.economy.recorded_delivery_earnings = 85
+	session.world.economy.farm_shifts = 2
+	session.show_work_overview()
+	if not await _save_frame(folder.path_join("237-work-earnings.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
