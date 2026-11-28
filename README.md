@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.76 (development branch)
+## Prototype 0.0.77 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -163,3 +163,6 @@ Extended 0.0.47 with a real below-grade cellar adjacent to Shelter 07: 10 x 18 m
 
 ### Northern Valley Details (0.0.76)
 12 batched conifers and static technical equipment in the forwarding station. The new branch includes settlement and local traffic/residents from 0.0.74–0.0.75. Build and visual verification pending.
+
+### Northern Valley Signal (0.0.77)
+Inspect the forwarding station console after reading the western relay archive. A new saved journal clue names Greywater reservoir; the reservoir itself is not built yet. Windows light-budget regression assertion corrected; verification pending.

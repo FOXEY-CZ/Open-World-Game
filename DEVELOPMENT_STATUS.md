@@ -800,3 +800,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.76 — Northern Valley Details (2026-11-28)
 
 - Added 12 hand-placed conifers using two existing mesh batches, physical trunks, and deterministic size variation. Furnished the forwarding station with a static equipment rack, workbench and ventilation grille; central entry remains clear by design. Two added assertions (519 expected total), mandatory captures 152–153. No new land, functioning equipment, story clue or save schema changes. Corrected 0.0.74 Android build passed; 0.0.75 Windows/Android pending at observation. New graphics, collision placement and device FPS pending exact-head CI. Versions synchronized.
+
+## 0.0.77 — Northern Valley Signal (2026-11-28)
+
+- Forwarding station console now offers E/touch interaction gated by western archive, nearby on-foot access, an original localized fifteenth journal clue naming Greywater reservoir and an emissive amber/green status display. Optional saved flag, prerequisite validation and silent restore; seven added assertions (526 expected total), mandatory captures 154–155. Fixed stale indexed street-lamp smoke assertion to verify the configured light budget and actual nearest-light ordering (0.0.74 and 0.0.75 Windows failed this assertion; 0.0.76 Android passed). No new land, reservoir is not built, no actual radio simulation. Exact-head tests, rendering and device FPS pending. Versions synchronized.

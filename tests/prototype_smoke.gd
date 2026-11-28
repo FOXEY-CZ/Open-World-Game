@@ -427,7 +427,15 @@ func _run() -> void:
 	_check(clock.window_materials[1].emission_energy_multiplier==0.0 and clock.window_materials[0].emission_energy_multiplier>1.0, "Some windows go dark after bedtime")
 	clock.observer_position = Vector3(-42,2,0)
 	clock._update_lamp_budget()
-	_check(clock.active_lamp_count()==clock.MAX_ACTIVE_LAMPS and clock.street_lights[7].visible and not clock.street_lights[12].visible, "Nearest street lamps obey active light budget")
+	var farthest_active := 0.0
+	var nearest_inactive := INF
+	for lamp in clock.street_lights:
+		var distance: float = lamp.global_position.distance_squared_to(clock.observer_position)
+		if lamp.visible:
+			farthest_active = maxf(farthest_active,distance)
+		else:
+			nearest_inactive = minf(nearest_inactive,distance)
+	_check(clock.active_lamp_count()==mini(clock.active_lamp_budget,clock.street_lights.size()) and clock.active_lamp_count()>0 and farthest_active<=nearest_inactive+0.001, "Nearest street lamps obey active light budget")
 	north.update_automatic_lights(1.0,north.global_position)
 	_check(north.headlights_on and north.headlamps.size()==1 and north.headlamps[0].visible and north.headlamp_material.emission_energy_multiplier>1.0, "Nearby NPC automatically illuminates headlights at night")
 	north.update_automatic_lights(1.0,north.global_position+Vector3(100,0,0))
@@ -1811,6 +1819,25 @@ func _run() -> void:
 	_check(session_world.valley_parked[0].traffic_active==false and session_world.valley_parked[1].traffic_active==false and country.valley_street_detail_count==4 and country.valley_bird.stream is AudioStreamWAV, "Parked cars, street furniture and daytime ambience constructed")
 	_check(country.valley_tree_count==12 and country.get_node_or_null("ValleyTrunks") is MultiMeshInstance3D and country.get_node_or_null("ValleyCrowns") is MultiMeshInstance3D, "Valley conifers use shared batches")
 	_check(country.valley_station_detail_count==3 and is_instance_valid(country.get_node_or_null("ValleyStationRack")) and country_space.intersect_ray(nv_station_ray).is_empty(), "Station equipment leaves entrance clear")
+	var station_near := Vector3(-106.3,3.25,258.1)
+	country.west_archive_found = false
+	_check(not country.inspect_north_station(station_near,true), "Forwarding station requires western archive")
+	country.west_archive_found = true
+	_check(not country.inspect_north_station(station_near,false) and not country.inspect_north_station(Vector3(-120,3.25,261),true), "Forwarding station requires nearby pedestrian")
+	_check(country.inspect_north_station(station_near,true) and country.journal_entries().has(country.NORTH_STATION_TEXT) and country.north_station_indicator.albedo_color==Color("#82d3ad"), "Forwarding station reveals fifteenth story clue")
+	var station_save: Dictionary = slot.capture(session_world)
+	_check(station_save.exploration.north_station_found and slot.validate(station_save,session_world), "Forwarding station result captured")
+	station_save.exploration.west_archive_found = false
+	_check(not slot.validate(station_save,session_world), "Forwarding station rejects missing prerequisite")
+	station_save.exploration.erase("north_station_found")
+	station_save.exploration.west_archive_found = true
+	_check(slot.validate(station_save,session_world), "Older saves without station flag remain valid")
+	touch_player.global_position = station_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var station_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	_check(station_saved and slot.load_world(session_world) and country.north_station_found and country.north_station_remaining==0.0 and country.north_station_indicator.albedo_color==Color("#82d3ad"), "Forwarding station progress restores silently")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

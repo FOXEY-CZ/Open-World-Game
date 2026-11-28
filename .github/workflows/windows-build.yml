@@ -219,6 +219,8 @@ jobs:
           test -s visual-capture/151-valley-parked-car.png
           test -s visual-capture/152-valley-grove.png
           test -s visual-capture/153-valley-station-equipment.png
+          test -s visual-capture/154-forwarding-signal-console.png
+          test -s visual-capture/155-forwarding-signal-decoded.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

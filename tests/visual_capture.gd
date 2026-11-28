@@ -969,6 +969,19 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("153-valley-station-equipment.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-105.4,5.05,259.4)
+	quality_camera.look_at(Vector3(-106.3,4.38,257.02))
+	if not await _save_frame(folder.path_join("154-forwarding-signal-console.png")):
+		quit(1)
+		return
+	world.country.west_archive_found = true
+	if not world.country.inspect_north_station(Vector3(-106.3,3.25,258.1),true):
+		push_error("Forwarding station capture interaction failed")
+		quit(1)
+		return
+	if not await _save_frame(folder.path_join("155-forwarding-signal-decoded.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
