@@ -42,7 +42,7 @@ func project(point: Vector2) -> Vector2:
 func tracked_point() -> Dictionary:
 	if world.custom_waypoint_active:
 		return {"point":world.custom_waypoint}
-	var target: Dictionary = world.manual_navigation_target()
+	var target: Dictionary = world.navigation_world_target()
 	if target.is_empty():
 		return {}
 	var point: Vector3 = target.point
