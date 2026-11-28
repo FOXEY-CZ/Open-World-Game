@@ -2,6 +2,17 @@ extends CharacterBody3D
 ## Kinematic prototype with sampled gentle terrain; not a wheel/suspension simulation.
 const MAX_SPEED := 15.0
 const REVERSE_SPEED := 5.0
+const FUEL_PER_METER := 0.012
+const RESERVE_SPEED := 2.2
+var fuel := 100.0
+
+func fuel_speed_limit() -> float:
+	return RESERVE_SPEED if fuel<=0.0 else MAX_SPEED
+
+func consume_fuel(distance: float) -> void:
+	if occupied and not traffic_visual:
+		fuel = maxf(0.0,fuel-maxf(distance,0.0)*FUEL_PER_METER)
+
 var body_color := Color("#315b68")
 var traffic_visual := false
 var occupied := false
@@ -502,7 +513,7 @@ func _physics_process(delta: float) -> void:
 		parking = parking or Input.is_physical_key_pressed(KEY_SHIFT)
 	axis = axis.limit_length()
 	var throttle := -axis.y
-	var target := throttle * (MAX_SPEED if throttle >= 0.0 else REVERSE_SPEED)
+	var target := throttle * (fuel_speed_limit() if throttle >= 0.0 else minf(REVERSE_SPEED,fuel_speed_limit()))
 	var accel := 5.0 if absf(throttle) > 0.01 else 3.2
 	if parking:
 		target = 0.0
@@ -528,7 +539,9 @@ func _physics_process(delta: float) -> void:
 	var motion := velocity*delta
 	var desired_pose := sample_terrain_pose(global_position+motion,rotation.y)
 	motion.y = desired_pose.x+0.02-global_position.y
+	var before := global_position
 	var hit := move_and_collide(motion)
+	consume_fuel(Vector2(global_position.x-before.x,global_position.z-before.z).length())
 	if hit != null:
 		if absf(speed) > 0.5:
 			impact_count += 1
