@@ -6,7 +6,7 @@ uniform float detail_strength : hint_range(0.0, 0.5) = 0.18;
 uniform float detail_frequency = 16.0;
 // 0 low, 1 balanced, 2 high; coarse material/weather response is retained.
 uniform int surface_quality = 2;
-// 0 generic, 1 grass, 2 asphalt, 3 concrete, 4 plaster, 5 roof, 6 painted marking, 7 cultivated soil, 8 gravel track.
+// 0 generic, 1 grass, 2 asphalt, 3 concrete, 4 plaster, 5 roof, 6 painted marking, 7 cultivated soil, 8 gravel track, 9 vertex-coloured terrain.
 uniform int surface_kind = 0;
 uniform float weather_wetness : hint_range(0.0, 1.0) = 0.0;
 uniform float snow_cover : hint_range(0.0,1.0) = 0.0;
@@ -16,6 +16,7 @@ uniform float cloud_shadow_strength : hint_range(0.0,0.3) = 0.0;
 uniform vec2 cloud_shadow_offset = vec2(0.0);
 varying vec3 world_position;
 varying vec3 world_normal;
+varying vec4 terrain_tint;
 
 float hash31(vec3 p) {
 	p = fract(p * 0.1031);
@@ -37,6 +38,7 @@ float value_noise(vec3 p) {
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	terrain_tint = COLOR;
 }
 
 void fragment() {
@@ -55,6 +57,7 @@ void fragment() {
 	float variation = (coarse - 0.5) * 0.35 + (fine - 0.5) * fine_weight;
 	float shade = 1.0 + detail_strength * variation;
 	float rough = surface_roughness;
+	float vegetation = smoothstep(0.005,0.07,terrain_tint.g-terrain_tint.r);
 	if (surface_kind == 1) {
 		// Irregular meadow patches without a repeating UV grid.
 		shade *= mix(0.76, 1.08, coarse);
@@ -62,16 +65,19 @@ void fragment() {
 		// Fine aggregate and subtle broad wear, not glossy black plastic.
 		shade *= mix(0.78, 1.06, coarse);
 		shade += (fine - 0.5) * 0.11 * fine_weight;
+		shade += (smoothstep(0.69,0.90,fine)-0.12)*0.10*fine_weight;
 		rough = 0.96;
 	} else if (surface_kind == 3) {
 		// Concrete pores and restrained large-scale stains.
 		shade *= mix(0.80, 1.04, coarse);
+		shade -= smoothstep(0.67,0.91,fine)*0.075*fine_weight;
 		rough = 0.94;
 	} else if (surface_kind == 4) {
 		// Plaster: slightly darker lower walls with irregular weathering.
 		float lower_wall = 1.0 - smoothstep(0.15, 0.95, p.y);
 		float wall_weight = 1.0 - abs(normalize(world_normal).y);
 		shade *= 1.0 - lower_wall * wall_weight * (0.08 + 0.12 * coarse);
+		shade *= 0.94 + coarse*0.10;
 		rough = 0.91;
 	} else if (surface_kind == 5) {
 		// Staggered roof tile courses, world-aligned to the test houses.
@@ -98,6 +104,11 @@ void fragment() {
 		shade *= mix(0.78, 1.08, coarse);
 		shade += (smoothstep(0.56,0.82,fine)-0.25)*0.20*fine_weight;
 		rough = 0.96;
+	} else if (surface_kind == 9) {
+		float stone = 1.0-vegetation;
+		shade *= mix(0.79,1.10,coarse);
+		shade += (fine-0.5)*mix(0.22,0.34,stone)*fine_weight;
+		rough = mix(0.97,0.91,stone);
 	}
 	// Wetness persists through clearing weather. Broad damp patches
 	// reduce roughness without requiring screen-space reflections.
@@ -106,7 +117,7 @@ void fragment() {
 		float patch = smoothstep(0.18, 0.72, coarse);
 		shade *= mix(1.0, 0.64 - patch * 0.13, wet);
 		rough = mix(rough, 0.32 - patch * 0.14, wet);
-	} else if (surface_kind == 7 || surface_kind == 8) {
+	} else if (surface_kind == 7 || surface_kind == 8 || surface_kind == 9) {
 		shade *= mix(1.0,0.57+coarse*0.12,wet);
 		rough = mix(rough,0.69,wet);
 	} else if (surface_kind == 1 || surface_kind == 5 || surface_kind == 4) {
@@ -114,6 +125,9 @@ void fragment() {
 		rough = mix(rough, 0.65, wet);
 	}
 	vec3 climate_color = surface_kind == 1 ? mix(base_color.rgb,climate_grass_color.rgb,climate_grass_amount) : base_color.rgb;
+	if (surface_kind == 9) {
+		climate_color = mix(terrain_tint.rgb,climate_grass_color.rgb,climate_grass_amount*vegetation*0.65);
+	}
 	// Woodland edges: blend leaf litter and moss into the original meadow
 	// rather than introduce raised square overlays or additional draw calls.
 	if (surface_kind == 1) {
@@ -129,6 +143,7 @@ void fragment() {
 	}
 	float upward = smoothstep(0.20,0.70,normalize(world_normal).y);
 	float retention = surface_kind == 2 || surface_kind == 6 ? 0.68 : (surface_kind == 4 ? 0.0 : 1.0);
+	if (surface_kind == 9) { retention = mix(0.80,1.0,vegetation); }
 	float snow = upward * retention * smoothstep(0.0,0.22,snow_cover) * smoothstep(0.0,0.24,snow_cover-coarse*0.72+0.12);
 	ALBEDO = mix(climate_color * clamp(shade, 0.3, 1.15),vec3(0.83,0.88,0.93)*(0.92+fine*0.10),snow);
 	if (cloud_shadow_strength > 0.001) {

@@ -224,7 +224,7 @@ func _apply() -> void:
 	# Warm low sun, neutral overcast direct light and cool diffuse sky fill.
 	golden_hour_strength = smoothstep(-0.035,0.12,elevation)*(1.0-smoothstep(0.12,0.50,elevation))*(1.0-cloud_cover*0.85)
 	var clear_sun := Color("#fff3e5").lerp(Color("#ffb176"),maxf(twilight*0.6,golden_hour_strength))
-	sun.light_color = clear_sun.lerp(Color("#d4deeb"),cloud_cover*0.72)
+	sun.light_color = clear_sun.lerp(Color("#d4deeb"),cloud_cover*0.90)
 	sun.visible = sun.light_energy > 0.002
 	environment.ambient_light_energy = lerpf(0.12,0.30,daylight)*lerpf(1.0,0.78,cloud_cover)
 	var fill := Color("#687ca7").lerp(Color("#c2d0df"),daylight).lerp(Color("#9baecb"),golden_hour_strength*0.65)

@@ -2995,11 +2995,7 @@ func _build_highlands() -> void:
 	# Shared terrain triangles provide seamless, non-floating gravel road color.
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color.WHITE
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	surface.set_material(mat)
+	surface.set_material(world.terrain_surface_material())
 	for x in range(-80,80,2):
 		for z in range(320,400,2):
 			var a := Vector3(x,highland_height(x,z),z)
@@ -3336,11 +3332,7 @@ func west_ridge_height(x: float,z: float) -> float:
 func _build_western_ridge() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color.WHITE
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	surface.set_material(mat)
+	surface.set_material(world.terrain_surface_material())
 	for x in range(-140,-80,2):
 		for z in range(320,400,2):
 			var a := Vector3(x,west_ridge_height(x,z),z)
@@ -3626,11 +3618,7 @@ func north_valley_height(x: float,z: float) -> float:
 func _build_northern_valley() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color.WHITE
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	surface.set_material(mat)
+	surface.set_material(world.terrain_surface_material())
 	for x in range(-140,-80,2):
 		for z in range(240,320,2):
 			var a := Vector3(x,north_valley_height(x,z),z)
@@ -3748,11 +3736,7 @@ func greywater_height(x: float,z: float) -> float:
 func _build_greywater_reservoir() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color.WHITE
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	surface.set_material(mat)
+	surface.set_material(world.terrain_surface_material())
 	for x in range(-140,-80,2):
 		for z in range(160,240,2):
 			var a := Vector3(x,greywater_height(x,z),z)
@@ -3831,11 +3815,7 @@ func blackpine_height(x: float,z: float) -> float:
 func _build_blackpine() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color.WHITE
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	surface.set_material(mat)
+	surface.set_material(world.terrain_surface_material())
 	for x in range(-140,-80,2):
 		for z in range(80,160,2):
 			var a := Vector3(x,blackpine_height(x,z),z)
@@ -3944,11 +3924,7 @@ func ashfall_height(x: float,z: float) -> float:
 func _build_ashfall() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color.WHITE
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	surface.set_material(mat)
+	surface.set_material(world.terrain_surface_material())
 	for x in range(-140,-80,2):
 		for z in range(0,80,2):
 			var a := Vector3(x,ashfall_height(x,z),z)
@@ -4050,11 +4026,7 @@ func cinder_height(x: float,z: float) -> float:
 func _build_cinder() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color.WHITE
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	surface.set_material(mat)
+	surface.set_material(world.terrain_surface_material())
 	for x in range(-140,-80,2):
 		for z in range(-80,0,2):
 			var a := Vector3(x,cinder_height(x,z),z)
@@ -4181,11 +4153,7 @@ func emberwatch_height(x: float,z: float) -> float:
 func _build_emberwatch() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color.WHITE
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	surface.set_material(mat)
+	surface.set_material(world.terrain_surface_material())
 	for x in range(-140,-80,2):
 		for z in range(-160,-80,2):
 			var a := Vector3(x,emberwatch_height(x,z),z)
@@ -4268,11 +4236,7 @@ func meridian_height(x: float,z: float) -> float:
 func _build_meridian() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color.WHITE
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	surface.set_material(mat)
+	surface.set_material(world.terrain_surface_material())
 	for x in range(-140,-80,2):
 		for z in range(-240,-160,2):
 			var a := Vector3(x,meridian_height(x,z),z)

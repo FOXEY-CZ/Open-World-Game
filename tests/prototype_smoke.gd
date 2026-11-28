@@ -2274,6 +2274,24 @@ func _run() -> void:
 	lighting_clock.cloud_cover = lighting_cloud
 	lighting_clock.weather_fog = lighting_fog
 	lighting_clock.set_hour(lighting_hour)
+	var terrain_material: ShaderMaterial = session_world.terrain_surface_material()
+	var terrain_regions := ["NorthstarHighlandTerrain","WesternRidgeTerrain","NorthernValleyTerrain","GreywaterTerrain","BlackpineTerrain","AshfallTerrain","CinderTerrain","EmberwatchTerrain","MeridianTerrain"]
+	var terrain_shared := 0
+	for region in terrain_regions:
+		var terrain_node := country.get_node_or_null(region) as MeshInstance3D
+		if terrain_node != null and terrain_node.mesh.surface_get_material(0)==terrain_material:
+			terrain_shared += 1
+	_check(terrain_shared==9 and int(terrain_material.get_shader_parameter("surface_kind"))==9, "Terrain regions share vertex-coloured weather material")
+	_check(session_world.terrain_surface_material()==terrain_material and session_world.materials.values().has(terrain_material), "Terrain material is cached and registered")
+	session_world.set_surface_quality(0)
+	_check(int(terrain_material.get_shader_parameter("surface_quality"))==0, "Terrain material follows Low quality")
+	session_world.set_surface_quality(2)
+	_check(int(terrain_material.get_shader_parameter("surface_quality"))==2, "Terrain material restores High quality")
+	session_world.weather._apply()
+	_check(is_equal_approx(float(terrain_material.get_shader_parameter("weather_wetness")),session_world.weather.wetness) and is_equal_approx(float(terrain_material.get_shader_parameter("snow_cover")),session_world.weather.snow_cover), "Terrain material receives weather state")
+	session_world.climate.refresh()
+	_check(float(terrain_material.get_shader_parameter("climate_grass_amount"))>0.0, "Terrain material receives seasonal tint")
+	_check(country.driving_surface_at(Vector2(country.meridian_road_x(-180),-180))=="gravel" and not country_space.intersect_ray(meridian_ground).is_empty(), "Terrain material leaves driving and collisions unchanged")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

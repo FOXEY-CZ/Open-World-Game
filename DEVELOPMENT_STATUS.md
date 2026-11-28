@@ -906,3 +906,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.1.2 — Realistic Lighting (2026-11-28)
 
 - Refined daylight/twilight/overcast palettes, warm low sun strength, diffuse ambient fill, horizon/ground gradient and distance haze; retained dense weather fog and morning mist. Quality-dependent directional fog scattering (no volumetrics). Fixed 0.1.1 compile failure by moving performance regression checks after their required variables and Meridian setup, retaining every check. Five added assertions (703 historical expected, 698 direct calls), mandatory captures 217–219 and exact count 219. Android 0.1.0 passed; Windows 0.1.1 failed test parse, corrected here, exact-head verification pending. No new land, gameplay simulation change, or measured FPS gain. Versions synchronized; Android code 102.
+
+## 0.1.3 — Realistic Terrain & Materials (2026-11-28)
+
+- Unified nine vertex-coloured terrain regions under a cached quality-aware surface material registered for existing weather, seasonal and cloud updates; retained authored vertex colours, road masks and collision meshes. Procedural detail, wetness, snow retention and vegetation-selective seasonal tint, refined asphalt/concrete/plaster, stronger neutral overcast blend. Seven added assertions (705 direct calls; historical expected 710), mandatory captures 220–222, exact count 222. Android 0.1.0 passed; 0.1.2 builds initially pending. No new land, external PBR textures, terrain topology changes or measured GPU gain. Exact-head tests and visual review pending. Android code 103.

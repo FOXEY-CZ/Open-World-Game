@@ -285,8 +285,11 @@ jobs:
           test -s visual-capture/217-emberwatch-neutral-daylight.png
           test -s visual-capture/218-emberwatch-golden-hour.png
           test -s visual-capture/219-emberwatch-atmospheric-fog.png
+          test -s visual-capture/220-meridian-terrain-dry.png
+          test -s visual-capture/221-meridian-terrain-wet.png
+          test -s visual-capture/222-meridian-material-detail.png
           grep -Fx "RYU_CAPTURE_COMPLETE" /tmp/capture.log
-          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 219
+          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 222
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

@@ -1332,6 +1332,27 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("219-emberwatch-atmospheric-fog.png")):
 		quit(1)
 		return
+	session.world.weather.set_weather("Clear",true)
+	session.world.world_clock.set_hour(12.0)
+	var terrain_x: float = session.world.country.meridian_road_x(-180.0)
+	quality_camera.global_position = Vector3(terrain_x,session.world.country.meridian_height(terrain_x,-180)+1.55,-180)
+	quality_camera.look_at(Vector3(terrain_x+3.0,session.world.country.meridian_height(terrain_x+3.0,-185),-185))
+	if not await _save_frame(folder.path_join("220-meridian-terrain-dry.png")):
+		quit(1)
+		return
+	session.world.weather.set_weather("Rain",true)
+	session.world.weather.wetness = 1.0
+	session.world.weather._apply()
+	if not await _save_frame(folder.path_join("221-meridian-terrain-wet.png")):
+		quit(1)
+		return
+	session.world.weather.set_weather("Clear",true)
+	session.world.world_clock.set_hour(12.0)
+	quality_camera.global_position = Vector3(-115.5,14.85,-225)
+	quality_camera.look_at(Vector3(-104.3,14.5,-225))
+	if not await _save_frame(folder.path_join("222-meridian-material-detail.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

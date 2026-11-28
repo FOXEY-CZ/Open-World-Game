@@ -102,6 +102,20 @@ func set_surface_quality(quality: int) -> void:
 		if material is ShaderMaterial and material.shader==SurfaceDetail:
 			material.set_shader_parameter("surface_quality",surface_quality)
 
+func terrain_surface_material() -> ShaderMaterial:
+	var key := "vertex_terrain"
+	if not materials.has(key):
+		var mat := ShaderMaterial.new()
+		mat.shader = SurfaceDetail
+		mat.set_shader_parameter("base_color",Color.WHITE)
+		mat.set_shader_parameter("surface_kind",9)
+		mat.set_shader_parameter("surface_roughness",0.98)
+		mat.set_shader_parameter("detail_strength",0.30)
+		mat.set_shader_parameter("detail_frequency",22.0)
+		mat.set_shader_parameter("surface_quality",surface_quality)
+		materials[key] = mat
+	return materials[key] as ShaderMaterial
+
 func _material(color: Color) -> Material:
 	if not materials.has(color):
 		if color == Color("#43555f"):
