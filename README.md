@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.89 (development branch)
+## Prototype 0.0.90 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -202,3 +202,6 @@ Two local shadow-free night lamps, original synthesized wind and metal creaks, a
 
 ### Ashfall Hidden Archive (0.0.89)
 Freight records cabinet, localized eighteenth clue pointing toward Cinder Junction, saved archive progress. Corrected stale freed-world references in late visual captures. No mandatory midnight wait. Verification pending.
+
+### Cinder Junction (0.0.90)
+New 4,800 m² rocky northern industrial area, continuous gravel road, two disconnected static 44 m sidings, 110 sleepers, 48 targeted decorative rocks and physically sealed transfer portal. Total authored footprint 100,800 m². No accessible tunnel interior or working railway yet. Verification pending.

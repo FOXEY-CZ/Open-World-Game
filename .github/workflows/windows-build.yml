@@ -251,6 +251,9 @@ jobs:
           test -s visual-capture/183-ashfall-midnight-beacon.png
           test -s visual-capture/184-ashfall-hidden-archive.png
           test -s visual-capture/185-ashfall-manifest.png
+          test -s visual-capture/186-cinder-junction.png
+          test -s visual-capture/187-cinder-transfer-portal.png
+          test -s visual-capture/188-cinder-sidings.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

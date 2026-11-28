@@ -1049,7 +1049,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==25 and country.tree_count==24, "Twenty-five country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==27 and country.tree_count==24, "Twenty-seven country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1086,7 +1086,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==400.0 and country.AREA==80000.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==400.0 and country.AREA==84800.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1756,7 +1756,7 @@ func _run() -> void:
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(west_saved and slot.load_world(session_world) and country.west_relay_found and country.west_relay_remaining==0.0 and touch_player.global_position.x< -120.0, "Western ridge position and relay result restore")
 	var west_invalid: Dictionary = slot.capture(session_world)
-	west_invalid.player.position = [-120.0,11.5,-10.0]
+	west_invalid.player.position = [-120.0,11.5,-90.0]
 	_check(not slot.validate(west_invalid,session_world), "Save rejects coordinates outside L-shaped map")
 	_check(country.west_forest_count==36 and is_instance_valid(country.get_node_or_null("WestRidgeCrowns")), "Western ridge forest uses batched conifers")
 	var lookout_rail_ray := PhysicsRayQueryParameters3D.create(Vector3(-112,12.7,334),Vector3(-112,12.7,331),1)
@@ -2012,6 +2012,24 @@ func _run() -> void:
 	var ashfall_archive_saved: bool = slot.save_world(session_world)
 	country.restore_exploration(false,false)
 	_check(ashfall_archive_saved and slot.load_world(session_world) and country.ashfall_archive_found and country.ashfall_archive_remaining==0.0 and country.ashfall_archive_indicator.albedo_color==Color("#82d3ad"), "Ashfall archive restores silently")
+	var cinder_x: float = country.cinder_road_x(-30.0)
+	_check(is_equal_approx(country.cinder_height(-125,0),country.ashfall_height(-125,0)) and country.contains_position(Vector3(cinder_x,4.0,-30)), "Cinder extends Ashfall with continuous terrain seam")
+	var cinder_ground := PhysicsRayQueryParameters3D.create(Vector3(cinder_x,24,-30),Vector3(cinder_x,-1,-30),4)
+	var cinder_hit: Dictionary = country_space.intersect_ray(cinder_ground)
+	_check(not cinder_hit.is_empty() and cinder_hit.position.y>3.0 and country.driving_surface_at(Vector2(cinder_x,-30))=="gravel", "Cinder has physical gravel approach")
+	var cinder_seam_x: float = country.cinder_road_x(0.0)
+	var cinder_seam := PhysicsRayQueryParameters3D.create(Vector3(cinder_seam_x,5.8,2),Vector3(cinder_seam_x,5.8,-2),1)
+	_check(country_space.intersect_ray(cinder_seam).is_empty(), "Cinder road crosses former boundary")
+	var cinder_sleepers := country.get_node_or_null("CinderSleepers") as MultiMeshInstance3D
+	_check(country.cinder_track_count==2 and country.cinder_sleeper_count==110 and is_instance_valid(cinder_sleepers) and cinder_sleepers.multimesh.instance_count==110, "Cinder static sidings are batched")
+	_check(country.cinder_rock_count==48 and is_instance_valid(country.get_node_or_null("CinderRockClusters")), "Cinder has bounded decorative rock clusters")
+	var cinder_portal_ray := PhysicsRayQueryParameters3D.create(Vector3(-106,6,-58),Vector3(-106,6,-64),1)
+	_check(is_instance_valid(country.cinder_portal_door) and not country_space.intersect_ray(cinder_portal_ray).is_empty(), "Cinder transfer portal is physically sealed")
+	var cinder_save: Dictionary = slot.capture(session_world)
+	cinder_save.player.position = [cinder_x,cinder_hit.get("position",Vector3(cinder_x,4.0,-30)).y+0.05,-30.0]
+	_check(slot.validate(cinder_save,session_world) and slot._safe_positions(cinder_save,session_world), "Cinder accepts safe road save")
+	country.update_discovery(0.0,Vector3(cinder_x,4.0,-30),true)
+	_check(country.cinder_seen and slot.capture(session_world).exploration.cinder_seen, "Cinder discovery is persisted")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

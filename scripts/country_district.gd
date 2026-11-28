@@ -2,9 +2,9 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 80000.0
+const AREA := 84800.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility","Blackpine Forest","Blackpine Service Station","Ashfall Rail Depot"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility","Blackpine Forest","Blackpine Service Station","Ashfall Rail Depot","Cinder Junction","Cinder Transfer Tunnel"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -171,6 +171,14 @@ var west_lookout_seen := false
 var west_forest_count := 0
 var west_lookout_rail_count := 0
 var west_wind: AudioStreamPlayer3D
+const CINDER_SITE := Rect2(-140,-80,60,80)
+const CINDER_PORTAL_SITE := Rect2(-115,-70,18,14)
+const CINDER_LEVEL := 4.8
+var cinder_seen := false
+var cinder_track_count := 0
+var cinder_sleeper_count := 0
+var cinder_rock_count := 0
+var cinder_portal_door: MeshInstance3D
 const ASHFALL_SITE := Rect2(-140,0,60,80)
 const ASHFALL_YARD := Rect2(-120,10,38,56)
 const ASHFALL_DEPOT_SITE := Rect2(-118,20,12,22)
@@ -378,6 +386,7 @@ func build(game_world) -> void:
 	_build_ashfall_industrial_details()
 	_build_ashfall_nightfall()
 	_build_ashfall_archive()
+	_build_cinder()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -404,6 +413,8 @@ func driving_surface_at(point: Vector2) -> String:
 	# Latest overlays take precedence; road network remains authoritative.
 	if world.road_network.is_road(point):
 		return "asphalt"
+	if CINDER_SITE.has_point(point) and (absf(point.x-cinder_road_x(point.y))<=3.0 or Rect2(-126,-58,28,8).has_point(point)):
+		return "gravel"
 	if ASHFALL_SITE.has_point(point) and (ASHFALL_YARD.has_point(point) or absf(point.x-ashfall_road_x(point.y))<=3.0):
 		return "gravel"
 	if BLACKPINE_SITE.has_point(point) and absf(point.x-blackpine_road_x(point.y))<=3.0:
@@ -690,6 +701,10 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	_update_valley_bird(delta,point,on_foot)
 	_update_blackpine_audio(delta,point,on_foot)
 	_update_ashfall_nightfall(delta,point,on_foot,world.world_clock.daylight,world.world_clock.hour)
+	if not cinder_seen and on_foot and CINDER_SITE.has_point(Vector2(point.x,point.z)) and point.z< -4.0:
+		cinder_seen = true
+		discovery_name = "Cinder Junction"
+		discovery_remaining = 5.0
 	if not ashfall_seen and on_foot and ASHFALL_SITE.has_point(Vector2(point.x,point.z)) and point.z<76.0:
 		ashfall_seen = true
 		discovery_name = "Ashfall Rail Depot"
@@ -757,7 +772,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false, cinder_discovered: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -797,6 +812,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	greywater_signal_found = greywater_signal_read
 	blackpine_seen = blackpine_discovered
 	ashfall_seen = ashfall_discovered
+	cinder_seen = cinder_discovered
 	ashfall_archive_found = ashfall_archive_read
 	ashfall_archive_remaining = 0.0
 	_update_ashfall_archive_indicator()
@@ -3828,9 +3844,7 @@ func _build_ashfall() -> void:
 	for x in [-139.5,-80.15]:
 		for z in range(4,80,8):
 			_box(Vector3(x,ashfall_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
-	for x in range(-136,-80,8):
-		_box(Vector3(x,ashfall_height(x,0.5)+0.2,0.5),Vector3(8,8,0.25),"#70746a",true)
-	_box(Vector3(-82,ashfall_height(-82,0.5)+0.2,0.5),Vector3(4,8,0.25),"#70746a",true)
+	# Northern edge opens into Cinder Junction.
 	# Two static rail sidings, each with ballast, twin rails and batched sleepers.
 	var y := ASHFALL_LEVEL
 	var sleeper_mesh := BoxMesh.new()
@@ -3883,6 +3897,129 @@ func _build_ashfall() -> void:
 	spur.mesh = access.commit()
 	add_child(spur)
 	driving_surfaces.append({"rect":Rect2(-130,28,12,6),"kind":"gravel"})
+
+func cinder_road_x(z: float) -> float:
+	return ashfall_road_x(0.0)+2.5*sin(-z*0.035)
+
+func cinder_height(x: float,z: float) -> float:
+	var offset := absf(x-cinder_road_x(z))
+	var base := 4.2+0.6*(1.0-smoothstep(-52.0,-10.0,z))
+	var relief := (1.4+0.9*sin(x*0.19+z*0.14)+0.65*cos(z*0.23))*smoothstep(4.0,13.0,offset)
+	var h := base+relief
+	var pad_distance := Vector2(maxf(absf(x+106.0)-9.0,0.0),maxf(absf(z+63.0)-9.0,0.0)).length()
+	h = lerpf(CINDER_LEVEL,h,smoothstep(0.0,6.0,pad_distance))
+	var track_distance := Vector2(maxf(absf(x+100.0)-9.0,0.0),maxf(absf(z+31.0)-24.0,0.0)).length()
+	h = lerpf(CINDER_LEVEL,h,1.0-smoothstep(0.0,5.0,track_distance))
+	return lerpf(h,ashfall_height(x,0.0),smoothstep(-12.0,0.0,z))
+
+func _build_cinder() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color.WHITE
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-140,-80,2):
+		for z in range(-80,0,2):
+			var a := Vector3(x,cinder_height(x,z),z)
+			var b := Vector3(x+2,cinder_height(x+2,z),z)
+			var c := Vector3(x,cinder_height(x,z+2),z+2)
+			var d := Vector3(x+2,cinder_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var stone := Color("#77766d").lerp(Color("#555b4b"),0.5+0.5*sin(vertex.x*0.31+vertex.z*0.23))
+				var tint := Color("#9b907d").lerp(stone,smoothstep(2.0,4.5,absf(vertex.x-cinder_road_x(vertex.z))))
+				if Rect2(-126,-58,28,8).has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#898377")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "CinderTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.15]:
+		for z in range(-76,0,8):
+			_box(Vector3(x,cinder_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	for x in range(-136,-80,8):
+		_box(Vector3(x,cinder_height(x,-79.5)+0.2,-79.5),Vector3(8,8,0.25),"#70746a",true)
+	_box(Vector3(-82,cinder_height(-82,-79.5)+0.2,-79.5),Vector3(4,8,0.25),"#70746a",true)
+	# Disconnected static sidings, stopped before the sealed transfer portal.
+	var y := CINDER_LEVEL
+	var sleeper_mesh := BoxMesh.new()
+	sleeper_mesh.size = Vector3(2.45,0.10,0.24)
+	sleeper_mesh.material = world._material(Color("#655645"))
+	var sleepers := MultiMesh.new()
+	sleepers.transform_format = MultiMesh.TRANSFORM_3D
+	sleepers.mesh = sleeper_mesh
+	sleepers.instance_count = 110
+	var index := 0
+	for x in [-106.0,-94.0]:
+		_box(Vector3(x,y+0.025,-31),Vector3(3.3,0.05,44),"#77766d")
+		for side in [-1.0,1.0]:
+			_box(Vector3(x+side*0.76,y+0.13,-31),Vector3(0.075,0.12,44),"#875c45")
+			_box(Vector3(x+side*0.76,y+0.20,-31),Vector3(0.055,0.025,44),"#727779")
+		for i in range(55):
+			sleepers.set_instance_transform(index,Transform3D(Basis.IDENTITY,Vector3(x,y+0.075,-52.3+float(i)*0.78)))
+			index += 1
+		for z in [-52.0,-10.0]:
+			_box(Vector3(x,y+0.45,z),Vector3(2.1,0.75,0.24),"#454b4d",true)
+		cinder_track_count += 1
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "CinderSleepers"
+	batch.multimesh = sleepers
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	cinder_sleeper_count = index
+	# Visible industrial portal, physically sealed for the next development stage.
+	for x in [-111.2,-100.8]:
+		_box(Vector3(x,y+2.6,-62),Vector3(3.6,5.2,3.8),"#77766d",true)
+	_box(Vector3(-106,y+4.8,-62),Vector3(13.9,1.2,3.8),"#77766d",true)
+	cinder_portal_door = _box(Vector3(-106,y+2.1,-61.1),Vector3(6.6,4.2,0.38),"#454b4d",true)
+	cinder_portal_door.name = "CinderSealedPortal"
+	for x in [-108.8,-107.4,-106.0,-104.6,-103.2]:
+		_box(Vector3(x,y+2.1,-60.87),Vector3(0.12,4.0,0.08),"#676d70")
+	_box(Vector3(-106,y+1.6,-60.83),Vector3(5.8,0.18,0.12),"#875c45")
+	_sign_text("CINDER TRANSFER",Vector3(-106,y+4.78,-60.05),0.0,0.009)
+	# Rock clusters conceal the retaining structure, avoiding roads and tracks.
+	var random := RandomNumberGenerator.new()
+	random.seed = 90090
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 7
+	rock.rings = 4
+	rock.material = world._material(Color("#68695f"))
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = rock
+	var sites: Array[Vector2] = []
+	for attempt in range(600):
+		if sites.size()>=48:
+			break
+		var site := Vector2(random.randf_range(-136.0,-84.0),random.randf_range(-75.0,-7.0))
+		if absf(site.x-cinder_road_x(site.y))<7.0 or Rect2(-112,-56,24,51).has_point(site) or Rect2(-129,-70,33,23).has_point(site):
+			continue
+		sites.append(site)
+	group.instance_count = sites.size()
+	for i in range(sites.size()):
+		var site: Vector2 = sites[i]
+		var size := Vector3(random.randf_range(1.0,3.2),random.randf_range(0.7,2.4),random.randf_range(1.0,2.8))
+		var at := Vector3(site.x,cinder_height(site.x,site.y)+size.y*0.25,site.y)
+		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
+	var rocks := MultiMeshInstance3D.new()
+	rocks.name = "CinderRockClusters"
+	rocks.multimesh = group
+	rocks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(rocks)
+	cinder_rock_count = sites.size()
 
 func _build_ashfall_industrial_details() -> void:
 	var y := ASHFALL_LEVEL
@@ -5078,4 +5215,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=2.0 and p.z<=398.0)
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=-78.0 and p.z<=398.0)

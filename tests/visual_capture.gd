@@ -1143,6 +1143,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("185-ashfall-manifest.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-130,18,-8)
+	quality_camera.look_at(Vector3(-106,5,-45))
+	if not await _save_frame(folder.path_join("186-cinder-junction.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-120,8,-49)
+	quality_camera.look_at(Vector3(-106,7,-61))
+	if not await _save_frame(folder.path_join("187-cinder-transfer-portal.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-94,9,-15)
+	quality_camera.look_at(Vector3(-101,5,-42))
+	if not await _save_frame(folder.path_join("188-cinder-sidings.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

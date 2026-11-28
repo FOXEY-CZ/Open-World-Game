@@ -84,6 +84,8 @@ const CZECH := {
 	"E: read Ashfall archive": "E: přečíst archiv Ashfall",
 	"Inspect the Blackpine receiver first": "Nejprve prozkoumej přijímač Blackpine",
 	"Ashfall freight archive: The cargo was never unloaded here. The original manifest identifies a sealed transfer tunnel at Cinder Junction. The midnight signal marks a route, not a train.": "Nákladní archiv Ashfall: Náklad zde nikdy nebyl vyložen. Původní nákladní list uvádí uzavřený překládací tunel u Cinder Junction. Půlnoční signál označuje trasu, nikoli vlak.",
+	"Cinder Junction": "Železniční uzel Cinder",
+	"Cinder Transfer Tunnel": "Překládací tunel Cinder",
 	"Ashfall Rail Depot": "Železniční depo Ashfall",
 	"Blackpine Forest": "Les Blackpine",
 	"Blackpine Service Station": "Servisní stanice Blackpine",
