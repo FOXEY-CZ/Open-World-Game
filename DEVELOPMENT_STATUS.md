@@ -870,3 +870,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.93 — Emberwatch Highlands (2026-11-28)
 
 - Expanded by 60 x 80 m (+4,800 m²; authored footprint 105,600 m², country 89,600 m²), continuous climbing physical terrain, gravel road, walk-in 12 x 10 m relay station, static lattice mast, bounded batches targeting 36 rocks and 18 pines with trunk collision, localized persisted discovery. Updated backdrop and save/vehicle terrain bounds. Eight added assertions (636 expected total), mandatory captures 195–197. 0.0.92 builds in progress at initial observation; Windows 0.0.89 passed and 0.0.91 failed old gate seam ray, corrected in 0.0.92. No new clue, working relay or deeper tunnel. Procedural scenery; exact-head tests, counts, renders and device FPS pending. Versions synchronized.
+
+## 0.0.94 — Emberwatch Atmosphere (2026-11-28)
+
+- Added 40 m terrain-following soil trail crossing existing gravel access, leveled 8 x 6 m named lookout with five railing sections, bench and sign, 96 grass tufts/36 shrubs/18 scree rocks targeted in three bounded quality-scaled batches, and original reused spatial wind limited to outdoor pedestrians. Excluded large nature sites from path/lookout and corrected northern-region grass fallback. Eight added assertions (644 expected total), mandatory captures 198–200. 0.0.92 Android passed, Windows testing at initial observation; 0.0.93 builds in progress. No new land, journal clue or saved discovery flag. Exact-head tests, counts, renders and device FPS pending. Versions synchronized.

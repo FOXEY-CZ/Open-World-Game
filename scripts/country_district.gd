@@ -4,7 +4,7 @@ const SOUTH_END := 400.0
 const WIDTH := 160.0
 const AREA := 89600.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility","Blackpine Forest","Blackpine Service Station","Ashfall Rail Depot","Cinder Junction","Cinder Transfer Tunnel","Emberwatch Highlands","Emberwatch Relay"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility","Blackpine Forest","Blackpine Service Station","Ashfall Rail Depot","Cinder Junction","Cinder Transfer Tunnel","Emberwatch Highlands","Emberwatch Relay","Emberwatch Lookout"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -174,6 +174,13 @@ var west_wind: AudioStreamPlayer3D
 const EMBERWATCH_SITE := Rect2(-140,-160,60,80)
 const EMBERWATCH_RELAY_SITE := Rect2(-111,-143,12,10)
 const EMBERWATCH_LEVEL := 12.0
+const EMBERWATCH_FOOTPATH := Rect2(-116,-150,2,40)
+const EMBERWATCH_LOOKOUT := Rect2(-120,-156,8,6)
+const EMBERWATCH_LOOKOUT_LEVEL := 12.5
+var emberwatch_nature_sites: Array[Vector2] = []
+var emberwatch_detail_count := 0
+var emberwatch_lookout_rail_count := 0
+var emberwatch_wind: AudioStreamPlayer3D
 var emberwatch_seen := false
 var emberwatch_rock_count := 0
 var emberwatch_tree_count := 0
@@ -417,6 +424,7 @@ func build(game_world) -> void:
 	_build_cinder_transfer_tunnel()
 	_build_cinder_facility()
 	_build_emberwatch()
+	_build_emberwatch_atmosphere()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -443,8 +451,10 @@ func driving_surface_at(point: Vector2) -> String:
 	# Latest overlays take precedence; road network remains authoritative.
 	if world.road_network.is_road(point):
 		return "asphalt"
-	if EMBERWATCH_SITE.has_point(point) and (absf(point.x-emberwatch_road_x(point.y))<=3.0 or Rect2(-129,-140,18,4).has_point(point)):
+	if EMBERWATCH_SITE.has_point(point) and (absf(point.x-emberwatch_road_x(point.y))<=3.0 or Rect2(-132,-140,21,4).has_point(point) or EMBERWATCH_LOOKOUT.has_point(point)):
 		return "gravel"
+	if EMBERWATCH_FOOTPATH.has_point(point):
+		return "soil"
 	if CINDER_SITE.has_point(point) and (absf(point.x-cinder_road_x(point.y))<=3.0 or Rect2(-126,-58,28,8).has_point(point)):
 		return "gravel"
 	if ASHFALL_SITE.has_point(point) and (ASHFALL_YARD.has_point(point) or absf(point.x-ashfall_road_x(point.y))<=3.0):
@@ -470,7 +480,7 @@ func driving_surface_at(point: Vector2) -> String:
 	for i in range(driving_surfaces.size()-1,-1,-1):
 		if driving_surfaces[i].rect.has_point(point):
 			return driving_surfaces[i].kind
-	return "grass" if point.y>=49.0 else "asphalt"
+	return "grass" if point.y>=49.0 or EMBERWATCH_SITE.has_point(point) or CINDER_SITE.has_point(point) or ASHFALL_SITE.has_point(point) else "asphalt"
 
 func _sign_text(value: String,p: Vector3,yaw: float,pixel: float=0.012) -> void:
 	var label := Label3D.new()
@@ -734,6 +744,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	_update_west_wind(point,on_foot)
 	_update_valley_bird(delta,point,on_foot)
 	_update_blackpine_audio(delta,point,on_foot)
+	_update_emberwatch_audio(point,on_foot)
 	_update_ashfall_nightfall(delta,point,on_foot,world.world_clock.daylight,world.world_clock.hour)
 	if not emberwatch_seen and on_foot and EMBERWATCH_SITE.has_point(Vector2(point.x,point.z)) and point.z< -84.0:
 		emberwatch_seen = true
@@ -1276,8 +1287,8 @@ func _build_nature_details() -> void:
 func set_nature_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
 	drops_per_step = [4,8,12][q]
-	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36],[80,160,240],[32,64,96],[16,32,48],[40,80,120],[16,32,48],[8,16,24]]
-	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones","RidgeGrass","RidgeShrubs","RidgeFungi","BlackpineGrass","BlackpineShrubs","BlackpineRocks"]
+	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36],[80,160,240],[32,64,96],[16,32,48],[40,80,120],[16,32,48],[8,16,24],[32,64,96],[12,24,36],[6,12,18]]
+	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones","RidgeGrass","RidgeShrubs","RidgeFungi","BlackpineGrass","BlackpineShrubs","BlackpineRocks","EmberwatchGrass","EmberwatchShrubs","EmberwatchScree"]
 	for i in range(names.size()):
 		var node := get_node_or_null(names[i]) as MultiMeshInstance3D
 		if node != null:
@@ -4084,6 +4095,8 @@ func emberwatch_height(x: float,z: float) -> float:
 	var h := grade+relief
 	var pad_distance := Vector2(maxf(absf(x+105.0)-7.0,0.0),maxf(absf(z+138.0)-6.0,0.0)).length()
 	h = lerpf(EMBERWATCH_LEVEL,h,smoothstep(0.0,7.0,pad_distance))
+	var lookout_distance := Vector2(maxf(absf(x+116.0)-4.0,0.0),maxf(absf(z+153.0)-3.0,0.0)).length()
+	h = lerpf(EMBERWATCH_LOOKOUT_LEVEL,h,smoothstep(0.0,4.0,lookout_distance))
 	return lerpf(h,cinder_height(x,-80.0),smoothstep(-92.0,-80.0,z))
 
 func _build_emberwatch() -> void:
@@ -4174,7 +4187,7 @@ func _build_emberwatch_nature() -> void:
 		if sites.size()>=54:
 			break
 		var site := Vector2(random.randf_range(-136.0,-84.0),random.randf_range(-155.0,-86.0))
-		if absf(site.x-emberwatch_road_x(site.y))<6.0 or Rect2(-134,-149,45,22).has_point(site):
+		if absf(site.x-emberwatch_road_x(site.y))<6.0 or Rect2(-134,-149,45,22).has_point(site) or EMBERWATCH_FOOTPATH.grow(2.0).has_point(site) or EMBERWATCH_LOOKOUT.grow(2.0).has_point(site):
 			continue
 		var clear := true
 		for prior in sites:
@@ -4230,6 +4243,125 @@ func _build_emberwatch_nature() -> void:
 		add_child(batch)
 	emberwatch_rock_count = rocks.instance_count
 	emberwatch_tree_count = trunks.instance_count
+	emberwatch_nature_sites = sites
+
+func _build_emberwatch_atmosphere() -> void:
+	# Two-metre soil path follows the same terrain triangles as the physical ground.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world._material(Color("#87715a")))
+	for z in range(-150,-110,2):
+		# The existing gravel station access crosses the path.
+		if z>=-140 and z< -136:
+			continue
+		for v in [Vector2(-116,z),Vector2(-114,z),Vector2(-116,z+2),Vector2(-114,z),Vector2(-114,z+2),Vector2(-116,z+2)]:
+			surface.add_vertex(Vector3(v.x,emberwatch_height(v.x,v.y)+0.04,v.y))
+	surface.generate_normals()
+	var path := MeshInstance3D.new()
+	path.name = "EmberwatchFootpath"
+	path.mesh = surface.commit()
+	add_child(path)
+	driving_surfaces.append({"rect":EMBERWATCH_FOOTPATH,"kind":"soil"})
+	# Level lookout clearing, with a central south entrance and east-facing view.
+	var y := EMBERWATCH_LOOKOUT_LEVEL
+	var deck := _box(Vector3(-116,y+0.025,-153),Vector3(8,0.05,6),"#898377")
+	deck.name = "EmberwatchLookoutDeck"
+	driving_surfaces.append({"rect":EMBERWATCH_LOOKOUT,"kind":"gravel"})
+	for spec in [[Vector2(-119.65,-155.65),Vector2(-112.35,-155.65)],[Vector2(-119.65,-155.65),Vector2(-119.65,-150.35)],[Vector2(-112.35,-155.65),Vector2(-112.35,-150.35)],[Vector2(-119.65,-150.35),Vector2(-116.25,-150.35)],[Vector2(-113.75,-150.35),Vector2(-112.35,-150.35)]]:
+		var a: Vector2 = spec[0]
+		var b: Vector2 = spec[1]
+		for h in [0.48,1.05]:
+			_yard_bar(Vector3(a.x,y+h,a.y),Vector3(b.x,y+h,b.y),0.10,"#676d70",true)
+		var count := maxi(1,ceili(a.distance_to(b)/2.0))
+		for i in range(count+1):
+			var p := a.lerp(b,float(i)/float(count))
+			_box(Vector3(p.x,y+0.53,p.y),Vector3(0.12,1.06,0.12),"#676d70",true)
+		emberwatch_lookout_rail_count += 1
+	# Bench faces the open highland view; it does not block the central aisle.
+	_box(Vector3(-118.5,y+0.47,-153),Vector3(0.52,0.12,1.9),"#655645",true)
+	_box(Vector3(-118.79,y+0.82,-153),Vector3(0.10,0.52,1.9),"#655645",true)
+	for z in [-153.65,-152.35]:
+		_box(Vector3(-118.5,y+0.22,z),Vector3(0.43,0.44,0.11),"#676d70",true)
+	_box(Vector3(-117.4,y+0.85,-150.7),Vector3(0.12,1.7,0.12),"#676d70",true)
+	_box(Vector3(-117.4,y+1.75,-150.7),Vector3(1.7,0.42,0.10),"#655645")
+	_sign_text("EMBERWATCH LOOKOUT",Vector3(-117.4,y+1.75,-150.63),0.0,0.0045)
+	# Bounded small foliage and scree batches, with existing large objects excluded.
+	var random := RandomNumberGenerator.new()
+	random.seed = 94094
+	var grass := world.landscape.get_node("VergeGrass") as MultiMeshInstance3D
+	var stone := SphereMesh.new()
+	stone.radius = 0.5
+	stone.height = 1.0
+	stone.radial_segments = 7
+	stone.rings = 4
+	stone.material = world._material(Color("#807d71"))
+	var sources: Array[Mesh] = [grass.multimesh.mesh,world.landscape._mesh("leaf_dark"),stone]
+	var names := ["EmberwatchGrass","EmberwatchShrubs","EmberwatchScree"]
+	var counts := [96,36,18]
+	for kind in range(sources.size()):
+		var transforms: Array[Transform3D] = []
+		for attempt in range(2400):
+			if transforms.size()>=counts[kind]:
+				break
+			var site := Vector2(random.randf_range(-136.0,-84.0),random.randf_range(-155.0,-85.0))
+			if not _emberwatch_detail_allowed(site):
+				continue
+			var scale := random.randf_range(0.65,1.35)
+			var size := Vector3.ONE*scale
+			var lift := 0.02
+			if kind==1:
+				size = Vector3(1.0,0.55,0.85)*scale
+				lift = size.y*0.36
+			elif kind==2:
+				size = Vector3(1.6,0.6,1.1)*scale
+				lift = size.y*0.23
+			var rotation := Basis(Vector3.UP,random.randf_range(0.0,TAU))
+			var at := Vector3(site.x,emberwatch_height(site.x,site.y)+lift,site.y)
+			transforms.append(Transform3D(Basis(rotation.x*size.x,rotation.y*size.y,rotation.z*size.z),at))
+		var group := MultiMesh.new()
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.mesh = sources[kind]
+		group.instance_count = transforms.size()
+		for i in range(transforms.size()):
+			group.set_instance_transform(i,transforms[i])
+		var batch := MultiMeshInstance3D.new()
+		batch.name = names[kind]
+		batch.multimesh = group
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+		emberwatch_detail_count += group.instance_count
+	emberwatch_wind = AudioStreamPlayer3D.new()
+	emberwatch_wind.name = "EmberwatchWind"
+	emberwatch_wind.stream = _make_west_wind()
+	emberwatch_wind.unit_size = 8.0
+	emberwatch_wind.max_distance = 32.0
+	emberwatch_wind.volume_db = -25.0
+	add_child(emberwatch_wind)
+
+func _emberwatch_detail_allowed(site: Vector2) -> bool:
+	if not EMBERWATCH_SITE.grow(-3.0).has_point(site) or absf(site.x-emberwatch_road_x(site.y))<5.5:
+		return false
+	if EMBERWATCH_FOOTPATH.grow(1.4).has_point(site) or EMBERWATCH_LOOKOUT.grow(2.0).has_point(site) or Rect2(-134,-149,45,22).has_point(site):
+		return false
+	for prior in emberwatch_nature_sites:
+		if prior.distance_to(site)<1.9:
+			return false
+	return true
+
+func _emberwatch_audio_allowed(point: Vector3,on_foot: bool) -> bool:
+	var site := Vector2(point.x,point.z)
+	return on_foot and EMBERWATCH_SITE.has_point(site) and not EMBERWATCH_RELAY_SITE.has_point(site)
+
+func _update_emberwatch_audio(point: Vector3,on_foot: bool) -> void:
+	if not is_instance_valid(emberwatch_wind):
+		return
+	if not _emberwatch_audio_allowed(point,on_foot):
+		if emberwatch_wind.playing:
+			emberwatch_wind.stop()
+		return
+	emberwatch_wind.position = Vector3(clampf(point.x+4.0,-136.0,-84.0),point.y+3.0,clampf(point.z-3.0,-156.0,-84.0))
+	if not emberwatch_wind.playing:
+		emberwatch_wind.play()
 
 func _build_cinder_transfer_tunnel() -> void:
 	var y := CINDER_LEVEL

@@ -263,6 +263,9 @@ jobs:
           test -s visual-capture/195-emberwatch-highlands.png
           test -s visual-capture/196-emberwatch-relay.png
           test -s visual-capture/197-emberwatch-mast.png
+          test -s visual-capture/198-emberwatch-footpath.png
+          test -s visual-capture/199-emberwatch-lookout.png
+          test -s visual-capture/200-emberwatch-panorama.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

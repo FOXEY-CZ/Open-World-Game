@@ -1049,7 +1049,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==29 and country.tree_count==24, "Twenty-nine country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==30 and country.tree_count==24, "Thirty country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -2093,6 +2093,25 @@ func _run() -> void:
 	_check(slot.validate(emberwatch_save,session_world) and slot._safe_positions(emberwatch_save,session_world), "Emberwatch accepts safe relay interior save")
 	country.update_discovery(0.0,Vector3(emberwatch_x,10,-125),true)
 	_check(country.emberwatch_seen and slot.capture(session_world).exploration.emberwatch_seen, "Emberwatch discovery is persisted")
+	var emberwatch_grass := country.get_node_or_null("EmberwatchGrass") as MultiMeshInstance3D
+	_check(country.emberwatch_detail_count==150 and is_instance_valid(emberwatch_grass), "Emberwatch small nature details are batched")
+	country.set_nature_quality(0)
+	_check(emberwatch_grass.multimesh.visible_instance_count==32, "Emberwatch grass follows low nature quality")
+	country.set_nature_quality(2)
+	_check(emberwatch_grass.multimesh.visible_instance_count==96, "Emberwatch grass follows high nature quality")
+	_check(is_instance_valid(country.get_node_or_null("EmberwatchFootpath")) and country.driving_surface_at(Vector2(-115,-120))=="soil" and country.driving_surface_at(Vector2(-115,-138))=="gravel", "Emberwatch path connects gravel access")
+	var emberwatch_path_clear := true
+	for site in country.emberwatch_nature_sites:
+		if country.EMBERWATCH_FOOTPATH.grow(2.0).has_point(site) or country.EMBERWATCH_LOOKOUT.grow(2.0).has_point(site):
+			emberwatch_path_clear = false
+	_check(emberwatch_path_clear, "Emberwatch path and lookout exclude large nature objects")
+	var emberwatch_lookout_entry := PhysicsRayQueryParameters3D.create(Vector3(-115,13.2,-149),Vector3(-115,13.2,-152),1)
+	var emberwatch_lookout_rail := PhysicsRayQueryParameters3D.create(Vector3(-114,13.55,-153),Vector3(-111,13.55,-153),1)
+	_check(country.emberwatch_lookout_rail_count==5 and country_space.intersect_ray(emberwatch_lookout_entry).is_empty() and not country_space.intersect_ray(emberwatch_lookout_rail).is_empty(), "Emberwatch lookout retains clear entrance and solid rails")
+	var emberwatch_lookout_save: Dictionary = slot.capture(session_world)
+	emberwatch_lookout_save.player.position = [-115.0,12.55,-153.0]
+	_check(slot.validate(emberwatch_lookout_save,session_world) and slot._safe_positions(emberwatch_lookout_save,session_world), "Emberwatch lookout accepts safe save")
+	_check(country.emberwatch_wind.stream is AudioStreamWAV and country._emberwatch_audio_allowed(Vector3(-115,12.55,-153),true) and not country._emberwatch_audio_allowed(Vector3(-105,12.05,-138),true) and not country._emberwatch_audio_allowed(Vector3(-115,12.55,-153),false), "Emberwatch wind limited to outdoor pedestrians")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
