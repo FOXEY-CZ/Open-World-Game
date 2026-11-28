@@ -14,6 +14,11 @@ const TAXI_REWARD := 55
 const TAXI_JOBS := {"rest_town":{"pickup":"Pineway Rest Area","dropoff":"West turnaround","reward":55},"town_service":{"pickup":"West turnaround","dropoff":"Pineway Service","reward":35},"service_rest":{"pickup":"Pineway Service","dropoff":"Pineway Rest Area","reward":25}}
 var taxi_id := "rest_town"
 var taxi_earnings := 0
+const TAXI_CLEAN_BONUS := 10
+var taxi_damage := 0.0
+var taxi_last_condition := -1.0
+var taxi_rated_trips := 0
+var taxi_stars_total := 0
 var taxi_stage := 0 # 0 idle, 1 pickup, 2 passenger onboard
 var taxi_trips := 0
 const START_CASH := 100
@@ -124,24 +129,56 @@ func start_taxi(id: String = "rest_town") -> bool:
 	if not can_start_taxi(id):
 		return false
 	taxi_id = id
+	taxi_damage = 0.0
+	taxi_last_condition = -1.0
 	taxi_stage = 1
 	return true
 
-func board_taxi() -> bool:
+func board_taxi(condition: float = -1.0) -> bool:
 	if taxi_stage!=1:
 		return false
 	taxi_stage = 2
+	taxi_damage = 0.0
+	taxi_last_condition = condition if is_finite(condition) and condition>=0.0 and condition<=100.0 else -1.0
 	return true
+
+func sample_taxi_condition(condition: float) -> void:
+	if taxi_stage!=2 or taxi_last_condition<0.0 or not is_finite(condition) or condition<0.0 or condition>100.0:
+		return
+	taxi_damage = minf(100.0,taxi_damage+maxf(0.0,taxi_last_condition-condition))
+	taxi_last_condition = condition
+
+func taxi_stars() -> int:
+	if taxi_stage!=2 or taxi_last_condition<0.0:
+		return 0
+	if taxi_damage<0.01:
+		return 5
+	if taxi_damage<5.0:
+		return 4
+	if taxi_damage<15.0:
+		return 3
+	if taxi_damage<30.0:
+		return 2
+	return 1
+
+func taxi_bonus() -> int:
+	return TAXI_CLEAN_BONUS if taxi_stars()==5 and cash<=MAX_CASH-taxi_reward()-TAXI_CLEAN_BONUS else 0
 
 func finish_taxi() -> bool:
 	if taxi_stage!=2 or taxi_trips>=MAX_DELIVERIES or cash>MAX_CASH-taxi_reward():
 		return false
-	var reward := taxi_reward()
+	var stars := taxi_stars()
+	var reward := taxi_reward()+taxi_bonus()
+	if stars>0:
+		taxi_rated_trips += 1
+		taxi_stars_total += stars
 	cash += reward
 	taxi_earnings += reward
 	taxi_trips += 1
 	taxi_stage = 0
 	taxi_id = "rest_town"
+	taxi_damage = 0.0
+	taxi_last_condition = -1.0
 	return true
 
 func cancel_taxi() -> bool:
@@ -149,6 +186,8 @@ func cancel_taxi() -> bool:
 		return false
 	taxi_stage = 0
 	taxi_id = "rest_town"
+	taxi_damage = 0.0
+	taxi_last_condition = -1.0
 	return true
 
 func can_start_cleanup() -> bool:
@@ -223,7 +262,7 @@ func complete_delivery() -> bool:
 	return true
 
 func snapshot() -> Dictionary:
-	return {"farm_step":farm_step,"farm_shifts":farm_shifts,"cleanup_active":cleanup_active,"cleanup_mask":cleanup_mask,"cleanup_shifts":cleanup_shifts,"taxi_stage":taxi_stage,"taxi_trips":taxi_trips,"taxi_id":taxi_id,"taxi_earnings":taxi_earnings,"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"recorded_delivery_count":recorded_delivery_count,"recorded_delivery_earnings":recorded_delivery_earnings,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
+	return {"farm_step":farm_step,"farm_shifts":farm_shifts,"cleanup_active":cleanup_active,"cleanup_mask":cleanup_mask,"cleanup_shifts":cleanup_shifts,"taxi_stage":taxi_stage,"taxi_trips":taxi_trips,"taxi_id":taxi_id,"taxi_earnings":taxi_earnings,"taxi_damage":taxi_damage,"taxi_last_condition":taxi_last_condition,"taxi_rated_trips":taxi_rated_trips,"taxi_stars_total":taxi_stars_total,"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"recorded_delivery_count":recorded_delivery_count,"recorded_delivery_earnings":recorded_delivery_earnings,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
 
 func restore(data: Dictionary) -> void:
 	farm_step = int(data.get("farm_step",0))
@@ -235,6 +274,10 @@ func restore(data: Dictionary) -> void:
 	taxi_trips = int(data.get("taxi_trips",0))
 	taxi_id = str(data.get("taxi_id","rest_town")) if taxi_stage>0 else "rest_town"
 	taxi_earnings = int(data.get("taxi_earnings",taxi_trips*TAXI_REWARD))
+	taxi_damage = float(data.get("taxi_damage",0.0))
+	taxi_last_condition = float(data.get("taxi_last_condition",-1.0))
+	taxi_rated_trips = int(data.get("taxi_rated_trips",0))
+	taxi_stars_total = int(data.get("taxi_stars_total",0))
 	cash = int(data.get("cash",START_CASH))
 	delivery_active = bool(data.get("delivery_active",false))
 	delivery_id = str(data.get("delivery_id","meadows")) if delivery_active else "meadows"
