@@ -386,12 +386,16 @@ func _run() -> void:
 		_check(vehicle_trim_valid, "Vehicle exterior trim adds no collision or shadows")
 		_check(car.palette[Color("#44484b")].roughness>0.9 and car.palette[Color("#a5aaad")].metallic>0.4, "Vehicle fabric and bright trim have distinct material finish")
 		_check(not world.interact_vehicle(), "Vehicle entry rejected at distance")
+		_check(world.interaction_message=="Nothing to interact with nearby" and world.interaction_feedback_remaining>0.0, "Out-of-range interaction explains failure")
+		world._advance_interaction_feedback(3.1)
+		_check(world.interaction_message.is_empty(), "Interaction feedback expires")
 		# Retain the original isolated driving fixture on the main road.
 		car.global_position = Vector3(2.15,0.02,26.0)
 		await _frames(3)
 		player.global_position = car.to_global(Vector3(-1.65, 0.05, 0))
 		player.velocity = Vector3.ZERO
 		await _frames(8)
+		_check(world.vehicle_in_reach(player.global_position) and world.vehicle_interaction_key(player.global_position,true)=="Enter car", "Vehicle entry hint matches actual eligibility")
 		_check(world.interact_vehicle() and player.driving and car.occupied and car.camera.current, "Enter vehicle and switch camera")
 		_check(car.driver_camera != null and car.steering_wheel != null and car.speed_display != null, "Cockpit components present")
 		_check(car.cockpit_detail_count==35 and car.cockpit_detail_batches.size()==4 and north.cockpit_detail_batches.is_empty(), "35 interior details in four player-only batches")
@@ -434,6 +438,7 @@ func _run() -> void:
 		_check(car.speed > 3.0 and car.global_position.distance_to(car_start) > 1.0, "Vehicle accelerates and moves")
 		_check(car.speed_display.text == "%d km/h" % roundi(absf(car.speed) * 3.6), "Cockpit speed display follows speed")
 		_check(not world.interact_vehicle() and player.driving, "Moving vehicle blocks exit")
+		_check(world.vehicle_interaction_key(car.global_position,false)=="Stop car" and world.interaction_message=="Stop the car before exiting / Nejdrive zastav", "Moving vehicle explains blocked exit")
 		var heading: float = car.rotation.y
 		car.drive_axis = Vector2(0.7, -0.5)
 		await _frames(20)
@@ -1517,7 +1522,12 @@ func _run() -> void:
 	session_world.language.set_locale(previous_language,false)
 	mobile.refresh_visuals(true)
 	var prompt_country = session_world.country
-	_check(mobile.interaction_key(Vector3(0,0.05,16),true)=="Enter car" and mobile.interaction_key(Vector3(0,0.05,16),false)=="Exit car", "Mobile interaction retains vehicle fallback and exit")
+	var mobile_car_point: Vector3 = session_world.car.to_global(Vector3(-1.65,0.05,0))
+	_check(mobile.interaction_key(Vector3(1000,0,1000),true)=="Interact" and mobile.interaction_key(mobile_car_point,true)=="Enter car" and mobile.interaction_key(mobile_car_point,false)=="Exit car", "Mobile interaction uses distance-aware vehicle fallback and exit")
+	var old_prompt_speed: float = session_world.car.speed
+	session_world.car.speed = 2.0
+	_check(mobile.interaction_key(mobile_car_point,true)=="Car moving" and mobile.interaction_key(mobile_car_point,false)=="Stop car", "Mobile prompt reflects moving vehicle restrictions")
+	session_world.car.speed = old_prompt_speed
 	_check(mobile.interaction_key(prompt_country.RANGER_NOTE_POSITION,true)=="Read log", "Ranger note uses contextual mobile read label")
 	var prompt_old_north: bool = prompt_country.north_station_found
 	var prompt_old_ashfall: bool = prompt_country.ashfall_archive_found
@@ -1528,7 +1538,7 @@ func _run() -> void:
 	# the elevated equipment mesh center. Match the gameplay fixture below.
 	var grey_prompt_point := Vector3(-102.15,2.85,230)
 	_check(prompt_country.can_inspect_greywater(grey_prompt_point,true) and mobile.interaction_key(grey_prompt_point,true)=="Inspect", "Greywater console uses contextual mobile inspect label")
-	_check(mobile.interaction_key(prompt_country.GREYWATER_CONSOLE,true)=="Enter car", "Greywater prompt rejects equipment height rather than bypassing eligibility")
+	_check(mobile.interaction_key(prompt_country.GREYWATER_CONSOLE,true)=="Interact", "Greywater prompt rejects equipment height rather than bypassing eligibility")
 	prompt_country.ashfall_archive_found = true
 	var prompt_gate: Vector3 = Vector3(prompt_country.CINDER_GATE_CENTER.x,prompt_country.CINDER_LEVEL,-59.5)
 	_check(mobile.interaction_key(prompt_gate,true)=="Open", "Cinder gate uses contextual mobile open label")
@@ -1536,7 +1546,7 @@ func _run() -> void:
 	prompt_country.meridian_activated = false
 	var meridian_prompt_point := Vector3(-105.75,13.05,-225)
 	_check(prompt_country.can_activate_meridian(meridian_prompt_point,true) and mobile.interaction_key(meridian_prompt_point,true)=="Activate", "Meridian terminal uses contextual mobile activation label")
-	_check(mobile.interaction_key(prompt_country.MERIDIAN_TERMINAL,true)=="Enter car", "Meridian prompt rejects elevated terminal center")
+	_check(mobile.interaction_key(prompt_country.MERIDIAN_TERMINAL,true)=="Interact", "Meridian prompt rejects elevated terminal center")
 	prompt_country.meridian_activated = true
 	_check(mobile.interaction_key(meridian_prompt_point,true)=="Read log", "Completed Meridian terminal uses contextual mobile read label")
 	prompt_country.north_station_found = prompt_old_north

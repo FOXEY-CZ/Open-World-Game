@@ -9,7 +9,7 @@ var button_idle: StyleBoxFlat
 var button_active: StyleBoxFlat
 const CONTEXT_INTERVAL := 0.1
 var context_elapsed := CONTEXT_INTERVAL
-var cached_interaction := "Enter car"
+var cached_interaction := "Interact"
 var visual_state: Array = []
 
 func configure(game_world) -> void:
@@ -63,7 +63,7 @@ func button_rects(view: Vector2, driving: bool) -> Dictionary:
 # the same eligibility predicates as the actions, not separate distances.
 func interaction_key(point: Vector3, on_foot: bool) -> String:
 	if not on_foot:
-		return "Exit car"
+		return world.vehicle_interaction_key(point,false)
 	var country = world.country
 	if country.can_activate_meridian(point,true):
 		return "Read log" if country.meridian_activated else "Activate"
@@ -95,7 +95,7 @@ func interaction_key(point: Vector3, on_foot: bool) -> String:
 		return "Inspect"
 	if country.can_read_mine_report(point,true) or country.can_read_signal_record(point,true):
 		return "Read log"
-	return "Enter car"
+	return world.vehicle_interaction_key(point,true)
 
 func _label(id: String) -> String:
 	if id=="interact":

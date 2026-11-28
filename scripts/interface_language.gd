@@ -264,6 +264,11 @@ const CZECH := {
 	"Run": "Běh",
 	"Handbrake": "Ruční brzda",
 	"Enter car": "Nastoupit",
+	"Interact": "Interakce",
+	"Stop car": "Zastav",
+	"Car moving": "Auto jede",
+	"Nothing to interact with nearby": "V dosahu není žádná interakce",
+	"Wait for the car to stop": "Počkej, až auto zastaví",
 	"Exit car": "Vystoupit",
 	"Left drag: steer/drive": "Vlevo: řízení a jízda"
 }

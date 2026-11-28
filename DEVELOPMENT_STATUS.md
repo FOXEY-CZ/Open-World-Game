@@ -1105,3 +1105,8 @@ Read this file and relevant source files before each development change. Update 
 
 - Android 0.5.6 export passed (46147988673; artifact 15263999955); exact source 9a2fa833256deb86f81f46dccbe63f4ef8ede5a0. Rendered smoke 46147988667 failed with 3 failures and 926 PASS log entries. Greywater/Meridian prompt fixtures passed equipment centers above the existing eligibility height range. Use standing positions already tested by gameplay fixtures; preserve eligibility and add two negative height checks. Do not waive failed assertions; rerun pending.
 - Footstep volume responds to speed, rain pitch smoothly decreases in cabin and restores outside, engine load/pitch smooths acceleration transients. No additional voices, samples, controls or physics changes. Four new audio assertions plus two height assertions (930 direct), 270 captures unchanged. Version/code 507. Actual listening and exact-revision validation pending.
+
+## 0.5.8 — Gameplay Polish (2026-11-28)
+
+- Android 0.5.7 export passed (46148450039; artifact 15264852089), source d4e305fffd595723acfd3e16fb8f97d4f23a97e6. Rendered smoke 46148450025 was in progress at inspection.
+- Share vehicle reach and speed hints between actual entry, mobile prompt and desktop HUD. Generic Interact outside reach; explicit moving-car guidance; localizable failure messages expire after three seconds; successful action clears old warning. Existing gameplay eligibility and exit collision query unchanged. Five new direct assertions (935), 270 captures unchanged. Version/code 508. Exact smoke and phone checks pending.

@@ -48,6 +48,7 @@ var greeting_requested := false
 var nearby_name := ""
 var car: VehicleScript
 var interaction_message := ""
+var interaction_feedback_remaining := 0.0
 var interaction_requested := false
 var player: PlayerScript
 var hud: Label
@@ -637,12 +638,35 @@ func greet_pedestrian() -> bool:
 	greeting_remaining = 4.0
 	return true
 
+# Keep desktop and mobile hints aligned with the actual entry bounds.
+func vehicle_in_reach(point: Vector3) -> bool:
+	if not is_instance_valid(car):
+		return false
+	var local := car.to_local(point)
+	return absf(local.x)<=2.4 and absf(local.z)<=3.0 and absf(local.y)<=1.0
+
+func vehicle_interaction_key(point: Vector3,on_foot: bool) -> String:
+	if not on_foot:
+		return "Stop car" if absf(car.speed)>0.8 else "Exit car"
+	if not vehicle_in_reach(point):
+		return "Interact"
+	return "Car moving" if absf(car.speed)>0.8 else "Enter car"
+
+func show_interaction_feedback(message: String) -> void:
+	interaction_message = message
+	interaction_feedback_remaining = 3.0 if not message.is_empty() else 0.0
+
+func _advance_interaction_feedback(delta: float) -> void:
+	interaction_feedback_remaining = maxf(0.0,interaction_feedback_remaining-maxf(delta,0.0))
+	if interaction_feedback_remaining<=0.0:
+		interaction_message = ""
+
 func interact_vehicle() -> bool:
 	if not is_instance_valid(car) or not is_instance_valid(player):
 		return false
 	if player.driving:
 		if absf(car.speed) > 0.8:
-			interaction_message = "Stop the car before exiting / Nejdrive zastav"
+			show_interaction_feedback("Stop the car before exiting / Nejdrive zastav")
 			return false
 		var shape := CapsuleShape3D.new()
 		shape.radius = 0.32
@@ -659,18 +683,19 @@ func interact_vehicle() -> bool:
 				player.global_position = candidate
 				player.rotation.y = car.rotation.y
 				player.set_driving(false)
-				interaction_message = ""
+				show_interaction_feedback("")
 				return true
-		interaction_message = "Exit blocked / Vystup blokovan"
+		show_interaction_feedback("Exit blocked / Vystup blokovan")
 		return false
-	var local := car.to_local(player.global_position)
-	if absf(local.x) > 2.4 or absf(local.z) > 3.0 or absf(local.y) > 1.0:
+	if not vehicle_in_reach(player.global_position):
+		show_interaction_feedback("Nothing to interact with nearby")
 		return false
 	if absf(car.speed) > 0.8:
+		show_interaction_feedback("Wait for the car to stop")
 		return false
 	player.set_driving(true)
 	car.set_occupied(true)
-	interaction_message = ""
+	show_interaction_feedback("")
 	return true
 
 func _build_hud() -> void:
@@ -893,10 +918,13 @@ func _physics_process(_delta: float) -> void:
 	greeting_remaining = maxf(0.0,greeting_remaining-_delta)
 	if greeting_remaining <= 0.0:
 		greeting_message = ""
+	_advance_interaction_feedback(_delta)
 	if interaction_requested:
 		interaction_requested = false
 		if not country.activate_meridian(player.global_position,not player.driving) and not country.activate_emberwatch(player.global_position,not player.driving) and not country.read_cinder_cargo(player.global_position,not player.driving) and not country.open_cinder_gate(player.global_position,not player.driving) and not country.read_ashfall_archive(player.global_position,not player.driving) and not country.inspect_blackpine(player.global_position,not player.driving) and not country.inspect_greywater(player.global_position,not player.driving) and not country.inspect_north_station(player.global_position,not player.driving) and not country.read_west_archive(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
 			interact_vehicle()
+		else:
+			show_interaction_feedback("")
 	if not startup_check:
 		return
 	headless_physics_frames += 1
@@ -954,7 +982,7 @@ func _refresh_hud_text() -> void:
 			hint = language.label("WASD: drive | Space: brake | Shift: handbrake | L: lights | Q/R: indicators | H: hazards | V: view | E: exit") if not touch_mode() else language.label("Left drag: steer/drive")
 		else:
 			if not touch_mode():
-				hint += " | "+language.label("E: enter car")+" | "+language.label("L: flashlight")
+				hint += " | E: "+language.label(vehicle_interaction_key(player.global_position,true))+" | "+language.label("L: flashlight")
 			if not nearby_name.is_empty() and not touch_mode():
 				hint += " | "+language.label("F: greet %s") % nearby_name
 		var next_text :=  "ROADS YET UNKNOWN  |  %s  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [str(ProjectSettings.get_setting("application/config/version")),world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
