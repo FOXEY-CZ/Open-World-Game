@@ -46,6 +46,9 @@ var fleet: Dictionary = {}
 var active_vehicle_id := "starter"
 const VEHICLE_PRICES := {"sport":180,"trail":240}
 var owned_vehicles := {"starter":true,"sport":false,"trail":false}
+var stolen_vehicles := {"sport":false,"trail":false}
+var wanted_level := 0
+var wanted_remaining := 0.0
 var interaction_message := ""
 var interaction_requested := false
 var player: PlayerScript
@@ -498,7 +501,7 @@ func nearby_pedestrian() -> PedestrianScript:
 	return closest
 
 func can_refuel() -> bool:
-	return player.driving and absf(car.speed)<0.2 and country.is_fuel_bay(car.global_position)
+	return player.driving and bool(owned_vehicles.get(active_vehicle_id,false)) and absf(car.speed)<0.2 and country.is_fuel_bay(car.global_position)
 
 func fuel_quote(amount: float) -> int:
 	if amount!=25.0 and amount!=100.0:
@@ -557,6 +560,7 @@ func purchase_vehicle(id: String) -> bool:
 		return false
 	economy.cash -= int(VEHICLE_PRICES[id])
 	owned_vehicles[id] = true
+	stolen_vehicles[id] = false
 	return true
 
 func change_vehicle_profile(id: String) -> bool:
@@ -629,7 +633,7 @@ func accept_market_delivery(id: String = "meadows") -> bool:
 	return true
 
 func can_transfer_parcel() -> bool:
-	if not economy.delivery_active or player.driving or absf(car.speed)>0.8:
+	if not economy.delivery_active or player.driving or not bool(owned_vehicles.get(active_vehicle_id,false)) or absf(car.speed)>0.8:
 		return false
 	var local := car.to_local(player.global_position)
 	return absf(local.x)<1.55 and local.z>2.2 and local.z<3.8 and absf(local.y)<0.9
@@ -683,6 +687,47 @@ func greet_pedestrian() -> bool:
 	greeting_message = response
 	greeting_remaining = 4.0
 	return true
+
+func nearby_sale_vehicle_id() -> String:
+	if economy.delivery_active or economy.farm_step>0:
+		return ""
+	var candidate := nearby_owned_vehicle()
+	if candidate==null:
+		return ""
+	for key in VEHICLE_PRICES:
+		if fleet[key]==candidate and not owned_vehicles[key]:
+			return str(key)
+	return ""
+
+func open_theft_confirmation() -> bool:
+	if session==null or session.menu_state!="playing":
+		return false
+	var id := nearby_sale_vehicle_id()
+	if id.is_empty():
+		return false
+	session.show_theft_confirmation(id)
+	return true
+
+func take_unowned_vehicle(id: String) -> bool:
+	if session==null or session.menu_state!="confirm_theft" or id.is_empty() or nearby_sale_vehicle_id()!=id:
+		return false
+	stolen_vehicles[id] = true
+	wanted_level = mini(3,wanted_level+1)
+	wanted_remaining = float(wanted_level)*45.0
+	active_vehicle_id = id
+	car = fleet[id]
+	player.set_driving(true)
+	car.set_occupied(true)
+	interaction_message = "Vehicle stolen"
+	return true
+
+func advance_wanted(delta: float) -> void:
+	if wanted_level==0 or (player.driving and bool(stolen_vehicles.get(active_vehicle_id,false))):
+		return
+	wanted_remaining = maxf(0.0,wanted_remaining-maxf(0.0,delta))
+	if wanted_remaining<=0.0:
+		wanted_level = 0
+		interaction_message = "Wanted level cleared"
 
 func nearby_owned_vehicle() -> VehicleScript:
 	if player.driving:
@@ -803,6 +848,7 @@ func _physics_process(_delta: float) -> void:
 	else:
 		save_feedback = maxf(0.0,save_feedback-_delta)
 	economy.advance(_delta)
+	advance_wanted(_delta)
 	apply_supply_bonuses()
 	junction_control.update_traffic(traffic)
 	player.water_depth = 0.0 if player.driving else maxf(maxf(country.pond_depth_at(player.global_position),country.creek_depth_at(player.global_position)),country.pump_depth_at(player.global_position))
@@ -833,7 +879,8 @@ func _physics_process(_delta: float) -> void:
 	if interaction_requested:
 		interaction_requested = false
 		if not open_dealership() and not open_fuel_station() and not deliver_market_package() and not transfer_parcel() and not open_market() and not interact_farm_work() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
-			interact_vehicle()
+			if not open_theft_confirmation():
+				interact_vehicle()
 	if not startup_check:
 		return
 	headless_physics_frames += 1
@@ -882,6 +929,12 @@ func refresh_hud() -> void:
 		hud.text = "ROADS YET UNKNOWN  |  %s  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [str(ProjectSettings.get_setting("application/config/version")),world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		hud.text += " | $%d" % economy.cash
+		if wanted_level>0:
+			hud.text += "\n"+language.label("Wanted")+" "+("★".repeat(wanted_level))+" | "+str(ceili(wanted_remaining))+"s"
+			if player.driving and bool(stolen_vehicles.get(active_vehicle_id,false)):
+				hud.text += " | "+language.label("Leave stolen vehicle to cool down")
+		if player.driving and bool(stolen_vehicles.get(active_vehicle_id,false)):
+			hud.text += "\n"+language.label("Stolen vehicle")
 		if economy.delivery_active:
 			hud.text += "\n"+language.label("Delivery")+": "+language.label(economy.delivery_label())+" | "+delivery_navigation()+" | "+language.label("Parcel in trunk" if economy.parcel_in_trunk else "Parcel carried")
 			if can_transfer_parcel():
@@ -899,6 +952,8 @@ func refresh_hud() -> void:
 				hud.text += "\n"+language.label(owned_label)+": "+nearby_car.profile_label()
 		if can_trade_at_dealership():
 			hud.text += "\n"+language.label("Vehicle dealership" if touch_mode() else "E: vehicle dealership")
+		elif not nearby_sale_vehicle_id().is_empty():
+			hud.text += "\n"+language.label("Take vehicle" if touch_mode() else "E: take vehicle")
 		if can_refuel():
 			hud.text += "\n"+language.label("Vehicle service" if touch_mode() else "E: vehicle service")
 		if economy.farm_step>0:

@@ -61,6 +61,7 @@ func capture(world) -> Dictionary:
 		"car": _capture_car(world.car),
 		"active_vehicle": world.active_vehicle_id,
 		"owned_vehicles": world.owned_vehicles.duplicate(true),
+		"crime": {"stolen":world.stolen_vehicles.duplicate(true),"wanted_level":world.wanted_level,"remaining":world.wanted_remaining},
 		"parked_vehicles": _parked_snapshot(world),
 		"clock": {"day":world.world_clock.day,"hour":world.world_clock.hour},
 		"weather": {"profile":world.weather.target_name,"state":_vec(world.weather.state),"wetness":world.weather.wetness,"snow":world.weather.snow_cover,"remaining":world.weather.remaining,"wind_time":world.weather.wind_time,"random_state":str(world.weather.random.state)}
@@ -133,6 +134,18 @@ func validate(data: Variant, world) -> bool:
 	var active: Variant = data.get("active_vehicle","starter")
 	if not active is String or not world.fleet.has(active):
 		return false
+	var crime: Variant = data.get("crime",{"stolen":{"sport":false,"trail":false},"wanted_level":0,"remaining":0.0})
+	if not crime is Dictionary or not _integer(crime.get("wanted_level"),0,3) or not _number(crime.get("remaining"),0.0,135.0):
+		return false
+	var level := int(crime.wanted_level)
+	var remaining := float(crime.remaining)
+	if (level==0 and remaining!=0.0) or (level>0 and (remaining<=0.0 or remaining>float(level)*45.0)):
+		return false
+	var stolen: Variant = crime.get("stolen")
+	if not stolen is Dictionary or stolen.size()!=2 or not stolen.get("sport") is bool or not stolen.get("trail") is bool:
+		return false
+	if not data.has("owned_vehicles") and (stolen.sport or stolen.trail or level>0):
+		return false
 	if data.has("owned_vehicles"):
 		var ownership: Variant = data.owned_vehicles
 		if not ownership is Dictionary or ownership.size()!=world.fleet.size():
@@ -140,7 +153,14 @@ func validate(data: Variant, world) -> bool:
 		for key in world.fleet:
 			if not ownership.has(key) or not ownership[key] is bool:
 				return false
-		if not ownership.starter or not ownership[active] or not data.has("parked_vehicles"):
+		if not ownership.starter or not data.has("parked_vehicles"):
+			return false
+		for key in stolen:
+			if stolen[key] and ownership[key]:
+				return false
+		if not ownership[active] and not bool(stolen.get(active,false)):
+			return false
+		if data.get("economy",{}).get("parcel_in_trunk",false) and not ownership[active]:
 			return false
 	if data.has("parked_vehicles")!=data.has("active_vehicle"):
 		return false
@@ -360,6 +380,10 @@ func load_world(world) -> bool:
 		world.fleet[key].set_occupied(false)
 	# Grandfather existing fleet saves; pre-fleet saves own only the starter.
 	world.owned_vehicles = data.get("owned_vehicles",{"starter":true,"sport":data.has("parked_vehicles"),"trail":data.has("parked_vehicles")}).duplicate(true)
+	var crime: Dictionary = data.get("crime",{})
+	world.stolen_vehicles = crime.get("stolen",{"sport":false,"trail":false}).duplicate(true)
+	world.wanted_level = int(crime.get("wanted_level",0))
+	world.wanted_remaining = float(crime.get("remaining",0.0))
 	world.active_vehicle_id = str(data.get("active_vehicle","starter"))
 	world.car = world.fleet[world.active_vehicle_id]
 	world.player.set_driving(false)

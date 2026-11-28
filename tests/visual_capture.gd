@@ -1202,6 +1202,28 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("194-pineway-auto-sales.png")):
 		quit(1)
 		return
+	session.resume_game()
+	session.world.economy.cancel_delivery()
+	session.world.economy.cancel_farm()
+	session.world.refresh_parcel_visual()
+	session.world.player.global_position = session.world.fleet.sport.to_global(Vector3(-1.65,0.05,0))
+	session.world.player.velocity = Vector3.ZERO
+	if not session.world.open_theft_confirmation():
+		push_error("Theft capture could not open confirmation")
+		quit(1)
+		return
+	if not await _save_frame(folder.path_join("195-vehicle-theft-confirmation.png")):
+		quit(1)
+		return
+	if not session.confirm_theft("sport"):
+		push_error("Theft capture could not enter stolen car")
+		quit(1)
+		return
+	paused = true
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("196-wanted-driving.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
