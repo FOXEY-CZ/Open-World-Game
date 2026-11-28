@@ -1992,6 +1992,26 @@ func _run() -> void:
 	country._update_ashfall_nightfall(0.0,Vector3(0,0,0),false,0.0,1.0)
 	_check(not country.ashfall_beacon_active and not country.ashfall_night_lights[0].visible and not country.ashfall_night_lights[1].visible, "Ashfall lights are culled outside region")
 	_check(country.ashfall_ambient_audio.stream is AudioStreamWAV and country.ashfall_metal_audio.stream is AudioStreamWAV and is_equal_approx(country.ashfall_metal_audio.stream.get_length(),1.5), "Ashfall original spatial audio sources constructed")
+	var ashfall_archive_near := Vector3(-109.45,4.45,31)
+	country.blackpine_transmission_found = false
+	_check(not country.read_ashfall_archive(ashfall_archive_near,true), "Ashfall archive requires Blackpine clue")
+	country.blackpine_transmission_found = true
+	_check(not country.read_ashfall_archive(ashfall_archive_near,false) and not country.read_ashfall_archive(Vector3(-115,4.45,31),true), "Ashfall archive requires nearby pedestrian")
+	session_world.world_clock.set_hour(12.0)
+	_check(country.read_ashfall_archive(ashfall_archive_near,true) and country.journal_entries().has(country.ASHFALL_ARCHIVE_TEXT) and country.ashfall_archive_indicator.albedo_color==Color("#82d3ad"), "Ashfall archive reveals eighteenth clue without night wait")
+	var ashfall_archive_save: Dictionary = slot.capture(session_world)
+	_check(ashfall_archive_save.exploration.ashfall_archive_found and slot.validate(ashfall_archive_save,session_world), "Ashfall archive progress captured")
+	ashfall_archive_save.exploration.blackpine_transmission_found = false
+	_check(not slot.validate(ashfall_archive_save,session_world), "Ashfall save requires Blackpine clue")
+	ashfall_archive_save.exploration.blackpine_transmission_found = true
+	ashfall_archive_save.exploration.erase("ashfall_archive_found")
+	_check(slot.validate(ashfall_archive_save,session_world), "Older saves without Ashfall archive remain valid")
+	touch_player.global_position = ashfall_archive_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var ashfall_archive_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	_check(ashfall_archive_saved and slot.load_world(session_world) and country.ashfall_archive_found and country.ashfall_archive_remaining==0.0 and country.ashfall_archive_indicator.albedo_color==Color("#82d3ad"), "Ashfall archive restores silently")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

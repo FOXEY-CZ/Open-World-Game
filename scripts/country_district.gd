@@ -175,6 +175,11 @@ const ASHFALL_SITE := Rect2(-140,0,60,80)
 const ASHFALL_YARD := Rect2(-120,10,38,56)
 const ASHFALL_DEPOT_SITE := Rect2(-118,20,12,22)
 const ASHFALL_LEVEL := 4.4
+const ASHFALL_ARCHIVE := Vector3(-108.05,5.48,31)
+const ASHFALL_ARCHIVE_TEXT := "Ashfall freight archive: The cargo was never unloaded here. The original manifest identifies a sealed transfer tunnel at Cinder Junction. The midnight signal marks a route, not a train."
+var ashfall_archive_found := false
+var ashfall_archive_remaining := 0.0
+var ashfall_archive_indicator: StandardMaterial3D
 var ashfall_seen := false
 var ashfall_track_count := 0
 var ashfall_sleeper_count := 0
@@ -372,6 +377,7 @@ func build(game_world) -> void:
 	_build_ashfall()
 	_build_ashfall_industrial_details()
 	_build_ashfall_nightfall()
+	_build_ashfall_archive()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -679,6 +685,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	north_station_remaining = maxf(0.0,north_station_remaining-delta)
 	greywater_signal_remaining = maxf(0.0,greywater_signal_remaining-delta)
 	blackpine_transmission_remaining = maxf(0.0,blackpine_transmission_remaining-delta)
+	ashfall_archive_remaining = maxf(0.0,ashfall_archive_remaining-delta)
 	_update_west_wind(point,on_foot)
 	_update_valley_bird(delta,point,on_foot)
 	_update_blackpine_audio(delta,point,on_foot)
@@ -750,7 +757,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -790,6 +797,9 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	greywater_signal_found = greywater_signal_read
 	blackpine_seen = blackpine_discovered
 	ashfall_seen = ashfall_discovered
+	ashfall_archive_found = ashfall_archive_read
+	ashfall_archive_remaining = 0.0
+	_update_ashfall_archive_indicator()
 	blackpine_transmission_found = blackpine_transmission_read
 	blackpine_transmission_remaining = 0.0
 	if is_instance_valid(blackpine_receiver_audio):
@@ -4043,6 +4053,42 @@ func _update_ashfall_nightfall(delta: float,point: Vector3,on_foot: bool,dayligh
 		ashfall_metal_audio.play()
 		ashfall_metal_timer = 19.0
 
+func _build_ashfall_archive() -> void:
+	var y := ASHFALL_LEVEL
+	# Recessed document drawer in a stationary freight records cabinet.
+	var cabinet := _box(Vector3(-107.5,y+0.93,31),Vector3(1.0,1.86,1.8),"#676d70",true)
+	cabinet.name = "AshfallFreightArchive"
+	for h in [0.35,0.73,1.15,1.55]:
+		_box(Vector3(-108.02,y+h,31),Vector3(0.045,0.30,1.58),"#85877b")
+		_box(Vector3(-108.06,y+h,31),Vector3(0.05,0.07,0.34),"#343b3c")
+	# The marked drawer changes state when its manifest is read.
+	var tag := _box(Vector3(-108.06,y+1.08,31.48),Vector3(0.035,0.14,0.26),"#b36d39")
+	ashfall_archive_indicator = StandardMaterial3D.new()
+	ashfall_archive_indicator.emission_enabled = true
+	tag.material_override = ashfall_archive_indicator
+	_update_ashfall_archive_indicator()
+	_box(Vector3(-107.55,y+1.90,30.7),Vector3(0.55,0.07,0.75),"#87715a")
+	_box(Vector3(-107.55,y+1.95,30.7),Vector3(0.43,0.025,0.62),"#c9c1a7")
+	_sign_text("FREIGHT RECORDS",Vector3(-108.05,y+1.72,31),-PI*0.5,0.0035)
+
+func _update_ashfall_archive_indicator() -> void:
+	if is_instance_valid(ashfall_archive_indicator):
+		var color := Color("#82d3ad") if ashfall_archive_found else Color("#b36d39")
+		ashfall_archive_indicator.albedo_color = color
+		ashfall_archive_indicator.emission = color
+		ashfall_archive_indicator.emission_energy_multiplier = 0.30
+
+func can_read_ashfall_archive(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and blackpine_transmission_found and ASHFALL_DEPOT_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-ASHFALL_LEVEL)<0.6 and point.distance_to(ASHFALL_ARCHIVE)<2.0
+
+func read_ashfall_archive(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_ashfall_archive(point,on_foot):
+		return false
+	ashfall_archive_found = true
+	ashfall_archive_remaining = 15.0
+	_update_ashfall_archive_indicator()
+	return true
+
 func _ashfall_wagon(x: float,z: float,color: String) -> void:
 	var y := ASHFALL_LEVEL
 	var base := _box(Vector3(x,y+0.65,z),Vector3(2.7,0.65,11.0),"#454b4d",true)
@@ -4952,6 +4998,8 @@ func journal_entries() -> Array[String]:
 		entries.append(GREYWATER_SIGNAL_TEXT)
 	if blackpine_transmission_found:
 		entries.append(BLACKPINE_TRANSMISSION_TEXT)
+	if ashfall_archive_found:
+		entries.append(ASHFALL_ARCHIVE_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:

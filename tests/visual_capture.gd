@@ -974,8 +974,8 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("154-forwarding-signal-console.png")):
 		quit(1)
 		return
-	world.country.west_archive_found = true
-	if not world.country.inspect_north_station(Vector3(-106.3,3.25,258.1),true):
+	session.world.country.west_archive_found = true
+	if not session.world.country.inspect_north_station(Vector3(-106.3,3.25,258.1),true):
 		push_error("Forwarding station capture interaction failed")
 		quit(1)
 		return
@@ -1023,11 +1023,11 @@ func _capture() -> void:
 		quit(1)
 		return
 	quality_camera.global_position = Vector3(-104,4.9,230.5)
-	quality_camera.look_at(world.country.GREYWATER_CONSOLE)
+	quality_camera.look_at(session.world.country.GREYWATER_CONSOLE)
 	if not await _save_frame(folder.path_join("164-greywater-signal-console.png")):
 		quit(1)
 		return
-	if not world.country.inspect_greywater(Vector3(-102.15,2.85,230),true):
+	if not session.world.country.inspect_greywater(Vector3(-102.15,2.85,230),true):
 		push_error("Greywater signal capture interaction failed")
 		quit(1)
 		return
@@ -1075,11 +1075,11 @@ func _capture() -> void:
 		quit(1)
 		return
 	quality_camera.global_position = Vector3(-102.4,6.0,109.3)
-	quality_camera.look_at(world.country.BLACKPINE_RECEIVER)
+	quality_camera.look_at(session.world.country.BLACKPINE_RECEIVER)
 	if not await _save_frame(folder.path_join("174-blackpine-receiver.png")):
 		quit(1)
 		return
-	if not world.country.inspect_blackpine(Vector3(-101.1,4.25,109),true):
+	if not session.world.country.inspect_blackpine(Vector3(-101.1,4.25,109),true):
 		push_error("Blackpine transmission capture interaction failed")
 		quit(1)
 		return
@@ -1116,17 +1116,31 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("181-ashfall-rail-signals.png")):
 		quit(1)
 		return
-	world.world_clock.set_hour(1.0)
+	session.world.world_clock.set_hour(1.0)
 	quality_camera.global_position = Vector3(-126,8.0,40)
 	quality_camera.look_at(Vector3(-114,5.5,34))
-	world.country._update_ashfall_nightfall(0.0,quality_camera.global_position,false,0.0,1.0)
+	session.world.country._update_ashfall_nightfall(0.0,quality_camera.global_position,false,0.0,1.0)
 	if not await _save_frame(folder.path_join("182-ashfall-night-depot.png")):
 		quit(1)
 		return
 	quality_camera.global_position = Vector3(-95,8.0,61)
 	quality_camera.look_at(Vector3(-88,7.5,61))
-	world.country._update_ashfall_nightfall(0.0,quality_camera.global_position,false,0.0,1.0)
+	session.world.country._update_ashfall_nightfall(0.0,quality_camera.global_position,false,0.0,1.0)
 	if not await _save_frame(folder.path_join("183-ashfall-midnight-beacon.png")):
+		quit(1)
+		return
+	session.world.world_clock.set_hour(12.0)
+	session.world.country._update_ashfall_nightfall(0.0,Vector3(-112,4.45,31),false,1.0,12.0)
+	quality_camera.global_position = Vector3(-111.2,6.1,31.5)
+	quality_camera.look_at(session.world.country.ASHFALL_ARCHIVE)
+	if not await _save_frame(folder.path_join("184-ashfall-hidden-archive.png")):
+		quit(1)
+		return
+	if not session.world.country.read_ashfall_archive(Vector3(-109.45,4.45,31),true):
+		push_error("Ashfall archive capture interaction failed")
+		quit(1)
+		return
+	if not await _save_frame(folder.path_join("185-ashfall-manifest.png")):
 		quit(1)
 		return
 	paused = false

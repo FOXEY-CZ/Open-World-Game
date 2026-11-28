@@ -24,7 +24,7 @@ concurrency:
 jobs:
   export:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
       GODOT_VERSION: "4.3"
       GODOT: /tmp/godot/Godot_v4.3-stable_linux.x86_64
@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          timeout 600s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --script res://tests/visual_capture.gd 2>&1 | tee /tmp/capture.log
+          timeout 900s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --script res://tests/visual_capture.gd 2>&1 | tee /tmp/capture.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/capture.log; then exit 1; fi
           test -s visual-capture/01-third-person.png
           test -s visual-capture/02-first-person.png
@@ -249,6 +249,8 @@ jobs:
           test -s visual-capture/181-ashfall-rail-signals.png
           test -s visual-capture/182-ashfall-night-depot.png
           test -s visual-capture/183-ashfall-midnight-beacon.png
+          test -s visual-capture/184-ashfall-hidden-archive.png
+          test -s visual-capture/185-ashfall-manifest.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

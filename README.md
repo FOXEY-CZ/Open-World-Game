@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.88 (development branch)
+## Prototype 0.0.89 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -199,3 +199,6 @@ Three weathered static freight containers, raised loading platform with sloped a
 
 ### Ashfall Nightfall (0.0.88)
 Two local shadow-free night lamps, original synthesized wind and metal creaks, and a steady mysterious beacon active only between 00:00 and 03:00 in darkness after Blackpine transmission. No new clue, railway simulation or save schema change. Verification pending.
+
+### Ashfall Hidden Archive (0.0.89)
+Freight records cabinet, localized eighteenth clue pointing toward Cinder Junction, saved archive progress. Corrected stale freed-world references in late visual captures. No mandatory midnight wait. Verification pending.
