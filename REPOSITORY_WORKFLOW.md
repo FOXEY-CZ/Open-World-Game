@@ -12,3 +12,6 @@ The repository is private. **develop** is the canonical active development branc
 
 ## Current state
 Before cleanup: 140 branches, 73 open pull requests; current main 0981cd5af6dff8879b08f429799eee6b64c3be03 is in the candidate ancestry. Latest 0.4.8 Android run 46140385794 and Windows run 46140385858 failed without runner assignment or steps. Last successful APK 0.3.5 artifact 15260422592. No billing, visibility, default branch or production signing changes. No new binary until a build succeeds.
+
+## Consolidation result
+67 exact-ancestor PRs closed after ancestry verification; all original branches preserved. Seven PRs remain open: #138 (rolling integration) and six divergent heads #129, #101, #48, #47, #29, #28 (do not merge automatically). Android admission diagnostic run [46143659443](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46143659443), job 140974901130, failed on ubuntu-24.04 with no runner name and no steps; logs returned 404 BlobNotFound. Explicit runner label did not fix the upstream admission issue. Inspect run annotation and billing/usage in the owner UI before dispatching again. No spending changes. The default branch remains main; active source is develop.

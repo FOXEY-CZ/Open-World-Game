@@ -23,6 +23,7 @@ Date: 2026-11-28. Private development candidate; not a public release.
 | Android and Windows 0.4.6 | Failed (46139887836 / 46139887860) |
 | Android and Windows 0.4.7 | Failed before any job steps (46140129716 / 46140129822) |
 | Android and Windows 0.4.8 | Failed before any job steps (46140385794 / 46140385858) |
+| develop Android admission attempt | Failed before any job steps (46143659443, ubuntu-24.04) |
 | develop exact head import, smoke, export, launch and full reference capture | Pending |
 | Real desktop rendering/input/performance | Pending |
 | Real Android installation, touch, resume and performance | Pending |
