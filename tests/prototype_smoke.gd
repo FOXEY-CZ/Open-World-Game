@@ -1932,6 +1932,28 @@ func _run() -> void:
 	var research_car_bad: Dictionary = slot.capture(session_world)
 	research_car_bad.car.position = [-104.0,0.02,107.0]
 	_check(not slot._safe_positions(research_car_bad,session_world), "Research station rejects vehicle save")
+	_check(country.research_equipment_count==3 and is_instance_valid(country.research_display_material), "Research equipment and status display constructed")
+	var research_console_near := Vector3(-102.8,-1.45,107)
+	country.dam_access_found = false
+	_check(not country.start_research_analysis(research_console_near,true), "Research analysis requires chamber archive")
+	country.dam_access_found = true
+	_check(not country.start_research_analysis(research_console_near,false) and country.start_research_analysis(research_console_near,true) and not country.start_research_analysis(research_console_near,true), "Research analysis starts only on foot and once at a time")
+	country.advance_research_analysis(1.0,Vector3(-104,-1.45,110.5),true)
+	_check(country.research_analysis_time==0.0 and not country.research_analysis_done, "Leaving console cancels incomplete analysis")
+	_check(country.start_research_analysis(research_console_near,true), "Canceled research analysis can restart")
+	country.advance_research_analysis(2.0,research_console_near,true)
+	_check(country.research_analysis_time>0.0 and not country.research_analysis_done, "Research analysis waits for timer")
+	country.advance_research_analysis(3.0,research_console_near,true)
+	_check(country.research_analysis_done and country.journal_entries().has(country.RESEARCH_RECORD_TEXT) and not country.start_research_analysis(research_console_near,true), "Research analysis adds eighteenth clue once")
+	touch_player.global_position = research_console_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var research_analysis_saved: bool = slot.save_world(session_world)
+	var research_analysis_invalid: Dictionary = slot.capture(session_world)
+	research_analysis_invalid.exploration.dam_access_found = false
+	_check(not slot.validate(research_analysis_invalid,session_world), "Save rejects analysis without chamber archive")
+	country.restore_exploration(false,false)
+	_check(research_analysis_saved and slot.load_world(session_world) and country.research_analysis_done and country.research_analysis_time==0.0 and country.research_record_remaining==0.0, "Completed research analysis restores without replay")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
