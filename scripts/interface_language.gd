@@ -2,6 +2,10 @@ extends RefCounted
 ## English source strings are stable presentation keys; simulation state is language-independent.
 const DEFAULT_PATH := "user://interface.cfg"
 const CZECH := {
+	"Select a location on the map to set a destination.": "Vyber místo na mapě pro nastavení cíle.",
+	"Clear destination": "Zrušit cíl",
+	"Destination: %d m": "Cíl: %d m",
+	"Destination reached": "Cíl dosažen",
 	"Map": "Mapa",
 	"Roads and discovered locations. Green arrow: your position.": "Cesty a objevená místa. Zelená šipka: tvoje poloha.",
 	"Alpha candidate": "Kandidát alfa",

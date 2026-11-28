@@ -141,6 +141,7 @@ func _build_menu() -> void:
 	overview_map.name = "WorldMap"
 	overview_map.configure(world,true)
 	content.add_child(overview_map)
+	overview_map.target_changed.connect(_refresh_map_description)
 	overview_map.hide()
 	buttons = VBoxContainer.new()
 	buttons.add_theme_constant_override("separation",8)
@@ -221,6 +222,7 @@ func show_title(note: String = "") -> void:
 
 func start_new() -> void:
 	# Do not delete or overwrite old data on starting a new session.
+	world.clear_waypoint()
 	save_authorized = not has_save()
 	autosave_elapsed = 0.0
 	resume_game()
@@ -289,10 +291,20 @@ func _show_pause(note: String = "") -> void:
 
 func show_map(from: String = "pause") -> void:
 	map_return = from
-	_set_menu("map","Map","Roads and discovered locations. Green arrow: your position.")
+	_set_menu("map","Map","Select a location on the map to set a destination.")
 	overview_map.show()
+	_refresh_map_description()
 	overview_map.queue_redraw()
+	_button("Clear destination",func():
+		world.clear_waypoint()
+		_refresh_map_description()
+		overview_map.queue_redraw())
 	_button("Back",_leave_map)
+
+func _refresh_map_description() -> void:
+	detail.text = language.label("Select a location on the map to set a destination.")
+	if world.waypoint_active:
+		detail.text += "\n"+(language.label("Destination: %d m") % roundi(world.waypoint_distance()))
 
 func _leave_map() -> void:
 	if map_return=="playing":
@@ -379,6 +391,7 @@ func _physics_process(delta: float) -> void:
 		if load_frames<=0:
 			pending_load = false
 			if world.local_save.load_world(world):
+				world.clear_waypoint()
 				save_authorized = true
 				autosave_elapsed = 0.0
 				resume_game()

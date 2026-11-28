@@ -323,8 +323,10 @@ jobs:
           test -s visual-capture/255-hud-driving.png
           test -s visual-capture/256-local-minimap.png
           test -s visual-capture/257-world-map.png
+          test -s visual-capture/258-map-destination.png
+          test -s visual-capture/259-minimap-destination.png
           grep -Fx "RYU_CAPTURE_COMPLETE" /tmp/capture.log
-          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 257
+          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 259
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

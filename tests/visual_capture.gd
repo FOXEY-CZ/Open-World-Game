@@ -1585,6 +1585,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("257-world-map.png")):
 		quit(1)
 		return
+	session.world.set_waypoint(Vector2(0,120))
+	session._refresh_map_description()
+	session.overview_map.queue_redraw()
+	if not await _save_frame(folder.path_join("258-map-destination.png")):
+		quit(1)
+		return
+	session.resume_game()
+	paused = true
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("259-minimap-destination.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

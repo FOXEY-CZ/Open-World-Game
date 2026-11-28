@@ -1074,6 +1074,18 @@ func _run() -> void:
 	session_world.country.ranger_discovered = false
 	var map_player_pos: Vector3 = session_world.player.global_position
 	_check(session_world.minimap.player_point().is_equal_approx(Vector2(map_player_pos.x,map_player_pos.z)), "Minimap tracks actual player coordinates")
+	await process_frame
+	await process_frame
+	var target_point := Vector2(0,120)
+	var target_pixel: Vector2 = session.overview_map.map_point(target_point)
+	_check(session.overview_map.world_point(target_pixel).is_equal_approx(target_point), "Map projection round trips world coordinates")
+	_check(session.overview_map.select_target(target_pixel) and session_world.waypoint_active and session_world.waypoint_position.is_equal_approx(target_point), "Map selection sets shared waypoint")
+	_check(not session_world.set_waypoint(Vector2(50,-180)) and session_world.waypoint_position.is_equal_approx(target_point), "Waypoint rejects blank area without replacing valid target")
+	_check(absf(session_world.waypoint_distance()-Vector2(map_player_pos.x,map_player_pos.z).distance_to(target_point))<0.01, "Waypoint distance uses actual horizontal position")
+	var map_edge: Vector2 = session_world.minimap.waypoint_screen_point()
+	_check(Rect2(Vector2.ZERO,session_world.minimap.size).has_point(map_edge), "Offscreen waypoint stays inside minimap")
+	session_world.clear_waypoint()
+	_check(not session_world.waypoint_active and is_zero_approx(session_world.waypoint_distance()), "Clearing destination removes guidance")
 	session._go_back()
 	_check(session.menu_state=="playing" and not paused, "Map back returns to original gameplay")
 	_check(slot.save_world(session_world), "Session creates an isolated save")

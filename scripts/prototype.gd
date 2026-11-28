@@ -53,6 +53,8 @@ var player: PlayerScript
 var hud: Label
 const WorldMapScript = preload("res://scripts/world_map.gd")
 var minimap: WorldMapScript
+var waypoint_active := false
+var waypoint_position := Vector2.ZERO
 var speed_panel: PanelContainer
 var speed_value: Label
 var speed_meter: ProgressBar
@@ -728,6 +730,23 @@ func _build_speed_panel() -> void:
 	content.add_child(speed_signals)
 	speed_panel.hide()
 
+func set_waypoint(point: Vector2) -> bool:
+	if not point.is_finite():
+		return false
+	# Reject the blank northeastern portion of the L-shaped playable world.
+	if not Rect2(-80,-49,160,449).has_point(point) and not Rect2(-140,-240,60,640).has_point(point):
+		return false
+	waypoint_position = point
+	waypoint_active = true
+	return true
+
+func clear_waypoint() -> void:
+	waypoint_active = false
+	waypoint_position = Vector2.ZERO
+
+func waypoint_distance() -> float:
+	return minimap.player_point().distance_to(waypoint_position) if waypoint_active else 0.0
+
 func refresh_minimap() -> void:
 	var view := get_viewport().get_visible_rect().size
 	minimap.visible = view.x>=720.0 and view.y>=500.0
@@ -1002,6 +1021,10 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label(country.RANGER_NOTE_TEXT)
 		if country.discovery_remaining>0.0:
 			hud.text += "\n"+language.label("Location discovered")+": "+language.label(country.discovery_name)
+		if waypoint_active:
+			var distance := waypoint_distance()
+			var destination_text := language.label("Destination reached") if distance<=3.0 else language.label("Destination: %d m") % roundi(distance)
+			hud.text += "\n"+destination_text
 		hud.size = Vector2(hud_width,0.0)
 
 func _unhandled_input(event: InputEvent) -> void:

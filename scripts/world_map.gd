@@ -1,6 +1,8 @@
 extends Control
 ## North-up schematic using authored road regions and rural road centerlines.
 const WORLD_BOUNDS := Rect2(-145,-245,230,650)
+signal target_changed
+const TARGET_COLOR := Color("#efbd6b")
 const MAP_COLOR := Color("#172a31")
 const ROAD_COLOR := Color("#829c9a")
 const TRAIL_COLOR := Color("#a49b7d")
@@ -13,7 +15,7 @@ var markers: Array[Dictionary] = []
 func configure(game_world, full_map: bool) -> void:
 	world = game_world
 	overview = full_map
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP if overview else Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
 	custom_minimum_size = Vector2(380,420) if overview else Vector2(160,136)
 	for region in world.road_network.asphalt_regions:
@@ -76,6 +78,39 @@ func map_point(point: Vector2) -> Vector2:
 	var center := WORLD_BOUNDS.get_center() if overview else player_point()
 	return size*0.5+(point-center)*map_scale()
 
+func world_point(screen_point: Vector2) -> Vector2:
+	var center := WORLD_BOUNDS.get_center() if overview else player_point()
+	return center+(screen_point-size*0.5)/maxf(map_scale(),0.001)
+
+func select_target(screen_point: Vector2) -> bool:
+	if not overview or not Rect2(Vector2.ZERO,size).has_point(screen_point):
+		return false
+	if not world.set_waypoint(world_point(screen_point)):
+		return false
+	queue_redraw()
+	target_changed.emit()
+	return true
+
+func _gui_input(event: InputEvent) -> void:
+	if not overview:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+		if select_target(event.position):
+			accept_event()
+	elif event is InputEventScreenTouch and event.pressed:
+		if select_target(event.position):
+			accept_event()
+
+func waypoint_screen_point() -> Vector2:
+	var destination := map_point(world.waypoint_position)
+	if overview:
+		return destination
+	var center := size*0.5
+	var offset := destination-center
+	var extent := size*0.5-Vector2(12,12)
+	var scale_factor := maxf(absf(offset.x)/maxf(extent.x,1.0),absf(offset.y)/maxf(extent.y,1.0))
+	return center+offset/maxf(scale_factor,1.0)
+
 func _draw() -> void:
 	if not is_instance_valid(world) or size.x<30.0 or size.y<30.0:
 		return
@@ -100,6 +135,11 @@ func _draw() -> void:
 		if overview:
 			draw_string(font,at+Vector2(7,3),world.language.label(marker.name),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#e8dec9"))
 	var at := map_point(player_point())
+	if world.waypoint_active:
+		var target := waypoint_screen_point()
+		draw_dashed_line(at,target,TARGET_COLOR,1.5,5.0)
+		var diamond := PackedVector2Array([target+Vector2(0,-6),target+Vector2(6,0),target+Vector2(0,6),target+Vector2(-6,0)])
+		draw_colored_polygon(diamond,TARGET_COLOR)
 	var forward := player_heading()
 	var side := Vector2(-forward.y,forward.x)
 	draw_colored_polygon(PackedVector2Array([at+forward*9.0,at-forward*6.0+side*5.0,at-forward*6.0-side*5.0]),Color("#81dfc7"))
