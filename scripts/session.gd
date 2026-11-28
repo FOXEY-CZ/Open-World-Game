@@ -329,6 +329,10 @@ func show_inventory(note: String = "") -> void:
 func work_overview_text() -> String:
 	var economy = world.economy
 	var lines: Array[String] = ["%s: %d" % [language.label("Completed deliveries"),economy.deliveries_completed],"%s: %d" % [language.label("Completed farm shifts"),economy.farm_shifts],"%s: $%d" % [language.label("Wallet"),economy.cash],""]
+	lines.insert(3,"%s: $%d" % [language.label("Recorded delivery earnings"),economy.recorded_delivery_earnings])
+	lines.insert(4,"%s: $%d" % [language.label("Farm earnings"),economy.farm_shifts*economy.FARM_REWARD])
+	if economy.recorded_delivery_count<economy.deliveries_completed:
+		lines.insert(5,"%s: %d / %d" % [language.label("Deliveries with recorded earnings"),economy.recorded_delivery_count,economy.deliveries_completed])
 	if economy.delivery_active:
 		lines.append("%s: %s" % [language.label("Delivery"),language.label(economy.delivery_label())])
 		lines.append("%s: $%d" % [language.label("Expected reward"),economy.delivery_reward()])
