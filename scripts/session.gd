@@ -222,6 +222,7 @@ func _set_menu(state: String, title: String, description: String) -> void:
 	menu_scroll.scroll_vertical = 0
 	menu_shade.color = Color(0.035,0.055,0.075,0.38 if state=="title" else 0.76)
 	world.hud_layer.hide()
+	world.player_statistics.reset_sample()
 	if world.touch_mode():
 		world.touch_controls.reset()
 	get_tree().paused = true
@@ -306,8 +307,25 @@ func _show_pause(note: String = "") -> void:
 		_show_pause())
 	_button("Journal",func(): show_journal(-1))
 	_button("Map",func(): show_map("pause"))
+	_button("Statistics",show_statistics)
 	_button("Settings",func(): show_settings("pause"))
 	_button("Return to title",confirm_title)
+
+func show_statistics() -> void:
+	var stats = world.player_statistics
+	var lines: Array[String] = [
+		language.label("Play time: %s") % stats.time_text(),
+		language.label("On foot: %.2f km") % (stats.walking_metres/1000.0),
+		language.label("Driving: %.2f km") % (stats.driving_metres/1000.0),
+		language.label("Total distance: %.2f km") % ((stats.walking_metres+stats.driving_metres)/1000.0),
+		"",
+		language.label("Explored: %.1f%% (%d / %d)") % [world.map_exploration.percent(),world.map_exploration.visited.size(),world.map_exploration.TOTAL],
+		language.label("Discovered locations: %d / %d") % [overview_map.discovered_markers().size(),overview_map.markers.size()],
+		language.label("Story clues: %d / %d") % [world.country.journal_entries().size(),21]
+	]
+	_set_menu("statistics","Statistics","")
+	detail.text = "\n".join(lines)
+	_button("Back",_show_pause)
 
 func show_map(from: String = "pause") -> void:
 	map_return = from
@@ -385,7 +403,7 @@ func _go_back() -> void:
 		show_settings(settings_return)
 	elif menu_state=="settings":
 		_leave_settings()
-	elif menu_state in ["confirm_save","confirm_title","journal"]:
+	elif menu_state in ["confirm_save","confirm_title","journal","statistics"]:
 		_show_pause()
 
 func _input(event: InputEvent) -> void:

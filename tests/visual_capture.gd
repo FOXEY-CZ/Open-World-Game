@@ -1656,6 +1656,11 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("269-map-exploration-detail.png")):
 		quit(1)
 		return
+	session.world.player_statistics.restore({"active_seconds":5420.0,"walking_metres":1650.0,"driving_metres":4380.0})
+	session.show_statistics()
+	if not await _save_frame(folder.path_join("270-player-statistics.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

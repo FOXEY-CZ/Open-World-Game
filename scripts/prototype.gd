@@ -57,6 +57,8 @@ var road_navigation := RoadNavigationScript.new()
 var navigation_refresh := 0.0
 const MapExplorationScript = preload("res://scripts/map_exploration.gd")
 var map_exploration := MapExplorationScript.new()
+const PlayerStatisticsScript = preload("res://scripts/player_statistics.gd")
+var player_statistics := PlayerStatisticsScript.new()
 var minimap: WorldMapScript
 var residential_footprints: Array[Rect2] = []
 var waypoint_active := false
@@ -849,6 +851,10 @@ func _physics_process(_delta: float) -> void:
 		save_feedback = 5.0
 	else:
 		save_feedback = maxf(0.0,save_feedback-_delta)
+	if session==null or session.menu_state=="playing":
+		player_statistics.advance(_delta,minimap.player_point(),player.driving)
+	else:
+		player_statistics.reset_sample()
 	navigation_refresh += _delta
 	if navigation_refresh>=0.5:
 		navigation_refresh = 0.0
