@@ -175,7 +175,7 @@ func greet(from_position: Vector3) -> String:
 	return "%s: Hey, good to see you! / Ahoj, rád tě vidím!" % display_name
 
 func conversation_topic(hour: float,raining: bool) -> String:
-	match posmod(greeting_count-2,3):
+	match posmod(greeting_count-2,4):
 		0:
 			match occupation:
 				"Mechanic","Workshop mechanic": return "A little maintenance goes a long way."
@@ -188,12 +188,24 @@ func conversation_topic(hour: float,raining: bool) -> String:
 				_: return "It is nice to see new faces around here."
 		1:
 			return "Looks like a wet day. Take care on the roads." if raining else "Good weather to spend some time outside."
-		_:
+		2:
 			if hour<11.0 and hour>=5.0:
 				return "Good morning. The town is waking up."
 			if hour>=18.0 or hour<5.0:
 				return "It gets quiet around here after dark."
 			return "Hope your day is going well."
+		_:
+			return local_tip()
+
+func local_tip() -> String:
+	match occupation:
+		"Mechanic","Workshop mechanic","Technician": return "Pineway Workshop can upgrade your car."
+		"Courier","Postal worker","Shopkeeper": return "Cedar Glen Market offers delivery jobs."
+		"Service clerk": return "Stop in a fuel bay at Pineway Service to refuel."
+		"Gardener": return "Alder Farm offers paid inspection shifts."
+		"Jogger": return "Pineway Rest Area has a litter cleanup job."
+		"Student","Resident": return "You can choose taxi trips in the work overview."
+		_: return "Cedar Glen Market offers delivery jobs."
 
 func update_daily_routine(hour: float) -> void:
 	if (not rural_resident and not has_daily_schedule) or stationary_clerk:
