@@ -842,7 +842,8 @@ func _physics_process(_delta: float) -> void:
 	if save_request!=0:
 		if save_request==1:
 			if session==null or session.can_save():
-				local_save.save_world(self)
+				if local_save.save_world(self) and session!=null:
+					session.autosave_elapsed = 0.0
 			else:
 				local_save.message = "Existing save protected; confirm replacement in menu"
 		else:
@@ -1100,7 +1101,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_F5,KEY_F9]:
-		save_request = 1 if event.physical_keycode==KEY_F5 else 2
+		if event.physical_keycode==KEY_F9 and session!=null:
+			session.request_load_from_game()
+		else:
+			save_request = 1 if event.physical_keycode==KEY_F5 else 2
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_L and not player.driving:

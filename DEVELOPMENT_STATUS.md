@@ -1065,3 +1065,7 @@ Read this file and relevant source files before each development change. Update 
 
 - Public hosted runner recovered: Android 0.4.8 run 46145001774, artifact 15263307066, source 8ade7c23853ba18790fcd14b47a77dea35b582f5. APK 24744835 bytes, SHA256 d3605030dda42e54606df847dacec0f407af3ed4357aa4bcecc27899f3844a8a matches downloaded artifact. CI signature, manifest and ABI passed. Delivered APK for manual device test; signing per run can require uninstall. No actual device launch or Windows smoke claimed.
 - 0.4.9: touch UI redraw on changed visual state, context eligibility at 10 Hz, immediate input presentation updates and forced refresh for mode/reset/language. Four new direct assertions (888 total), 270 captures unchanged. Version/code 409. Actual performance and new build pending.
+
+## 0.5.0 — Alpha Polish: save/load UX (2026-11-28)
+
+- In-game load confirmation for menu and F9, cancel/back preserves live world, title Continue remains direct. Missing file reports feedback in current context. Confirmed load clears pending quick-save, successful Continue displays recovery/load feedback, successful manual quick-save resets autosave interval. Czech confirmation localized. Seven new direct assertions (895), 270 captures unchanged. Version/code 500. 0.4.9 Android run 46145475220 was success at inspection. Exact 0.5.0 Godot smoke, export and device tests pending; no claim of release readiness.

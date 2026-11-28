@@ -249,10 +249,33 @@ func start_new() -> void:
 	autosave_elapsed = 0.0
 	resume_game()
 
+# Title Continue has no current world to discard. In-game loads require confirmation.
+func request_load_from_game() -> void:
+	if mobile_suspended or menu_state not in ["playing","pause"]:
+		return
+	if not has_save():
+		if menu_state=="playing":
+			world.local_save.message = "No saved world found."
+			world.save_feedback = 5.0
+			world.refresh_hud()
+		else:
+			_show_pause("No saved world found.")
+		return
+	if menu_state=="playing":
+		pause_game()
+	_set_menu("confirm_load","Load saved world?","Unsaved changes will be lost. Load the last saved world?")
+	_button("Load saved world",request_continue)
+	_button("Cancel",_show_pause)
+
 func request_continue() -> void:
 	if not has_save():
-		show_title("No saved world found.")
+		if menu_state=="title":
+			show_title("No saved world found.")
+		else:
+			_show_pause("No saved world found.")
 		return
+	# A pending quick-save must not write over the selected snapshot during load.
+	world.save_request = 0
 	pending_load = true
 	load_frames = 3
 	_show_loading()
@@ -309,7 +332,7 @@ func _show_pause(note: String = "") -> void:
 	_set_menu("pause","Paused",note if not note.is_empty() else text)
 	_button("Resume",resume_game)
 	_button("Save world",request_manual_save)
-	_button("Load saved world",request_continue,not has_save())
+	_button("Load saved world",request_load_from_game,not has_save())
 	_button("Autosave: "+("On" if autosave_enabled else "Off"),func():
 		autosave_enabled = not autosave_enabled
 		_show_pause())
@@ -411,7 +434,7 @@ func _go_back() -> void:
 		show_settings(settings_return)
 	elif menu_state=="settings":
 		_leave_settings()
-	elif menu_state in ["confirm_save","confirm_title","journal","statistics"]:
+	elif menu_state in ["confirm_save","confirm_load","confirm_title","journal","statistics"]:
 		_show_pause()
 
 func _input(event: InputEvent) -> void:
@@ -466,6 +489,7 @@ func _physics_process(delta: float) -> void:
 			if world.local_save.load_world(world):
 				save_authorized = true
 				autosave_elapsed = 0.0
+				world.save_feedback = 5.0
 				resume_game()
 			else:
 				_show_pause(world.local_save.message)

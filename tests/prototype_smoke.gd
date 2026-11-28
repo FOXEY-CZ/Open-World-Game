@@ -1276,15 +1276,33 @@ func _run() -> void:
 	session.request_manual_save()
 	_check(paused and session.menu_state=="confirm_save" and not session.save_authorized, "Protected save requires explicit confirmation")
 	session._show_pause()
+	session.request_load_from_game()
+	_check(paused and session.menu_state=="confirm_load" and not session.pending_load, "In-game load requires confirmation before discarding progress")
+	session._go_back()
+	_check(paused and session.menu_state=="pause" and not session.pending_load, "Cancel load returns to pause without replacing world")
+	session.resume_game()
+	session_world.world_clock.set_hour(10.0)
+	var quick_load_event := InputEventKey.new()
+	quick_load_event.physical_keycode = KEY_F9
+	quick_load_event.pressed = true
+	session_world._unhandled_input(quick_load_event)
+	_check(paused and session.menu_state=="confirm_load" and not session.pending_load and absf(session_world.world_clock.hour-10.0)<0.001, "F9 opens load confirmation without changing live world")
+	session_world.save_request = 1
 	session.request_continue()
+	_check(session_world.save_request==0, "Confirmed load discards pending quick-save")
 	_check(session.menu_state=="loading" and session.loading_progress.visible and is_zero_approx(session.loading_progress.value) and session.buttons.get_child_count()==0, "Continue shows preparation progress without active buttons")
 	await _frames(8)
 	_check(not session.loading_progress.visible, "Loading indicator is hidden after resuming")
+	_check(session_world.save_feedback>0.0 and not slot.message.is_empty(), "Continue exposes load result in HUD")
 	_check(session.menu_state=="playing" and session.save_authorized and not paused and absf(session_world.world_clock.hour-saved_hour)<0.05, "Continue loads and authorizes existing world")
 	session_world.world_clock.set_hour(12.0)
 	session.autosave_elapsed = session.AUTOSAVE_SECONDS
 	await _frames(15)
 	_check(session.autosave_elapsed<1.0 and absf(float(slot._read(slot.path,session_world).clock.hour)-12.0)<0.05, "Autosave writes at a safe point")
+	session.autosave_elapsed = 75.0
+	session_world.save_request = 1
+	await _frames(3)
+	_check(session.autosave_elapsed<1.0 and slot.message=="Personal world saved", "Successful manual quick-save restarts autosave interval")
 	session.pause_game()
 	session.confirm_title()
 	_check(paused and session.menu_state=="confirm_title", "Return to title requires confirmation")
@@ -1292,6 +1310,8 @@ func _run() -> void:
 	for suffix in ["",".bak",".tmp",".bak.tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
+	session.request_load_from_game()
+	_check(session.menu_state=="playing" and not session.pending_load and slot.message=="No saved world found.", "Missing save from gameplay reports feedback without leaving world")
 	# Preferences use a separate isolated file, not the real user's settings.
 	session.language.path = "user://ryu_language_smoke_%d.cfg" % Time.get_ticks_usec()
 	session.language.set_locale("en",false)

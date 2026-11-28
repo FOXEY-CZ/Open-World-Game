@@ -49,6 +49,8 @@ const CZECH := {
 	"Resume": "Pokračovat ve hře",
 	"Save world": "Uložit svět",
 	"Load saved world": "Načíst uložený svět",
+	"Load saved world?": "Načíst uložený svět?",
+	"Unsaved changes will be lost. Load the last saved world?": "Neuložené změny budou ztraceny. Načíst poslední uložený svět?",
 	"Autosave: On": "Automatické ukládání: zapnuto",
 	"Autosave: Off": "Automatické ukládání: vypnuto",
 	"Return to title": "Zpět do hlavního menu",
