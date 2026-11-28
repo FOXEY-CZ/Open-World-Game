@@ -2528,6 +2528,16 @@ func _run() -> void:
 	_check(session_world.minimap_enabled and session_world.minimap.visible, "Minimap can be restored inside public area")
 	var mm_center: Vector2 = session_world.minimap.project(session_world.minimap.origin())
 	_check(mm_center.is_equal_approx(session_world.minimap.size*0.5) and session_world.minimap.surfaces.size()>0, "Minimap centers current player on actual road data")
+	var direct_road: PackedVector2Array = session_world.road_router.shortest_path(Vector2(0,0),Vector2(0,20))
+	_check(direct_road.size()==2 and direct_road[0]==Vector2.ZERO and direct_road[1]==Vector2(0,20), "Same-road route uses direct road segment")
+	var cross_road: PackedVector2Array = session_world.road_router.shortest_path(Vector2(0,0),Vector2(38,0))
+	var cross_length := 0.0
+	for route_index in range(1,cross_road.size()):
+		cross_length += cross_road[route_index-1].distance_to(cross_road[route_index])
+	_check(cross_road.size()==4 and is_equal_approx(cross_length,124.0), "Cross-town route follows junctions rather than crossing buildings")
+	_check(session_world.road_router.shortest_path(Vector2(0,0),Vector2(19,0)).is_empty(), "Off-road target does not invent a route")
+	var cedar_route: PackedVector2Array = session_world.road_router.shortest_path(Vector2(0,80),Vector2(-104,26))
+	_check(cedar_route.size()>=5 and cedar_route[cedar_route.size()-1].is_equal_approx(Vector2(-104,26)), "Public western link connects Cedar Glen to town")
 	var mm_rect: Rect2 = session_world.minimap_rect(Vector2(960,540),true)
 	_check(not mm_rect.intersects(mobile.button_rects(Vector2(960,540),false).menu) and mm_rect.end.x<=960.0 and session_world.minimap.mouse_filter==Control.MOUSE_FILTER_IGNORE, "Mobile minimap avoids menu button and ignores input")
 	session.show_public_map()
