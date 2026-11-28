@@ -1,6 +1,10 @@
 name: Godot smoke test
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/godot-smoke.yml'
   push:
     branches: [main]
     paths:
@@ -18,7 +22,9 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Godot
@@ -26,22 +32,37 @@ jobs:
           curl --fail --location --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o /tmp/godot.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.3-stable_linux.x86_64
+      - name: Install software graphics
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri
       - name: Import project
         shell: bash
         run: |
-          set -o pipefail
+          set -euo pipefail
           /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --editor --import 2>&1 | tee /tmp/import.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log; then exit 1; fi
       - name: Launch prototype
         shell: bash
         run: |
-          set -o pipefail
-          /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 120 2>&1 | tee /tmp/launch.log
+          set -euo pipefail
+          timeout 180s xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 960x540 --quit-after 120 2>&1 | tee /tmp/launch.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/launch.log; then exit 1; fi
       - name: Test movement, cameras and collisions
         shell: bash
         run: |
-          set -o pipefail
-          timeout 45s /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://tests/prototype_smoke.gd 2>&1 | tee /tmp/prototype-smoke.log
+          set -euo pipefail
+          timeout 240s xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 960x540 --script res://tests/prototype_smoke.gd 2>&1 | tee /tmp/prototype-smoke.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/prototype-smoke.log; then exit 1; fi
           grep -F 'Prototype smoke: 0 failures' /tmp/prototype-smoke.log
+      - name: Upload diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-diagnostics
+          path: |
+            /tmp/import.log
+            /tmp/launch.log
+            /tmp/prototype-smoke.log
+          retention-days: 7
+          if-no-files-found: warn
