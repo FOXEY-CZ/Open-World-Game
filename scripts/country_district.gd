@@ -3719,7 +3719,12 @@ func _build_reservoir_district() -> void:
 	_box(Vector3(-124,3.36,148),Vector3(28,0.12,1.3),"#676d70")
 	reservoir_barrier_count += 1
 	for x in [-138.0,-110.0]:
-		var sections: Array[Vector2] = [Vector2(148,182)] if x< -120.0 else [Vector2(148,172),Vector2(176,182)]
+		var sections: Array[Vector2] = []
+		if x< -120.0:
+			sections.append(Vector2(148,182))
+		else:
+			sections.append(Vector2(148,172))
+			sections.append(Vector2(176,182))
 		for section in sections:
 			var midpoint := (section.x+section.y)*0.5
 			var length := section.y-section.x
