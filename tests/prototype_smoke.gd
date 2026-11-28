@@ -59,6 +59,17 @@ func _run() -> void:
 		_check(roads.connected("north_west","south_east") and roads.connected("south_west","north_east") and not roads.connected("missing","north_main"), "Road graph connects both residential loops")
 		_check(roads.is_road(Vector2(0,0)) and roads.is_road(Vector2(38,0)) and roads.is_road(Vector2(-38,0)) and roads.is_road(Vector2(20,43)) and roads.is_road(Vector2(-20,-43)), "Main and side streets have continuous asphalt")
 		_check(not roads.is_road(Vector2(15,0)) and not roads.is_road(Vector2(51,0)), "Residential plots remain outside road surface")
+		var curbs := roads.get_node_or_null("StreetCurbs") as MultiMeshInstance3D
+		_check(roads.sidewalk_regions.size()==38 and roads.is_sidewalk(Vector2(5,0)) and not roads.is_sidewalk(Vector2(0,0)), "38 separate sidewalk regions preserve road layout")
+		_check(curbs!=null and curbs.multimesh.instance_count==14 and curbs.get_child_count()==0, "14 decorative curb runs in one non-colliding batch")
+		var curb_clear := true
+		for i in range(curbs.multimesh.instance_count):
+			var pose: Transform3D = curbs.multimesh.get_instance_transform(i)
+			var center := Vector2(pose.origin.x,pose.origin.z)
+			curb_clear = curb_clear and roads.is_sidewalk(center) and not roads.is_road(center) and pose.origin.y+pose.basis.y.length()*0.5<0.08
+		_check(curb_clear, "Curb runs stay within sidewalks and remain low")
+		var slab_material: ShaderMaterial = world.architecture_material(Color("#a5a29a"),12)
+		_check(int(slab_material.get_shader_parameter("surface_kind"))==12 and world.materials.values().has(slab_material), "Sidewalk slabs use a cached weather-aware material")
 	var landscape = world.get_node_or_null("Landscape")
 	_check(landscape != null, "Landscape module present")
 	if landscape != null:

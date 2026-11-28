@@ -2,7 +2,7 @@ name: Windows prototype build
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches: [main, 'feature/**']
     paths:
       - 'project.godot'
       - 'scripts/**'
@@ -297,8 +297,10 @@ jobs:
           test -s visual-capture/229-residential-window-seals.png
           test -s visual-capture/230-residential-door-panels.png
           test -s visual-capture/231-residential-roof-fascia.png
+          test -s visual-capture/232-street-curbs-and-slabs.png
+          test -s visual-capture/233-street-wet-surface.png
           grep -Fx "RYU_CAPTURE_COMPLETE" /tmp/capture.log
-          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 231
+          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 233
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

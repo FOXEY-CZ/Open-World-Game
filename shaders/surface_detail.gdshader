@@ -6,7 +6,7 @@ uniform float detail_strength : hint_range(0.0, 0.5) = 0.18;
 uniform float detail_frequency = 16.0;
 // 0 low, 1 balanced, 2 high; coarse material/weather response is retained.
 uniform int surface_quality = 2;
-// 0 generic, 1 grass, 2 asphalt, 3 concrete, 4 plaster, 5 roof, 6 painted marking, 7 cultivated soil, 8 gravel track, 9 vertex-coloured terrain, 10 timber siding, 11 brick.
+// 0 generic, 1 grass, 2 asphalt, 3 concrete, 4 plaster, 5 roof, 6 painted marking, 7 cultivated soil, 8 gravel track, 9 vertex-coloured terrain, 10 timber siding, 11 brick, 12 sidewalk slabs.
 uniform int surface_kind = 0;
 uniform float weather_wetness : hint_range(0.0, 1.0) = 0.0;
 uniform float snow_cover : hint_range(0.0,1.0) = 0.0;
@@ -66,6 +66,9 @@ void fragment() {
 		shade *= mix(0.78, 1.06, coarse);
 		shade += (fine - 0.5) * 0.11 * fine_weight;
 		shade += (smoothstep(0.69,0.90,fine)-0.12)*0.10*fine_weight;
+		// Irregular resurfacing tone, without additional geometry or noise samples.
+		float patch = smoothstep(0.68,0.86,coarse);
+		shade *= 1.0-patch*0.12;
 		rough = 0.96;
 	} else if (surface_kind == 3) {
 		// Concrete pores and restrained large-scale stains.
@@ -130,11 +133,22 @@ void fragment() {
 		float visible_detail = (1.0-smoothstep(0.012,0.065,footprint))*(1.0-abs(normalize(world_normal).y));
 		shade *= 1.0+visible_detail*((hash31(vec3(floor(brick.x),row,13.0))-0.5)*0.17+joint*0.24);
 		rough = 0.95;
+	} else if (surface_kind == 12) {
+		// Concrete slab joints aligned to the ground plane, with distance fade.
+		vec2 slab = p.xz / 0.95;
+		vec2 cell = fract(slab);
+		float edge = min(min(cell.x,1.0-cell.x),min(cell.y,1.0-cell.y));
+		float seam = 1.0-smoothstep(0.012,0.045,edge);
+		float visible_detail = (1.0-smoothstep(0.025,0.13,footprint))*smoothstep(0.2,0.8,normalize(world_normal).y);
+		float slab_tone = hash31(vec3(floor(slab.x),floor(slab.y),23.0));
+		shade *= 0.91+0.16*coarse;
+		shade *= 1.0+visible_detail*((slab_tone-0.5)*0.09-seam*0.27);
+		rough = 0.94;
 	}
 	// Wetness persists through clearing weather. Broad damp patches
 	// reduce roughness without requiring screen-space reflections.
 	float wet = weather_wetness;
-	if (surface_kind == 2 || surface_kind == 3 || surface_kind == 6) {
+	if (surface_kind == 2 || surface_kind == 3 || surface_kind == 6 || surface_kind == 12) {
 		float patch = smoothstep(0.18, 0.72, coarse);
 		shade *= mix(1.0, 0.64 - patch * 0.13, wet);
 		rough = mix(rough, 0.32 - patch * 0.14, wet);
@@ -174,7 +188,7 @@ void fragment() {
 	}
 	// Shallow puddle appearance on horizontal paved surfaces. No physical water layer.
 	float puddle = 0.0;
-	if ((surface_kind == 2 || surface_kind == 3) && wet > 0.35 && upward > 0.001 && snow < 0.999) {
+	if ((surface_kind == 2 || surface_kind == 3 || surface_kind == 12) && wet > 0.35 && upward > 0.001 && snow < 0.999) {
 		float low_spot = value_noise(vec3(p.x*0.52,0.0,p.z*0.34));
 		float threshold = mix(0.94,0.64,smoothstep(0.35,0.95,wet));
 		puddle = smoothstep(threshold,threshold+0.07,low_spot)*smoothstep(0.35,0.75,wet)*upward*(1.0-snow);

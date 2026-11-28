@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Alpha candidate 0.1.7 (development branch)
+## Alpha candidate 0.1.8 (development branch)
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
@@ -262,3 +262,6 @@ Residential walls and gables use cached semantic plaster or timber-siding materi
 
 ### Architectural Details (0.1.7)
 Four seals per residential window, two raised door panels and a slot, sloping roof fascia and gutter joins. 710 targeted decorative unit boxes in three shared shadow-free MultiMeshes; original collision and window lighting retained. No accessible residential interiors. Three required close-up captures; exact-head verification pending.
+
+### Street Surface Detail (0.1.8)
+38 existing sidewalk regions use weather-aware slab materials, 14 low decorative curb runs are batched outside asphalt, and road shading gains subtle resurfacing variation. Road graph, collision and crossings retained. Windows and Android PR triggers now include feature branches; exact-head verification pending.

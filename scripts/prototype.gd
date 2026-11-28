@@ -215,7 +215,7 @@ func _build_world() -> void:
 	road_network = RoadNetworkScript.new()
 	road_network.name = "RoadNetwork"
 	add_child(road_network)
-	road_network.build(_box)
+	road_network.build(_box,architecture_material)
 	for i in range(4):
 		var z: float = -31.0 + i * 19.0
 		_house(Vector3(-15, 0, z), Color("#b4b2a1") if i % 2 == 0 else Color("#a18b78"), 1, i % 3)
