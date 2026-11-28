@@ -97,6 +97,8 @@ var player: PlayerScript
 var hud: Label
 var navigation_panel: Panel
 var navigation_label: Label
+var dialogue_panel: Panel
+var dialogue_label: Label
 const MinimapScript = preload("res://scripts/minimap.gd")
 const PublicRoadRouter = preload("res://scripts/public_road_router.gd")
 var road_router := PublicRoadRouter.new()
@@ -1326,6 +1328,7 @@ func greet_pedestrian() -> bool:
 	else:
 		greeting_message = "%s: %s" % [npc.display_name,language.label(npc.conversation_topic(world_clock.hour,weather.rain_intensity()>0.15))]
 	greeting_remaining = 4.0
+	refresh_dialogue_panel()
 	return true
 
 func nearby_sale_vehicle_id() -> String:
@@ -1567,6 +1570,24 @@ func _build_hud() -> void:
 	navigation_label.add_theme_color_override("font_color",Color("#d9fff6"))
 	navigation_panel.add_child(navigation_label)
 	navigation_panel.hide()
+	dialogue_panel = Panel.new()
+	dialogue_panel.name = "DialoguePanel"
+	dialogue_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dialogue_style := StyleBoxFlat.new()
+	dialogue_style.bg_color = Color(0.035,0.055,0.075,0.92)
+	dialogue_style.border_color = Color("#d0b680")
+	dialogue_style.set_border_width_all(1)
+	dialogue_style.set_corner_radius_all(8)
+	dialogue_panel.add_theme_stylebox_override("panel",dialogue_style)
+	layer.add_child(dialogue_panel)
+	dialogue_label = Label.new()
+	dialogue_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dialogue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dialogue_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialogue_label.add_theme_color_override("font_color",Color("#fff4d8"))
+	dialogue_panel.add_child(dialogue_label)
+	dialogue_panel.hide()
 	navigation_marker = Label3D.new()
 	navigation_marker.name = "NavigationWorldMarker"
 	navigation_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -1687,6 +1708,35 @@ func driving_route_hint() -> String:
 	if instruction.distance>0:
 		maneuver += " %d m" % instruction.distance
 	return "%s | %s %d m" % [maneuver,language.label("Road remaining"),instruction.remaining]
+
+func dialogue_panel_rect(view: Vector2, mobile: bool) -> Rect2:
+	var scale := clampf(minf(view.x/960.0,view.y/540.0),0.35,1.35)
+	var navigation_rect := navigation_panel_rect(view,mobile)
+	var width := minf(520.0*scale,view.x-24.0*scale)
+	var height := 72.0*scale
+	return Rect2(Vector2((view.x-width)*0.5,navigation_rect.position.y-height-8.0*scale),Vector2(width,height))
+
+func clear_dialogue() -> void:
+	greeting_remaining = 0.0
+	greeting_message = ""
+	refresh_dialogue_panel()
+
+func refresh_dialogue_panel() -> void:
+	if not is_instance_valid(dialogue_panel):
+		return
+	dialogue_panel.visible = greeting_remaining>0.0 and not greeting_message.is_empty() and not player.driving and hud_layer.visible
+	if not dialogue_panel.visible:
+		dialogue_label.text = ""
+		return
+	var view := get_viewport().get_visible_rect().size
+	var scale := clampf(minf(view.x/960.0,view.y/540.0),0.35,1.35)
+	var rect := dialogue_panel_rect(view,touch_mode())
+	dialogue_panel.position = rect.position
+	dialogue_panel.size = rect.size
+	dialogue_label.position = Vector2(12,5)*scale
+	dialogue_label.size = rect.size-Vector2(24,10)*scale
+	dialogue_label.add_theme_font_size_override("font_size",maxi(12,roundi(20.0*scale)))
+	dialogue_label.text = greeting_message
 
 func refresh_navigation_panel() -> void:
 	if not is_instance_valid(navigation_panel):
@@ -1830,7 +1880,7 @@ func refresh_hud() -> void:
 				hint += " | "+language.label("E: enter car")+" | "+language.label("L: flashlight")
 			if not nearby_name.is_empty() and not touch_mode():
 				hint += " | "+language.label("F: greet %s") % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  %s  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [str(ProjectSettings.get_setting("application/config/version")),world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
+		hud.text = "ROADS YET UNKNOWN  |  %s  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [str(ProjectSettings.get_setting("application/config/version")),world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, language.label(interaction_message)]
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		hud.text += " | $%d" % economy.cash
 		if wanted_level>0:
@@ -1848,6 +1898,7 @@ func refresh_hud() -> void:
 		if player.driving and bool(stolen_vehicles.get(active_vehicle_id,false)):
 			hud.text += "\n"+language.label("Stolen vehicle")
 		refresh_navigation_panel()
+		refresh_dialogue_panel()
 		refresh_navigation_marker()
 		if economy.delivery_active:
 			hud.text += "\n"+language.label("Delivery")+": "+language.label(economy.delivery_label())+" | "+delivery_navigation()+" | "+language.label("Parcel in trunk" if economy.parcel_in_trunk else "Parcel carried")
