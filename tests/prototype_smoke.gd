@@ -2094,7 +2094,14 @@ func _run() -> void:
 	touch_player.global_position = Vector3(-87.15,2.45,23)
 	touch_player.velocity = Vector3.ZERO
 	await _frames(12)
-	_check(session_world.nearby_pedestrian()==cedar_market_clerk and session_world.greet_pedestrian() and session_world.greeting_message.contains("Welcome to Cedar Market"), "Player can greet clerk across counter")
+	_check(session_world.language.locale=="cs" and session_world.nearby_pedestrian()==cedar_market_clerk and session_world.greet_pedestrian() and session_world.greeting_message==cedar_market_clerk.display_name+": Vítej v Cedar Market!", "Player can greet clerk across counter in Czech")
+	# Reset the greeting fixture to exercise the same first greeting in English.
+	cedar_market_clerk.greeting_count = 0
+	cedar_market_clerk.greeting_active = false
+	cedar_market_clerk.pause_remaining = 0.0
+	session.language.set_locale("en",false)
+	_check(session_world.nearby_pedestrian()==cedar_market_clerk and session_world.greet_pedestrian() and session_world.greeting_message==cedar_market_clerk.display_name+": Welcome to Cedar Market!", "Player can greet clerk across counter in English")
+	session.language.set_locale("cs",false)
 	touch_player.global_position = Vector3(-89,2.45,23)
 	touch_player.velocity = Vector3.ZERO
 	await _frames(12)
