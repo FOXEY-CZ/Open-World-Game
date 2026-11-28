@@ -265,6 +265,28 @@ func use_supply(id: String) -> bool:
 	show_inventory("Item used" if used else "Item unavailable")
 	return used
 
+func show_fuel_station(note: String = "") -> void:
+	if not menu_state in ["playing","fuel_station"] or not world.can_refuel():
+		return
+	world.car.drive_axis = Vector2.ZERO
+	world.car.brake = false
+	world.car.handbrake = false
+	_set_menu("fuel_station","Pineway Service","%s: %d%% | %s: $%d" % [language.label("Fuel"),ceili(world.car.fuel),language.label("Wallet"),world.economy.cash]+("\n"+language.label(note) if not note.is_empty() else ""))
+	for choice in [25.0,100.0]:
+		var amount: float = choice
+		var price: int = world.fuel_quote(amount)
+		var label: String = language.label("Add 25% fuel" if amount==25.0 else "Fill tank")
+		_button("%s — $%d" % [label,price],func(): purchase_fuel(amount),price<=0 or world.economy.cash<price)
+	_button("Resume",resume_game)
+	_button("Exit vehicle",func():
+		resume_game()
+		world.interact_vehicle())
+
+func purchase_fuel(amount: float) -> bool:
+	var bought: bool = world.buy_fuel(amount)
+	show_fuel_station("Refuel complete" if bought else "Refuel unavailable")
+	return bought
+
 func show_market(note: String = "") -> void:
 	if not world.can_trade_at_market() or not menu_state in ["playing","market","delivery_jobs"]:
 		return
@@ -346,7 +368,7 @@ func _go_back() -> void:
 		show_settings(settings_return)
 	elif menu_state=="settings":
 		_leave_settings()
-	elif menu_state=="market":
+	elif menu_state in ["market","fuel_station"]:
 		resume_game()
 	elif menu_state=="delivery_jobs":
 		show_market()

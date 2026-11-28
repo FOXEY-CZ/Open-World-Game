@@ -486,6 +486,31 @@ func nearby_pedestrian() -> PedestrianScript:
 				best = distance
 	return closest
 
+func can_refuel() -> bool:
+	return player.driving and absf(car.speed)<0.2 and country.is_fuel_bay(car.global_position)
+
+func fuel_quote(amount: float) -> int:
+	if amount!=25.0 and amount!=100.0:
+		return 0
+	var added := minf(amount,maxf(0.0,100.0-car.fuel))
+	return ceili(added*0.4) if added>0.001 else 0
+
+func open_fuel_station() -> bool:
+	if session==null or session.menu_state!="playing" or not can_refuel():
+		return false
+	session.show_fuel_station()
+	return true
+
+func buy_fuel(amount: float) -> bool:
+	if session==null or session.menu_state!="fuel_station" or not can_refuel():
+		return false
+	var cost := fuel_quote(amount)
+	if cost<=0 or economy.cash<cost:
+		return false
+	economy.cash -= cost
+	car.fuel = minf(100.0,car.fuel+amount)
+	return true
+
 func can_work_at_farm() -> bool:
 	if player.driving or session==null or session.menu_state!="playing":
 		return false
@@ -721,7 +746,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not deliver_market_package() and not transfer_parcel() and not open_market() and not interact_farm_work() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
+		if not open_fuel_station() and not deliver_market_package() and not transfer_parcel() and not open_market() and not interact_farm_work() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
 			interact_vehicle()
 	if not startup_check:
 		return
@@ -749,6 +774,11 @@ func refresh_hud() -> void:
 		var mode := "FPS" if player.first_person else "TPS"
 		if player.driving:
 			mode = "%s  |  %d km/h" % [language.label("COCKPIT" if car.cockpit_view else "DRIVE"), roundi(absf(car.speed) * 3.6)]
+			mode += " | "+language.label("Fuel")+" %d%%" % ceili(car.fuel)
+			if car.fuel<=0.0:
+				mode += " | "+language.label("Reserve speed")
+			elif car.fuel<=15.0:
+				mode += " | "+language.label("Low fuel")
 			if car.road_snow>0.2:
 				mode += " | "+language.label("SNOW")
 			elif car.road_wetness>0.3:
@@ -768,6 +798,8 @@ func refresh_hud() -> void:
 				hud.text += " | "+language.label(("Retrieve parcel" if economy.parcel_in_trunk else "Store parcel") if touch_mode() else ("E: retrieve parcel" if economy.parcel_in_trunk else "E: store parcel"))
 			if can_deliver_market_package():
 				hud.text += " | "+language.label("Deliver package" if touch_mode() else "E: deliver package")
+		if can_refuel():
+			hud.text += "\n"+language.label("Refuel" if touch_mode() else "E: refuel")
 		if economy.farm_step>0:
 			hud.text += "\n"+farm_progress_text()
 		if can_work_at_farm():

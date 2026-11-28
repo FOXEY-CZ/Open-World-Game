@@ -24,6 +24,7 @@ var cedar_glen_mailbox_count := 0
 const NORTH_MEADOW_SITE := Rect2(-133,64,14,12)
 const NORTH_MEADOW_LEVEL := 3.8
 const MARKET_DELIVERY_POINT := Vector3(-120,3.8,70)
+const FUEL_BAYS := [Rect2(9.7,76,1.4,8),Rect2(14.0,76,1.4,8)]
 const FARM_BOARD := Vector3(-19,0.0,76)
 const FARM_CHECKPOINTS := [Vector3(-19,0.0,88),Vector3(-19,0.0,105),Vector3(-19,0.0,122)]
 const NORTH_MEADOW_PATH := Rect2(-119,68,22,4)
@@ -453,6 +454,14 @@ func _sign_text(value: String,p: Vector3,yaw: float,pixel: float=0.012) -> void:
 	label.double_sided = false
 	add_child(label)
 
+func is_fuel_bay(p: Vector3) -> bool:
+	if absf(p.y)>0.6:
+		return false
+	for bay in FUEL_BAYS:
+		if bay.has_point(Vector2(p.x,p.z)):
+			return true
+	return false
+
 func _service_stop() -> void:
 	# Two access lanes and paved forecourt, without curb steps.
 	_box(Vector3(21,0.011,80),Vector3(32,0.022,28),"#626360")
@@ -528,11 +537,14 @@ func _service_details() -> void:
 			_box(Vector3(12.5+side*0.49,0.8,z),Vector3(0.10,1.0,0.12),"#292e31")
 		for x in [11.85,13.15]:
 			_box(Vector3(x,0.45,z+0.78),Vector3(0.15,0.9,0.15),"#d7ad49",true)
-	# Original roadside price board; intentionally no currency or prices yet.
+	# Original roadside price board and arcade fuel pricing.
 	_box(Vector3(6.6,1.65,64),Vector3(0.20,3.3,0.22),"#424b48",true)
 	_box(Vector3(6.6,2.65,64),Vector3(1.7,1.2,0.20),"#36594e")
 	_sign_text("PINEWAY",Vector3(6.6,2.88,63.89),PI,0.007)
-	_sign_text("SERVICE",Vector3(6.6,2.45,63.89),PI,0.007)
+	_sign_text("FUEL $10 / 25%",Vector3(6.6,2.45,63.89),PI,0.0035)
+	for x in [10.4,14.7]:
+		for z in [76.0,84.0]:
+			_box(Vector3(x,0.035,z),Vector3(1.7,0.015,0.08),"#d7ad49")
 
 func _farm_details() -> void:
 	# Small equipment shed away from the access path; solid exterior.

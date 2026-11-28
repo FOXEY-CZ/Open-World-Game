@@ -2264,6 +2264,47 @@ func _run() -> void:
 	session.confirm_abandon_farm()
 	_check(session.abandon_farm() and session_world.economy.farm_step==0 and session_world.economy.cash==farm_cash+40, "Confirmed farm cancellation grants no reward")
 	session.resume_game()
+	var fuel_cash: int = session_world.economy.cash
+	touch_car.fuel = 100.0
+	touch_car.consume_fuel(100.0)
+	_check(is_equal_approx(touch_car.fuel,100.0), "Parked car consumes no fuel")
+	touch_car.set_occupied(true)
+	touch_player.set_driving(true)
+	touch_car.consume_fuel(100.0)
+	_check(is_equal_approx(touch_car.fuel,98.8), "Occupied car fuel use follows distance")
+	touch_car.fuel = 0.0
+	_check(is_equal_approx(touch_car.fuel_speed_limit(),2.2), "Empty tank retains emergency driving speed")
+	touch_car.fuel = 50.0
+	_check(not session_world.open_fuel_station() and not session_world.buy_fuel(25.0), "Fuel purchase rejected away from pump and menu")
+	touch_car.global_position = Vector3(10.4,0.02,80)
+	touch_car.rotation.y = 0.0
+	touch_car.speed = 2.0
+	_check(not session_world.can_refuel(), "Moving vehicle cannot refuel")
+	touch_car.speed = 0.0
+	touch_car.velocity = Vector3.ZERO
+	_check(session_world.open_fuel_station() and session.menu_state=="fuel_station", "Parked driver opens fuel station")
+	_check(session_world.fuel_quote(25.0)==10 and session_world.fuel_quote(100.0)==20 and session_world.fuel_quote(1.0)==0, "Fuel pricing is capped by missing fuel and valid choices")
+	_check(session.purchase_fuel(25.0) and is_equal_approx(touch_car.fuel,75.0) and session_world.economy.cash==fuel_cash-10, "Quarter tank purchase deducts exact cost")
+	session_world.economy.cash = 0
+	_check(not session.purchase_fuel(100.0) and is_equal_approx(touch_car.fuel,75.0), "Insufficient balance prevents refuel")
+	session_world.economy.cash = fuel_cash-10
+	_check(session.purchase_fuel(100.0) and is_equal_approx(touch_car.fuel,100.0) and session_world.economy.cash==fuel_cash-20 and not session.purchase_fuel(25.0), "Full tank purchase cannot overfill or charge again")
+	session._go_back()
+	_check(session.menu_state=="playing", "Fuel menu back resumes driving")
+	touch_car.set_occupied(false)
+	touch_player.set_driving(false)
+	touch_player.global_position = Vector3(6.5,0.05,80)
+	touch_player.velocity = Vector3.ZERO
+	touch_car.fuel = 63.0
+	await _frames(12)
+	var fuel_saved: bool = slot.save_world(session_world)
+	var fuel_invalid: Dictionary = slot.capture(session_world)
+	fuel_invalid.car.fuel = 101.0
+	_check(not slot.validate(fuel_invalid,session_world), "Invalid fuel level rejected")
+	fuel_invalid.car.erase("fuel")
+	_check(slot.validate(fuel_invalid,session_world), "Legacy save without fuel accepted")
+	touch_car.fuel = 100.0
+	_check(fuel_saved and slot.load_world(session_world) and is_equal_approx(touch_car.fuel,63.0) and session_world.economy.cash==fuel_cash-20, "Fuel and wallet persist")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
