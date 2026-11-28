@@ -460,7 +460,9 @@ func show_workshop(note: String = "") -> void:
 	_set_menu("workshop","Pineway Workshop",world.car.profile_label()+"\n"+language.label("Wallet")+": $"+str(world.economy.cash)+("\n"+language.label(note) if not note.is_empty() else ""))
 	for key in world.car.PAINT_COLORS:
 		var id: String = key
-		_button("%s — $%d" % [language.label("Paint "+id),world.PAINT_PRICE],func(): buy_paint(id),id==world.car.paint_id or world.economy.cash<world.PAINT_PRICE)
+		var selected: bool = id==world.car.paint_id
+		var suffix := language.label("Selected") if selected else "$"+str(world.PAINT_PRICE)
+		_button("%s — %s" % [language.label("Paint "+id),suffix],func(): buy_paint(id),selected or world.economy.cash<world.PAINT_PRICE)
 	_button("Vehicle tuning",show_workshop_tuning)
 	_button("Body customization",show_workshop_body)
 	_button("Resume",resume_game)
@@ -476,17 +478,27 @@ func show_workshop_tuning(note: String = "") -> void:
 	if not menu_state in ["workshop","workshop_tuning"] or not world.can_use_workshop():
 		return
 	_set_menu("workshop_tuning","Vehicle tuning",world.car.profile_label()+"\n"+language.label("Wallet")+": $"+str(world.economy.cash)+" | "+str(roundi(world.car.profile_max_speed()*3.6))+" km/h\n"+language.label(note))
-	_button("%s — $%d" % [language.label("Engine upgrade (+12% speed, +20% acceleration)"),world.ENGINE_PRICE],buy_engine,world.car.engine_upgrade or world.economy.cash<world.ENGINE_PRICE)
+	if world.car.engine_upgrade:
+		_button(language.label("Restore factory engine")+" — $0",restore_engine)
+	else:
+		_button("%s — $%d" % [language.label("Engine upgrade (+12% speed, +20% acceleration)"),world.ENGINE_PRICE],buy_engine,world.economy.cash<world.ENGINE_PRICE)
 	for key in world.WHEEL_PRICES:
 		var id: String = key
 		var price: int = world.WHEEL_PRICES[id]
-		_button("%s — $%d" % [language.label("Wheels "+id),price],func(): buy_wheels(id),id==world.car.wheel_style or world.economy.cash<price)
+		var selected: bool = id==world.car.wheel_style
+		var suffix := language.label("Selected") if selected else "$"+str(price)
+		_button("%s — %s" % [language.label("Wheels "+id),suffix],func(): buy_wheels(id),selected or world.economy.cash<price)
 	_button("Back",func(): show_workshop())
 
 func buy_engine() -> bool:
 	var bought: bool = world.buy_engine_upgrade()
 	show_workshop_tuning("Upgrade installed" if bought else "Purchase unavailable")
 	return bought
+
+func restore_engine() -> bool:
+	var restored: bool = world.restore_factory_engine()
+	show_workshop_tuning("Factory engine restored" if restored else "Purchase unavailable")
+	return restored
 
 func buy_wheels(id: String) -> bool:
 	var bought: bool = world.buy_vehicle_wheels(id)
