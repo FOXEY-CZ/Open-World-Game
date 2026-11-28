@@ -199,6 +199,12 @@ jobs:
           test -s visual-capture/131-northstar-observatory.png
           test -s visual-capture/132-northstar-radio-dish.png
           test -s visual-capture/133-highland-conifers.png
+          test -s visual-capture/134-observatory-control-room.png
+          test -s visual-capture/135-observatory-lab.png
+          test -s visual-capture/136-observatory-terrace.png
+          test -s visual-capture/137-western-ridge.png
+          test -s visual-capture/138-western-relay-tower.png
+          test -s visual-capture/139-western-relay-console.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

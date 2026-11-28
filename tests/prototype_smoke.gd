@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==16 and country.tree_count==24, "Sixteen country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==17 and country.tree_count==24, "Seventeen country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1078,7 +1078,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==400.0 and country.AREA==56000.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==400.0 and country.AREA==60800.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1486,7 +1486,7 @@ func _run() -> void:
 	_check(not slot.validate(archive_invalid,session_world), "Malformed archive clue flag rejected")
 	_check(country.archive_panel_open and slot.capture(session_world).exploration.archive_panel_open, "Secret panel state persists")
 	var journal_entries: Array[String] = country.journal_entries()
-	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=11, "Journal includes found clues without duplicates")
+	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=13, "Journal includes found clues without duplicates")
 	country.restore_exploration(false,false)
 	_check(country.journal_entries().is_empty() and not country.archive_panel_open, "Fresh exploration hides all undiscovered clues")
 	_check(country.open_archive_panel(Vector3(-4.8,-2.95,191),true), "Concealed panel can open from archive side")
@@ -1698,7 +1698,7 @@ func _run() -> void:
 	_check(country.highland_seen and slot.capture(session_world).exploration.highland_seen, "Highland discovery is saved")
 	var obs_entry := PhysicsRayQueryParameters3D.create(Vector3(28,9.7,382),Vector3(28,9.7,388),1)
 	var obs_wall := PhysicsRayQueryParameters3D.create(Vector3(21,9.7,389),Vector3(23,9.7,389),1)
-	_check(country.observatory_wall_count==6 and country_space.intersect_ray(obs_entry).is_empty() and not country_space.intersect_ray(obs_wall).is_empty(), "Observatory has clear entrance and solid walls")
+	_check(country.observatory_wall_count==8 and country_space.intersect_ray(obs_entry).is_empty() and not country_space.intersect_ray(obs_wall).is_empty(), "Observatory has clear entrance and solid walls")
 	_check(is_instance_valid(country.observatory_dome) and country.observatory_dome.mesh.get_surface_count()==1 and is_instance_valid(country.observatory_dish), "Astronomical dome and radio dish constructed")
 	_check(country.driving_surface_at(Vector2(15,377))=="asphalt" and country.driving_surface_at(Vector2(6,380))=="gravel", "Observatory parking and access route surfaces")
 	_check(country.highland_tree_count==30 and is_instance_valid(country.get_node_or_null("HighlandCrowns")), "Highland conifer batches constructed")
@@ -1707,6 +1707,49 @@ func _run() -> void:
 	var obs_save: Dictionary = slot.capture(session_world)
 	obs_save.player.position = [28.0,8.45,387.0]
 	_check(slot.validate(obs_save,session_world) and slot._safe_positions(obs_save,session_world), "Elevated observatory interior accepts save position")
+	var lab_entry := PhysicsRayQueryParameters3D.create(Vector3(28,9.7,388),Vector3(28,9.7,390),1)
+	var lab_wall := PhysicsRayQueryParameters3D.create(Vector3(25,9.7,388),Vector3(25,9.7,390),1)
+	_check(country.observatory_partition_count==3 and country_space.intersect_ray(lab_entry).is_empty() and not country_space.intersect_ray(lab_wall).is_empty(), "Observatory laboratory has clear central door and partitions")
+	var terrace_entry := PhysicsRayQueryParameters3D.create(Vector3(33,9.7,390),Vector3(38,9.7,390),1)
+	var terrace_edge := PhysicsRayQueryParameters3D.create(Vector3(42,9.1,390),Vector3(45,9.1,390),1)
+	_check(country_space.intersect_ray(terrace_entry).is_empty() and not country_space.intersect_ray(terrace_edge).is_empty() and country.observatory_terrace_rail_count==3, "Terrace is accessible and protected by solid rails")
+	_check(country.observatory_monitor_count==3 and absf(country.highland_height(40,390)-country.OBSERVATORY_LEVEL)<0.01, "Control monitors and level terrace constructed")
+	var terminal_near := Vector3(31.3,8.45,387.2)
+	country.signal_event_done = false
+	_check(not country.analyze_observatory(terminal_near,true), "Observatory analysis needs decoded quarry signal")
+	country.signal_event_done = true
+	_check(not country.analyze_observatory(terminal_near,false) and country.analyze_observatory(terminal_near,true) and country.journal_entries().has(country.OBSERVATORY_RECORD_TEXT), "Observatory analysis adds twelfth story entry")
+	touch_player.global_position = terminal_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var observatory_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	touch_player.global_position = Vector3(14,0.1,290)
+	_check(observatory_saved and slot.load_world(session_world) and country.observatory_record_found and country.observatory_record_remaining==0.0 and touch_player.global_position.y>8.0, "Observatory analysis and elevated interior position restore")
+	var invalid_observatory: Dictionary = slot.capture(session_world)
+	invalid_observatory.exploration.signal_event_done = false
+	_check(not slot.validate(invalid_observatory,session_world), "Impossible observatory analysis without decoded signal rejected")
+	_check(is_equal_approx(country.west_ridge_height(-80,360),country.highland_height(-80,360)) and country.contains_position(Vector3(-120,11,370)), "Western ridge joins existing highland seam")
+	var west_ground_ray := PhysicsRayQueryParameters3D.create(Vector3(-128,24,372),Vector3(-128,-1,372),4)
+	var west_ground_hit: Dictionary = country_space.intersect_ray(west_ground_ray)
+	_check(not west_ground_hit.is_empty() and absf(west_ground_hit.position.y-country.WEST_RELAY_LEVEL)<0.03 and country.west_ridge_rock_count==48, "Western ridge has physical terrain and rock details")
+	var west_entry_ray := PhysicsRayQueryParameters3D.create(Vector3(-128,12.8,375),Vector3(-128,12.8,372),1)
+	_check(country_space.intersect_ray(west_entry_ray).is_empty() and country.west_tower_support_count==4 and country.driving_surface_at(Vector2(-100,country.west_ridge_trail_z(-100)))=="gravel", "Relay cabin and trail are accessible")
+	var west_near := Vector3(-129.4,11.55,372.7)
+	country.observatory_record_found = false
+	_check(not country.inspect_west_relay(west_near,true), "Western relay requires observatory analysis")
+	country.observatory_record_found = true
+	_check(not country.inspect_west_relay(west_near,false) and country.inspect_west_relay(west_near,true) and country.journal_entries().has(country.WEST_RELAY_TEXT), "Western relay adds thirteenth entry")
+	touch_player.global_position = west_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var west_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	touch_player.global_position = Vector3(14,0.1,290)
+	_check(west_saved and slot.load_world(session_world) and country.west_relay_found and country.west_relay_remaining==0.0 and touch_player.global_position.x< -120.0, "Western ridge position and relay result restore")
+	var west_invalid: Dictionary = slot.capture(session_world)
+	west_invalid.player.position = [-120.0,11.5,300.0]
+	_check(not slot.validate(west_invalid,session_world), "Save rejects coordinates outside L-shaped map")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

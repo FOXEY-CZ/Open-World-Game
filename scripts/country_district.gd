@@ -2,9 +2,9 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 56000.0
+const AREA := 60800.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -141,6 +141,25 @@ var observatory_wall_count := 0
 var observatory_dome: MeshInstance3D
 var observatory_dish: MeshInstance3D
 var highland_tree_count := 0
+const OBSERVATORY_TERRACE := Rect2(36,386,8,8)
+const OBSERVATORY_TERMINAL := Vector3(32.4,9.52,387.2)
+const OBSERVATORY_RECORD_TEXT := "Northstar analysis: The quarry pattern matches an unregistered relay on the western ridge. The signal is being redirected, not generated here."
+var observatory_record_found := false
+var observatory_record_remaining := 0.0
+var observatory_monitor_count := 0
+var observatory_partition_count := 0
+var observatory_terrace_rail_count := 0
+var observatory_screen_material: StandardMaterial3D
+const WEST_RIDGE_SITE := Rect2(-140,320,60,80)
+const WEST_RELAY_SITE := Rect2(-134,370,12,12)
+const WEST_RELAY_LEVEL := 11.5
+const WEST_RELAY_CONSOLE := Vector3(-129.4,12.55,371.5)
+const WEST_RELAY_TEXT := "Western relay: The signal has been redirected toward the northern valley. A maintenance route is marked in the relay archive."
+var west_relay_found := false
+var west_relay_remaining := 0.0
+var west_relay_indicator: StandardMaterial3D
+var west_tower_support_count := 0
+var west_ridge_rock_count := 0
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -239,7 +258,9 @@ func build(game_world) -> void:
 	_build_signal_chamber()
 	_build_highlands()
 	_build_observatory()
+	_build_observatory_interior()
 	_build_highland_trees()
+	_build_western_ridge()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -266,6 +287,8 @@ func driving_surface_at(point: Vector2) -> String:
 	# Latest overlays take precedence; road network remains authoritative.
 	if world.road_network.is_road(point):
 		return "asphalt"
+	if point.x>=-130.0 and point.x<=highland_road_x(360.0)+2.0 and absf(point.y-west_ridge_trail_z(point.x))<=3.0:
+		return "gravel"
 	if OBSERVATORY_PARKING.has_point(point):
 		return "asphalt"
 	if OBSERVATORY_ACCESS.has_point(point):
@@ -527,6 +550,8 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	signal_record_remaining = maxf(0.0,signal_record_remaining-delta)
 	advance_signal_door(delta)
 	advance_signal_event(delta)
+	observatory_record_remaining = maxf(0.0,observatory_record_remaining-delta)
+	west_relay_remaining = maxf(0.0,west_relay_remaining-delta)
 	if not highland_seen and on_foot and point.z>=326.0 and point.z<=398.0 and absf(point.x)<78.0:
 		highland_seen = true
 		discovery_name = "Northstar Highlands"
@@ -574,7 +599,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -603,6 +628,12 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	_restore_signal_event(event_done)
 	highland_seen = highland_discovered
 	observatory_seen = observatory_discovered
+	observatory_record_found = observatory_record_read
+	west_relay_found = west_relay_read
+	west_relay_remaining = 0.0
+	_update_west_relay_indicator()
+	observatory_record_remaining = 0.0
+	_update_observatory_screen()
 	signal_record_remaining = 0.0
 	mine_report_remaining = 0.0
 	pump_receiver_remaining = 0.0
@@ -2625,6 +2656,11 @@ func highland_height(x: float,z: float) -> float:
 	base = lerpf(OBSERVATORY_LEVEL,base,smoothstep(0.0,7.0,parking_distance))
 	var dish_distance := Vector2(maxf(absf(x-44.0)-6.0,0.0),maxf(absf(z-376.0)-6.0,0.0)).length()
 	base = lerpf(OBSERVATORY_LEVEL,base,smoothstep(0.0,6.0,dish_distance))
+	var terrace_distance := Vector2(maxf(absf(x-39.0)-5.0,0.0),maxf(absf(z-390.0)-4.0,0.0)).length()
+	base = lerpf(OBSERVATORY_LEVEL,base,smoothstep(0.0,5.0,terrace_distance))
+	if x<=highland_road_x(360.0)+2.0:
+		var trail_grade := lerpf(rise,7.5,smoothstep(0.0,80.0,-x))
+		base = lerpf(trail_grade,base,smoothstep(3.0,12.0,absf(z-360.0)))
 	return lerpf(quarry_height(x,320.0),base,smoothstep(320.0,334.0,z))
 
 func _build_highlands() -> void:
@@ -2647,6 +2683,8 @@ func _build_highlands() -> void:
 				var mottled := 0.5+0.5*sin(vertex.x*0.22+vertex.z*0.17)
 				var ground := Color("#65705b").lerp(Color("#89847a"),mottled)
 				var tint := Color("#9b907d").lerp(ground,smoothstep(3.0,5.5,road_distance))
+				if vertex.x<=highland_road_x(360.0)+2.0 and absf(vertex.z-360.0)<=3.0:
+					tint = Color("#9b907d")
 				if OBSERVATORY_ACCESS.has_point(Vector2(vertex.x,vertex.z)):
 					tint = Color("#9b907d")
 				if OBSERVATORY_SITE.has_point(Vector2(vertex.x,vertex.z)) or DISH_SITE.has_point(Vector2(vertex.x,vertex.z)):
@@ -2669,7 +2707,7 @@ func _build_highlands() -> void:
 	body.add_child(collider)
 	add_child(body)
 	# Follow the elevated perimeter rather than leaving the former quarry wall.
-	for x in [-79.5,79.5]:
+	for x in [79.5]:
 		for z in range(324,400,8):
 			var y := highland_height(x,z)
 			_box(Vector3(x,y+0.2,z),Vector3(0.25,8.0,8.0),"#70746a",true)
@@ -2692,8 +2730,10 @@ func _build_highlands() -> void:
 	for i in range(96):
 		var z := random.randf_range(334.0,395.0)
 		var x := highland_road_x(z)+(-1.0 if i%2==0 else 1.0)*random.randf_range(13.0,38.0)
-		if OBSERVATORY_SITE.grow(5.0).has_point(Vector2(x,z)) or OBSERVATORY_ACCESS.grow(4.0).has_point(Vector2(x,z)) or OBSERVATORY_PARKING.grow(4.0).has_point(Vector2(x,z)) or DISH_SITE.grow(4.0).has_point(Vector2(x,z)):
+		if OBSERVATORY_SITE.grow(5.0).has_point(Vector2(x,z)) or OBSERVATORY_ACCESS.grow(4.0).has_point(Vector2(x,z)) or OBSERVATORY_PARKING.grow(4.0).has_point(Vector2(x,z)) or DISH_SITE.grow(4.0).has_point(Vector2(x,z)) or OBSERVATORY_TERRACE.grow(4.0).has_point(Vector2(x,z)):
 			x = -45.0-random.randf_range(0.0,12.0)
+		if x<highland_road_x(360.0)+2.0 and absf(z-360.0)<8.0:
+			z = 369.0
 		var size := Vector3(random.randf_range(1.0,4.8),random.randf_range(0.8,3.0),random.randf_range(1.0,3.8))
 		var at := Vector3(x,highland_height(x,z)+size.y*0.22,z)
 		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
@@ -2719,7 +2759,7 @@ func _observatory_shell_point(radius: float,theta: float,phi: float) -> Vector3:
 func _build_observatory() -> void:
 	var y := OBSERVATORY_LEVEL
 	# Walkable main building; wide north entry and glazed-looking panels.
-	for spec in [[Vector3(22,y+1.6,389),Vector3(0.24,3.2,10)],[Vector3(34,y+1.6,389),Vector3(0.24,3.2,10)],[Vector3(28,y+1.6,394),Vector3(12,3.2,0.24)],[Vector3(24.4,y+1.6,384),Vector3(4.8,3.2,0.24)],[Vector3(31.6,y+1.6,384),Vector3(4.8,3.2,0.24)],[Vector3(28,y+2.85,384),Vector3(2.4,0.70,0.24)]]:
+	for spec in [[Vector3(22,y+1.6,389),Vector3(0.24,3.2,10)],[Vector3(34,y+1.6,386.25),Vector3(0.24,3.2,4.5)],[Vector3(34,y+1.6,392.75),Vector3(0.24,3.2,2.5)],[Vector3(34,y+2.85,390),Vector3(0.24,0.7,3)],[Vector3(28,y+1.6,394),Vector3(12,3.2,0.24)],[Vector3(24.4,y+1.6,384),Vector3(4.8,3.2,0.24)],[Vector3(31.6,y+1.6,384),Vector3(4.8,3.2,0.24)],[Vector3(28,y+2.85,384),Vector3(2.4,0.70,0.24)]]:
 		_box(spec[0],spec[1],"#d0cdc1",true)
 		observatory_wall_count += 1
 	_box(Vector3(28,y+3.34,389),Vector3(12.5,0.28,10.5),"#454b4d",true)
@@ -2812,6 +2852,101 @@ func _build_observatory() -> void:
 	lamp.shadow_enabled = false
 	add_child(lamp)
 
+func _build_observatory_interior() -> void:
+	var y := OBSERVATORY_LEVEL
+	# Split reception/control room from rear laboratory, with a central aisle.
+	for spec in [[Vector3(24.4,y+1.6,389),Vector3(4.8,3.2,0.18)],[Vector3(31.6,y+1.6,389),Vector3(4.8,3.2,0.18)],[Vector3(28,y+2.85,389),Vector3(2.4,0.70,0.18)]]:
+		_box(spec[0],spec[1],"#b0a99a",true)
+		observatory_partition_count += 1
+	_sign_text("RESEARCH LAB",Vector3(28,y+2.82,388.88),PI,0.005)
+	# Consoles with fixed original graphical displays; no simulated operating system.
+	observatory_screen_material = StandardMaterial3D.new()
+	observatory_screen_material.albedo_color = Color("#264450")
+	observatory_screen_material.emission_enabled = true
+	observatory_screen_material.emission = Color("#5b9eb6")
+	observatory_screen_material.emission_energy_multiplier = 0.35
+	for z in [385.8,387.2,388.3]:
+		_box(Vector3(33.05,y+0.52,z),Vector3(1.35,1.04,0.95),"#676d70",true)
+		_box(Vector3(33.0,y+1.12,z),Vector3(0.22,0.58,0.80),"#292e31")
+		var screen := MeshInstance3D.new()
+		var panel := BoxMesh.new()
+		panel.size = Vector3(0.035,0.43,0.66)
+		panel.material = observatory_screen_material if z==387.2 else world._material(Color("#43555f"))
+		screen.mesh = panel
+		screen.position = Vector3(32.87,y+1.12,z)
+		add_child(screen)
+		for j in range(3):
+			_box(Vector3(32.52,y+1.055,z-0.22+float(j)*0.22),Vector3(0.12,0.04,0.13),"#b0a99a")
+		observatory_monitor_count += 1
+	# Equipment in rear laboratory; safe clear routes between benches.
+	_box(Vector3(23.1,y+0.48,392.2),Vector3(1.3,0.96,2.3),"#676d70",true)
+	_box(Vector3(23.1,y+1.02,392.2),Vector3(1.45,0.12,2.4),"#d0cdc1")
+	_yard_cylinder(Vector3(23.1,y+1.20,392.2),0.18,0.30,"#454b4d")
+	_yard_bar(Vector3(23.1,y+1.35,392.2),Vector3(23.3,y+1.66,392.2),0.11,"#676d70")
+	_box(Vector3(23.3,y+1.68,392.2),Vector3(0.35,0.12,0.20),"#292e31")
+	_box(Vector3(24.5,y+0.95,393.3),Vector3(1.4,1.9,0.65),"#676d70",true)
+	for i in range(4):
+		_box(Vector3(24.5,y+0.35+float(i)*0.40,392.95),Vector3(0.42,0.06,0.04),"#292e31")
+	# Tabletop optical instrument with tripod, and sample notebooks.
+	for at in [Vector3(24.7,y+0.08,386.0),Vector3(23.9,y+0.08,387.5),Vector3(25.5,y+0.08,387.5)]:
+		_yard_bar(at,Vector3(24.7,y+1.05,387),0.09,"#676d70")
+	_yard_bar(Vector3(24.7,y+1.0,387.2),Vector3(24.7,y+1.65,386.15),0.32,"#454b4d")
+	_box(Vector3(24.7,y+0.55,387),Vector3(0.48,1.10,0.48),"#676d70",true)
+	_box(Vector3(31.8,y+1.12,391.7),Vector3(0.48,0.035,0.34),"#e0d6b7")
+	# One additional bounded lab light, no shadow or power-management cost.
+	var lamp := OmniLight3D.new()
+	lamp.name = "ObservatoryLabFill"
+	lamp.position = Vector3(26,y+2.8,392)
+	lamp.light_color = Color("#d4e0e5")
+	lamp.light_energy = 0.25
+	lamp.omni_range = 5.0
+	lamp.shadow_enabled = false
+	add_child(lamp)
+	# Ground-level terrace, reached through the new east opening.
+	_box(Vector3(35,y+0.025,390),Vector3(2,0.05,3),"#a5a29a")
+	_box(Vector3(40,y+0.025,390),Vector3(8,0.05,8),"#a5a29a")
+	for spec in [[Vector3(40,y+0.55,386.1),Vector3(8,1.1,0.12)],[Vector3(40,y+0.55,393.9),Vector3(8,1.1,0.12)],[Vector3(43.9,y+0.55,390),Vector3(0.12,1.1,8)]]:
+		var rail_center: Vector3 = spec[0]
+		var rail_size: Vector3 = spec[1]
+		var along_x := rail_size.x>rail_size.z
+		var length := rail_size.x if along_x else rail_size.z
+		for i in range(9):
+			var offset := -length*0.5+float(i)*length/8.0
+			var shift := Vector3(offset,0,0) if along_x else Vector3(0,0,offset)
+			_box(rail_center+shift,Vector3(0.08,1.1,0.08),"#676d70")
+		_box(rail_center+Vector3.UP*0.50,Vector3(rail_size.x,0.10,rail_size.z),"#676d70",true)
+		var barrier := StaticBody3D.new()
+		barrier.position = rail_center
+		var collider := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = rail_size
+		collider.shape = shape
+		barrier.add_child(collider)
+		add_child(barrier)
+		observatory_terrace_rail_count += 1
+	_box(Vector3(39,y+0.46,393.0),Vector3(2.6,0.16,0.55),"#655645")
+	for x in [38.0,40.0]:
+		_box(Vector3(x,y+0.20,393),Vector3(0.12,0.40,0.48),"#676d70")
+	driving_surfaces.append({"rect":OBSERVATORY_TERRACE,"kind":"concrete"})
+	_update_observatory_screen()
+
+func _update_observatory_screen() -> void:
+	if is_instance_valid(observatory_screen_material):
+		observatory_screen_material.albedo_color = Color("#497f74") if observatory_record_found else Color("#264450")
+		observatory_screen_material.emission = Color("#82d3ad") if observatory_record_found else Color("#5b9eb6")
+
+func can_analyze_observatory(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and signal_event_done and OBSERVATORY_BUILDING.has_point(Vector2(point.x,point.z)) and absf(point.y-OBSERVATORY_LEVEL)<0.6 and point.distance_to(OBSERVATORY_TERMINAL)<1.9
+
+func analyze_observatory(point: Vector3,on_foot: bool) -> bool:
+	if not can_analyze_observatory(point,on_foot):
+		return false
+	observatory_seen = true
+	observatory_record_found = true
+	observatory_record_remaining = 15.0
+	_update_observatory_screen()
+	return true
+
 func _build_highland_trees() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 69069
@@ -2826,6 +2961,8 @@ func _build_highland_trees() -> void:
 	for i in range(30):
 		var x := -69.0+float(i%5)*8.0+random.randf_range(-1.6,1.6)
 		var z := 335.0+float(floori(float(i)/5.0))*10.0+random.randf_range(-1.7,1.7)
+		if absf(z-360.0)<7.0:
+			z = 369.0+random.randf_range(0.0,2.0)
 		var at := Vector3(x,highland_height(x,z),z)
 		var h := random.randf_range(5.5,9.0)
 		var width := h*0.07
@@ -2847,6 +2984,143 @@ func _build_highland_trees() -> void:
 		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(batch)
 	highland_tree_count = 30
+
+func west_ridge_trail_z(x: float) -> float:
+	return 360.0 if x>=-80.0 else 360.0+13.0*smoothstep(0.0,48.0,-80.0-x)+3.0*sin((-80.0-x)*0.11)
+
+func west_ridge_height(x: float,z: float) -> float:
+	var distance := -80.0-x
+	var grade := lerpf(7.5,WEST_RELAY_LEVEL,smoothstep(0.0,48.0,distance))
+	var relief := (2.1+1.6*sin(x*0.14+z*0.09)+0.9*cos(z*0.18))*smoothstep(3.0,18.0,absf(z-west_ridge_trail_z(x)))
+	var base := grade+relief
+	var pad_distance := Vector2(maxf(absf(x+128.0)-6.0,0.0),maxf(absf(z-376.0)-6.0,0.0)).length()
+	base = lerpf(WEST_RELAY_LEVEL,base,smoothstep(0.0,5.0,pad_distance))
+	return lerpf(highland_height(-80.0,z),base,smoothstep(0.0,12.0,distance))
+
+func _build_western_ridge() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color.WHITE
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-140,-80,2):
+		for z in range(320,400,2):
+			var a := Vector3(x,west_ridge_height(x,z),z)
+			var b := Vector3(x+2,west_ridge_height(x+2,z),z)
+			var c := Vector3(x,west_ridge_height(x,z+2),z+2)
+			var d := Vector3(x+2,west_ridge_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var ground := Color("#65705b").lerp(Color("#89847a"),0.5+0.5*sin(vertex.x*0.22+vertex.z*0.17))
+				var tint := Color("#9b907d").lerp(ground,smoothstep(2.0,4.5,absf(vertex.z-west_ridge_trail_z(vertex.x))))
+				if WEST_RELAY_SITE.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#89867d")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "WesternRidgeTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for z in range(324,400,8):
+		var y := west_ridge_height(-139.5,z)
+		_box(Vector3(-139.5,y+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	for z in [320.5,399.5]:
+		for x in range(-136,-80,8):
+			var y := west_ridge_height(x,z)
+			_box(Vector3(x,y+0.2,z),Vector3(8,8,0.25),"#70746a",true)
+	# Last four-meter boundary segment closes the rectangular extension.
+	for z in [320.5,399.5]:
+		var y := west_ridge_height(-82,z)
+		_box(Vector3(-82,y+0.2,z),Vector3(4,8,0.25),"#70746a",true)
+	var random := RandomNumberGenerator.new()
+	random.seed = 71071
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 7
+	rock.rings = 4
+	rock.material = world._material(Color("#77766d"))
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = rock
+	group.instance_count = 48
+	for i in range(48):
+		var x := random.randf_range(-136.0,-85.0)
+		var z := random.randf_range(326.0,394.0)
+		if absf(z-west_ridge_trail_z(x))<8.0 or WEST_RELAY_SITE.grow(4.0).has_point(Vector2(x,z)):
+			z = 339.0+random.randf_range(-5.0,5.0)
+		var size := Vector3(random.randf_range(1.0,3.8),random.randf_range(0.8,2.6),random.randf_range(1.0,3.5))
+		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),Vector3(x,west_ridge_height(x,z)+size.y*0.22,z)))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "WesternRidgeRocks"
+	batch.multimesh = group
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	west_ridge_rock_count = group.instance_count
+	var y := WEST_RELAY_LEVEL
+	# Open south-facing service cabin and a stationary lattice tower.
+	_box(Vector3(-128,y+0.025,372),Vector3(8,0.05,4),"#a5a29a")
+	for spec in [[Vector3(-132,y+1.4,372),Vector3(0.20,2.8,4)],[Vector3(-124,y+1.4,372),Vector3(0.20,2.8,4)],[Vector3(-128,y+1.4,370),Vector3(8,2.8,0.20)],[Vector3(-130.5,y+1.4,374),Vector3(3,2.8,0.20)],[Vector3(-125.5,y+1.4,374),Vector3(3,2.8,0.20)],[Vector3(-128,y+2.55,374),Vector3(2,0.5,0.20)]]:
+		_box(spec[0],spec[1],"#a5a29a",true)
+	_box(Vector3(-128,y+2.95,372),Vector3(8.4,0.30,4.4),"#454b4d",true)
+	_sign_text("WESTERN RELAY",Vector3(-128,y+2.52,374.12),0.0,0.006)
+	_box(Vector3(-129.4,y+0.48,371.5),Vector3(1.2,0.96,0.8),"#676d70",true)
+	_box(WEST_RELAY_CONSOLE,Vector3(0.70,0.25,0.36),"#454b4d")
+	west_relay_indicator = StandardMaterial3D.new()
+	west_relay_indicator.emission_enabled = true
+	var panel := BoxMesh.new()
+	panel.size = Vector3(0.45,0.12,0.04)
+	panel.material = west_relay_indicator
+	var screen := MeshInstance3D.new()
+	screen.mesh = panel
+	screen.position = WEST_RELAY_CONSOLE+Vector3(0,0.02,0.20)
+	add_child(screen)
+	_box(Vector3(-128,y+0.15,379),Vector3(4.0,0.30,4.0),"#454b4d",true)
+	for x in [-1.4,1.4]:
+		for z in [-1.4,1.4]:
+			var bottom := Vector3(-128+x,y+0.3,379+z)
+			var top := Vector3(-128+x*0.32,y+12.0,379+z*0.32)
+			_yard_bar(bottom,top,0.16,"#676d70",true)
+			west_tower_support_count += 1
+	for level in range(4):
+		var h := float(level)*2.8+0.3
+		var h2 := h+2.8
+		var w := lerpf(1.4,0.45,h/12.0)
+		var w2 := lerpf(1.4,0.45,h2/12.0)
+		for side in [-1.0,1.0]:
+			_yard_bar(Vector3(-128-w,y+h,379+side*w),Vector3(-128+w2,y+h2,379+side*w2),0.08,"#875c45")
+			_yard_bar(Vector3(-128+side*w,y+h,379-w),Vector3(-128+side*w2,y+h2,379+w2),0.08,"#875c45")
+	_yard_bar(Vector3(-128,y+11.7,379),Vector3(-128,y+14.2,379),0.12,"#676d70")
+	for h in [12.4,13.4]:
+		_box(Vector3(-128,y+h,379),Vector3(2.4,0.08,0.12),"#676d70")
+	_update_west_relay_indicator()
+
+func _update_west_relay_indicator() -> void:
+	if is_instance_valid(west_relay_indicator):
+		var color := Color("#82d3ad") if west_relay_found else Color("#b36d39")
+		west_relay_indicator.albedo_color = color
+		west_relay_indicator.emission = color
+		west_relay_indicator.emission_energy_multiplier = 0.65
+
+func can_inspect_west_relay(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and observatory_record_found and WEST_RELAY_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-WEST_RELAY_LEVEL)<0.6 and point.distance_to(WEST_RELAY_CONSOLE)<1.9
+
+func inspect_west_relay(point: Vector3,on_foot: bool) -> bool:
+	if not can_inspect_west_relay(point,on_foot):
+		return false
+	west_relay_found = true
+	west_relay_remaining = 15.0
+	_update_west_relay_indicator()
+	return true
 
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.
@@ -3145,6 +3419,10 @@ func journal_entries() -> Array[String]:
 		entries.append(SIGNAL_RECORD_TEXT)
 	if signal_event_done:
 		entries.append(SIGNAL_EVENT_TEXT)
+	if observatory_record_found:
+		entries.append(OBSERVATORY_RECORD_TEXT)
+	if west_relay_found:
+		entries.append(WEST_RELAY_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:
@@ -3223,4 +3501,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=322.0 and p.z<=398.0)
