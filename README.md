@@ -3,9 +3,11 @@ A FOXEY Games project. Private development repository.
 
 ## Alpha candidate 0.4.8 (development branch; not release-approved)
 
+**Active development:** use the [develop branch](https://github.com/FOXEY-CZ/Open-World-Game/tree/develop). See [REPOSITORY_WORKFLOW.md](REPOSITORY_WORKFLOW.md) for the single integration PR and on-demand builds. Main remains the previous baseline until verified.
+
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
-**Build status:** latest verified Android export is [0.3.5](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46137682964); 0.3.6–0.3.9 Actions runs failed before job steps. 0.4.8 is a source candidate, not an available or tested binary. The 0.4.0–0.4.7 workflows also failed. See [BUILD_RECOVERY.md](BUILD_RECOVERY.md) for independent local exports. See [ALPHA_READINESS.md](ALPHA_READINESS.md) for gates and current blockers.
+**Build status:** latest verified Android export is [0.3.5](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46137682964); 0.3.6–0.3.9 Actions runs failed before job steps. 0.4.8 is a source candidate, not an available or tested binary. The 0.4.0–0.4.8 workflows also failed. See [BUILD_RECOVERY.md](BUILD_RECOVERY.md) for independent local exports. See [ALPHA_READINESS.md](ALPHA_READINESS.md) for gates and current blockers.
 
 **Start here:** explore, drive, investigate locations on foot using E or the touch interaction button, and open the pause-menu Journal for the latest found clue. Save on solid ground outside active decoding events. Existing schema-1 saves remain compatible; a blocked primary can recover a safe backup. The journal marks the current alpha story milestone without ending free exploration.
 
@@ -22,7 +24,7 @@ WASD movement, mouse look, Shift sprint, Space jump, V toggles FPS/TPS, Escape o
 Left drag moves, right drag looks. On-screen buttons for jumping, sprinting and switching view.
 
 ### Validation
-Actions → Godot smoke test. Runs on relevant main-branch changes and can be dispatched manually. Includes headless import/startup and basic movement, sprint, avatar animation, camera and collision assertions. Not a visual or physical-device input test. The PR Windows build workflow passed all 69 gameplay, landscape, material, character, vehicle, cockpit, handling, NPC, traffic and road network assertions using software OpenGL Compatibility, generated screenshots and successfully exported and launched a Windows executable headlessly. One known dummy renderer teardown diagnostic is explicitly reported as a warning; physical-device rendering/input remain unverified. The separate legacy headless smoke workflow may still report that renderer issue.
+Actions → Godot smoke test → Run workflow → develop. Manual rendered smoke only. Includes headless import/startup and basic movement, sprint, avatar animation, camera and collision assertions. Not a visual or physical-device input test. The PR Windows build workflow passed all 69 gameplay, landscape, material, character, vehicle, cockpit, handling, NPC, traffic and road network assertions using software OpenGL Compatibility, generated screenshots and successfully exported and launched a Windows executable headlessly. One known dummy renderer teardown diagnostic is explicitly reported as a warning; physical-device rendering/input remain unverified. The separate legacy headless smoke workflow may still report that renderer issue.
 
 See DEVELOPMENT_STATUS.md for the design and actual implementation status.
 
@@ -36,7 +38,7 @@ The test street now contains three related house styles with detailed exterior t
 Street furnishings include ten marked parking bays, eight front gardens, four benches, six bins and one pedestrian crossing. Parking spaces are visual only; there are no vehicles or parking rules yet.
 
 ### Windows standalone build (no Godot editor required to play)
-Open Actions → Windows prototype build → select a successful run (or Run workflow on main). Download the RoadsYetUnknown-Windows-x64 artifact, extract the archive and launch RoadsYetUnknown.exe. The build is unsigned and private; the included SHA256SUMS.txt and SOURCE_COMMIT.txt identify the binary and source revision. It uses the Mobile renderer and requires compatible graphics drivers. Builds run automatically on changes to the preset/build workflow, and otherwise only on manual request to limit CI usage. The workflow must pass the smoke tests before export. Verified build: https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46051445101 (artifacts expire 2026-12-04). The Windows launch test is headless, not a graphics benchmark.
+Open Actions → Windows prototype build → select a successful run (or Run workflow on develop). Download the RoadsYetUnknown-Windows-x64 artifact, extract the archive and launch RoadsYetUnknown.exe. The build is unsigned and private; the included SHA256SUMS.txt and SOURCE_COMMIT.txt identify the binary and source revision. It uses the Mobile renderer and requires compatible graphics drivers. Current develop workflow runs on manual request only to limit CI usage. The workflow must pass the smoke tests before export. Verified build: https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46051445101 (artifacts expire 2026-12-04). The Windows launch test is headless, not a graphics benchmark.
 
 0.0.8 landscape: three procedural tree silhouettes, batched near/far vegetation, and a non-playable rolling terrain backdrop. Automated rendering and landscape assertions passed; actual screenshots inspected. Real GPU performance remains unverified, and the assets are still prototype quality.
 

@@ -23,3 +23,6 @@ No local Godot binary or Android SDK available in this assistant execution envir
 
 ## 0.4.5 structural validator
 Run `python tools/test_build_validation.py -v` without Godot or the Android SDK. Twelve synthetic fixture tests passed locally. The export helper now checks PE32+ headers, section-table bounds and executable flags; APK archive manifest and native library presence, ZIP integrity, duplicate entries and ABI consistency. These are structural checks only; actual signature and aapt manifest verification remain mandatory and actual exported game execution is still required.
+
+## Repository consolidation
+Select develop for all current local or manually dispatched builds. See REPOSITORY_WORKFLOW.md for the reduced CI schedule. The automatic Android attempt on opening the integration PR serves as an admission diagnostic and still performs all APK checks if admitted. Do not repeatedly retry failed admission.

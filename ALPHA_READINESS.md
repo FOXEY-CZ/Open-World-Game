@@ -22,7 +22,8 @@ Date: 2026-11-28. Private development candidate; not a public release.
 | Android and Windows 0.4.5 | Failed before any job steps (46139794536 / 46139794551) |
 | Android and Windows 0.4.6 | Failed (46139887836 / 46139887860) |
 | Android and Windows 0.4.7 | Failed before any job steps (46140129716 / 46140129822) |
-| 0.4.8 exact head import, smoke, export, launch and full reference capture | Pending |
+| Android and Windows 0.4.8 | Failed before any job steps (46140385794 / 46140385858) |
+| develop exact head import, smoke, export, launch and full reference capture | Pending |
 | Real desktop rendering/input/performance | Pending |
 | Real Android installation, touch, resume and performance | Pending |
 | Audio listening and actual latest map appearance | Pending |
@@ -49,3 +50,5 @@ Independent local export instructions: BUILD_RECOVERY.md. A locally validated ex
 Save recovery manual gate: validate primary/backup/temp priority, protect temp-only snapshots, interrupt backup staging and save replacement on each target filesystem; never use the player's actual slot for destructive tests.
 
 Mobile lifecycle gate: test home/app switching, focus loss while driving or touching map, pending load interruption and explicit resume on a real Android device.
+
+Canonical active development: develop. See REPOSITORY_WORKFLOW.md. Manual full release gates are mandatory; no merge to main solely to trigger CI.
