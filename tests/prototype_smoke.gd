@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==18 and country.tree_count==24, "Eighteen country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==19 and country.tree_count==24, "Nineteen country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1078,7 +1078,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==400.0 and country.AREA==60800.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==400.0 and country.AREA==65600.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1748,7 +1748,7 @@ func _run() -> void:
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(west_saved and slot.load_world(session_world) and country.west_relay_found and country.west_relay_remaining==0.0 and touch_player.global_position.x< -120.0, "Western ridge position and relay result restore")
 	var west_invalid: Dictionary = slot.capture(session_world)
-	west_invalid.player.position = [-120.0,11.5,300.0]
+	west_invalid.player.position = [-120.0,11.5,230.0]
 	_check(not slot.validate(west_invalid,session_world), "Save rejects coordinates outside L-shaped map")
 	_check(country.west_forest_count==36 and is_instance_valid(country.get_node_or_null("WestRidgeCrowns")), "Western ridge forest uses batched conifers")
 	var lookout_rail_ray := PhysicsRayQueryParameters3D.create(Vector3(-112,12.7,334),Vector3(-112,12.7,331),1)
@@ -1769,6 +1769,22 @@ func _run() -> void:
 	country.restore_exploration(false,false)
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(west_archive_saved and slot.load_world(session_world) and country.west_archive_found and country.west_lookout_seen and country.west_archive_remaining==0.0, "Archive and lookout restore silently")
+	_check(is_equal_approx(country.north_valley_height(-128,320),country.west_ridge_height(-128,320)) and country.contains_position(Vector3(-128,8,300)), "Northern valley joins western ridge")
+	var nv_road_x: float = country.north_valley_road_x(300.0)
+	var nv_ground_ray := PhysicsRayQueryParameters3D.create(Vector3(nv_road_x,24,300),Vector3(nv_road_x,-1,300),4)
+	var nv_ground_hit: Dictionary = country_space.intersect_ray(nv_ground_ray)
+	_check(not nv_ground_hit.is_empty() and nv_ground_hit.position.y>5.0 and country.north_valley_rock_count==40, "Northern valley has elevated physical terrain")
+	var nv_seam_ray := PhysicsRayQueryParameters3D.create(Vector3(-128,12.5,322),Vector3(-128,12.5,318),1)
+	_check(country_space.intersect_ray(nv_seam_ray).is_empty() and country.driving_surface_at(Vector2(-128,320))=="gravel" and country.driving_surface_at(Vector2(nv_road_x,300))=="gravel", "Northern road crosses former boundary")
+	var nv_station_ray := PhysicsRayQueryParameters3D.create(Vector3(-113,4.4,261),Vector3(-107,4.4,261),1)
+	_check(country.north_station_wall_count==6 and country.north_valley_house_count==2 and country_space.intersect_ray(nv_station_ray).is_empty(), "Valley settlement and station entrance constructed")
+	var nv_pose: Vector3 = session_world.car.sample_terrain_pose(Vector3(nv_road_x,8,300),0.0)
+	_check(nv_pose.x>5.0 and absf(nv_pose.x-nv_ground_hit.position.y)<0.4, "Vehicle supports elevated northern valley")
+	var nv_save: Dictionary = slot.capture(session_world)
+	nv_save.player.position = [nv_road_x,nv_ground_hit.position.y+0.05,300.0]
+	_check(slot.validate(nv_save,session_world) and slot._safe_positions(nv_save,session_world), "Northern valley accepts elevated save position")
+	country.update_discovery(0.0,Vector3(nv_road_x,nv_ground_hit.position.y+0.05,300),true)
+	_check(country.north_valley_seen and slot.capture(session_world).exploration.north_valley_seen, "Northern valley discovery is persisted")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

@@ -2,9 +2,9 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 60800.0
+const AREA := 65600.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -171,6 +171,13 @@ var west_lookout_seen := false
 var west_forest_count := 0
 var west_lookout_rail_count := 0
 var west_wind: AudioStreamPlayer3D
+const NORTH_VALLEY_SITE := Rect2(-140,240,60,80)
+const NORTH_STATION_SITE := Rect2(-114,254,16,14)
+const NORTH_STATION_LEVEL := 3.2
+var north_valley_seen := false
+var north_valley_rock_count := 0
+var north_valley_house_count := 0
+var north_station_wall_count := 0
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -273,6 +280,7 @@ func build(game_world) -> void:
 	_build_highland_trees()
 	_build_western_ridge()
 	_build_western_details()
+	_build_northern_valley()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -299,6 +307,10 @@ func driving_surface_at(point: Vector2) -> String:
 	# Latest overlays take precedence; road network remains authoritative.
 	if world.road_network.is_road(point):
 		return "asphalt"
+	if point.x< -80.0 and point.y>=240.0 and point.y<=320.0 and absf(point.x-north_valley_road_x(point.y))<=3.0:
+		return "gravel"
+	if point.x< -80.0 and point.y>=320.0 and point.y<=372.0 and absf(point.x-north_ridge_access_x(point.y))<=3.0:
+		return "gravel"
 	if point.x>=-130.0 and point.x<=highland_road_x(360.0)+2.0 and absf(point.y-west_ridge_trail_z(point.x))<=3.0:
 		return "gravel"
 	if OBSERVATORY_PARKING.has_point(point):
@@ -566,6 +578,10 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	west_relay_remaining = maxf(0.0,west_relay_remaining-delta)
 	west_archive_remaining = maxf(0.0,west_archive_remaining-delta)
 	_update_west_wind(point,on_foot)
+	if not north_valley_seen and on_foot and NORTH_VALLEY_SITE.has_point(Vector2(point.x,point.z)) and point.z<316.0:
+		north_valley_seen = true
+		discovery_name = "Northern Valley"
+		discovery_remaining = 5.0
 	if not west_lookout_seen and on_foot and WEST_LOOKOUT.has_point(Vector2(point.x,point.z)) and absf(point.y-WEST_LOOKOUT_LEVEL)<0.6:
 		west_lookout_seen = true
 		discovery_name = "Westwind Lookout"
@@ -617,7 +633,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -651,6 +667,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	west_archive_found = west_archive_read
 	west_archive_remaining = 0.0
 	west_lookout_seen = west_lookout_discovered
+	north_valley_seen = north_valley_discovered
 	west_relay_remaining = 0.0
 	_update_west_relay_indicator()
 	observatory_record_remaining = 0.0
@@ -3021,6 +3038,9 @@ func west_ridge_height(x: float,z: float) -> float:
 		base = lerpf(foot_grade,base,smoothstep(2.0,7.0,absf(x+112.0)))
 	var lookout_distance := Vector2(maxf(absf(x+112.0)-6.0,0.0),maxf(absf(z-336.0)-4.0,0.0)).length()
 	base = lerpf(WEST_LOOKOUT_LEVEL,base,smoothstep(0.0,5.0,lookout_distance))
+	if z<=372.0:
+		var access_blend := (1.0-smoothstep(3.0,8.0,absf(x-north_ridge_access_x(z))))*(1.0-smoothstep(368.0,372.0,z))
+		base = lerpf(11.5,base,1.0-access_blend)
 	return lerpf(highland_height(-80.0,z),base,smoothstep(0.0,12.0,distance))
 
 func _build_western_ridge() -> void:
@@ -3040,6 +3060,8 @@ func _build_western_ridge() -> void:
 			for vertex in [a,b,c,b,d,c]:
 				var ground := Color("#65705b").lerp(Color("#89847a"),0.5+0.5*sin(vertex.x*0.22+vertex.z*0.17))
 				var tint := Color("#9b907d").lerp(ground,smoothstep(2.0,4.5,absf(vertex.z-west_ridge_trail_z(vertex.x))))
+				if vertex.z<=372.0 and absf(vertex.x-north_ridge_access_x(vertex.z))<=3.0:
+					tint = Color("#9b907d")
 				if WEST_FOOTPATH.has_point(Vector2(vertex.x,vertex.z)):
 					tint = Color("#a49a85")
 				if WEST_LOOKOUT.has_point(Vector2(vertex.x,vertex.z)):
@@ -3063,12 +3085,12 @@ func _build_western_ridge() -> void:
 	for z in range(324,400,8):
 		var y := west_ridge_height(-139.5,z)
 		_box(Vector3(-139.5,y+0.2,z),Vector3(0.25,8,8),"#70746a",true)
-	for z in [320.5,399.5]:
+	for z in [399.5]:
 		for x in range(-136,-80,8):
 			var y := west_ridge_height(x,z)
 			_box(Vector3(x,y+0.2,z),Vector3(8,8,0.25),"#70746a",true)
 	# Last four-meter boundary segment closes the rectangular extension.
-	for z in [320.5,399.5]:
+	for z in [399.5]:
 		var y := west_ridge_height(-82,z)
 		_box(Vector3(-82,y+0.2,z),Vector3(4,8,0.25),"#70746a",true)
 	var random := RandomNumberGenerator.new()
@@ -3091,6 +3113,8 @@ func _build_western_ridge() -> void:
 		if WEST_LOOKOUT.grow(3.0).has_point(Vector2(x,z)) or WEST_FOOTPATH.grow(3.0).has_point(Vector2(x,z)):
 			x = -92.0+random.randf_range(-3.0,3.0)
 			z = 330.0+random.randf_range(0.0,5.0)
+		if z<=372.0 and absf(x-north_ridge_access_x(z))<7.0:
+			x = -92.0+random.randf_range(-2.0,2.0)
 		var size := Vector3(random.randf_range(1.0,3.8),random.randf_range(0.8,2.6),random.randf_range(1.0,3.5))
 		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),Vector3(x,west_ridge_height(x,z)+size.y*0.22,z)))
 	var batch := MultiMeshInstance3D.new()
@@ -3173,6 +3197,8 @@ func _build_western_details() -> void:
 		if absf(z-west_ridge_trail_z(x))<6.0 or WEST_RELAY_SITE.grow(4.0).has_point(Vector2(x,z)):
 			z = 386.0+float(i%3)*3.0
 			x = -99.0-float(i%4)*2.5
+		if z<=372.0 and absf(x-north_ridge_access_x(z))<6.0:
+			x = -136.0 if x< -120.0 else -94.0
 		var h := random.randf_range(5.5,9.0)
 		var width := h*0.07
 		var at := Vector3(x,west_ridge_height(x,z),z)
@@ -3283,6 +3309,128 @@ func read_west_archive(point: Vector3,on_foot: bool) -> bool:
 	west_archive_found = true
 	west_archive_remaining = 15.0
 	return true
+
+func north_ridge_access_x(z: float) -> float:
+	return -128.0+8.0*smoothstep(320.0,368.0,z)
+
+func north_valley_road_x(z: float) -> float:
+	return -128.0+10.0*sin((320.0-z)*0.035)
+
+func north_valley_height(x: float,z: float) -> float:
+	var grade := 1.8+9.7*smoothstep(240.0,320.0,z)
+	var offset := absf(x-north_valley_road_x(z))
+	var relief := (1.8+1.4*sin(x*0.13+z*0.11)+1.2*cos(z*0.13))*smoothstep(4.0,17.0,offset)
+	var base := grade+relief
+	var station_distance := Vector2(maxf(absf(x+106.0)-8.0,0.0),maxf(absf(z-261.0)-7.0,0.0)).length()
+	base = lerpf(NORTH_STATION_LEVEL,base,smoothstep(0.0,7.0,station_distance))
+	for pad in [Vector3(-97,4.8,284),Vector3(-97,7.0,302)]:
+		var distance := Vector2(maxf(absf(x-pad.x)-6.0,0.0),maxf(absf(z-pad.z)-5.0,0.0)).length()
+		base = lerpf(pad.y,base,smoothstep(0.0,6.0,distance))
+	return lerpf(base,west_ridge_height(x,320.0),smoothstep(308.0,320.0,z))
+
+func _build_northern_valley() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color.WHITE
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-140,-80,2):
+		for z in range(240,320,2):
+			var a := Vector3(x,north_valley_height(x,z),z)
+			var b := Vector3(x+2,north_valley_height(x+2,z),z)
+			var c := Vector3(x,north_valley_height(x,z+2),z+2)
+			var d := Vector3(x+2,north_valley_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var mottled := 0.5+0.5*sin(vertex.x*0.19+vertex.z*0.14)
+				var ground := Color("#596a43").lerp(Color("#84906a"),mottled)
+				var tint := Color("#9b907d").lerp(ground,smoothstep(2.0,4.5,absf(vertex.x-north_valley_road_x(vertex.z))))
+				if NORTH_STATION_SITE.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#89867d")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "NorthernValleyTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.15]:
+		for z in range(244,320,8):
+			var y := north_valley_height(x,z)
+			_box(Vector3(x,y+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	for x in range(-136,-80,8):
+		var y := north_valley_height(x,240.5)
+		_box(Vector3(x,y+0.2,240.5),Vector3(8,8,0.25),"#70746a",true)
+	_box(Vector3(-82,north_valley_height(-82,240.5)+0.2,240.5),Vector3(4,8,0.25),"#70746a",true)
+	# Sparse rock batches along the outer banks, away from road and houses.
+	var random := RandomNumberGenerator.new()
+	random.seed = 73073
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 7
+	rock.rings = 4
+	rock.material = world._material(Color("#77766d"))
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = rock
+	group.instance_count = 40
+	for i in range(40):
+		var z := random.randf_range(245.0,314.0)
+		var x := random.randf_range(-137.0,-134.0) if i%2==0 else random.randf_range(-87.0,-84.0)
+		var size := Vector3(random.randf_range(0.8,2.8),random.randf_range(0.6,1.7),random.randf_range(0.8,2.4))
+		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),Vector3(x,north_valley_height(x,z)+size.y*0.22,z)))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "NorthernValleyRocks"
+	batch.multimesh = group
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	north_valley_rock_count = group.instance_count
+	# Two closed residential shells establish a small settlement, not inhabitants.
+	for pad in [Vector3(-97,4.8,284),Vector3(-97,7.0,302)]:
+		_box(pad+Vector3(0,1.45,0),Vector3(9,2.9,7),"#d0c8b7",true)
+		_box(pad+Vector3(0,3.02,0),Vector3(9.6,0.24,7.6),"#56514e")
+		_box(pad+Vector3(0,3.38,0),Vector3(7.5,0.48,5.5),"#56514e")
+		_box(pad+Vector3(0,1.0,-3.56),Vector3(1.15,2,0.12),"#655645")
+		for x in [-2.7,2.7]:
+			_box(pad+Vector3(x,1.65,-3.56),Vector3(1.55,1.18,0.12),"#43555f")
+			_box(pad+Vector3(x,1.65,3.56),Vector3(1.55,1.18,0.12),"#43555f")
+		north_valley_house_count += 1
+	# Forwarding station with open west entry and no new clue yet.
+	var y := NORTH_STATION_LEVEL
+	_box(Vector3(-106,y+0.025,261),Vector3(12,0.05,10),"#a5a29a")
+	for spec in [[Vector3(-106,y+1.5,256),Vector3(12,3,0.24)],[Vector3(-106,y+1.5,266),Vector3(12,3,0.24)],[Vector3(-100,y+1.5,261),Vector3(0.24,3,10)],[Vector3(-112,y+1.5,258),Vector3(0.24,3,4)],[Vector3(-112,y+1.5,264),Vector3(0.24,3,4)],[Vector3(-112,y+2.65,261),Vector3(0.24,0.7,2)]]:
+		_box(spec[0],spec[1],"#a5a29a",true)
+		north_station_wall_count += 1
+	_box(Vector3(-106,y+3.16,261),Vector3(12.5,0.32,10.5),"#454b4d",true)
+	_sign_text("NORTHERN FORWARDING STATION",Vector3(-112.15,y+2.66,261),-PI*0.5,0.005)
+	_box(Vector3(-101.5,y+0.9,263.5),Vector3(1.1,1.8,1.4),"#676d70",true)
+	var path := SurfaceTool.new()
+	path.begin(Mesh.PRIMITIVE_TRIANGLES)
+	path.set_material(world._material(Color("#8c8370")))
+	for x in range(-120,-112,2):
+		for z in range(260,262,2):
+			for v in [Vector2(x,z),Vector2(x+2,z),Vector2(x,z+2),Vector2(x+2,z),Vector2(x+2,z+2),Vector2(x,z+2)]:
+				path.add_vertex(Vector3(v.x,north_valley_height(v.x,v.y)+0.035,v.y))
+	path.generate_normals()
+	var track := MeshInstance3D.new()
+	track.name = "NorthernStationAccess"
+	track.mesh = path.commit()
+	add_child(track)
+	driving_surfaces.append({"rect":Rect2(-120,260,8,2),"kind":"gravel"})
+	var sx := north_valley_road_x(312.0)+5.0
+	var sy := north_valley_height(sx,312.0)
+	_box(Vector3(sx,sy+1.0,312),Vector3(0.12,2,0.12),"#676d70")
+	_box(Vector3(sx,sy+1.9,312),Vector3(3.2,0.60,0.12),"#36594e")
+	_sign_text("NORTHERN VALLEY",Vector3(sx,sy+1.9,312.08),0.0,0.007)
 
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.
@@ -3665,4 +3813,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=322.0 and p.z<=398.0)
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=242.0 and p.z<=398.0)

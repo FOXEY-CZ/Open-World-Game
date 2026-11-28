@@ -208,6 +208,9 @@ jobs:
           test -s visual-capture/140-westwind-lookout.png
           test -s visual-capture/141-western-conifers.png
           test -s visual-capture/142-western-archive.png
+          test -s visual-capture/143-northern-valley.png
+          test -s visual-capture/144-valley-settlement.png
+          test -s visual-capture/145-forwarding-station.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

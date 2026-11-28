@@ -68,6 +68,7 @@ const CZECH := {
 	"E: analyze signal": "E: analyzovat signál",
 	"Decode the quarry signal first": "Nejprve dekóduj signál v kamenolomu",
 	"Northstar analysis: The quarry pattern matches an unregistered relay on the western ridge. The signal is being redirected, not generated here.": "Analýza Northstar: Vzorec z kamenolomu odpovídá neregistrovanému vysílači na západním hřebeni. Signál je přesměrováván, nevzniká zde.",
+	"Northern Valley": "Severní údolí",
 	"Westwind Lookout": "Vyhlídka Westwind",
 	"Read relay archive": "Přečíst archiv vysílače",
 	"E: read relay archive": "E: přečíst archiv vysílače",
