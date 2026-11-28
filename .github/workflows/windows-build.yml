@@ -231,6 +231,9 @@ jobs:
           test -s visual-capture/163-greywater-roadside-grove.png
           test -s visual-capture/164-greywater-signal-console.png
           test -s visual-capture/165-greywater-signal-decoded.png
+          test -s visual-capture/166-blackpine-forest.png
+          test -s visual-capture/167-blackpine-road.png
+          test -s visual-capture/168-blackpine-service-station.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

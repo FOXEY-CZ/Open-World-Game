@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.81 (development branch)
+## Prototype 0.0.82 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -178,3 +178,6 @@ Sixteen conifers with physical trunks, 24 decorative bank rocks, 32 shrubs and a
 
 ### Greywater Signal (0.0.81)
 Inspect the reservoir console on foot after the forwarding station clue to discover a saved journal entry pointing to Blackpine service station. Blackpine is named but not yet built. Verification pending.
+
+### Blackpine Forest (0.0.82)
+New 4,800 m² northern terrain with winding gravel approach, batched colliding conifers and a walk-in service station. Total authored footprint 91,200 m². Verification pending.

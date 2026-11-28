@@ -1049,7 +1049,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==22 and country.tree_count==24, "Twenty-two country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==24 and country.tree_count==24, "Twenty-four country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1086,7 +1086,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==400.0 and country.AREA==70400.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==400.0 and country.AREA==75200.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1756,7 +1756,7 @@ func _run() -> void:
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(west_saved and slot.load_world(session_world) and country.west_relay_found and country.west_relay_remaining==0.0 and touch_player.global_position.x< -120.0, "Western ridge position and relay result restore")
 	var west_invalid: Dictionary = slot.capture(session_world)
-	west_invalid.player.position = [-120.0,11.5,150.0]
+	west_invalid.player.position = [-120.0,11.5,70.0]
 	_check(not slot.validate(west_invalid,session_world), "Save rejects coordinates outside L-shaped map")
 	_check(country.west_forest_count==36 and is_instance_valid(country.get_node_or_null("WestRidgeCrowns")), "Western ridge forest uses batched conifers")
 	var lookout_rail_ray := PhysicsRayQueryParameters3D.create(Vector3(-112,12.7,334),Vector3(-112,12.7,331),1)
@@ -1820,7 +1820,7 @@ func _run() -> void:
 	_check(absf(valley_moving.route_distance-village_car_start)>0.25, "Village car moves on local route")
 	_check(session_world.valley_parked[0].traffic_active==false and session_world.valley_parked[1].traffic_active==false and country.valley_street_detail_count==4 and country.valley_bird.stream is AudioStreamWAV, "Parked cars, street furniture and daytime ambience constructed")
 	_check(country.valley_tree_count==12 and country.get_node_or_null("ValleyTrunks") is MultiMeshInstance3D and country.get_node_or_null("ValleyCrowns") is MultiMeshInstance3D, "Valley conifers use shared batches")
-	_check(country.valley_station_detail_count==3 and is_instance_valid(country.get_node_or_null("ValleyStationRack")) and nv_station_clear, "Station equipment leaves entrance clear")
+	_check(country.valley_station_detail_count==3 and is_instance_valid(session_world.find_child("ValleyStationRack",true,false)) and nv_station_clear, "Station equipment leaves entrance clear")
 	var station_near := Vector3(-106.3,3.25,258.1)
 	country.west_archive_found = false
 	_check(not country.inspect_north_station(station_near,true), "Forwarding station requires western archive")
@@ -1892,6 +1892,24 @@ func _run() -> void:
 	var grey_signal_saved: bool = slot.save_world(session_world)
 	country.restore_exploration(false,false)
 	_check(grey_signal_saved and slot.load_world(session_world) and country.greywater_signal_found and country.greywater_signal_remaining==0.0 and country.greywater_signal_indicator.albedo_color==Color("#82d3ad"), "Greywater signal progress restores silently")
+	var blackpine_x: float = country.blackpine_road_x(130.0)
+	_check(is_equal_approx(country.blackpine_height(-125,160),country.greywater_height(-125,160)) and country.contains_position(Vector3(blackpine_x,3.0,130)), "Blackpine extends Greywater with continuous terrain seam")
+	var blackpine_ground := PhysicsRayQueryParameters3D.create(Vector3(blackpine_x,24,130),Vector3(blackpine_x,-1,130),4)
+	var blackpine_hit: Dictionary = country_space.intersect_ray(blackpine_ground)
+	_check(not blackpine_hit.is_empty() and blackpine_hit.position.y>2.0 and country.driving_surface_at(Vector2(blackpine_x,130))=="gravel", "Blackpine road has physical terrain")
+	var blackpine_seam_x: float = country.blackpine_road_x(160.0)
+	var blackpine_seam := PhysicsRayQueryParameters3D.create(Vector3(blackpine_seam_x,3.8,162),Vector3(blackpine_seam_x,3.8,158),1)
+	_check(country_space.intersect_ray(blackpine_seam).is_empty(), "Blackpine road crosses former boundary")
+	var blackpine_batch := country.get_node_or_null("BlackpineTrunks") as MultiMeshInstance3D
+	_check(country.blackpine_tree_count>40 and is_instance_valid(blackpine_batch) and blackpine_batch.multimesh.instance_count==country.blackpine_tree_count, "Blackpine forest is batched")
+	var blackpine_entry := PhysicsRayQueryParameters3D.create(Vector3(-112,5.4,109),Vector3(-108,5.4,109),1)
+	var blackpine_wall := PhysicsRayQueryParameters3D.create(Vector3(-112,5.4,106),Vector3(-108,5.4,106),1)
+	_check(country.blackpine_wall_count==6 and country_space.intersect_ray(blackpine_entry).is_empty() and not country_space.intersect_ray(blackpine_wall).is_empty(), "Blackpine station entrance and walls are physical")
+	var blackpine_save: Dictionary = slot.capture(session_world)
+	blackpine_save.player.position = [-104.0,4.25,109.0]
+	_check(slot.validate(blackpine_save,session_world) and slot._safe_positions(blackpine_save,session_world), "Blackpine station accepts dry save position")
+	country.update_discovery(0.0,Vector3(blackpine_x,3.1,130),true)
+	_check(country.blackpine_seen and slot.capture(session_world).exploration.blackpine_seen, "Blackpine discovery is persisted")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

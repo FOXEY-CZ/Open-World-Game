@@ -2,9 +2,9 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 70400.0
+const AREA := 75200.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility","Blackpine Forest","Blackpine Service Station"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -171,6 +171,12 @@ var west_lookout_seen := false
 var west_forest_count := 0
 var west_lookout_rail_count := 0
 var west_wind: AudioStreamPlayer3D
+const BLACKPINE_SITE := Rect2(-140,80,60,80)
+const BLACKPINE_STATION_SITE := Rect2(-110,104,12,10)
+const BLACKPINE_STATION_LEVEL := 4.2
+var blackpine_seen := false
+var blackpine_tree_count := 0
+var blackpine_wall_count := 0
 const GREYWATER_SITE := Rect2(-140,160,60,80)
 const GREYWATER_BASIN := Rect2(-116,172,30,48)
 const GREYWATER_WATER_LEVEL := 1.15
@@ -324,6 +330,7 @@ func build(game_world) -> void:
 	_build_greywater_reservoir()
 	_build_greywater_facility()
 	_build_greywater_nature()
+	_build_blackpine()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -350,6 +357,8 @@ func driving_surface_at(point: Vector2) -> String:
 	# Latest overlays take precedence; road network remains authoritative.
 	if world.road_network.is_road(point):
 		return "asphalt"
+	if BLACKPINE_SITE.has_point(point) and absf(point.x-blackpine_road_x(point.y))<=3.0:
+		return "gravel"
 	if GREYWATER_SITE.has_point(point) and absf(point.x-greywater_road_x(point.y))<=3.0:
 		return "gravel"
 	if VALLEY_STORE_APRON.has_point(point):
@@ -628,6 +637,10 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	greywater_signal_remaining = maxf(0.0,greywater_signal_remaining-delta)
 	_update_west_wind(point,on_foot)
 	_update_valley_bird(delta,point,on_foot)
+	if not blackpine_seen and on_foot and BLACKPINE_SITE.has_point(Vector2(point.x,point.z)) and point.z<156.0:
+		blackpine_seen = true
+		discovery_name = "Blackpine Forest"
+		discovery_remaining = 5.0
 	if not greywater_seen and on_foot and GREYWATER_SITE.has_point(Vector2(point.x,point.z)) and point.z<236.0:
 		greywater_seen = true
 		discovery_name = "Greywater Reservoir"
@@ -687,7 +700,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -725,6 +738,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	north_station_found = north_station_read
 	greywater_seen = greywater_discovered
 	greywater_signal_found = greywater_signal_read
+	blackpine_seen = blackpine_discovered
 	greywater_signal_remaining = 0.0
 	_update_greywater_signal_indicator()
 	north_station_remaining = 0.0
@@ -3585,9 +3599,123 @@ func _build_greywater_reservoir() -> void:
 	for x in [-139.5,-80.15]:
 		for z in range(164,240,8):
 			_box(Vector3(x,greywater_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	# Northern edge now opens into Blackpine Forest.
+
+func blackpine_road_x(z: float) -> float:
+	return greywater_road_x(160.0)+3.5*sin((160.0-z)*0.043)
+
+func blackpine_height(x: float,z: float) -> float:
+	var offset := absf(x-blackpine_road_x(z))
+	var grade := 2.4+1.6*(1.0-smoothstep(80.0,160.0,z))
+	var relief := (0.9*sin(x*0.19+z*0.12)+0.5*cos(z*0.22))*smoothstep(3.0,12.0,offset)
+	var base := grade+relief
+	var pad_distance := Vector2(maxf(absf(x+104.0)-7.0,0.0),maxf(absf(z-109.0)-6.0,0.0)).length()
+	base = lerpf(BLACKPINE_STATION_LEVEL,base,smoothstep(0.0,5.0,pad_distance))
+	return lerpf(base,greywater_height(x,160.0),smoothstep(148.0,160.0,z))
+
+func _build_blackpine() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color.WHITE
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-140,-80,2):
+		for z in range(80,160,2):
+			var a := Vector3(x,blackpine_height(x,z),z)
+			var b := Vector3(x+2,blackpine_height(x+2,z),z)
+			var c := Vector3(x,blackpine_height(x,z+2),z+2)
+			var d := Vector3(x+2,blackpine_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var grass := Color("#44573a").lerp(Color("#697653"),0.5+0.5*sin(vertex.x*0.21+vertex.z*0.17))
+				var tint := Color("#9b907d").lerp(grass,smoothstep(2.0,4.5,absf(vertex.x-blackpine_road_x(vertex.z))))
+				if Rect2(-124,108,14,2).has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#8c8370")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "BlackpineTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.15]:
+		for z in range(84,160,8):
+			_box(Vector3(x,blackpine_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
 	for x in range(-136,-80,8):
-		_box(Vector3(x,greywater_height(x,160.5)+0.2,160.5),Vector3(8,8,0.25),"#70746a",true)
-	_box(Vector3(-82,greywater_height(-82,160.5)+0.2,160.5),Vector3(4,8,0.25),"#70746a",true)
+		_box(Vector3(x,blackpine_height(x,80.5)+0.2,80.5),Vector3(8,8,0.25),"#70746a",true)
+	_box(Vector3(-82,blackpine_height(-82,80.5)+0.2,80.5),Vector3(4,8,0.25),"#70746a",true)
+	# Deterministic forest placement outside the road and station access.
+	var random := RandomNumberGenerator.new()
+	random.seed = 82082
+	var sites: Array[Vector2] = []
+	for x in range(-135,-84,6):
+		for z in range(85,156,6):
+			var site := Vector2(x+random.randf_range(-1.0,1.0),z+random.randf_range(-1.0,1.0))
+			if absf(site.x-blackpine_road_x(site.y))<5.0 or Rect2(-132,101,37,17).has_point(site):
+				continue
+			sites.append(site)
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	trunks.instance_count = sites.size()
+	crowns.instance_count = sites.size()
+	for i in range(sites.size()):
+		var site: Vector2 = sites[i]
+		var at := Vector3(site.x,blackpine_height(site.x,site.y),site.y)
+		var h := random.randf_range(5.0,8.0)
+		var width := h*0.07
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(width,h*0.85,width)),at+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(h*0.55,h*0.80,h*0.55)),at+Vector3.UP*h*0.64))
+		var trunk := StaticBody3D.new()
+		trunk.position = at+Vector3.UP*h*0.425
+		var shape := CylinderShape3D.new()
+		shape.radius = width*0.5
+		shape.height = h*0.85
+		var trunk_shape := CollisionShape3D.new()
+		trunk_shape.shape = shape
+		trunk.add_child(trunk_shape)
+		add_child(trunk)
+	for spec in [["BlackpineTrunks",trunks],["BlackpineCrowns",crowns]]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = spec[0]
+		batch.multimesh = spec[1]
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	blackpine_tree_count = sites.size()
+	# Walk-in disused service station, with a clear western entrance.
+	var y := BLACKPINE_STATION_LEVEL
+	_box(Vector3(-104,y+0.025,109),Vector3(12,0.05,10),"#a5a29a")
+	for spec in [[Vector3(-104,y+1.5,104),Vector3(12,3,0.24)],[Vector3(-104,y+1.5,114),Vector3(12,3,0.24)],[Vector3(-98,y+1.5,109),Vector3(0.24,3,10)],[Vector3(-110,y+1.5,106),Vector3(0.24,3,4)],[Vector3(-110,y+1.5,112),Vector3(0.24,3,4)],[Vector3(-110,y+2.65,109),Vector3(0.24,0.7,2)]]:
+		_box(spec[0],spec[1],"#8b8b7e",true)
+		blackpine_wall_count += 1
+	_box(Vector3(-104,y+3.16,109),Vector3(12.5,0.32,10.5),"#454b4d",true)
+	_sign_text("BLACKPINE SERVICE",Vector3(-110.16,y+2.66,109),-PI*0.5,0.006)
+	_box(Vector3(-99.3,y+0.9,106),Vector3(1.2,1.8,1.6),"#676d70",true)
+	_box(Vector3(-103,y+0.85,113),Vector3(2.3,1.7,0.9),"#655645",true)
+	driving_surfaces.append({"rect":Rect2(-124,108,14,2),"kind":"gravel"})
+	var access := SurfaceTool.new()
+	access.begin(Mesh.PRIMITIVE_TRIANGLES)
+	access.set_material(world._material(Color("#8c8370")))
+	for x in range(-128,-110,2):
+		for v in [Vector2(x,108),Vector2(x+2,108),Vector2(x,110),Vector2(x+2,108),Vector2(x+2,110),Vector2(x,110)]:
+			access.add_vertex(Vector3(v.x,blackpine_height(v.x,v.y)+0.035,v.y))
+	access.generate_normals()
+	var track := MeshInstance3D.new()
+	track.name = "BlackpineStationAccess"
+	track.mesh = access.commit()
+	add_child(track)
+	driving_surfaces.append({"rect":Rect2(-128,108,18,2),"kind":"gravel"})
 
 func _build_greywater_nature() -> void:
 	# Hand-placed groves on dry ground, clear of the road, basin and facility.
@@ -4323,4 +4451,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=162.0 and p.z<=398.0)
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=82.0 and p.z<=398.0)

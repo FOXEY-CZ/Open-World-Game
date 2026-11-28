@@ -76,6 +76,8 @@ const CZECH := {
 	"E: inspect reservoir console": "E: prozkoumat terminál přehrady",
 	"Inspect the forwarding station first": "Nejprve prozkoumej přepojovací stanici",
 	"Greywater control log: The reservoir was never the source. A buried cable carries the signal to the decommissioned Blackpine service station beyond the northern shore.": "Provozní záznam Greywater: Přehrada nikdy nebyla zdrojem signálu. Podzemní kabel vede signál do odstavené servisní stanice Blackpine za severním břehem.",
+	"Blackpine Forest": "Les Blackpine",
+	"Blackpine Service Station": "Servisní stanice Blackpine",
 	"Greywater Dam Facility": "Technická budova přehrady Greywater",
 	"Greywater Reservoir": "Vodní nádrž Greywater",
 	"Northern Valley": "Severní údolí",

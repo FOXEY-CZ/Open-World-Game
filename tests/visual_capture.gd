@@ -1034,6 +1034,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("165-greywater-signal-decoded.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-129,13,151)
+	quality_camera.look_at(Vector3(-110,4,112))
+	if not await _save_frame(folder.path_join("166-blackpine-forest.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-127,6,137)
+	quality_camera.look_at(Vector3(-125,3.8,103))
+	if not await _save_frame(folder.path_join("167-blackpine-road.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-119,7,111)
+	quality_camera.look_at(Vector3(-104,5.5,109))
+	if not await _save_frame(folder.path_join("168-blackpine-service-station.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
