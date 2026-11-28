@@ -88,7 +88,7 @@ func _run() -> void:
 		for batch in [horizon_pines,horizon_broadleaf]:
 			for i in range(batch.multimesh.instance_count):
 				var p: Vector3 = batch.multimesh.get_instance_transform(i).origin
-				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=325.0:
+				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=405.0:
 					outside = false
 		_check(outside, "Horizon woodland stays outside playable rectangle")
 		var woodland_roots := landscape.get_node("WoodlandRoots") as MultiMeshInstance3D
@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==14 and country.tree_count==24, "Fourteen country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==16 and country.tree_count==24, "Sixteen country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1078,7 +1078,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==320.0 and country.AREA==43200.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==400.0 and country.AREA==56000.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1390,7 +1390,7 @@ func _run() -> void:
 	blocked_pond_car.car.position = [51.0,0.02,126.0]
 	_check(not slot._safe_positions(blocked_pond_car,session_world), "Vehicle saves inside the pond patch are rejected")
 	var beyond_country: Dictionary = slot.capture(session_world)
-	beyond_country.player.position = [0.0,0.05,330.0]
+	beyond_country.player.position = [0.0,0.05,410.0]
 	_check(not slot.validate(beyond_country,session_world), "Out-of-bounds country position rejected")
 	touch_player.global_position = Vector3(-11,0.12,174)
 	touch_player.rotation.y = PI
@@ -1486,7 +1486,7 @@ func _run() -> void:
 	_check(not slot.validate(archive_invalid,session_world), "Malformed archive clue flag rejected")
 	_check(country.archive_panel_open and slot.capture(session_world).exploration.archive_panel_open, "Secret panel state persists")
 	var journal_entries: Array[String] = country.journal_entries()
-	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=10, "Journal includes found clues without duplicates")
+	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=11, "Journal includes found clues without duplicates")
 	country.restore_exploration(false,false)
 	_check(country.journal_entries().is_empty() and not country.archive_panel_open, "Fresh exploration hides all undiscovered clues")
 	_check(country.open_archive_panel(Vector3(-4.8,-2.95,191),true), "Concealed panel can open from archive side")
@@ -1635,8 +1635,11 @@ func _run() -> void:
 	_check(not country.open_signal_door(Vector3(66,-1.95,295.3),true), "Signal door requires inspection log")
 	country.mine_report_found = true
 	_check(not country.open_signal_door(Vector3(66,-1.95,295.3),false) and country.open_signal_door(Vector3(66,-1.95,295.3),true), "Signal door opens for nearby pedestrian with clue")
-	await _frames(3)
-	_check(country_space.intersect_ray(signal_ray).is_empty(), "Opened signal door clears physical passage")
+	_check(country.signal_door_progress==0.0 and country.signal_door_audio.stream is AudioStreamWAV, "Signal door starts gradual motion with spatial sound")
+	await _frames(30)
+	_check(country.signal_door_progress>0.0 and country.signal_door_progress<1.0, "Signal door moves progressively")
+	await _frames(55)
+	_check(country.signal_door_progress==1.0 and country_space.intersect_ray(signal_ray).is_empty(), "Opened signal door clears physical passage")
 	touch_player.global_position = Vector3(66,-1.95,295.5)
 	touch_player.rotation.y = 0.0
 	touch_player.velocity = Vector3.ZERO
@@ -1663,6 +1666,47 @@ func _run() -> void:
 	var invalid_signal: Dictionary = slot.capture(session_world)
 	invalid_signal.exploration.signal_door_open = false
 	_check(not slot.validate(invalid_signal,session_world), "Impossible signal clue without open door rejected")
+	var event_near := Vector3(67,-1.95,290.25)
+	country.signal_record_found = false
+	_check(not country.activate_signal(event_near,true), "Signal event requires chamber record")
+	country.signal_record_found = true
+	_check(not country.activate_signal(event_near,false) and country.activate_signal(event_near,true) and not country.activate_signal(event_near,true), "Signal event starts once for nearby pedestrian")
+	_check(not slot.save_world(session_world), "Save waits for short signal event to complete")
+	country.advance_signal_event(3.0)
+	_check(country.signal_event_running and country.signal_light.light_energy>0.9 and not country.signal_event_done, "Signal event smoothly increases light at midpoint")
+	country.advance_signal_event(3.0)
+	_check(country.signal_event_done and not country.signal_event_running and country.journal_entries().has(country.SIGNAL_EVENT_TEXT) and not country.activate_signal(event_near,true), "Completed signal decodes next destination once")
+	var event_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	_check(event_saved and slot.load_world(session_world) and country.signal_event_done and not country.signal_event_running and country.signal_event_remaining==0.0 and country.signal_door_progress==1.0, "Signal completion and fully open door restore silently")
+	var invalid_event: Dictionary = slot.capture(session_world)
+	invalid_event.exploration.signal_record_found = false
+	_check(not slot.validate(invalid_event,session_world), "Impossible decoded signal without record rejected")
+	_check(is_equal_approx(country.highland_height(14,320),country.quarry_height(14,320)), "Highland terrain joins quarry seam")
+	var mountain_x: float = country.highland_road_x(380.0)
+	var mountain_ray := PhysicsRayQueryParameters3D.create(Vector3(mountain_x,24,380),Vector3(mountain_x,-1,380),4)
+	var mountain_hit: Dictionary = country_space.intersect_ray(mountain_ray)
+	_check(not mountain_hit.is_empty() and mountain_hit.position.y>5.0 and absf(mountain_hit.position.y-country.highland_height(mountain_x,380))<0.15, "Highland road has elevated physical ground")
+	_check(country.driving_surface_at(Vector2(mountain_x,380))=="gravel" and country.driving_surface_at(Vector2(14,316))=="gravel" and country.highland_rock_count==96, "Winding gravel route connects quarry and rock formations")
+	var mountain_pose: Vector3 = session_world.car.sample_terrain_pose(Vector3(mountain_x,8,380),0.0)
+	_check(mountain_pose.x>5.0 and absf(mountain_pose.x-mountain_hit.position.y)<0.4, "Vehicle terrain ray supports mountain elevation")
+	var mountain_save: Dictionary = slot.capture(session_world)
+	mountain_save.player.position = [mountain_x,mountain_hit.position.y+0.05,380.0]
+	_check(slot.validate(mountain_save,session_world) and slot._safe_positions(mountain_save,session_world) and slot._player_ground_position(Vector3(mountain_x,8,380),session_world).y>5.0, "Elevated mountain player save is supported")
+	_check(absf(country.highland_height(28,389)-country.OBSERVATORY_LEVEL)<0.01 and country.driving_surface_at(Vector2(28,389))=="concrete", "Future observatory foundation is level")
+	country.update_discovery(0.0,Vector3(mountain_x,8,380),true)
+	_check(country.highland_seen and slot.capture(session_world).exploration.highland_seen, "Highland discovery is saved")
+	var obs_entry := PhysicsRayQueryParameters3D.create(Vector3(28,9.7,382),Vector3(28,9.7,388),1)
+	var obs_wall := PhysicsRayQueryParameters3D.create(Vector3(21,9.7,389),Vector3(23,9.7,389),1)
+	_check(country.observatory_wall_count==6 and country_space.intersect_ray(obs_entry).is_empty() and not country_space.intersect_ray(obs_wall).is_empty(), "Observatory has clear entrance and solid walls")
+	_check(is_instance_valid(country.observatory_dome) and country.observatory_dome.mesh.get_surface_count()==1 and is_instance_valid(country.observatory_dish), "Astronomical dome and radio dish constructed")
+	_check(country.driving_surface_at(Vector2(15,377))=="asphalt" and country.driving_surface_at(Vector2(6,380))=="gravel", "Observatory parking and access route surfaces")
+	_check(country.highland_tree_count==30 and is_instance_valid(country.get_node_or_null("HighlandCrowns")), "Highland conifer batches constructed")
+	country.update_discovery(0.0,Vector3(28,8.45,387),true)
+	_check(country.observatory_seen and slot.capture(session_world).exploration.observatory_seen, "Observatory discovery persists")
+	var obs_save: Dictionary = slot.capture(session_world)
+	obs_save.player.position = [28.0,8.45,387.0]
+	_check(slot.validate(obs_save,session_world) and slot._safe_positions(obs_save,session_world), "Elevated observatory interior accepts save position")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

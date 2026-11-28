@@ -191,6 +191,14 @@ jobs:
           test -s visual-capture/123-sealed-signal-door.png
           test -s visual-capture/124-signal-installation.png
           test -s visual-capture/125-signal-record.png
+          test -s visual-capture/126-signal-door-opening.png
+          test -s visual-capture/127-signal-event.png
+          test -s visual-capture/128-northstar-highlands.png
+          test -s visual-capture/129-mountain-road.png
+          test -s visual-capture/130-northstar-view.png
+          test -s visual-capture/131-northstar-observatory.png
+          test -s visual-capture/132-northstar-radio-dish.png
+          test -s visual-capture/133-highland-conifers.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

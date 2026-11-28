@@ -807,6 +807,11 @@ func _capture() -> void:
 		return
 	session.world.country.mine_report_found = true
 	session.world.country.open_signal_door(Vector3(66,-1.95,295.3),true)
+	session.world.country.advance_signal_door(0.55)
+	if not await _save_frame(folder.path_join("126-signal-door-opening.png")):
+		quit(1)
+		return
+	session.world.country.advance_signal_door(1.0)
 	quality_camera.global_position = Vector3(66,-0.3,292.2)
 	quality_camera.look_at(Vector3(65,-0.7,288))
 	if not await _save_frame(folder.path_join("124-signal-installation.png")):
@@ -815,6 +820,47 @@ func _capture() -> void:
 	quality_camera.global_position = Vector3(63.6,-0.3,286.5)
 	quality_camera.look_at(Vector3(62,-1.0,285))
 	if not await _save_frame(folder.path_join("125-signal-record.png")):
+		quit(1)
+		return
+	session.world.country.read_signal_record(Vector3(62,-1.95,286.3),true)
+	session.world.country.activate_signal(Vector3(67,-1.95,290.25),true)
+	session.world.country.advance_signal_event(3.0)
+	quality_camera.global_position = Vector3(68,-0.2,291)
+	quality_camera.look_at(Vector3(65,-0.7,288))
+	if not await _save_frame(folder.path_join("127-signal-event.png")):
+		quit(1)
+		return
+	session.world.country.advance_signal_event(3.0)
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(14,10,321)
+	quality_camera.look_at(Vector3(10,7,376))
+	if not await _save_frame(folder.path_join("128-northstar-highlands.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(28,8.2,344)
+	quality_camera.look_at(Vector3(12,6,368))
+	if not await _save_frame(folder.path_join("129-mountain-road.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(35,12.8,393)
+	quality_camera.look_at(Vector3(14,3,325))
+	if not await _save_frame(folder.path_join("130-northstar-view.png")):
+		quit(1)
+		return
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(10,13,370)
+	quality_camera.look_at(Vector3(28,12,389))
+	if not await _save_frame(folder.path_join("131-northstar-observatory.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(34,12.8,370)
+	quality_camera.look_at(Vector3(44,11.4,376))
+	if not await _save_frame(folder.path_join("132-northstar-radio-dish.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-12,13,377)
+	quality_camera.look_at(Vector3(-48,11,365))
+	if not await _save_frame(folder.path_join("133-highland-conifers.png")):
 		quit(1)
 		return
 	paused = false

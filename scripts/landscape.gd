@@ -29,7 +29,7 @@ func _ready() -> void:
 		var d := rng.randf_range(78, 155)
 		var p := Vector3(cos(a) * d, 0, sin(a) * d)
 		# Keep distant trees outside the playable boundary.
-		if absf(p.x) < 84.0 and p.z > -54.0 and p.z < 325.0:
+		if absf(p.x) < 84.0 and p.z > -54.0 and p.z < 405.0:
 			continue
 		p.y = _hill_height(p.x, p.z)
 		_tree(p, rng.randf_range(5.5, 10.0), i % 3, false)
@@ -41,7 +41,7 @@ func _ready() -> void:
 	_build_canopy_details()
 
 func _hill_height(x: float, z: float) -> float:
-	var outside := Vector2(maxf(absf(x)-85.0,0.0),maxf(maxf(-z-55.0,z-325.0),0.0)).length()
+	var outside := Vector2(maxf(absf(x)-85.0,0.0),maxf(maxf(-z-55.0,z-405.0),0.0)).length()
 	var edge := smoothstep(5.0, 55.0, outside)
 	var distant := smoothstep(25.0,95.0,outside)
 	var ridges := 3.2*sin(x*0.052+z*0.019)+2.0*cos(z*0.073-x*0.027)
@@ -56,7 +56,7 @@ func _make_hills() -> void:
 	mat.vertex_color_use_as_albedo = true
 	surface.set_material(mat)
 	for x in range(-340, 340, 10):
-		for z in range(-340, 340, 10):
+		for z in range(-340, 500, 10):
 			# Leave the shallow pond basin unobstructed by backdrop triangles.
 			if Rect2(x,z,10,10).intersects(Rect2(44,119,14,14)) or Rect2(x,z,10,10).intersects(Rect2(-16,176,10,18)) or Rect2(x,z,10,10).intersects(Rect2(-6,186,16,8)) or Rect2(x,z,10,10).intersects(Rect2(44,294,10,20)) or Rect2(x,z,10,10).intersects(Rect2(54,304,16,10)) or Rect2(x,z,10,10).intersects(Rect2(62,294,8,10)) or Rect2(x,z,10,10).intersects(Rect2(60,282,10,12)):
 				continue
@@ -96,7 +96,7 @@ func _build_horizon_forest() -> void:
 			match side:
 				0: p = Vector3(85.0+distance,0,along+40.0)
 				1: p = Vector3(-85.0-distance,0,along+40.0)
-				2: p = Vector3(along,0,325.0+distance)
+				2: p = Vector3(along,0,405.0+distance)
 				3: p = Vector3(along,0,-55.0-distance)
 			p.y = _hill_height(p.x,p.z)
 			var h := random.randf_range(7.0,12.0)*(0.86+0.20*sin(float(column)*1.8+row))
