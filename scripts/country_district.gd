@@ -34,6 +34,9 @@ const WORKSHOP_MECHANIC := Vector3(47.0,0.05,89.8)
 const RACE_START := Vector3(2,0.02,58)
 const RACE_POINTS := [Vector3(2,0.02,80),Vector3(2,0.02,105),Vector3(2,0.02,130),Vector3(2,0.02,153)]
 var race_markers: Array[Node3D] = []
+const CITY_RACE_START := Vector3(2,0.02,25)
+const CITY_RACE_POINTS := [Vector3(2,0.02,41),Vector3(20,0.02,41),Vector3(36,0.02,41),Vector3(36,0.02,0),Vector3(36,0.02,-41),Vector3(18,0.02,-41),Vector3(2,0.02,-41),Vector3(2,0.02,0),Vector3(2,0.02,25)]
+var city_race_markers: Array[Node3D] = []
 const FUEL_BAYS := [Rect2(9.7,76,1.4,8),Rect2(14.0,76,1.4,8)]
 const FARM_BOARD := Vector3(-19,0.0,76)
 const FARM_CHECKPOINTS := [Vector3(-19,0.0,88),Vector3(-19,0.0,105),Vector3(-19,0.0,122)]
@@ -577,10 +580,18 @@ func _build_race_markers() -> void:
 	_box(Vector3(5.8,1.3,59),Vector3(0.12,2.6,0.12),"#424b48",true)
 	_box(Vector3(5.8,2.1,59),Vector3(2.2,0.64,0.12),"#36594e")
 	_sign_text("PINEWAY TIME TRIAL",Vector3(5.8,2.1,58.92),PI,0.0045)
-	for i in range(RACE_POINTS.size()):
+	_build_race_gate_set(RACE_POINTS,race_markers,false)
+	_build_race_gate_set(CITY_RACE_POINTS,city_race_markers,true)
+
+func _build_race_gate_set(points: Array, markers: Array[Node3D], city: bool) -> void:
+	for i in range(points.size()):
 		var gate := Node3D.new()
-		gate.name = "RaceCheckpoint%d" % (i+1)
-		gate.position = RACE_POINTS[i]
+		gate.name = ("CityCheckpoint%d" if city else "RaceCheckpoint%d") % (i+1)
+		gate.position = points[i]
+		if city:
+			var previous: Vector3 = CITY_RACE_START if i==0 else points[i-1]
+			var direction: Vector3 = points[i]-previous
+			gate.rotation.y = PI*0.5 if absf(direction.x)>absf(direction.z) else 0.0
 		add_child(gate)
 		var material := StandardMaterial3D.new()
 		material.albedo_color = Color("#e6b849")
@@ -597,18 +608,20 @@ func _build_race_markers() -> void:
 			bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			gate.add_child(bar)
 		var label := Label3D.new()
-		label.text = str(i+1)+"/"+str(RACE_POINTS.size())
+		label.text = str(i+1)+"/"+str(points.size())
 		label.position = Vector3(0,3.35,0)
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.font_size = 48
 		label.pixel_size = 0.009
 		gate.add_child(label)
 		gate.hide()
-		race_markers.append(gate)
+		markers.append(gate)
 
-func show_race_checkpoint(index: int) -> void:
+func show_race_checkpoint(index: int, city: bool = false) -> void:
 	for i in range(race_markers.size()):
-		race_markers[i].visible = i==index
+		race_markers[i].visible = not city and i==index
+	for i in range(city_race_markers.size()):
+		city_race_markers[i].visible = city and i==index
 
 func _farm() -> void:
 	_box(Vector3(-32,0.012,105),Vector3(44,0.024,49),"#655645")

@@ -61,6 +61,26 @@ const ARREST_SECONDS := 4.0
 var arrest_progress := 0.0
 const RACE_LIMIT := 20.0
 const DUEL_REWARD := 50
+const DUEL_LEVELS := {"easy":{"speed":9.0,"reward":35},"normal":{"speed":12.0,"reward":50},"hard":{"speed":16.0,"reward":75}}
+const CITY_RACE_LIMIT := 50.0
+const CITY_RACE_REWARD := 65
+var race_city := false
+var duel_level := "normal"
+
+func race_points() -> Array:
+	return country.CITY_RACE_POINTS if race_city else country.RACE_POINTS
+
+func race_limit() -> float:
+	return CITY_RACE_LIMIT if race_city else RACE_LIMIT
+
+func can_start_city_race() -> bool:
+	return economy.races_completed>0 and not race_active and player.driving and bool(owned_vehicles.get(active_vehicle_id,false)) and wanted_level==0 and not economy.delivery_active and economy.farm_step==0 and economy.cash<=economy.MAX_CASH-CITY_RACE_REWARD and economy.city_races_completed<economy.MAX_DELIVERIES and car.fuel>0.0 and absf(car.speed)<0.2 and car.global_position.distance_to(country.CITY_RACE_START)<2.0
+
+func open_city_race() -> bool:
+	if session==null or session.menu_state!="playing" or not can_start_city_race():
+		return false
+	session.show_city_race_start()
+	return true
 const RivalScript = preload("res://scripts/race_rival.gd")
 var race_rival: RivalScript
 var race_duel := false
@@ -791,14 +811,24 @@ func open_race() -> bool:
 	session.show_race_start()
 	return true
 
-func start_race(duel: bool = false) -> bool:
-	if session==null or session.menu_state!="race_start" or not can_start_race() or (duel and (economy.cash>economy.MAX_CASH-DUEL_REWARD or not race_rival.clear_start())):
+func start_race(duel: bool = false, difficulty: String = "normal", city: bool = false) -> bool:
+	if session==null or not DUEL_LEVELS.has(difficulty) or (city and duel):
 		return false
+	if city:
+		if session.menu_state!="city_race_start" or not can_start_city_race():
+			return false
+	elif session.menu_state!="race_start" or not can_start_race():
+		return false
+	if duel and (economy.cash>economy.MAX_CASH-int(DUEL_LEVELS[difficulty].reward) or not race_rival.clear_start()):
+		return false
+	race_city = city
+	duel_level = difficulty
 	race_active = true
 	race_duel = duel
 	race_countdown = 3.0 if duel else 0.0
 	if duel:
 		race_rival.deploy()
+		race_rival.target_speed = float(DUEL_LEVELS[difficulty].speed)
 		car.race_start_locked = true
 		duel_result_time = 0.0
 		duel_result_rival_time = 0.0
@@ -810,7 +840,7 @@ func start_race(duel: bool = false) -> bool:
 	race_previous_position = car.global_position
 	race_result = ""
 	race_feedback = 0.0
-	country.show_race_checkpoint(race_index)
+	country.show_race_checkpoint(race_index,race_city)
 	return true
 
 func reset_race() -> void:
@@ -819,6 +849,7 @@ func reset_race() -> void:
 	if is_instance_valid(race_rival):
 		race_rival.retire()
 	race_duel = false
+	race_city = false
 	race_countdown = 0.0
 	race_active = false
 	race_index = 0
@@ -832,6 +863,8 @@ func reset_race() -> void:
 func finish_race(success: bool, reason: String = "") -> void:
 	var elapsed := race_elapsed
 	var duel := race_duel
+	var city := race_city
+	var reward := int(DUEL_LEVELS[duel_level].reward)
 	var rival_time: float = race_rival.finish_time if duel else 0.0
 	var won := success and duel and (rival_time<=0.0 or elapsed<rival_time)
 	reset_race()
@@ -839,12 +872,16 @@ func finish_race(success: bool, reason: String = "") -> void:
 		duel_result_time = elapsed
 		duel_result_rival_time = rival_time
 		duel_result_won = won
-		duel_result_reward = DUEL_REWARD if won and economy.cash<=economy.MAX_CASH-DUEL_REWARD else 0
+		duel_result_reward = reward if won and economy.cash<=economy.MAX_CASH-reward else 0
 		economy.cash += duel_result_reward
 		race_result = "Duel won" if won else ("Duel lost" if success else (reason if not reason.is_empty() else "Time trial cancelled"))
 		race_feedback = 6.0
 		if session!=null and session.menu_state=="playing":
 			session.show_duel_results()
+		return
+	if city:
+		race_result = "City circuit complete: $65" if success and economy.complete_city_race(elapsed) else (reason if not reason.is_empty() else "Time trial cancelled")
+		race_feedback = 6.0
 		return
 	if success and economy.complete_race(elapsed):
 		race_result = "Time trial complete: $35"
@@ -866,7 +903,7 @@ func advance_race(delta: float) -> void:
 			race_previous_position = car.global_position
 		return
 	race_elapsed += maxf(0.0,delta)
-	if race_elapsed>RACE_LIMIT:
+	if race_elapsed>race_limit():
 		finish_race(false,"Time trial expired")
 		return
 	# Reject discontinuous movement, e.g. teleport or an external position reset.
@@ -878,21 +915,21 @@ func advance_race(delta: float) -> void:
 	if race_duel:
 		race_rival.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,"asphalt")
 		race_rival.advance_rival(delta,race_elapsed)
-	var target: Vector3 = country.RACE_POINTS[race_index]
+	var target: Vector3 = race_points()[race_index]
 	if car.global_position.distance_to(target)<2.6:
 		race_index += 1
-		if race_index>=country.RACE_POINTS.size():
+		if race_index>=race_points().size():
 			finish_race(true)
 		else:
-			country.show_race_checkpoint(race_index)
+			country.show_race_checkpoint(race_index,race_city)
 
 func race_hud() -> String:
 	if not race_active:
 		return language.label(race_result) if race_feedback>0.0 else ""
-	var target: Vector3 = country.RACE_POINTS[race_index]
+	var target: Vector3 = race_points()[race_index]
 	if race_countdown>0.0:
 		return "%s %d" % [language.label("Race starts in"),ceili(race_countdown)]
-	var status := "%s %d/%d | %.1f s | %d m" % [language.label("Pineway Duel" if race_duel else "Time trial"),race_index+1,country.RACE_POINTS.size(),maxf(0.0,RACE_LIMIT-race_elapsed),roundi(car.global_position.distance_to(target))]
+	var status := "%s %d/%d | %.1f s | %d m" % [language.label("Pineway Duel" if race_duel else ("City Circuit" if race_city else "Time trial")),race_index+1,race_points().size(),maxf(0.0,race_limit()-race_elapsed),roundi(car.global_position.distance_to(target))]
 	if race_duel:
 		status += " | "+language.label("Behind" if race_rival.global_position.z>car.global_position.z else "Leading")
 	return status
@@ -1414,7 +1451,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not open_surrender() and not open_dealership() and not open_fuel_station() and not open_workshop() and not open_race() and not deliver_market_package() and not transfer_parcel() and not open_market() and not open_service_shop() and not interact_farm_work() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
+		if not open_surrender() and not open_dealership() and not open_fuel_station() and not open_workshop() and not open_race() and not open_city_race() and not deliver_market_package() and not transfer_parcel() and not open_market() and not open_service_shop() and not interact_farm_work() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
 			if not open_theft_confirmation():
 				interact_vehicle()
 	if not startup_check:
@@ -1504,6 +1541,8 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label("Workshop" if touch_mode() else "E: workshop")
 		if can_start_race():
 			hud.text += "\n"+language.label("Time trial" if touch_mode() else "E: time trial")
+		if can_start_city_race():
+			hud.text += "\n"+language.label("City Circuit" if touch_mode() else "E: city circuit")
 		var race_text := race_hud()
 		if not race_text.is_empty():
 			hud.text += "\n"+race_text

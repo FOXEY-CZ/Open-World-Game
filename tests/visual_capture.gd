@@ -1417,6 +1417,13 @@ func _capture() -> void:
 		quit(1)
 		return
 	session.world.race_rival.retire()
+	session.world.country.show_race_checkpoint(1,true)
+	quality_camera.global_position = Vector3(13,4.0,37)
+	quality_camera.look_at(Vector3(20,1.4,41))
+	if not await _save_frame(folder.path_join("218-city-circuit.png")):
+		quit(1)
+		return
+	session.world.country.show_race_checkpoint(-1)
 	paused = false
 	quit(0)
 

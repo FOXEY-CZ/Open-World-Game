@@ -984,3 +984,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.2.7 — Pineway Duel (2026-11-28)
 
 - Optional duel alongside unchanged solo time trial. One AI rival on opposite rural lane, start occupancy query, swept obstacle collision, weather-adjusted speed, 3-second countdown with player input locked, relative position HUD, results menu and $50 win reward. Solo record unaffected; rival retires and collision disabled on completion/cancellation/load. Nine additional checks (879 expected), required capture 217. No multi-car AI, overtaking, closed traffic, persistent duel leaderboard or real-device race balance yet. Previous Windows builds pending at start; merge only after exact-head validation.
+
+## 0.2.8 — City Circuit and Duel Difficulty (2026-11-28)
+
+- 0.2.5 exact-head builds passed and merged. Added city solo loop with nine checkpoints, 50 s limit, $65 reward and independent saved record; unlock after first Pineway solo completion. Three rural duel difficulties (9/12/16 m/s, $35/$50/$75), existing default normal preserved. City gates rotate according to approach, no new road or land. Eleven additional assertions (890 expected), capture 218. AI remains straight-road only; city course is a solo activity, actual balance and mobile performance unverified. Prior Windows CI pending at start; exact-head validation required.

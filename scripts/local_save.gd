@@ -86,6 +86,12 @@ func validate(data: Variant, world) -> bool:
 	var economy: Variant = data.get("economy",{"cash":world.economy.START_CASH,"inventory":{}})
 	if not economy is Dictionary or not _integer(economy.get("cash"),0,world.economy.MAX_CASH) or not economy.get("inventory") is Dictionary:
 		return false
+	if not _integer(economy.get("city_races_completed",0),0,world.economy.MAX_DELIVERIES) or not _number(economy.get("city_race_best_time",0.0),0.0,50.0):
+		return false
+	if (int(economy.get("city_races_completed",0))==0)!=(float(economy.get("city_race_best_time",0.0))==0.0):
+		return false
+	if int(economy.get("city_races_completed",0))>0 and int(economy.get("races_completed",0))==0:
+		return false
 	if not _integer(economy.get("races_completed",0),0,world.economy.MAX_DELIVERIES) or not _number(economy.get("race_best_time",0.0),0.0,20.0):
 		return false
 	if (int(economy.get("races_completed",0))==0)!=(float(economy.get("race_best_time",0.0))==0.0):

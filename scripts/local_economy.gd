@@ -4,6 +4,16 @@ const FARM_REWARD := 40
 const RACE_REWARD := 35
 var races_completed := 0
 var race_best_time := 0.0
+var city_races_completed := 0
+var city_race_best_time := 0.0
+
+func complete_city_race(elapsed: float) -> bool:
+	if not is_finite(elapsed) or elapsed<=0.0 or elapsed>50.0 or city_races_completed>=MAX_DELIVERIES or cash>MAX_CASH-65:
+		return false
+	city_races_completed += 1
+	cash += 65
+	city_race_best_time = elapsed if city_race_best_time<=0.0 else minf(city_race_best_time,elapsed)
+	return true
 const COFFEE_PRICE := 4
 const COFFEE_DURATION := 20.0
 var farm_step := 0 # 0 idle; 1–3 checkpoints; 4 return to board.
@@ -144,9 +154,11 @@ func complete_race(elapsed: float) -> bool:
 	return true
 
 func snapshot() -> Dictionary:
-	return {"races_completed":races_completed,"race_best_time":race_best_time,"farm_step":farm_step,"farm_shifts":farm_shifts,"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
+	return {"city_races_completed":city_races_completed,"city_race_best_time":city_race_best_time,"races_completed":races_completed,"race_best_time":race_best_time,"farm_step":farm_step,"farm_shifts":farm_shifts,"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
 
 func restore(data: Dictionary) -> void:
+	city_races_completed = int(data.get("city_races_completed",0))
+	city_race_best_time = float(data.get("city_race_best_time",0.0))
 	races_completed = int(data.get("races_completed",0))
 	race_best_time = float(data.get("race_best_time",0.0))
 	farm_step = int(data.get("farm_step",0))

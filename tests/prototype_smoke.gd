@@ -2900,6 +2900,39 @@ func _run() -> void:
 	_check(not session_world.race_rival.visible and session_world.race_rival.collision_layer==0, "Rival retires and disables collision")
 	session._go_back()
 	_check(session.menu_state=="playing", "Duel results can resume world")
+	# Independent city course unlock and difficulty settings.
+	painting_car.global_position = session_world.country.CITY_RACE_START
+	painting_car.speed = 0.0
+	session_world.economy.races_completed = 0
+	_check(not session_world.can_start_city_race(), "City circuit locked before first solo completion")
+	session_world.economy.races_completed = 1
+	_check(session_world.open_city_race() and session_world.start_race(false,"normal",true), "City circuit unlocked after solo completion")
+	session.resume_game()
+	_check(session_world.race_city and session_world.country.city_race_markers[0].visible and not session_world.country.race_markers[0].visible, "City circuit displays separate checkpoints")
+	var city_cash: int = session_world.economy.cash
+	var city_prev: Vector3 = session_world.country.CITY_RACE_START
+	for target in session_world.country.CITY_RACE_POINTS:
+		var point: Vector3 = target
+		var samples := ceili(city_prev.distance_to(point))
+		for step in range(1,samples+1):
+			painting_car.global_position = city_prev.lerp(point,float(step)/float(samples))
+			session_world.advance_race(0.1)
+		city_prev = point
+	_check(not session_world.race_active and session_world.economy.cash==city_cash+65 and session_world.economy.city_races_completed==1 and session_world.economy.city_race_best_time>0.0, "City route completion pays and stores separate best")
+	_check(is_equal_approx(session_world.economy.race_best_time,race_record), "City record leaves rural record intact")
+	var city_save: Dictionary = slot.capture(session_world)
+	_check(slot.validate(city_save,session_world), "City record validates")
+	city_save.economy.city_race_best_time = 51.0
+	_check(not slot.validate(city_save,session_world), "Invalid city record rejected")
+	painting_car.global_position = session_world.country.RACE_START
+	_check(session_world.open_race() and not session_world.start_race(true,"invalid") and session_world.start_race(true,"hard"), "Duel validates difficulty and permits hard")
+	session.resume_game()
+	_check(session_world.race_rival.target_speed==16.0, "Hard opponent has higher target speed")
+	session_world.reset_race()
+	_check(session_world.open_race() and session_world.start_race(true,"easy"), "Easy duel selectable")
+	session.resume_game()
+	_check(session_world.race_rival.target_speed==9.0, "Easy opponent has lower target speed")
+	session_world.reset_race()
 	painting_car.set_occupied(false)
 	touch_player.set_driving(false)
 	for suffix in ["",".bak",".tmp"]:
