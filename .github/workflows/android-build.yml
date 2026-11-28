@@ -1,6 +1,11 @@
 name: Android prototype APK
 on:
   workflow_dispatch:
+    inputs:
+      stable_signing:
+        description: 'Use persistent development signing key (main only)'
+        type: boolean
+        default: false
   pull_request:
     branches: [main]
     paths:
@@ -23,6 +28,7 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_dispatch' || !inputs.stable_signing || github.ref == 'refs/heads/main'
     timeout-minutes: 20
     env:
       GODOT_VERSION: "4.3"
@@ -98,6 +104,36 @@ jobs:
           "$GODOT" --headless --verbose --path . --export-debug "Android Dev" build/android/RoadsYetUnknown-dev.apk 2>&1 | tee /tmp/android-export.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/android-export.log; then exit 1; fi
           test -s build/android/RoadsYetUnknown-dev.apk
+      - name: Apply persistent development signature
+        if: github.event_name == 'workflow_dispatch' && inputs.stable_signing && github.ref == 'refs/heads/main'
+        env:
+          RYU_KEYSTORE_B64: ${{ secrets.RYU_DEV_KEYSTORE_B64 }}
+          RYU_KEYSTORE_PASSWORD: ${{ secrets.RYU_DEV_KEYSTORE_PASSWORD }}
+          RYU_CERT_SHA256: ${{ vars.RYU_DEV_CERT_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$RYU_KEYSTORE_B64" || -z "$RYU_KEYSTORE_PASSWORD" || -z "$RYU_CERT_SHA256" ]]; then
+            echo "::error::Stable signing requires RYU_DEV_KEYSTORE_B64, RYU_DEV_KEYSTORE_PASSWORD and RYU_DEV_CERT_SHA256."
+            exit 1
+          fi
+          umask 077
+          KEY="$(mktemp "$RUNNER_TEMP/ryu-signing.XXXXXX")"
+          trap 'rm -f "$KEY"' EXIT
+          printf '%s' "$RYU_KEYSTORE_B64" | base64 --decode > "$KEY"
+          unset RYU_KEYSTORE_B64
+          APK=build/android/RoadsYetUnknown-dev.apk
+          TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          "$TOOLS/apksigner" sign --ks "$KEY" --ks-key-alias ryu-dev --ks-pass env:RYU_KEYSTORE_PASSWORD --key-pass env:RYU_KEYSTORE_PASSWORD --out "$RUNNER_TEMP/stable.apk" "$APK"
+          ACTUAL="$("$TOOLS/apksigner" verify --print-certs "$RUNNER_TEMP/stable.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          EXPECTED="$(printf '%s' "$RYU_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          if [[ "$ACTUAL" != "$EXPECTED" ]]; then
+            echo "::error::Stable signing certificate fingerprint mismatch."
+            exit 1
+          fi
+          mv "$RUNNER_TEMP/stable.apk" "$APK"
+          printf 'persistent-development\n' > build/android/SIGNING_MODE.txt
       - name: Verify APK signature, manifest and architecture
         shell: bash
         run: |
@@ -122,7 +158,13 @@ jobs:
           grep -E '^lib/arm64-v8a/.+\.so$' /tmp/apk-entries.txt
           if grep -E '^lib/(armeabi-v7a|x86|x86_64)/' /tmp/apk-entries.txt; then exit 1; fi
           git rev-parse HEAD > build/android/SOURCE_COMMIT.txt
-          printf 'Private development APK for ARM64 Android devices. Not a Play Store release.\nExtract ZIP, install APK using Android package installer, launch Roads Yet Unknown (Dev).\nPer-run temporary debug signing key: later builds may require uninstalling the previous build (local progress can be lost).\nAPK structure and signature checked; actual device launch and performance not verified by this job.\n' > build/android/START_HERE.txt
+          if [[ -f build/android/SIGNING_MODE.txt ]]; then
+            SIGNING_NOTE="Persistent development signing: updates require the same certificate, package ID and nondecreasing version code. The first transition from a temporary key is not an in-place update."
+          else
+            printf 'temporary-development\n' > build/android/SIGNING_MODE.txt
+            SIGNING_NOTE="Temporary debug signing: later builds may require uninstalling this build; local progress can be lost."
+          fi
+          printf 'Development APK for ARM64 Android devices. Not a Play Store release.\nExtract ZIP, install APK using Android package installer, launch Roads Yet Unknown (Dev).\n%s\nAPK structure and signature checked; actual device launch and performance not verified by this job.\n' "$SIGNING_NOTE" > build/android/START_HERE.txt
           cd build/android
           sha256sum RoadsYetUnknown-dev.apk > SHA256SUMS.txt
       - name: Upload diagnostics
@@ -141,7 +183,7 @@ jobs:
       - name: Upload signed development APK
         uses: actions/upload-artifact@v4
         with:
-          name: RoadsYetUnknown-Android-arm64-dev
+          name: ${{ github.event_name == 'workflow_dispatch' && inputs.stable_signing && 'RoadsYetUnknown-Android-arm64-stable-dev' || 'RoadsYetUnknown-Android-arm64-dev' }}
           path: build/android/
           if-no-files-found: error
           retention-days: 7
