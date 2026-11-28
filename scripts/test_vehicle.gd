@@ -67,6 +67,39 @@ func set_vehicle_profile(id: String) -> bool:
 
 const PAINT_COLORS := {"factory":"","silver":"#b9bdbe","black":"#242a30","blue":"#356ca5","red":"#b9483d"}
 var paint_id := "factory"
+const BODY_PARTS := ["spoiler","bumper","skirts"]
+var body_upgrades := {"spoiler":false,"bumper":false,"skirts":false}
+var body_part_nodes: Dictionary = {}
+
+func set_body_part(id: String, enabled: bool) -> bool:
+	if traffic_visual or not BODY_PARTS.has(id):
+		return false
+	body_upgrades[id] = enabled
+	if body_part_nodes.has(id):
+		body_part_nodes[id].visible = enabled
+	return true
+
+func _build_custom_body_parts() -> void:
+	for id in BODY_PARTS:
+		var part := Node3D.new()
+		part.name = "Custom_"+id
+		terrain_visual.add_child(part)
+		body_part_nodes[id] = part
+		match id:
+			"spoiler":
+				for x in [-0.48,0.48]:
+					_box(part,Vector3(x,1.10,1.63),Vector3(0.10,0.24,0.16),Color("#353a40"))
+				_box(part,Vector3(0,1.24,1.65),Vector3(1.48,0.07,0.31),Color("#242a30"))
+				for x in [-0.73,0.73]:
+					_box(part,Vector3(x,1.25,1.65),Vector3(0.035,0.16,0.33),Color("#353a40"))
+			"bumper":
+				_box(part,Vector3(0,0.39,-2.16),Vector3(1.62,0.12,0.12),Color("#242a30"))
+				for x in [-0.60,0.60]:
+					_box(part,Vector3(x,0.50,-2.15),Vector3(0.30,0.12,0.10),Color("#353a40"))
+			"skirts":
+				for x in [-0.89,0.89]:
+					_box(part,Vector3(x,0.36,0),Vector3(0.04,0.10,1.75),Color("#242a30"))
+		part.visible = bool(body_upgrades[id])
 
 func set_paint(id: String) -> bool:
 	if traffic_visual or not PAINT_COLORS.has(id):
@@ -372,6 +405,7 @@ func _ready() -> void:
 		if child is Node3D and child != collider and child != terrain_visual:
 			child.reparent(terrain_visual,true)
 	_build_profile_trim()
+	_build_custom_body_parts()
 	set_vehicle_profile(vehicle_profile)
 
 func _build_profile_trim() -> void:

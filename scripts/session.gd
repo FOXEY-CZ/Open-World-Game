@@ -452,7 +452,7 @@ func purchase_fuel(amount: float) -> bool:
 	return bought
 
 func show_workshop(note: String = "") -> void:
-	if not menu_state in ["playing","workshop","workshop_tuning"] or not world.can_use_workshop():
+	if not menu_state in ["playing","workshop","workshop_tuning","workshop_body"] or not world.can_use_workshop():
 		return
 	world.car.drive_axis = Vector2.ZERO
 	world.car.brake = false
@@ -462,6 +462,7 @@ func show_workshop(note: String = "") -> void:
 		var id: String = key
 		_button("%s — $%d" % [language.label("Paint "+id),world.PAINT_PRICE],func(): buy_paint(id),id==world.car.paint_id or world.economy.cash<world.PAINT_PRICE)
 	_button("Vehicle tuning",show_workshop_tuning)
+	_button("Body customization",show_workshop_body)
 	_button("Resume",resume_game)
 
 func buy_paint(id: String) -> bool:
@@ -491,6 +492,23 @@ func buy_wheels(id: String) -> bool:
 	var bought: bool = world.buy_vehicle_wheels(id)
 	show_workshop_tuning("Upgrade installed" if bought else "Purchase unavailable")
 	return bought
+
+func show_workshop_body(note: String = "") -> void:
+	if not menu_state in ["workshop","workshop_body"] or not world.can_use_workshop():
+		return
+	_set_menu("workshop_body","Body customization",world.car.profile_label()+"\n"+language.label("Wallet")+": $"+str(world.economy.cash)+"\n"+language.label(note))
+	for key in world.BODY_PRICES:
+		var id: String = key
+		var installed: bool = world.car.body_upgrades[id]
+		var price: int = world.BODY_PRICES[id]
+		var action := language.label("Remove") if installed else language.label("Install")
+		_button("%s: %s — $%d" % [action,language.label("Body "+id),0 if installed else price],func(): change_body_part(id),not installed and world.economy.cash<price)
+	_button("Back",func(): show_workshop())
+
+func change_body_part(id: String) -> bool:
+	var changed: bool = world.toggle_vehicle_body_part(id)
+	show_workshop_body("Body updated" if changed else "Purchase unavailable")
+	return changed
 
 func show_service_shop(note: String = "") -> void:
 	if not world.can_trade_at_service_shop() or not menu_state in ["playing","service_shop"]:
@@ -605,7 +623,7 @@ func _go_back() -> void:
 		_leave_settings()
 	elif menu_state in ["market","service_shop","workshop","fuel_station","dealership","confirm_theft","confirm_surrender"]:
 		resume_game()
-	elif menu_state=="workshop_tuning":
+	elif menu_state in ["workshop_tuning","workshop_body"]:
 		show_workshop()
 	elif menu_state=="vehicle_profiles":
 		show_fuel_station()

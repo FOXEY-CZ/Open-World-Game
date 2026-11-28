@@ -1389,6 +1389,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("213-sport-wheel-detail.png")):
 		quit(1)
 		return
+	for id in session.world.car.BODY_PARTS:
+		session.world.car.set_body_part(id,true)
+	quality_camera.global_position = Vector3(46.5,2.1,94.0)
+	quality_camera.look_at(Vector3(44,0.85,90.5))
+	if not await _save_frame(folder.path_join("214-custom-body-kit.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(45.8,1.8,88.0)
+	quality_camera.look_at(Vector3(47,1.1,89.8))
+	if not await _save_frame(folder.path_join("215-workshop-mechanic.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
