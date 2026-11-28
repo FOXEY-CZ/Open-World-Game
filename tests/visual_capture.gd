@@ -1022,6 +1022,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("163-greywater-roadside-grove.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-104,4.9,230.5)
+	quality_camera.look_at(world.country.GREYWATER_CONSOLE)
+	if not await _save_frame(folder.path_join("164-greywater-signal-console.png")):
+		quit(1)
+		return
+	if not world.country.inspect_greywater(Vector3(-102.15,2.85,230),true):
+		push_error("Greywater signal capture interaction failed")
+		quit(1)
+		return
+	if not await _save_frame(folder.path_join("165-greywater-signal-decoded.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

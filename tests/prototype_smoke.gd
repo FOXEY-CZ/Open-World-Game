@@ -1873,6 +1873,25 @@ func _run() -> void:
 	var grey_tree_y: float = country.greywater_height(-136,166)
 	var grey_tree_ray := PhysicsRayQueryParameters3D.create(Vector3(-137,grey_tree_y+1,166),Vector3(-135,grey_tree_y+1,166),1)
 	_check(not country_space.intersect_ray(grey_tree_ray).is_empty(), "Greywater tree trunks have physical collision")
+	var grey_signal_near := Vector3(-102.15,2.85,230)
+	country.north_station_found = false
+	_check(not country.inspect_greywater(grey_signal_near,true), "Greywater console requires forwarding station clue")
+	country.north_station_found = true
+	_check(not country.inspect_greywater(grey_signal_near,false) and not country.inspect_greywater(Vector3(-110,2.85,230),true), "Greywater console requires nearby pedestrian")
+	_check(country.inspect_greywater(grey_signal_near,true) and country.journal_entries().has(country.GREYWATER_SIGNAL_TEXT) and country.greywater_signal_indicator.albedo_color==Color("#82d3ad"), "Greywater console reveals sixteenth clue")
+	var grey_signal_save: Dictionary = slot.capture(session_world)
+	_check(grey_signal_save.exploration.greywater_signal_found and slot.validate(grey_signal_save,session_world), "Greywater signal progress captured")
+	grey_signal_save.exploration.north_station_found = false
+	_check(not slot.validate(grey_signal_save,session_world), "Greywater save requires forwarding station clue")
+	grey_signal_save.exploration.north_station_found = true
+	grey_signal_save.exploration.erase("greywater_signal_found")
+	_check(slot.validate(grey_signal_save,session_world), "Older saves without Greywater signal flag remain valid")
+	touch_player.global_position = grey_signal_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var grey_signal_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	_check(grey_signal_saved and slot.load_world(session_world) and country.greywater_signal_found and country.greywater_signal_remaining==0.0 and country.greywater_signal_indicator.albedo_color==Color("#82d3ad"), "Greywater signal progress restores silently")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

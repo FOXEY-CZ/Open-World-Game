@@ -176,6 +176,11 @@ const GREYWATER_BASIN := Rect2(-116,172,30,48)
 const GREYWATER_WATER_LEVEL := 1.15
 const GREYWATER_FACILITY_SITE := Rect2(-111,226,12,8)
 const GREYWATER_FACILITY_LEVEL := 2.8
+const GREYWATER_CONSOLE := Vector3(-100.93,4.15,230)
+const GREYWATER_SIGNAL_TEXT := "Greywater control log: The reservoir was never the source. A buried cable carries the signal to the decommissioned Blackpine service station beyond the northern shore."
+var greywater_signal_found := false
+var greywater_signal_remaining := 0.0
+var greywater_signal_indicator: StandardMaterial3D
 var greywater_facility_wall_count := 0
 var greywater_facility_equipment_count := 0
 var greywater_facility_light: OmniLight3D
@@ -620,6 +625,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	west_relay_remaining = maxf(0.0,west_relay_remaining-delta)
 	west_archive_remaining = maxf(0.0,west_archive_remaining-delta)
 	north_station_remaining = maxf(0.0,north_station_remaining-delta)
+	greywater_signal_remaining = maxf(0.0,greywater_signal_remaining-delta)
 	_update_west_wind(point,on_foot)
 	_update_valley_bird(delta,point,on_foot)
 	if not greywater_seen and on_foot and GREYWATER_SITE.has_point(Vector2(point.x,point.z)) and point.z<236.0:
@@ -681,7 +687,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -718,6 +724,9 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	north_valley_seen = north_valley_discovered
 	north_station_found = north_station_read
 	greywater_seen = greywater_discovered
+	greywater_signal_found = greywater_signal_read
+	greywater_signal_remaining = 0.0
+	_update_greywater_signal_indicator()
 	north_station_remaining = 0.0
 	_update_north_station_indicator()
 	west_relay_remaining = 0.0
@@ -3685,7 +3694,13 @@ func _build_greywater_facility() -> void:
 	console.name = "GreywaterControlConsole"
 	for z in [229.3,230.0,230.7]:
 		_box(Vector3(-100.65,y+1.35,z),Vector3(0.52,0.30,0.5),"#454b4d")
-		_box(Vector3(-100.93,y+1.35,z),Vector3(0.035,0.20,0.36),"#36594e")
+		var screen := _box(Vector3(-100.93,y+1.35,z),Vector3(0.035,0.20,0.36),"#36594e")
+		if is_equal_approx(float(z),230.0):
+			screen.name = "GreywaterSignalDisplay"
+			greywater_signal_indicator = StandardMaterial3D.new()
+			greywater_signal_indicator.emission_enabled = true
+			screen.material_override = greywater_signal_indicator
+			_update_greywater_signal_indicator()
 	greywater_facility_equipment_count += 1
 	for z in [227.0,233.0]:
 		_box(Vector3(-101.5,y+1.05,z),Vector3(1.0,2.1,1.2),"#727779",true)
@@ -3708,6 +3723,24 @@ func _build_greywater_facility() -> void:
 	greywater_facility_light.omni_range = 7.0
 	greywater_facility_light.shadow_enabled = false
 	add_child(greywater_facility_light)
+
+func _update_greywater_signal_indicator() -> void:
+	if is_instance_valid(greywater_signal_indicator):
+		var color := Color("#82d3ad") if greywater_signal_found else Color("#b36d39")
+		greywater_signal_indicator.albedo_color = color
+		greywater_signal_indicator.emission = color
+		greywater_signal_indicator.emission_energy_multiplier = 0.65
+
+func can_inspect_greywater(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and north_station_found and GREYWATER_FACILITY_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-GREYWATER_FACILITY_LEVEL)<0.6 and point.distance_to(GREYWATER_CONSOLE)<2.0
+
+func inspect_greywater(point: Vector3,on_foot: bool) -> bool:
+	if not can_inspect_greywater(point,on_foot):
+		return false
+	greywater_signal_found = true
+	greywater_signal_remaining = 15.0
+	_update_greywater_signal_indicator()
+	return true
 
 func _build_valley_settlement() -> void:
 	# Two additional residential shells with contrasting siding and roof profiles.
@@ -4210,6 +4243,8 @@ func journal_entries() -> Array[String]:
 		entries.append(WEST_ARCHIVE_TEXT)
 	if north_station_found:
 		entries.append(NORTH_STATION_TEXT)
+	if greywater_signal_found:
+		entries.append(GREYWATER_SIGNAL_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:
