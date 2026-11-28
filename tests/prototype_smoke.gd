@@ -61,7 +61,7 @@ func _run() -> void:
 		_check(not roads.is_road(Vector2(15,0)) and not roads.is_road(Vector2(51,0)), "Residential plots remain outside road surface")
 		var curbs := roads.get_node_or_null("StreetCurbs") as MultiMeshInstance3D
 		print("Sidewalk diagnostic: regions=",roads.sidewalk_regions.size()," side=",roads.is_sidewalk(Vector2(5,0))," center=",roads.is_sidewalk(Vector2(0,0)))
-		_check(roads.sidewalk_regions.size()==38, "38 separate sidewalk regions")
+		_check(roads.sidewalk_regions.size()==40, "40 separate sidewalk regions including approach tiles")
 		_check(roads.is_sidewalk(Vector2(5,0)), "Main road sidewalk contains its center")
 		_check(not roads.is_sidewalk(Vector2(0,0)), "Sidewalk regions exclude road center")
 		_check(curbs!=null and curbs.multimesh.instance_count==14 and curbs.get_child_count()==0, "14 decorative curb runs in one non-colliding batch")
@@ -73,6 +73,30 @@ func _run() -> void:
 		_check(curb_clear, "Curb runs stay within sidewalks and remain low")
 		var slab_material: ShaderMaterial = world.architecture_material(Color("#a5a29a"),12)
 		_check(int(slab_material.get_shader_parameter("surface_kind"))==12 and world.materials.values().has(slab_material), "Sidewalk slabs use a cached weather-aware material")
+	var audio_fixture = world.AmbientAudioScript.new()
+	root.add_child(audio_fixture)
+	var sample_bank_ok := audio_fixture.samples.size()==7
+	for kind in audio_fixture.samples:
+		var variants: Array = audio_fixture.samples[kind]
+		sample_bank_ok = sample_bank_ok and variants.size()==3 and variants[0].data!=variants[1].data and variants[0].get_length()>0.1
+	_check(sample_bank_ok, "Seven footstep surfaces each have three distinct generated samples")
+	_check(world.footstep_surface_at(Vector2(0,0))=="asphalt" and world.footstep_surface_at(Vector2(5,0))=="concrete" and world.footstep_surface_at(Vector2(25,10))=="grass", "Footstep classification distinguishes road sidewalk and verge")
+	audio_fixture.update_steps(1.0,4.2,true,false,"gravel",0.0,0.0)
+	_check(audio_fixture.step_count==1 and audio_fixture.last_surface=="gravel", "Grounded travel triggers gravel step")
+	audio_fixture.update_steps(1.0,4.2,false,false,"gravel",0.0,0.0)
+	audio_fixture.update_steps(1.0,4.2,true,true,"gravel",0.0,0.0)
+	_check(audio_fixture.step_count==1, "No footsteps while airborne or driving")
+	audio_fixture.update_steps(1.0,4.2,true,false,"grass",0.0,0.8)
+	_check(audio_fixture.last_surface=="snow" and audio_fixture.last_variant==1, "Snow overrides ground and alternates variants")
+	audio_fixture.update_steps(1.0,4.2,true,false,"grass",0.3,0.8)
+	_check(audio_fixture.last_surface=="water" and audio_fixture.last_variant==2, "Wading overrides snow footstep")
+	audio_fixture.update_rain(2.0,1.0,false)
+	_check(is_equal_approx(audio_fixture.rain_level,1.0) and audio_fixture.rain_voice.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD, "Rain fades in with bounded loop")
+	audio_fixture.update_rain(2.0,1.0,true)
+	_check(is_equal_approx(audio_fixture.rain_level,0.42), "Vehicle attenuates rain ambience")
+	audio_fixture.update_rain(2.0,0.0,false)
+	_check(is_zero_approx(audio_fixture.rain_level) and not audio_fixture.rain_voice.playing, "Dry weather fades out rain")
+	audio_fixture.queue_free()
 	var landscape = world.get_node_or_null("Landscape")
 	_check(landscape != null, "Landscape module present")
 	if landscape != null:

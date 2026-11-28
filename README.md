@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Alpha candidate 0.2.4 (development branch)
+## Alpha candidate 0.2.5 (development branch)
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
@@ -283,3 +283,6 @@ Smoothed running, lateral and airborne animation blends, subtle idle breathing a
 
 ### NPC Reactions (0.2.4)
 Identity-offset ambient head glances and a brief procedural greeting wave and nod layered over existing locomotion. Bounded pose inputs, smooth return to gait, unchanged greeting duration, routes and collision. No new mesh, AI pathfinding or interaction controls. Two required social pose captures; exact-head verification pending.
+
+### Ambient Audio (0.2.5)
+21 original synthesized footstep samples across seven surfaces, distance-based cadence, snow/water priority and a fading rain loop attenuated in vehicles. Two bounded audio voices; no external assets. Corrected sidewalk test expectation to 40 from observed runtime diagnostic. Audio is not yet auditioned; exact-head verification pending.

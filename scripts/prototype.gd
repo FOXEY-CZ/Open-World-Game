@@ -13,6 +13,8 @@ const JunctionControlScript = preload("res://scripts/junction_control.gd")
 const TrafficSignsScript = preload("res://scripts/traffic_signs.gd")
 const WorldClockScript = preload("res://scripts/world_clock.gd")
 const WeatherScript = preload("res://scripts/weather.gd")
+const AmbientAudioScript = preload("res://scripts/ambient_audio.gd")
+var ambient_audio: AmbientAudioScript
 const ClimateScript = preload("res://scripts/climate.gd")
 const LocalSaveScript = preload("res://scripts/local_save.gd")
 var local_save := LocalSaveScript.new()
@@ -77,6 +79,9 @@ func _ready() -> void:
 	player.name = "Player"
 	player.position = Vector3(0, 1, 16)
 	add_child(player)
+	ambient_audio = AmbientAudioScript.new()
+	ambient_audio.name = "AmbientAudio"
+	add_child(ambient_audio)
 	car = VehicleScript.new()
 	car.name = "TestCar"
 	car.position = Vector3(7.25, 0.02, 18.0)
@@ -668,6 +673,16 @@ func _notification(what: int) -> void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and touch_mode():
 		touch_controls.reset()
 
+func footstep_surface_at(point: Vector2) -> String:
+	if road_network.is_road(point):
+		return "asphalt"
+	if road_network.is_sidewalk(point):
+		return "concrete"
+	# Town driving fallback is asphalt for legacy vehicle grip; footsteps use grass off-road.
+	if absf(point.x)<=80.0 and absf(point.y)<49.0:
+		return "grass"
+	return country.driving_surface_at(point)
+
 func _physics_process(_delta: float) -> void:
 	if save_request!=0:
 		if save_request==1:
@@ -686,6 +701,10 @@ func _physics_process(_delta: float) -> void:
 	junction_control.update_traffic(traffic)
 	player.water_depth = 0.0 if player.driving else maxf(maxf(country.pond_depth_at(player.global_position),country.creek_depth_at(player.global_position)),country.pump_depth_at(player.global_position))
 	country.update_pond_ripples(_delta,player.global_position,not player.driving and player.is_on_floor())
+	var foot_point := Vector2(player.global_position.x,player.global_position.z)
+	var foot_velocity := player.get_real_velocity()
+	ambient_audio.update_steps(_delta,Vector2(foot_velocity.x,foot_velocity.z).length(),player.is_on_floor(),player.driving,footstep_surface_at(foot_point),player.water_depth,weather.snow_cover)
+	ambient_audio.update_rain(_delta,weather.rain_intensity(),player.driving)
 	country.update_discovery(_delta,player.global_position,not player.driving)
 	player.thermal.advance(_delta,climate.temperature_c,weather.wind.length(),weather.rain_intensity(),player.driving)
 	var car_point := Vector2(car.global_position.x,car.global_position.z)
