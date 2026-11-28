@@ -1374,6 +1374,13 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("211-pineway-service-clerk.png")):
 		quit(1)
 		return
+	# Isolate the workshop scenario from the earlier stolen-car/police captures.
+	session.world.car.set_occupied(false)
+	session.world.player.set_driving(false)
+	session.world.active_vehicle_id = "starter"
+	session.world.car = session.world.fleet.starter
+	session.world.wanted_level = 0
+	session.world.wanted_remaining = 0.0
 	session.world.car.global_position = Vector3(44,0.02,90.5)
 	session.world.car.rotation.y = 0.0
 	session.world.car.speed = 0.0
@@ -1406,7 +1413,7 @@ func _capture() -> void:
 	session.world.car.condition = 64.0
 	session.world.economy.cash = 100
 	if not session.world.open_workshop():
-		push_error("Workshop menu capture could not open")
+		push_error("Workshop menu capture could not open: state=%s active=%s owned=%s position=%s speed=%s driving=%s" % [session.menu_state,session.world.active_vehicle_id,str(session.world.owned_vehicles.get(session.world.active_vehicle_id,false)),str(session.world.car.global_position),str(session.world.car.speed),str(session.world.player.driving)])
 		quit(1)
 		return
 	if not await _save_frame(folder.path_join("216-workshop-menu.png")):
