@@ -2203,6 +2203,33 @@ func _run() -> void:
 	country.restore_exploration(false,false)
 	await _frames(3)
 	_check(meridian_return_saved and slot.load_world(session_world) and country.meridian_activated and not country.meridian_activation_running and country.meridian_return_remaining==0.0 and not country.meridian_activation_audio.playing and not country.meridian_dish_audio.playing and is_equal_approx(country.meridian_dish_pivots[0].rotation.x,0.48), "Meridian completed alignment restores silently")
+	# Alpha regression: a structurally valid but blocked primary must not strand the player.
+	var alpha_safe: Dictionary = slot.capture(session_world)
+	var alpha_blocked: Dictionary = alpha_safe.duplicate(true)
+	alpha_blocked.player.position = [-101.0,2.0,190.0]
+	_check(slot.validate(alpha_blocked,session_world) and not slot._safe_positions(alpha_blocked,session_world), "Alpha blocked save fixture is structurally valid")
+	var alpha_backup_file := FileAccess.open(slot.path+".bak",FileAccess.WRITE)
+	alpha_backup_file.store_string(JSON.stringify(alpha_safe))
+	alpha_backup_file.close()
+	var alpha_primary_file := FileAccess.open(slot.path,FileAccess.WRITE)
+	alpha_primary_file.store_string(JSON.stringify(alpha_blocked))
+	alpha_primary_file.close()
+	_check(slot.load_world(session_world) and slot.message=="Backup restored" and country.meridian_activated, "Alpha blocked primary restores safe backup")
+	await _frames(12)
+	_check(slot.save_world(session_world) and slot._safe_positions(slot._read(slot.path+".bak",session_world),session_world), "Alpha saving after recovery preserves safe backup")
+	alpha_primary_file = FileAccess.open(slot.path,FileAccess.WRITE)
+	alpha_primary_file.store_string(JSON.stringify(alpha_blocked))
+	alpha_primary_file.close()
+	alpha_backup_file = FileAccess.open(slot.path+".bak",FileAccess.WRITE)
+	alpha_backup_file.store_string(JSON.stringify(alpha_blocked))
+	alpha_backup_file.close()
+	var alpha_before: Vector3 = touch_player.global_position
+	_check(not slot.load_world(session_world) and touch_player.global_position==alpha_before and country.meridian_activated, "Alpha two blocked snapshots leave live world unchanged")
+	session.show_journal(-1)
+	_check(session.menu_state=="journal" and session.detail.text.contains(country.MERIDIAN_RETURN_TEXT) and session.detail.text.contains("Current alpha story milestone reached"), "Alpha journal opens latest clue and milestone")
+	session.show_journal(0)
+	_check(session.detail.text.contains(country.journal_entries()[0]) and session.detail.text.contains("Current alpha story milestone reached"), "Alpha journal still navigates earlier clues")
+	session.resume_game()
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

@@ -2,6 +2,8 @@ extends RefCounted
 ## English source strings are stable presentation keys; simulation state is language-independent.
 const DEFAULT_PATH := "user://interface.cfg"
 const CZECH := {
+	"Alpha candidate": "Kandidát alfa",
+	"Current alpha story milestone reached. You can continue exploring.": "Dosáhl jsi aktuálního příběhového milníku alfy. Můžeš dál prozkoumávat svět.",
 	"Personal world": "Osobní svět",
 	"Your world. Your choices. Your story.": "Tvůj svět. Tvá rozhodnutí. Tvůj příběh.",
 	"Continue": "Pokračovat",

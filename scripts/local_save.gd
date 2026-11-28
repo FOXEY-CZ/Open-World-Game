@@ -226,8 +226,9 @@ func save_world(world) -> bool:
 	if write_error!=OK or _read(temp,world).is_empty():
 		message = "Save write failed"
 		return false
-	# Keep the last valid snapshot, never replace it with a malformed primary.
-	if not _read(path,world).is_empty():
+	# Retain a recoverable backup when the old primary is malformed or blocked.
+	var previous := _read(path,world)
+	if not previous.is_empty() and _safe_positions(previous,world):
 		if DirAccess.copy_absolute(path,path+".bak")!=OK:
 			message = "Backup failed; previous save retained"
 			return false
@@ -240,14 +241,20 @@ func save_world(world) -> bool:
 func load_world(world) -> bool:
 	var data := _read(path,world)
 	var recovered := false
+	var blocked := not data.is_empty() and not _safe_positions(data,world)
+	if data.is_empty() or blocked:
+		var backup := _read(path+".bak",world)
+		if not backup.is_empty():
+			if _safe_positions(backup,world):
+				data = backup
+				recovered = true
+			else:
+				blocked = true
+				data = {}
+		else:
+			data = {}
 	if data.is_empty():
-		data = _read(path+".bak",world)
-		recovered = not data.is_empty()
-	if data.is_empty():
-		message = "No valid personal world save"
-		return false
-	if not _safe_positions(data,world):
-		message = "Saved position is blocked; load not applied"
+		message = "Saved position is blocked; load not applied" if blocked else "No valid personal world save"
 		return false
 	# Validate everything before changing the live world. Never restore motion.
 	world.car.set_occupied(false)

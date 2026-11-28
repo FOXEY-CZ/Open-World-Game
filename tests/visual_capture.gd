@@ -1305,6 +1305,7 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("214-meridian-aligned-array.png")):
 		quit(1)
 		return
+	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)
 

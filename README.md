@@ -1,7 +1,13 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.99 (development branch)
+## Alpha candidate 0.1.0 (development branch)
+
+**Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
+
+**Start here:** explore, drive, investigate locations on foot using E or the touch interaction button, and open the pause-menu Journal for the latest found clue. Save on solid ground outside active decoding events. Existing schema-1 saves remain compatible; a blocked primary can recover a safe backup. The journal marks the current alpha story milestone without ending free exploration.
+
+### Historical prototype notes
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -232,3 +238,6 @@ Seven perimeter equipment assemblies including three server racks, inactive main
 
 ### Meridian Activation (0.0.99)
 Six-second terminal activation after Emberwatch transmission, two animated dish pivots, original spatial motor and electronic sound, smooth local lighting and twenty-first localized clue. Persistent final alignment and return record. No new land or completed full story. Verification pending.
+
+### Alpha candidate (0.1.0)
+Fixed safe backup fallback and backup preservation after blocked-save recovery, latest-clue journal navigation and current milestone notice, alpha menu label, explicit complete-capture marker and exact 214 PNG check. Extended smoke/capture timeout without dropping checks. 692 expected smoke assertions. Exact-revision CI and physical-device validation pending.
