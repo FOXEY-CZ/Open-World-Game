@@ -175,7 +175,13 @@ const BLACKPINE_SITE := Rect2(-140,80,60,80)
 const BLACKPINE_STATION_SITE := Rect2(-110,104,12,10)
 const BLACKPINE_STATION_LEVEL := 4.2
 var blackpine_seen := false
+const BLACKPINE_FOOTPATH := Rect2(-116,108,2,42)
 var blackpine_tree_count := 0
+var blackpine_tree_sites: Array[Vector2] = []
+var blackpine_detail_count := 0
+var blackpine_wind: AudioStreamPlayer3D
+var blackpine_bird: AudioStreamPlayer3D
+var blackpine_bird_timer := 5.0
 var blackpine_wall_count := 0
 const GREYWATER_SITE := Rect2(-140,160,60,80)
 const GREYWATER_BASIN := Rect2(-116,172,30,48)
@@ -331,6 +337,7 @@ func build(game_world) -> void:
 	_build_greywater_facility()
 	_build_greywater_nature()
 	_build_blackpine()
+	_build_blackpine_atmosphere()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -637,6 +644,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	greywater_signal_remaining = maxf(0.0,greywater_signal_remaining-delta)
 	_update_west_wind(point,on_foot)
 	_update_valley_bird(delta,point,on_foot)
+	_update_blackpine_audio(delta,point,on_foot)
 	if not blackpine_seen and on_foot and BLACKPINE_SITE.has_point(Vector2(point.x,point.z)) and point.z<156.0:
 		blackpine_seen = true
 		discovery_name = "Blackpine Forest"
@@ -1151,8 +1159,8 @@ func _build_nature_details() -> void:
 func set_nature_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
 	drops_per_step = [4,8,12][q]
-	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36],[80,160,240],[32,64,96],[16,32,48]]
-	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones","RidgeGrass","RidgeShrubs","RidgeFungi"]
+	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36],[80,160,240],[32,64,96],[16,32,48],[40,80,120],[16,32,48],[8,16,24]]
+	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones","RidgeGrass","RidgeShrubs","RidgeFungi","BlackpineGrass","BlackpineShrubs","BlackpineRocks"]
 	for i in range(names.size()):
 		var node := get_node_or_null(names[i]) as MultiMeshInstance3D
 		if node != null:
@@ -3659,7 +3667,7 @@ func _build_blackpine() -> void:
 	for x in range(-135,-84,6):
 		for z in range(85,156,6):
 			var site := Vector2(x+random.randf_range(-1.0,1.0),z+random.randf_range(-1.0,1.0))
-			if absf(site.x-blackpine_road_x(site.y))<5.0 or Rect2(-132,101,37,17).has_point(site):
+			if absf(site.x-blackpine_road_x(site.y))<5.0 or Rect2(-132,101,37,17).has_point(site) or BLACKPINE_FOOTPATH.grow(2.0).has_point(site):
 				continue
 			sites.append(site)
 	var trunks := MultiMesh.new()
@@ -3693,6 +3701,7 @@ func _build_blackpine() -> void:
 		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(batch)
 	blackpine_tree_count = sites.size()
+	blackpine_tree_sites = sites
 	# Walk-in disused service station, with a clear western entrance.
 	var y := BLACKPINE_STATION_LEVEL
 	_box(Vector3(-104,y+0.025,109),Vector3(12,0.05,10),"#a5a29a")
@@ -3716,6 +3725,128 @@ func _build_blackpine() -> void:
 	track.mesh = access.commit()
 	add_child(track)
 	driving_surfaces.append({"rect":Rect2(-128,108,18,2),"kind":"gravel"})
+
+func _blackpine_detail_allowed(site: Vector2, clearance: float) -> bool:
+	if not BLACKPINE_SITE.grow(-3.0).has_point(site):
+		return false
+	if absf(site.x-blackpine_road_x(site.y))<5.0+clearance:
+		return false
+	if BLACKPINE_STATION_SITE.grow(4.0+clearance).has_point(site) or Rect2(-130,106,22,6).grow(clearance).has_point(site) or BLACKPINE_FOOTPATH.grow(clearance+1.0).has_point(site):
+		return false
+	for tree in blackpine_tree_sites:
+		if tree.distance_to(site)<clearance+0.6:
+			return false
+	return true
+
+func _build_blackpine_atmosphere() -> void:
+	# Two-meter footpath uses the same terrain grid, joining the station spur.
+	var path := SurfaceTool.new()
+	path.begin(Mesh.PRIMITIVE_TRIANGLES)
+	path.set_material(world._material(Color("#87715a")))
+	for z in range(108,150,2):
+		for v in [Vector2(-116,z),Vector2(-114,z),Vector2(-116,z+2),Vector2(-114,z),Vector2(-114,z+2),Vector2(-116,z+2)]:
+			path.add_vertex(Vector3(v.x,blackpine_height(v.x,v.y)+0.035,v.y))
+	path.generate_normals()
+	var track := MeshInstance3D.new()
+	track.name = "BlackpineFootpath"
+	track.mesh = path.commit()
+	add_child(track)
+	driving_surfaces.append({"rect":BLACKPINE_FOOTPATH,"kind":"soil"})
+	var random := RandomNumberGenerator.new()
+	random.seed = 83083
+	var grass := world.landscape.get_node("VergeGrass") as MultiMeshInstance3D
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 7
+	rock.rings = 4
+	rock.material = world._material(Color("#727269"))
+	var wood: Mesh = world.landscape._mesh("bark")
+	var sources: Array[Mesh] = [grass.multimesh.mesh,world.landscape._mesh("leaf_dark"),rock,wood,wood]
+	var names := ["BlackpineGrass","BlackpineShrubs","BlackpineRocks","BlackpineStumps","BlackpineLogs"]
+	var counts := [120,48,24,12,8]
+	for kind in range(sources.size()):
+		var transforms: Array[Transform3D] = []
+		var clearance := 2.6 if kind==4 else 0.6
+		for attempt in range(2400):
+			if transforms.size()>=counts[kind]:
+				break
+			var site := Vector2(random.randf_range(-136.0,-84.0),random.randf_range(84.0,155.0))
+			if not _blackpine_detail_allowed(site,clearance):
+				continue
+			var yaw := random.randf_range(0.0,TAU)
+			var scale := random.randf_range(0.7,1.3)
+			var size := Vector3.ONE*scale
+			var lift := 0.02
+			var rotation := Basis(Vector3.UP,yaw)
+			match kind:
+				1:
+					size = Vector3(1.0,0.65,0.85)*scale
+					lift = size.y*0.38
+				2:
+					size = Vector3(1.15,0.65,0.90)*scale
+					lift = size.y*0.24
+				3:
+					size = Vector3(0.55,0.60,0.55)*scale
+					lift = size.y*0.5
+				4:
+					size = Vector3(0.46,3.8,0.46)*scale
+					lift = size.x*0.4
+					rotation = rotation*Basis(Vector3.FORWARD,PI*0.5)
+			var at := Vector3(site.x,blackpine_height(site.x,site.y)+lift,site.y)
+			transforms.append(Transform3D(Basis(rotation.x*size.x,rotation.y*size.y,rotation.z*size.z),at))
+		var group := MultiMesh.new()
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.mesh = sources[kind]
+		group.instance_count = transforms.size()
+		for i in range(transforms.size()):
+			group.set_instance_transform(i,transforms[i])
+		var batch := MultiMeshInstance3D.new()
+		batch.name = names[kind]
+		batch.multimesh = group
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+		blackpine_detail_count += group.instance_count
+	# Existing original synthetic audio assets, limited to outdoor forest pedestrians.
+	blackpine_wind = AudioStreamPlayer3D.new()
+	blackpine_wind.name = "BlackpineWind"
+	blackpine_wind.stream = _make_west_wind()
+	blackpine_wind.unit_size = 7.0
+	blackpine_wind.max_distance = 28.0
+	blackpine_wind.volume_db = -29.0
+	add_child(blackpine_wind)
+	blackpine_bird = AudioStreamPlayer3D.new()
+	blackpine_bird.name = "BlackpineBird"
+	blackpine_bird.stream = _make_ridge_bird_sound()
+	blackpine_bird.unit_size = 3.0
+	blackpine_bird.max_distance = 23.0
+	blackpine_bird.volume_db = -25.0
+	add_child(blackpine_bird)
+
+func _blackpine_audio_allowed(point: Vector3,on_foot: bool) -> bool:
+	var site := Vector2(point.x,point.z)
+	return on_foot and BLACKPINE_SITE.has_point(site) and not BLACKPINE_STATION_SITE.has_point(site)
+
+func _update_blackpine_audio(delta: float,point: Vector3,on_foot: bool) -> void:
+	if not is_instance_valid(blackpine_wind) or not is_instance_valid(blackpine_bird):
+		return
+	if not _blackpine_audio_allowed(point,on_foot):
+		blackpine_wind.stop()
+		blackpine_bird.stop()
+		blackpine_bird_timer = 5.0
+		return
+	blackpine_wind.position = Vector3(clampf(point.x+3.0,-136.0,-84.0),point.y+3.0,clampf(point.z-4.0,84.0,156.0))
+	if not blackpine_wind.playing:
+		blackpine_wind.play()
+	if world.world_clock.daylight<0.25:
+		blackpine_bird.stop()
+		blackpine_bird_timer = 5.0
+		return
+	blackpine_bird_timer -= maxf(delta,0.0)
+	if blackpine_bird_timer<=0.0:
+		blackpine_bird.position = Vector3(clampf(point.x+8.0,-136.0,-84.0),point.y+4.0,clampf(point.z-5.0,84.0,156.0))
+		blackpine_bird.play()
+		blackpine_bird_timer = 14.0
 
 func _build_greywater_nature() -> void:
 	# Hand-placed groves on dry ground, clear of the road, basin and facility.

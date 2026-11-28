@@ -1910,6 +1910,20 @@ func _run() -> void:
 	_check(slot.validate(blackpine_save,session_world) and slot._safe_positions(blackpine_save,session_world), "Blackpine station accepts dry save position")
 	country.update_discovery(0.0,Vector3(blackpine_x,3.1,130),true)
 	_check(country.blackpine_seen and slot.capture(session_world).exploration.blackpine_seen, "Blackpine discovery is persisted")
+	var blackpine_grass := country.get_node_or_null("BlackpineGrass") as MultiMeshInstance3D
+	var blackpine_logs := country.get_node_or_null("BlackpineLogs") as MultiMeshInstance3D
+	_check(country.blackpine_detail_count==212 and is_instance_valid(blackpine_grass) and is_instance_valid(blackpine_logs) and blackpine_logs.multimesh.instance_count==8, "Blackpine woodland detail uses five bounded batches")
+	country.set_nature_quality(0)
+	_check(blackpine_grass.multimesh.visible_instance_count==40, "Blackpine grass follows low nature quality")
+	country.set_nature_quality(2)
+	_check(blackpine_grass.multimesh.visible_instance_count==120, "Blackpine grass follows high nature quality")
+	_check(is_instance_valid(country.get_node_or_null("BlackpineFootpath")) and country.driving_surface_at(Vector2(-115,130))=="soil" and country.driving_surface_at(Vector2(blackpine_x,130))=="gravel", "Blackpine footpath joins station access without altering road")
+	var blackpine_path_clear := true
+	for tree_site in country.blackpine_tree_sites:
+		if country.BLACKPINE_FOOTPATH.grow(2.0).has_point(tree_site):
+			blackpine_path_clear = false
+	_check(blackpine_path_clear, "Blackpine trail excludes physical tree trunks")
+	_check(country.blackpine_wind.stream is AudioStreamWAV and country.blackpine_bird.stream is AudioStreamWAV and country._blackpine_audio_allowed(Vector3(-115,4,130),true) and not country._blackpine_audio_allowed(Vector3(-104,4.2,109),true) and not country._blackpine_audio_allowed(Vector3(-115,4,130),false), "Blackpine ambient sources limited to outdoor pedestrians")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

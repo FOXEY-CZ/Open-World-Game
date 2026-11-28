@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.82 (development branch)
+## Prototype 0.0.83 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -181,3 +181,6 @@ Inspect the reservoir console on foot after the forwarding station clue to disco
 
 ### Blackpine Forest (0.0.82)
 New 4,800 m² northern terrain with winding gravel approach, batched colliding conifers and a walk-in service station. Total authored footprint 91,200 m². Verification pending.
+
+### Blackpine Atmosphere (0.0.83)
+42 m soil footpath from the station spur, 212 targeted decorative forest-floor instances, graphics quality controls for grass/shrubs/rocks, localized synthesized wind and daytime bird ambience. Logs/stumps/rocks are decorative, not colliding obstacles. Verification pending.
