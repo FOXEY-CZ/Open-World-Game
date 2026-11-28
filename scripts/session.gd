@@ -451,6 +451,77 @@ func purchase_fuel(amount: float) -> bool:
 	show_fuel_station("Refuel complete" if bought else "Refuel unavailable")
 	return bought
 
+func show_workshop(note: String = "") -> void:
+	if not menu_state in ["playing","workshop","workshop_tuning"] or not world.can_use_workshop():
+		return
+	world.car.drive_axis = Vector2.ZERO
+	world.car.brake = false
+	world.car.handbrake = false
+	_set_menu("workshop","Pineway Workshop",world.car.profile_label()+"\n"+language.label("Wallet")+": $"+str(world.economy.cash)+("\n"+language.label(note) if not note.is_empty() else ""))
+	for key in world.car.PAINT_COLORS:
+		var id: String = key
+		_button("%s — $%d" % [language.label("Paint "+id),world.PAINT_PRICE],func(): buy_paint(id),id==world.car.paint_id or world.economy.cash<world.PAINT_PRICE)
+	_button("Vehicle tuning",show_workshop_tuning)
+	_button("Resume",resume_game)
+
+func buy_paint(id: String) -> bool:
+	if menu_state!="workshop":
+		return false
+	var bought: bool = world.buy_vehicle_paint(id)
+	show_workshop("Paint applied" if bought else "Purchase unavailable")
+	return bought
+
+func show_workshop_tuning(note: String = "") -> void:
+	if not menu_state in ["workshop","workshop_tuning"] or not world.can_use_workshop():
+		return
+	_set_menu("workshop_tuning","Vehicle tuning",world.car.profile_label()+"\n"+language.label("Wallet")+": $"+str(world.economy.cash)+" | "+str(roundi(world.car.profile_max_speed()*3.6))+" km/h\n"+language.label(note))
+	_button("%s — $%d" % [language.label("Engine upgrade (+12% speed, +20% acceleration)"),world.ENGINE_PRICE],buy_engine,world.car.engine_upgrade or world.economy.cash<world.ENGINE_PRICE)
+	for key in world.WHEEL_PRICES:
+		var id: String = key
+		var price: int = world.WHEEL_PRICES[id]
+		_button("%s — $%d" % [language.label("Wheels "+id),price],func(): buy_wheels(id),id==world.car.wheel_style or world.economy.cash<price)
+	_button("Back",func(): show_workshop())
+
+func buy_engine() -> bool:
+	var bought: bool = world.buy_engine_upgrade()
+	show_workshop_tuning("Upgrade installed" if bought else "Purchase unavailable")
+	return bought
+
+func buy_wheels(id: String) -> bool:
+	var bought: bool = world.buy_vehicle_wheels(id)
+	show_workshop_tuning("Upgrade installed" if bought else "Purchase unavailable")
+	return bought
+
+func show_service_shop(note: String = "") -> void:
+	if not world.can_trade_at_service_shop() or not menu_state in ["playing","service_shop"]:
+		return
+	world.player.touch_move = Vector2.ZERO
+	world.player.touch_sprint = false
+	world.player.jump_requested = false
+	world.move_finger = -1
+	world.look_finger = -1
+	_set_menu("service_shop","Pineway Service Shop",_inventory_text()+("\n"+language.label(note) if not note.is_empty() else ""))
+	for key in world.economy.CATALOG:
+		var id: String = key
+		var product: Dictionary = world.economy.CATALOG[id]
+		_button("%s — $%d" % [language.label(product.label),product.price],func(): buy_service_item(id),not world.economy.can_buy(id))
+	_button("%s — $%d" % [language.label("Coffee (20 s sprint boost)"),world.economy.COFFEE_PRICE],buy_service_coffee,not world.economy.can_buy_coffee())
+	_button("Close shop",resume_game)
+
+func buy_service_item(id: String) -> bool:
+	if menu_state!="service_shop":
+		return false
+	var bought: bool = world.purchase_service_item(id)
+	show_service_shop("Purchase complete" if bought else "Purchase unavailable")
+	return bought
+
+func buy_service_coffee() -> bool:
+	if menu_state!="service_shop":
+		return false
+	var bought: bool = world.purchase_service_coffee()
+	show_service_shop("Purchase complete" if bought else "Purchase unavailable")
+	return bought
+
 func show_market(note: String = "") -> void:
 	if not world.can_trade_at_market() or not menu_state in ["playing","market","delivery_jobs"]:
 		return
@@ -532,8 +603,10 @@ func _go_back() -> void:
 		show_settings(settings_return)
 	elif menu_state=="settings":
 		_leave_settings()
-	elif menu_state in ["market","fuel_station","dealership","confirm_theft","confirm_surrender"]:
+	elif menu_state in ["market","service_shop","workshop","fuel_station","dealership","confirm_theft","confirm_surrender"]:
 		resume_game()
+	elif menu_state=="workshop_tuning":
+		show_workshop()
 	elif menu_state=="vehicle_profiles":
 		show_fuel_station()
 	elif menu_state=="delivery_jobs":

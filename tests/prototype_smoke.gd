@@ -107,14 +107,14 @@ func _run() -> void:
 		var material := world._material(profile[0]) as ShaderMaterial
 		_check(material != null and int(material.get_shader_parameter("surface_kind")) == profile[1], "Surface profile %s assigned" % profile[1])
 	var npc_count: int = world.pedestrians.size()
-	_check(npc_count == 13, "Thirteen NPC pedestrians and clerk spawned")
+	_check(npc_count == 14, "Fourteen civilian NPCs spawned")
 	var identities: Dictionary = {}
 	var routes_valid := true
 	for npc in world.pedestrians:
 		identities[npc.identity_id] = npc.display_name
 		for point in npc.route:
 			if npc.stationary_clerk:
-				if not world.country.CEDAR_MARKET_SITE.has_point(Vector2(point.x,point.z)):
+				if not world.country.CEDAR_MARKET_SITE.has_point(Vector2(point.x,point.z)) and not world.country.SERVICE_SHOP_SITE.has_point(Vector2(point.x,point.z)):
 					routes_valid = false
 			elif npc.rural_resident:
 				if not world.country.CEDAR_WEST_WALK.has_point(Vector2(point.x,point.z)) and not world.country.CEDAR_EAST_WALK.has_point(Vector2(point.x,point.z)):
@@ -124,7 +124,7 @@ func _run() -> void:
 					routes_valid = false
 			elif absf(absf(point.x) - 5.15) > 0.01 or absf(point.z) > 38.1:
 				routes_valid = false
-	_check(identities.size() == 13, "Pedestrians have unique identities")
+	_check(identities.size() == 14, "Pedestrians have unique identities")
 	_check(routes_valid, "Pedestrian waypoints stay on sidewalks")
 	_check(world.traffic.size() == 3, "Three traffic vehicles spawned")
 	if world.traffic.size() != 3:
@@ -1296,7 +1296,7 @@ func _run() -> void:
 	var elevated_save: bool = slot.save_world(session_world)
 	touch_player.global_position = Vector3(0,0.05,110)
 	_check(elevated_save and slot.load_world(session_world) and touch_player.global_position.y>1.2 and absf(touch_player.global_position.x-50.0)<0.1, "Local save restores elevated player ground height")
-	_check(country.driving_surface_at(Vector2(0,100))=="asphalt" and country.driving_surface_at(Vector2(21,80))=="asphalt" and country.driving_surface_at(Vector2(-32,77.4))=="gravel" and country.driving_surface_at(Vector2(-32,100))=="soil" and country.driving_surface_at(Vector2(40,100))=="grass" and country.driving_surface_at(Vector2(34,120))=="concrete", "Rural surface classification matches authored ground")
+	_check(country.driving_surface_at(Vector2(0,100))=="asphalt" and country.driving_surface_at(Vector2(18,80))=="asphalt" and country.driving_surface_at(Vector2(21,80))=="concrete" and country.driving_surface_at(Vector2(-32,77.4))=="gravel" and country.driving_surface_at(Vector2(-32,100))=="soil" and country.driving_surface_at(Vector2(40,100))=="grass" and country.driving_surface_at(Vector2(34,120))=="concrete", "Rural surface classification matches authored ground")
 	# Measure actual braking on a clear flat meadow lane and main road.
 	session_world.weather.automatic = false
 	session_world.weather.set_weather("Clear",true)
@@ -2670,7 +2670,7 @@ func _run() -> void:
 	_check(foot.has_method("navigate_toward"), "Police officer inherits the same navigation logic")
 	var outer_resident = session_world.pedestrians[7]
 	var jogger = session_world.pedestrians[11]
-	_check(session_world.pedestrians.size()==13 and outer_resident.has_daily_schedule and not outer_resident.rural_resident, "Additional urban residents use independent schedules")
+	_check(session_world.pedestrians.size()==14 and outer_resident.has_daily_schedule and not outer_resident.rural_resident, "Additional urban residents use independent schedules")
 	_check(outer_resident.accessory_style==1 and jogger.accessory_style==2 and jogger.walking_speed>outer_resident.walking_speed, "Population varies clothing accessories and pace")
 	outer_resident.global_position = outer_resident.home_point+Vector3(0,0.05,2.0)
 	outer_resident.velocity = Vector3.ZERO
@@ -2732,6 +2732,78 @@ func _run() -> void:
 	session._go_back()
 	_check(session.menu_state=="title", "Transfer menu returns to title")
 	session.resume_game()
+	# Pineway service interior and separate on-foot purchases.
+	var service_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
+	var service_entry := PhysicsRayQueryParameters3D.create(Vector3(27,1.3,76.8),Vector3(27,1.3,80.5),1)
+	var service_wall := PhysicsRayQueryParameters3D.create(Vector3(24,1.3,76.8),Vector3(24,1.3,80.5),1)
+	_check(service_space.intersect_ray(service_entry).is_empty() and not service_space.intersect_ray(service_wall).is_empty(), "Pineway shop entrance open while facade retains collision")
+	_check(not session_world.open_service_shop() and not session_world.purchase_service_coffee(), "Service shop refuses remote purchases")
+	touch_player.global_position = Vector3(27,0.05,83)
+	touch_player.velocity = Vector3.ZERO
+	session_world.economy.cash = 30
+	session_world.economy.sprint_bonus_remaining = 0.0
+	session_world.economy.inventory.clear()
+	await _frames(3)
+	_check(session_world.open_service_shop() and session.menu_state=="service_shop", "On-foot service counter opens shop")
+	_check(session.buy_service_item("water") and session_world.economy.cash==27 and session_world.economy.inventory.get("water",0)==1, "Service store sells shared supplies")
+	_check(not session_world.accept_market_delivery() and not session.buy_service_item("invalid"), "Service store cannot accept Cedar delivery or invalid item")
+	_check(session.buy_service_coffee() and session_world.economy.cash==23 and is_equal_approx(session_world.economy.sprint_bonus_remaining,20.0) and touch_player.supply_sprint_bonus, "Coffee gives immediate bounded sprint bonus")
+	_check(not session.buy_service_coffee() and session_world.economy.cash==23, "Active coffee bonus cannot be stacked")
+	session_world.economy.advance(21.0)
+	session_world.economy.cash = 3
+	_check(not session.buy_service_coffee() and session_world.economy.cash==3, "Insufficient balance prevents coffee purchase")
+	session._go_back()
+	_check(session.menu_state=="playing" and not paused, "Service store back resumes world")
+	touch_player.global_position = Vector3(27,0.05,79.5)
+	_check(not session_world.can_trade_at_service_shop(), "Shop interaction requires counter proximity")
+	var service_clerk = session_world.pedestrians[13]
+	_check(service_clerk.stationary_clerk and service_clerk.identity_id=="p014" and service_clerk.greet(Vector3(27,0.05,83)).contains("Pineway Service"), "Service clerk has separate identity and greeting")
+	var garage_entry := PhysicsRayQueryParameters3D.create(Vector3(44,1.2,84),Vector3(44,1.2,90),1)
+	var garage_wall := PhysicsRayQueryParameters3D.create(Vector3(40,1.2,84),Vector3(40,1.2,90),1)
+	_check(service_space.intersect_ray(garage_entry).is_empty() and not service_space.intersect_ray(garage_wall).is_empty(), "Workshop has open vehicle entrance and solid facade")
+	_check(not session_world.open_workshop() and not session_world.buy_vehicle_paint("red"), "Workshop rejects remote paint purchase")
+	var painting_car = session_world.car
+	painting_car.global_position = Vector3(44,0.02,90.5)
+	painting_car.rotation.y = 0.0
+	painting_car.speed = 0.0
+	touch_player.set_driving(true)
+	painting_car.set_occupied(true)
+	session_world.economy.cash = 60
+	_check(session_world.open_workshop() and session.menu_state=="workshop", "Stopped owned car opens workshop")
+	var previous_condition: float = painting_car.condition
+	var previous_fuel: float = painting_car.fuel
+	_check(session.buy_paint("red") and painting_car.paint_id=="red" and session_world.economy.cash==35, "Paint purchase applies selected color and charges once")
+	_check(not session.buy_paint("red") and not session.buy_paint("invalid") and session_world.economy.cash==35, "Repeated and invalid paint rejected")
+	_check(painting_car.condition==previous_condition and painting_car.fuel==previous_fuel, "Paint preserves fuel and condition")
+	var painted_snapshot: Dictionary = slot.capture(session_world)
+	_check(painted_snapshot.car.paint=="red" and slot.validate(painted_snapshot,session_world), "Paint stored in active vehicle save")
+	painted_snapshot.car.paint = "invalid"
+	_check(not slot.validate(painted_snapshot,session_world), "Unknown saved paint rejected")
+	session._go_back()
+	_check(session.menu_state=="playing", "Workshop back resumes game")
+	_check(not session_world.buy_engine_upgrade(), "Engine purchase requires tuning menu")
+	_check(session_world.open_workshop(), "Workshop reopens for tuning")
+	session.show_workshop_tuning()
+	session_world.economy.cash = 200
+	var stock_speed: float = painting_car.profile_max_speed()
+	var stock_accel: float = painting_car.profile_acceleration()
+	var stock_fuel_rate: float = painting_car.profile_fuel_rate()
+	_check(session.buy_engine() and painting_car.engine_upgrade and session_world.economy.cash==110, "Engine upgrade charged once")
+	_check(is_equal_approx(painting_car.profile_max_speed(),stock_speed*1.12) and is_equal_approx(painting_car.profile_acceleration(),stock_accel*1.20) and is_equal_approx(painting_car.profile_fuel_rate(),stock_fuel_rate*1.15), "Engine changes physical performance and consumption")
+	_check(not session.buy_engine() and session_world.economy.cash==110, "Duplicate engine upgrade rejected")
+	_check(session.buy_wheels("sport") and painting_car.wheel_style=="sport" and painting_car.wheel_style_parts[0].visible and session_world.economy.cash==75, "Sport wheels change visible rim spokes")
+	var previous_gravel: float = painting_car.profile_surface_grip("gravel")
+	_check(session.buy_wheels("trail") and painting_car.profile_surface_grip("gravel")>previous_gravel and painting_car.profile_surface_grip("asphalt")<1.0 and session_world.economy.cash==30, "Trail wheels improve gravel grip with paved tradeoff")
+	_check(not session.buy_wheels("trail") and not session.buy_wheels("sport") and session_world.economy.cash==30, "Duplicate or unaffordable wheels refused")
+	var tuned_snapshot: Dictionary = slot.capture(session_world)
+	_check(tuned_snapshot.car.engine_upgrade and tuned_snapshot.car.wheel_style=="trail" and slot.validate(tuned_snapshot,session_world), "Per-car tuning serialized")
+	tuned_snapshot.car.wheel_style = "invalid"
+	_check(not slot.validate(tuned_snapshot,session_world), "Invalid wheel style rejected by save validation")
+	session._go_back()
+	_check(session.menu_state=="workshop", "Tuning submenu returns to workshop")
+	session._go_back()
+	painting_car.set_occupied(false)
+	touch_player.set_driving(false)
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

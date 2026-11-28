@@ -673,6 +673,19 @@ func _spawn_pedestrians() -> void:
 		resident.position = Vector3(x,0.05,lerpf(low,high,0.32))
 		population.add_child(resident)
 		pedestrians.append(resident)
+	var service_clerk := PedestrianScript.new()
+	service_clerk.name = "p014"
+	service_clerk.identity_id = "p014"
+	service_clerk.display_name = "Cameron Blake"
+	service_clerk.occupation = "Service clerk"
+	service_clerk.jacket_color = Color("#36594e")
+	service_clerk.trouser_color = Color("#343c49")
+	service_clerk.stationary_clerk = true
+	service_clerk.home_point = country.SERVICE_SHOP_KEEPER
+	service_clerk.position = service_clerk.home_point
+	service_clerk.route = [service_clerk.home_point,service_clerk.home_point]
+	population.add_child(service_clerk)
+	pedestrians.append(service_clerk)
 
 func set_npc_detail_quality(value: int) -> void:
 	npc_detail_quality = clampi(value,0,2)
@@ -700,6 +713,45 @@ func nearby_pedestrian() -> PedestrianScript:
 				closest = npc
 				best = distance
 	return closest
+
+const PAINT_PRICE := 25
+const ENGINE_PRICE := 90
+const WHEEL_PRICES := {"factory":15,"sport":35,"trail":45}
+
+func buy_engine_upgrade() -> bool:
+	if session==null or session.menu_state!="workshop_tuning" or not can_use_workshop() or car.engine_upgrade or economy.cash<ENGINE_PRICE:
+		return false
+	if not car.set_engine_upgrade(true):
+		return false
+	economy.cash -= ENGINE_PRICE
+	return true
+
+func buy_vehicle_wheels(id: String) -> bool:
+	if session==null or session.menu_state!="workshop_tuning" or not can_use_workshop() or not WHEEL_PRICES.has(id) or id==car.wheel_style:
+		return false
+	var price := int(WHEEL_PRICES[id])
+	if economy.cash<price or not car.set_wheel_style(id):
+		return false
+	economy.cash -= price
+	return true
+
+func can_use_workshop() -> bool:
+	var p: Vector3 = car.global_position
+	return player.driving and bool(owned_vehicles.get(active_vehicle_id,false)) and absf(car.speed)<0.2 and absf(p.y)<0.6 and country.WORKSHOP_BAY.has_point(Vector2(p.x,p.z))
+
+func open_workshop() -> bool:
+	if session==null or session.menu_state!="playing" or not can_use_workshop():
+		return false
+	session.show_workshop()
+	return true
+
+func buy_vehicle_paint(id: String) -> bool:
+	if session==null or session.menu_state!="workshop" or not can_use_workshop() or not car.PAINT_COLORS.has(id) or id==car.paint_id or economy.cash<PAINT_PRICE:
+		return false
+	if not car.set_paint(id):
+		return false
+	economy.cash -= PAINT_PRICE
+	return true
 
 func can_refuel() -> bool:
 	return player.driving and bool(owned_vehicles.get(active_vehicle_id,false)) and absf(car.speed)<0.2 and country.is_fuel_bay(car.global_position)
@@ -798,6 +850,27 @@ func farm_progress_text() -> String:
 	var distance := Vector2(target.x-p.x,target.z-p.z).length()
 	var goal := language.label("Return to farm board") if economy.farm_step==4 else "%s %d/3" % [language.label("Inspect checkpoint"),economy.farm_step]
 	return "%s | %s | %d m" % [language.label("Farm shift"),goal,roundi(distance)]
+
+func can_trade_at_service_shop() -> bool:
+	if player.driving:
+		return false
+	var p := player.global_position
+	return country.SERVICE_SHOP_SITE.has_point(Vector2(p.x,p.z)) and absf(p.y)<0.6 and p.distance_to(country.SERVICE_SHOP_COUNTER)<1.45
+
+func open_service_shop() -> bool:
+	if session==null or session.menu_state!="playing" or not can_trade_at_service_shop():
+		return false
+	session.show_service_shop()
+	return true
+
+func purchase_service_item(id: String) -> bool:
+	return session!=null and session.menu_state=="service_shop" and can_trade_at_service_shop() and economy.buy(id)
+
+func purchase_service_coffee() -> bool:
+	if session==null or session.menu_state!="service_shop" or not can_trade_at_service_shop() or not economy.buy_coffee():
+		return false
+	apply_supply_bonuses()
+	return true
 
 func can_trade_at_market() -> bool:
 	if player.driving or not country.CEDAR_MARKET_SITE.has_point(Vector2(player.global_position.x,player.global_position.z)):
@@ -1178,7 +1251,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not open_surrender() and not open_dealership() and not open_fuel_station() and not deliver_market_package() and not transfer_parcel() and not open_market() and not interact_farm_work() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
+		if not open_surrender() and not open_dealership() and not open_fuel_station() and not open_workshop() and not deliver_market_package() and not transfer_parcel() and not open_market() and not open_service_shop() and not interact_farm_work() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
 			if not open_theft_confirmation():
 				interact_vehicle()
 	if not startup_check:
@@ -1264,6 +1337,8 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label("Take vehicle" if touch_mode() else "E: take vehicle")
 		if can_refuel():
 			hud.text += "\n"+language.label("Vehicle service" if touch_mode() else "E: vehicle service")
+		if can_use_workshop():
+			hud.text += "\n"+language.label("Workshop" if touch_mode() else "E: workshop")
 		if economy.farm_step>0:
 			hud.text += "\n"+farm_progress_text()
 		if can_work_at_farm():
@@ -1272,7 +1347,7 @@ func refresh_hud() -> void:
 			hud.text += " | "+language.label("Sprint boost")+" "+str(ceili(economy.sprint_bonus_remaining))+"s"
 		if economy.light_bonus_remaining>0.0:
 			hud.text += " | "+language.label("Light boost")+" "+str(ceili(economy.light_bonus_remaining))+"s"
-		if can_trade_at_market():
+		if can_trade_at_market() or can_trade_at_service_shop():
 			hud.text += "\n"+language.label("Shop" if touch_mode() else "E: shop")
 		if save_feedback>0.0:
 			hud.text += " | " + language.label(local_save.message)

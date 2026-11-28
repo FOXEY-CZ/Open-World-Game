@@ -1,6 +1,8 @@
 extends RefCounted
 ## Local prototype economy. Future multiplayer must validate purchases on the server.
 const FARM_REWARD := 40
+const COFFEE_PRICE := 4
+const COFFEE_DURATION := 20.0
 var farm_step := 0 # 0 idle; 1–3 checkpoints; 4 return to board.
 var farm_shifts := 0
 const START_CASH := 100
@@ -28,6 +30,16 @@ func buy(id: String) -> bool:
 		return false
 	cash -= int(CATALOG[id].price)
 	inventory[id] = int(inventory.get(id,0))+1
+	return true
+
+func can_buy_coffee() -> bool:
+	return cash>=COFFEE_PRICE and sprint_bonus_remaining<=0.0
+
+func buy_coffee() -> bool:
+	if not can_buy_coffee():
+		return false
+	cash -= COFFEE_PRICE
+	sprint_bonus_remaining = COFFEE_DURATION
 	return true
 
 func can_use(id: String) -> bool:
