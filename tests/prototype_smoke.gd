@@ -1757,12 +1757,12 @@ func _run() -> void:
 	_check(absf(country.west_ridge_height(-112,336)-country.WEST_LOOKOUT_LEVEL)<0.01 and country.driving_surface_at(Vector2(-112,350))=="gravel", "Westwind lookout and footpath follow graded terrain")
 	country.update_discovery(0.0,Vector3(-112,12.05,336),true)
 	_check(country.west_lookout_seen and country.west_wind.stream is AudioStreamWAV and country.west_wind.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD, "Lookout discovery and looping mountain ambience available")
-	var archive_near := Vector3(-125.2,11.55,372.4)
+	var west_archive_near := Vector3(-125.2,11.55,372.4)
 	country.west_relay_found = false
-	_check(not country.read_west_archive(archive_near,true), "Western archive requires relay inspection")
+	_check(not country.read_west_archive(west_archive_near,true), "Western archive requires relay inspection")
 	country.west_relay_found = true
-	_check(not country.read_west_archive(archive_near,false) and country.read_west_archive(archive_near,true) and country.journal_entries().has(country.WEST_ARCHIVE_TEXT), "Western archive adds fourteenth clue")
-	touch_player.global_position = archive_near
+	_check(not country.read_west_archive(west_archive_near,false) and country.read_west_archive(west_archive_near,true) and country.journal_entries().has(country.WEST_ARCHIVE_TEXT), "Western archive adds fourteenth clue")
+	touch_player.global_position = west_archive_near
 	touch_player.velocity = Vector3.ZERO
 	await _frames(12)
 	var west_archive_saved: bool = slot.save_world(session_world)

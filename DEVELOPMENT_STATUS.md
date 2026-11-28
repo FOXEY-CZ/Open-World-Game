@@ -780,3 +780,5 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.72 — Western Ridge Details (2026-11-28)
 
 - Added 36 batched conifers with physical trunks, graded 36 m footpath, 12 x 8 m Westwind Lookout with solid rails and bench, original localized spatial looping wind and service archive inside relay cabin. Fourteenth localized journal clue after relay inspection and persistent lookout discovery, with E/touch and backward-compatible save flags. Restricted old Southwood bird ambience to forest instead of quarry/highlands. Seven added assertions (500 expected total), mandatory captures 140–142. Android corrected 0.0.70 and 0.0.71 passed, Windows pending at observation. No new land or physical Northern Valley, no new weather simulation; wind synthesized and limited to pedestrians in western zone. Tree spacing/terrain visuals, actual audio, saves and device FPS pending CI. Versions synchronized.
+
+- Fixed duplicate local archive_near variable in smoke test (both platform imports failed); corrected CI pending.
