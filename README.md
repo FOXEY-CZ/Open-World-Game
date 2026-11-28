@@ -1,5 +1,5 @@
 # Roads Yet Unknown (working title)
-A FOXEY Games project. Private development repository.
+A FOXEY Games project. Public source development repository; not a public game release or a grant of a distribution license.
 
 ## Alpha candidate 0.4.8 (development branch; not release-approved)
 

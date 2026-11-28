@@ -1,5 +1,5 @@
 # Roads Yet Unknown — 0.4.8 alpha readiness
-Date: 2026-11-28. Private development candidate; not a public release.
+Date: 2026-11-28. Development candidate in a public source repository; not a public game release.
 
 ## Scope
 - 110400 m² authored world, 32 named landmarks, 21 story clues, 16 discovery-gated map markers.
