@@ -1924,6 +1924,15 @@ func _run() -> void:
 			blackpine_path_clear = false
 	_check(blackpine_path_clear, "Blackpine trail excludes physical tree trunks")
 	_check(country.blackpine_wind.stream is AudioStreamWAV and country.blackpine_bird.stream is AudioStreamWAV and country._blackpine_audio_allowed(Vector3(-115,4,130),true) and not country._blackpine_audio_allowed(Vector3(-104,4.2,109),true) and not country._blackpine_audio_allowed(Vector3(-115,4,130),false), "Blackpine ambient sources limited to outdoor pedestrians")
+	_check(country.blackpine_equipment_count==4 and is_instance_valid(session_world.find_child("BlackpineSwitchgear",true,false)) and is_instance_valid(session_world.find_child("BlackpineReceiver",true,false)) and is_instance_valid(session_world.find_child("BlackpineMaintenanceBench",true,false)) and is_instance_valid(session_world.find_child("BlackpinePartsShelf",true,false)), "Blackpine station equipment built in world hierarchy")
+	_check(country.blackpine_cable_count==7, "Blackpine station overhead cable runs built")
+	_check(is_instance_valid(country.blackpine_station_light) and not country.blackpine_station_light.shadow_enabled and country.blackpine_station_light.omni_range<=7.0, "Blackpine station uses bounded interior light")
+	var blackpine_aisle := PhysicsRayQueryParameters3D.create(Vector3(-111,5.4,109),Vector3(-102,5.4,109),1)
+	var blackpine_switchgear_ray := PhysicsRayQueryParameters3D.create(Vector3(-101,5.4,111.1),Vector3(-98.8,5.4,111.1),1)
+	_check(country_space.intersect_ray(blackpine_aisle).is_empty() and not country_space.intersect_ray(blackpine_switchgear_ray).is_empty(), "Blackpine station aisle stays clear and equipment collides")
+	var blackpine_interior_save: Dictionary = slot.capture(session_world)
+	blackpine_interior_save.player.position = [-104.0,4.25,109.0]
+	_check(slot.validate(blackpine_interior_save,session_world) and slot._safe_positions(blackpine_interior_save,session_world), "Blackpine furnished station accepts safe interior save")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

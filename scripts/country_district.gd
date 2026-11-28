@@ -183,6 +183,9 @@ var blackpine_wind: AudioStreamPlayer3D
 var blackpine_bird: AudioStreamPlayer3D
 var blackpine_bird_timer := 5.0
 var blackpine_wall_count := 0
+var blackpine_equipment_count := 0
+var blackpine_cable_count := 0
+var blackpine_station_light: OmniLight3D
 const GREYWATER_SITE := Rect2(-140,160,60,80)
 const GREYWATER_BASIN := Rect2(-116,172,30,48)
 const GREYWATER_WATER_LEVEL := 1.15
@@ -338,6 +341,7 @@ func build(game_world) -> void:
 	_build_greywater_nature()
 	_build_blackpine()
 	_build_blackpine_atmosphere()
+	_build_blackpine_station_details()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -3725,6 +3729,63 @@ func _build_blackpine() -> void:
 	track.mesh = access.commit()
 	add_child(track)
 	driving_surfaces.append({"rect":Rect2(-128,108,18,2),"kind":"gravel"})
+
+func _build_blackpine_station_details() -> void:
+	var y := BLACKPINE_STATION_LEVEL
+	# All solid furniture remains outside the central walking aisle.
+	var panel := _box(Vector3(-99.0,y+1.15,111.1),Vector3(1.0,2.3,1.8),"#676d70",true)
+	panel.name = "BlackpineSwitchgear"
+	for z in [110.65,111.55]:
+		_box(Vector3(-99.52,y+1.28,z),Vector3(0.06,1.75,0.82),"#85877b")
+		_box(Vector3(-99.57,y+1.55,z),Vector3(0.035,0.22,0.45),"#343b3c")
+		_box(Vector3(-99.59,y+1.09,z),Vector3(0.04,0.06,0.20),"#343b3c")
+		for dz in [-0.20,0.0,0.20]:
+			_box(Vector3(-99.59,y+0.78,z+dz),Vector3(0.035,0.10,0.08),"#967846")
+	blackpine_equipment_count += 1
+	var receiver := _box(Vector3(-99.15,y+0.63,109.0),Vector3(1.1,1.26,1.35),"#454b4d",true)
+	receiver.name = "BlackpineReceiver"
+	_box(Vector3(-99.72,y+1.05,109),Vector3(0.04,0.32,0.92),"#242d31")
+	for z in [108.68,108.90,109.10,109.32]:
+		_box(Vector3(-99.75,y+0.80,z),Vector3(0.035,0.08,0.10),"#967846")
+	blackpine_equipment_count += 1
+	var bench := _box(Vector3(-106.3,y+0.94,104.8),Vector3(3.0,0.14,0.95),"#655645",true)
+	bench.name = "BlackpineMaintenanceBench"
+	for x in [-107.55,-105.05]:
+		_box(Vector3(x,y+0.43,104.8),Vector3(0.14,0.86,0.75),"#676d70",true)
+	_box(Vector3(-107.0,y+1.17,104.8),Vector3(0.66,0.32,0.52),"#875c45")
+	_box(Vector3(-105.4,y+1.06,104.8),Vector3(0.70,0.08,0.45),"#454b4d")
+	blackpine_equipment_count += 1
+	var shelf := _box(Vector3(-108.5,y+0.96,112.9),Vector3(1.6,1.92,0.65),"#676d70",true)
+	shelf.name = "BlackpinePartsShelf"
+	for h in [0.42,0.89,1.36]:
+		_box(Vector3(-108.5,y+h,112.55),Vector3(1.4,0.12,0.05),"#454b4d")
+		_box(Vector3(-108.7,y+h+0.18,112.52),Vector3(0.42,0.23,0.06),"#87715a")
+	blackpine_equipment_count += 1
+	# Overhead cable runs are decorative and remain above head height.
+	for z in [108.65,109.0,109.35]:
+		_yard_bar(Vector3(-98.5,y+2.68,z),Vector3(-105.8,y+2.68,z),0.065,"#343b3c")
+		blackpine_cable_count += 1
+	for z in [110.65,111.55]:
+		_yard_bar(Vector3(-98.48,y+2.35,z),Vector3(-98.48,y+2.68,z),0.08,"#454b4d")
+		_yard_bar(Vector3(-98.48,y+2.68,z),Vector3(-98.48,y+2.68,109.35),0.08,"#454b4d")
+		blackpine_cable_count += 2
+	# Fixed light, no simulated live electrical machinery or flashing.
+	_box(Vector3(-104,y+2.83,109),Vector3(1.55,0.13,0.32),"#454b4d")
+	var diffuser := _box(Vector3(-104,y+2.75,109),Vector3(1.30,0.04,0.23),"#c9c1a7")
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color("#c9c1a7")
+	glow.emission_enabled = true
+	glow.emission = Color("#c9c1a7")
+	glow.emission_energy_multiplier = 0.5
+	diffuser.material_override = glow
+	blackpine_station_light = OmniLight3D.new()
+	blackpine_station_light.name = "BlackpineStationLight"
+	blackpine_station_light.position = Vector3(-104,y+2.68,109)
+	blackpine_station_light.light_color = Color("#d6c6a5")
+	blackpine_station_light.light_energy = 0.38
+	blackpine_station_light.omni_range = 7.0
+	blackpine_station_light.shadow_enabled = false
+	add_child(blackpine_station_light)
 
 func _blackpine_detail_allowed(site: Vector2, clearance: float) -> bool:
 	if not BLACKPINE_SITE.grow(-3.0).has_point(site):
