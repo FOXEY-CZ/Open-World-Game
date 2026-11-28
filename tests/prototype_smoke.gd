@@ -1979,6 +1979,19 @@ func _run() -> void:
 	var ashfall_container_ray := PhysicsRayQueryParameters3D.create(Vector3(-119,5.5,59),Vector3(-114,5.5,59),1)
 	_check(not country_space.intersect_ray(ashfall_container_ray).is_empty(), "Ashfall container blocks physical passage")
 	_check(country_space.intersect_ray(ashfall_entry).is_empty() and country_space.intersect_ray(ashfall_seam).is_empty(), "Ashfall industrial details preserve approach and entrance")
+	var ashfall_night_point := Vector3(-115,4.45,40)
+	_check(country.ashfall_night_lights.size()==2 and is_instance_valid(country.ashfall_beacon_material), "Ashfall has two local lights and one story beacon")
+	country.blackpine_transmission_found = false
+	_check(not country.ashfall_beacon_allowed(1.0,0.0), "Ashfall beacon requires Blackpine clue")
+	country.blackpine_transmission_found = true
+	_check(country.ashfall_beacon_allowed(1.0,0.0) and not country.ashfall_beacon_allowed(3.0,0.0) and not country.ashfall_beacon_allowed(23.0,0.0) and not country.ashfall_beacon_allowed(1.0,1.0), "Ashfall beacon follows midnight window and darkness")
+	country._update_ashfall_nightfall(0.0,ashfall_night_point,false,0.0,1.0)
+	_check(country.ashfall_beacon_active and country.ashfall_night_lights[0].visible and country.ashfall_night_lights[1].visible and not country.ashfall_night_lights[0].shadow_enabled, "Ashfall night illumination activates locally")
+	country._update_ashfall_nightfall(0.0,ashfall_night_point,false,1.0,12.0)
+	_check(not country.ashfall_beacon_active and not country.ashfall_night_lights[0].visible and country.ashfall_lamp_material.emission_energy_multiplier==0.0, "Ashfall lamps and beacon turn off in daylight")
+	country._update_ashfall_nightfall(0.0,Vector3(0,0,0),false,0.0,1.0)
+	_check(not country.ashfall_beacon_active and not country.ashfall_night_lights[0].visible and not country.ashfall_night_lights[1].visible, "Ashfall lights are culled outside region")
+	_check(country.ashfall_ambient_audio.stream is AudioStreamWAV and country.ashfall_metal_audio.stream is AudioStreamWAV and is_equal_approx(country.ashfall_metal_audio.stream.get_length(),1.5), "Ashfall original spatial audio sources constructed")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

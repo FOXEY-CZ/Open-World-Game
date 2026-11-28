@@ -183,6 +183,13 @@ var ashfall_wall_count := 0
 var ashfall_container_count := 0
 var ashfall_signal_count := 0
 var ashfall_fence_count := 0
+var ashfall_night_lights: Array[OmniLight3D] = []
+var ashfall_lamp_material: StandardMaterial3D
+var ashfall_beacon_material: StandardMaterial3D
+var ashfall_beacon_active := false
+var ashfall_ambient_audio: AudioStreamPlayer3D
+var ashfall_metal_audio: AudioStreamPlayer3D
+var ashfall_metal_timer := 8.0
 var ashfall_loading_platform: MeshInstance3D
 var ashfall_loading_ramp: MeshInstance3D
 const BLACKPINE_SITE := Rect2(-140,80,60,80)
@@ -364,6 +371,7 @@ func build(game_world) -> void:
 	_build_blackpine_station_details()
 	_build_ashfall()
 	_build_ashfall_industrial_details()
+	_build_ashfall_nightfall()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -674,6 +682,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	_update_west_wind(point,on_foot)
 	_update_valley_bird(delta,point,on_foot)
 	_update_blackpine_audio(delta,point,on_foot)
+	_update_ashfall_nightfall(delta,point,on_foot,world.world_clock.daylight,world.world_clock.hour)
 	if not ashfall_seen and on_foot and ASHFALL_SITE.has_point(Vector2(point.x,point.z)) and point.z<76.0:
 		ashfall_seen = true
 		discovery_name = "Ashfall Rail Depot"
@@ -3931,9 +3940,108 @@ func _ashfall_signal(site: Vector2) -> void:
 	mast.name = "AshfallSignal%d" % ashfall_signal_count
 	_box(at+Vector3(0,3.0,0),Vector3(0.36,0.95,0.40),"#292e31")
 	for spec in [[2.74,"#4d3533"],[3.0,"#544c33"],[3.26,"#344b40"]]:
-		_box(at+Vector3(-0.19,float(spec[0]),0),Vector3(0.05,0.20,0.22),spec[1])
+		var lens := _box(at+Vector3(-0.19,float(spec[0]),0),Vector3(0.05,0.20,0.22),spec[1])
+		if ashfall_signal_count==1 and is_equal_approx(float(spec[0]),3.26):
+			ashfall_beacon_material = StandardMaterial3D.new()
+			ashfall_beacon_material.albedo_color = Color("#344b40")
+			ashfall_beacon_material.emission_enabled = true
+			ashfall_beacon_material.emission = Color("#85d5cc")
+			ashfall_beacon_material.emission_energy_multiplier = 0.0
+			lens.material_override = ashfall_beacon_material
 		_box(at+Vector3(-0.24,float(spec[0])+0.13,0),Vector3(0.16,0.06,0.30),"#292e31")
 	ashfall_signal_count += 1
+
+func _build_ashfall_nightfall() -> void:
+	# Two low-cost, shadow-free local lights, separate from the town lamp budget.
+	ashfall_lamp_material = StandardMaterial3D.new()
+	ashfall_lamp_material.albedo_color = Color("#c4b598")
+	ashfall_lamp_material.emission_enabled = true
+	ashfall_lamp_material.emission = Color("#e6bc82")
+	ashfall_lamp_material.emission_energy_multiplier = 0.0
+	for at in [Vector3(-119,ASHFALL_LEVEL+3.4,31),Vector3(-114.8,ASHFALL_LEVEL+3.9,49)]:
+		_box(at+Vector3(0,0.18,0),Vector3(0.55,0.16,0.40),"#454b4d")
+		var lens := _box(at,Vector3(0.42,0.11,0.30),"#c4b598")
+		lens.material_override = ashfall_lamp_material
+		var light := OmniLight3D.new()
+		light.name = "AshfallNightLamp%d" % ashfall_night_lights.size()
+		light.position = at+Vector3(0,-0.18,0)
+		light.light_color = Color("#e6bc82")
+		light.omni_range = 10.0
+		light.light_energy = 0.0
+		light.shadow_enabled = false
+		light.visible = false
+		add_child(light)
+		ashfall_night_lights.append(light)
+	_box(Vector3(-118.6,ASHFALL_LEVEL+3.58,31),Vector3(0.8,0.14,0.15),"#676d70")
+	# Support the loading-yard lamp without placing a post on the ramp.
+	_box(Vector3(-114.8,ASHFALL_LEVEL+1.95,49),Vector3(0.12,3.90,0.12),"#676d70",true)
+	ashfall_ambient_audio = AudioStreamPlayer3D.new()
+	ashfall_ambient_audio.name = "AshfallYardWind"
+	ashfall_ambient_audio.position = Vector3(-108,ASHFALL_LEVEL+2.5,49)
+	ashfall_ambient_audio.stream = _make_west_wind()
+	ashfall_ambient_audio.unit_size = 8.0
+	ashfall_ambient_audio.max_distance = 42.0
+	ashfall_ambient_audio.volume_db = -26.0
+	add_child(ashfall_ambient_audio)
+	ashfall_metal_audio = AudioStreamPlayer3D.new()
+	ashfall_metal_audio.name = "AshfallMetalCreak"
+	ashfall_metal_audio.position = Vector3(-101,ASHFALL_LEVEL+2.0,43)
+	ashfall_metal_audio.stream = _make_ashfall_metal_sound()
+	ashfall_metal_audio.unit_size = 4.0
+	ashfall_metal_audio.max_distance = 32.0
+	ashfall_metal_audio.volume_db = -23.0
+	add_child(ashfall_metal_audio)
+
+func _make_ashfall_metal_sound() -> AudioStreamWAV:
+	# Original short, damped metal resonance; no imported audio.
+	var count := 33075
+	var bytes := PackedByteArray()
+	bytes.resize(count*2)
+	for i in range(count):
+		var t := float(i)/22050.0
+		var envelope := smoothstep(0.0,0.08,t)*exp(-3.2*t)*(1.0-smoothstep(1.2,1.5,t))
+		var value := envelope*(0.44*sin(TAU*(137.0*t+7.0*t*t))+0.23*sin(TAU*273.0*t)+0.12*sin(TAU*419.0*t))
+		bytes.encode_s16(i*2,roundi(clampf(value,-1.0,1.0)*13000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.data = bytes
+	return stream
+
+func ashfall_beacon_allowed(hour: float,daylight: float) -> bool:
+	return blackpine_transmission_found and hour>=0.0 and hour<3.0 and daylight<0.25
+
+func _update_ashfall_nightfall(delta: float,point: Vector3,on_foot: bool,daylight: float,hour: float) -> void:
+	if not is_instance_valid(ashfall_lamp_material) or not is_instance_valid(ashfall_beacon_material):
+		return
+	var near := ASHFALL_SITE.grow(12.0).has_point(Vector2(point.x,point.z))
+	var darkness := 1.0-smoothstep(0.15,0.45,daylight)
+	ashfall_lamp_material.emission_energy_multiplier = darkness*0.9 if near else 0.0
+	for light in ashfall_night_lights:
+		light.visible = near and darkness>0.01 and point.distance_to(light.position)<38.0
+		light.light_energy = darkness*0.75 if light.visible else 0.0
+	ashfall_beacon_active = near and ashfall_beacon_allowed(hour,daylight)
+	ashfall_beacon_material.albedo_color = Color("#85d5cc") if ashfall_beacon_active else Color("#344b40")
+	ashfall_beacon_material.emission_energy_multiplier = 1.15 if ashfall_beacon_active else 0.0
+	if not is_instance_valid(ashfall_ambient_audio) or not is_instance_valid(ashfall_metal_audio):
+		return
+	var outdoor := on_foot and ASHFALL_SITE.has_point(Vector2(point.x,point.z)) and not ASHFALL_DEPOT_SITE.has_point(Vector2(point.x,point.z))
+	if not outdoor:
+		ashfall_ambient_audio.stop()
+		ashfall_metal_audio.stop()
+		ashfall_metal_timer = 8.0
+		return
+	if not ashfall_ambient_audio.playing:
+		ashfall_ambient_audio.play()
+	if darkness<0.5:
+		ashfall_metal_audio.stop()
+		ashfall_metal_timer = 8.0
+		return
+	ashfall_metal_timer -= maxf(delta,0.0)
+	if ashfall_metal_timer<=0.0:
+		ashfall_metal_audio.play()
+		ashfall_metal_timer = 19.0
 
 func _ashfall_wagon(x: float,z: float,color: String) -> void:
 	var y := ASHFALL_LEVEL

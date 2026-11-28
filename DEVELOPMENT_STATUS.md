@@ -846,3 +846,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.87 — Ashfall Industrial Details (2026-11-28)
 
 - Added three collidable corrugated freight containers with weathered colors and door details, raised loading platform with collidable sloped deck, two freight pallet stacks, two static unpowered signals, eight eastern fence bays and freight signage. West approach and depot entry retained. Five added assertions (588 expected total), mandatory captures 179–181. 0.0.82 Windows reached actual frame capture at observation; 0.0.85 Android passed, 0.0.86 builds initially pending. No new land, clue, working railway, train movement or midnight mechanic. Containers procedural, ramp traversal, exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.88 — Ashfall Nightfall (2026-11-28)
+
+- Added two distance-limited shadow-free automatic yard lamps, emissive fixtures, outdoor spatial wind and intermittent night metal resonance, plus steady teal beacon at the eastern signal after Blackpine clue between 00:00 and 03:00 in darkness. Seven added assertions (595 expected total), mandatory captures 182–183. Android 0.0.86 passed; 0.0.87 builds and prior Windows captures pending at observation. No new land, journal clue, save-schema change, operational railway or mandatory waiting. Original synthetic audio; exact-head tests, renders and device FPS pending. Versions synchronized.

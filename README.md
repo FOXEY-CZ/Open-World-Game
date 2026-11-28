@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.87 (development branch)
+## Prototype 0.0.88 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -196,3 +196,6 @@ New 4,800 m² northern industrial yard with connected gravel road, two 52 m stat
 
 ### Ashfall Industrial Details (0.0.87)
 Three weathered static freight containers, raised loading platform with sloped access, freight pallets, two unpowered rail signals, eight eastern fence bays and freight signage. No operational railway or new clue. Verification pending.
+
+### Ashfall Nightfall (0.0.88)
+Two local shadow-free night lamps, original synthesized wind and metal creaks, and a steady mysterious beacon active only between 00:00 and 03:00 in darkness after Blackpine transmission. No new clue, railway simulation or save schema change. Verification pending.

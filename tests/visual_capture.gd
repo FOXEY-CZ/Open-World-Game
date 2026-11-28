@@ -1116,6 +1116,19 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("181-ashfall-rail-signals.png")):
 		quit(1)
 		return
+	world.world_clock.set_hour(1.0)
+	quality_camera.global_position = Vector3(-126,8.0,40)
+	quality_camera.look_at(Vector3(-114,5.5,34))
+	world.country._update_ashfall_nightfall(0.0,quality_camera.global_position,false,0.0,1.0)
+	if not await _save_frame(folder.path_join("182-ashfall-night-depot.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-95,8.0,61)
+	quality_camera.look_at(Vector3(-88,7.5,61))
+	world.country._update_ashfall_nightfall(0.0,quality_camera.global_position,false,0.0,1.0)
+	if not await _save_frame(folder.path_join("183-ashfall-midnight-beacon.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
