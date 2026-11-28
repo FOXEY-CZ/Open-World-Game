@@ -338,10 +338,10 @@ func work_overview_text() -> String:
 	if economy.recorded_delivery_count<economy.deliveries_completed:
 		lines.insert(5,"%s: %d / %d" % [language.label("Deliveries with recorded earnings"),economy.recorded_delivery_count,economy.deliveries_completed])
 	lines.insert(5,"%s: %d | $%d" % [language.label("Completed cleanup shifts"),economy.cleanup_shifts,economy.cleanup_shifts*economy.CLEANUP_REWARD])
-	lines.insert(6,"%s: %d | $%d" % [language.label("Completed taxi trips"),economy.taxi_trips,economy.taxi_trips*economy.TAXI_REWARD])
+	lines.insert(6,"%s: %d | $%d" % [language.label("Completed taxi trips"),economy.taxi_trips,economy.taxi_earnings])
 	if economy.taxi_stage>0:
 		lines.append(world.taxi_progress_text())
-		lines.append("%s: $%d" % [language.label("Expected reward"),economy.TAXI_REWARD])
+		lines.append("%s: $%d" % [language.label("Expected reward"),economy.taxi_reward()])
 	elif economy.cleanup_active:
 		lines.append(world.cleanup_progress_text())
 		lines.append("%s: $%d" % [language.label("Expected reward"),economy.CLEANUP_REWARD])
@@ -359,14 +359,24 @@ func work_overview_text() -> String:
 	return "\n".join(lines)
 
 func show_work_overview() -> void:
-	if not menu_state in ["inventory","work_overview"]:
+	if not menu_state in ["inventory","work_overview","taxi_jobs"]:
 		return
 	_set_menu("work_overview","Work overview",work_overview_text())
-	_button("Accept taxi trip",accept_taxi_trip,not world.can_start_taxi())
+	_button("Taxi jobs",show_taxi_jobs,not world.can_start_taxi("service_rest"))
 	_button("Back",func(): show_inventory())
 
-func accept_taxi_trip() -> bool:
-	if menu_state!="work_overview" or not world.can_start_taxi() or not world.economy.start_taxi():
+func show_taxi_jobs() -> void:
+	if menu_state!="work_overview":
+		return
+	_set_menu("taxi_jobs","Taxi jobs","Choose a passenger route.")
+	for key in world.economy.TAXI_JOBS:
+		var id: String = key
+		var job: Dictionary = world.economy.TAXI_JOBS[id]
+		_button("%s → %s — $%d" % [language.label(job.pickup),language.label(job.dropoff),job.reward],func(): accept_taxi_trip(id),not world.can_start_taxi(id))
+	_button("Back",show_work_overview)
+
+func accept_taxi_trip(id: String = "rest_town") -> bool:
+	if menu_state!="taxi_jobs" or not world.can_start_taxi(id) or not world.economy.start_taxi(id):
 		return false
 	world.refresh_taxi_passenger()
 	show_work_overview()
@@ -878,6 +888,8 @@ func _go_back() -> void:
 		show_fuel_station()
 	elif menu_state=="delivery_jobs":
 		show_market()
+	elif menu_state=="taxi_jobs":
+		show_work_overview()
 	elif menu_state=="public_map":
 		show_navigation()
 	elif menu_state in ["confirm_delivery_cancel","confirm_farm_cancel","confirm_cleanup_cancel","confirm_taxi_cancel","my_vehicles","navigation","work_overview"]:
