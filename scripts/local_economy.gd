@@ -10,6 +10,9 @@ const CLEANUP_ALL := 7
 var cleanup_active := false
 var cleanup_mask := 0
 var cleanup_shifts := 0
+const TAXI_REWARD := 55
+var taxi_stage := 0 # 0 idle, 1 pickup, 2 passenger onboard
+var taxi_trips := 0
 const START_CASH := 100
 const MAX_CASH := 1000000
 const MAX_STACK := 20
@@ -77,7 +80,7 @@ func delivery_label() -> String:
 	return str(DELIVERY_JOBS[delivery_id].label)
 
 func can_accept_delivery(id: String = "meadows") -> bool:
-	return DELIVERY_JOBS.has(id) and not delivery_active and not cleanup_active and farm_step==0 and deliveries_completed<MAX_DELIVERIES and cash<=MAX_CASH-int(DELIVERY_JOBS[id].reward)
+	return DELIVERY_JOBS.has(id) and not delivery_active and not cleanup_active and taxi_stage==0 and farm_step==0 and deliveries_completed<MAX_DELIVERIES and cash<=MAX_CASH-int(DELIVERY_JOBS[id].reward)
 
 func accept_delivery(id: String = "meadows") -> bool:
 	if not can_accept_delivery(id):
@@ -88,7 +91,7 @@ func accept_delivery(id: String = "meadows") -> bool:
 	return true
 
 func can_start_farm() -> bool:
-	return farm_step==0 and not delivery_active and not cleanup_active and farm_shifts<MAX_DELIVERIES and cash<=MAX_CASH-FARM_REWARD
+	return farm_step==0 and not delivery_active and not cleanup_active and taxi_stage==0 and farm_shifts<MAX_DELIVERIES and cash<=MAX_CASH-FARM_REWARD
 
 func advance_farm(step: int) -> bool:
 	if step==0:
@@ -108,8 +111,37 @@ func advance_farm(step: int) -> bool:
 		farm_step += 1
 	return true
 
+func can_start_taxi() -> bool:
+	return taxi_stage==0 and not cleanup_active and not delivery_active and farm_step==0 and taxi_trips<MAX_DELIVERIES and cash<=MAX_CASH-TAXI_REWARD
+
+func start_taxi() -> bool:
+	if not can_start_taxi():
+		return false
+	taxi_stage = 1
+	return true
+
+func board_taxi() -> bool:
+	if taxi_stage!=1:
+		return false
+	taxi_stage = 2
+	return true
+
+func finish_taxi() -> bool:
+	if taxi_stage!=2 or taxi_trips>=MAX_DELIVERIES or cash>MAX_CASH-TAXI_REWARD:
+		return false
+	cash += TAXI_REWARD
+	taxi_trips += 1
+	taxi_stage = 0
+	return true
+
+func cancel_taxi() -> bool:
+	if taxi_stage==0:
+		return false
+	taxi_stage = 0
+	return true
+
 func can_start_cleanup() -> bool:
-	return not cleanup_active and not delivery_active and farm_step==0 and cleanup_shifts<MAX_DELIVERIES and cash<=MAX_CASH-CLEANUP_REWARD
+	return not cleanup_active and not delivery_active and taxi_stage==0 and farm_step==0 and cleanup_shifts<MAX_DELIVERIES and cash<=MAX_CASH-CLEANUP_REWARD
 
 func start_cleanup() -> bool:
 	if not can_start_cleanup():
@@ -180,7 +212,7 @@ func complete_delivery() -> bool:
 	return true
 
 func snapshot() -> Dictionary:
-	return {"farm_step":farm_step,"farm_shifts":farm_shifts,"cleanup_active":cleanup_active,"cleanup_mask":cleanup_mask,"cleanup_shifts":cleanup_shifts,"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"recorded_delivery_count":recorded_delivery_count,"recorded_delivery_earnings":recorded_delivery_earnings,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
+	return {"farm_step":farm_step,"farm_shifts":farm_shifts,"cleanup_active":cleanup_active,"cleanup_mask":cleanup_mask,"cleanup_shifts":cleanup_shifts,"taxi_stage":taxi_stage,"taxi_trips":taxi_trips,"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"recorded_delivery_count":recorded_delivery_count,"recorded_delivery_earnings":recorded_delivery_earnings,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
 
 func restore(data: Dictionary) -> void:
 	farm_step = int(data.get("farm_step",0))
@@ -188,6 +220,8 @@ func restore(data: Dictionary) -> void:
 	cleanup_active = bool(data.get("cleanup_active",false))
 	cleanup_mask = int(data.get("cleanup_mask",0))
 	cleanup_shifts = int(data.get("cleanup_shifts",0))
+	taxi_stage = int(data.get("taxi_stage",0))
+	taxi_trips = int(data.get("taxi_trips",0))
 	cash = int(data.get("cash",START_CASH))
 	delivery_active = bool(data.get("delivery_active",false))
 	delivery_id = str(data.get("delivery_id","meadows")) if delivery_active else "meadows"
