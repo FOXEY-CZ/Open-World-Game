@@ -1155,6 +1155,17 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("188-pineway-fuel-bays.png")):
 		quit(1)
 		return
+	session.world.car.global_position = Vector3(10.4,0.02,80)
+	session.world.car.rotation.y = 0.0
+	session.world.car.speed = 0.0
+	session.world.car.condition = 35.0
+	session.world.car.set_occupied(true)
+	session.world.player.set_driving(true)
+	session.resume_game()
+	session.show_fuel_station()
+	if not await _save_frame(folder.path_join("189-pineway-service-menu.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

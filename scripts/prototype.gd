@@ -511,6 +511,19 @@ func buy_fuel(amount: float) -> bool:
 	car.fuel = minf(100.0,car.fuel+amount)
 	return true
 
+func repair_quote() -> int:
+	return ceili(maxf(0.0,100.0-car.condition)*0.6) if car.condition<99.999 else 0
+
+func buy_vehicle_repair() -> bool:
+	if session==null or session.menu_state!="fuel_station" or not can_refuel():
+		return false
+	var cost := repair_quote()
+	if cost<=0 or economy.cash<cost:
+		return false
+	economy.cash -= cost
+	car.condition = 100.0
+	return true
+
 func can_work_at_farm() -> bool:
 	if player.driving or session==null or session.menu_state!="playing":
 		return false
@@ -775,6 +788,9 @@ func refresh_hud() -> void:
 		if player.driving:
 			mode = "%s  |  %d km/h" % [language.label("COCKPIT" if car.cockpit_view else "DRIVE"), roundi(absf(car.speed) * 3.6)]
 			mode += " | "+language.label("Fuel")+" %d%%" % ceili(car.fuel)
+			mode += " | "+language.label("Condition")+" %d%%" % ceili(car.condition)
+			if car.condition<50.0:
+				mode += " | "+language.label("Vehicle damaged")
 			if car.fuel<=0.0:
 				mode += " | "+language.label("Reserve speed")
 			elif car.fuel<=15.0:
@@ -799,7 +815,7 @@ func refresh_hud() -> void:
 			if can_deliver_market_package():
 				hud.text += " | "+language.label("Deliver package" if touch_mode() else "E: deliver package")
 		if can_refuel():
-			hud.text += "\n"+language.label("Refuel" if touch_mode() else "E: refuel")
+			hud.text += "\n"+language.label("Vehicle service" if touch_mode() else "E: vehicle service")
 		if economy.farm_step>0:
 			hud.text += "\n"+farm_progress_text()
 		if can_work_at_farm():

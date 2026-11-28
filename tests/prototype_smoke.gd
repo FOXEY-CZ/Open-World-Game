@@ -2305,6 +2305,45 @@ func _run() -> void:
 	_check(slot.validate(fuel_invalid,session_world), "Legacy save without fuel accepted")
 	touch_car.fuel = 100.0
 	_check(fuel_saved and slot.load_world(session_world) and is_equal_approx(touch_car.fuel,63.0) and session_world.economy.cash==fuel_cash-20, "Fuel and wallet persist")
+	var repair_cash: int = session_world.economy.cash
+	touch_car.condition = 100.0
+	touch_car.apply_impact_damage(12.0)
+	_check(is_equal_approx(touch_car.condition,100.0), "Unoccupied vehicle does not take player impact damage")
+	touch_car.set_occupied(true)
+	touch_player.set_driving(true)
+	touch_car.apply_impact_damage(2.0)
+	_check(is_equal_approx(touch_car.condition,100.0), "Minor contact does not damage vehicle")
+	touch_car.apply_impact_damage(10.0)
+	_check(touch_car.condition<95.0 and touch_car.condition>60.0, "Hard impact reduces vehicle condition")
+	for i in range(10):
+		touch_car.apply_impact_damage(15.0)
+	_check(is_equal_approx(touch_car.condition,0.0) and is_equal_approx(touch_car.condition_speed_limit(),3.0), "Severe damage is bounded and keeps emergency mobility")
+	touch_car.condition = 50.0
+	_check(session_world.repair_quote()==30 and not session_world.buy_vehicle_repair(), "Repair quote and menu guard")
+	touch_car.global_position = Vector3(10.4,0.02,80)
+	touch_car.rotation.y = 0.0
+	touch_car.speed = 0.0
+	touch_car.velocity = Vector3.ZERO
+	_check(session_world.open_fuel_station(), "Pineway service opens for repair")
+	session_world.economy.cash = 0
+	_check(not session.purchase_repair() and is_equal_approx(touch_car.condition,50.0), "Repair rejected with insufficient balance")
+	session_world.economy.cash = repair_cash
+	_check(session.purchase_repair() and is_equal_approx(touch_car.condition,100.0) and session_world.economy.cash==repair_cash-30 and not session.purchase_repair(), "Repair restores condition and charges only once")
+	session.resume_game()
+	touch_car.set_occupied(false)
+	touch_player.set_driving(false)
+	touch_player.global_position = Vector3(6.5,0.05,80)
+	touch_player.velocity = Vector3.ZERO
+	touch_car.condition = 37.0
+	await _frames(12)
+	var repair_saved: bool = slot.save_world(session_world)
+	var repair_invalid: Dictionary = slot.capture(session_world)
+	repair_invalid.car.condition = -1.0
+	_check(not slot.validate(repair_invalid,session_world), "Invalid vehicle condition rejected")
+	repair_invalid.car.erase("condition")
+	_check(slot.validate(repair_invalid,session_world), "Legacy save without condition accepted")
+	touch_car.condition = 100.0
+	_check(repair_saved and slot.load_world(session_world) and is_equal_approx(touch_car.condition,37.0) and session_world.economy.cash==repair_cash-30, "Vehicle condition and repair costs persist")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

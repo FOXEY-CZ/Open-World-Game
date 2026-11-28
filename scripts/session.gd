@@ -271,16 +271,23 @@ func show_fuel_station(note: String = "") -> void:
 	world.car.drive_axis = Vector2.ZERO
 	world.car.brake = false
 	world.car.handbrake = false
-	_set_menu("fuel_station","Pineway Service","%s: %d%% | %s: $%d" % [language.label("Fuel"),ceili(world.car.fuel),language.label("Wallet"),world.economy.cash]+("\n"+language.label(note) if not note.is_empty() else ""))
+	_set_menu("fuel_station","Pineway Service","%s: %d%% | %s: %d%%\n%s: $%d" % [language.label("Fuel"),ceili(world.car.fuel),language.label("Condition"),ceili(world.car.condition),language.label("Wallet"),world.economy.cash]+("\n"+language.label(note) if not note.is_empty() else ""))
 	for choice in [25.0,100.0]:
 		var amount: float = choice
 		var price: int = world.fuel_quote(amount)
 		var label: String = language.label("Add 25% fuel" if amount==25.0 else "Fill tank")
 		_button("%s — $%d" % [label,price],func(): purchase_fuel(amount),price<=0 or world.economy.cash<price)
+	var repair_price: int = world.repair_quote()
+	_button("%s — $%d" % [language.label("Repair vehicle"),repair_price],purchase_repair,repair_price<=0 or world.economy.cash<repair_price)
 	_button("Resume",resume_game)
 	_button("Exit vehicle",func():
 		resume_game()
 		world.interact_vehicle())
+
+func purchase_repair() -> bool:
+	var repaired: bool = world.buy_vehicle_repair()
+	show_fuel_station("Vehicle repaired" if repaired else "Repair unavailable")
+	return repaired
 
 func purchase_fuel(amount: float) -> bool:
 	var bought: bool = world.buy_fuel(amount)
