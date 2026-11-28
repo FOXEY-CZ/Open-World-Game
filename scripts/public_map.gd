@@ -13,9 +13,10 @@ func configure(game_world) -> void:
 	queue_redraw()
 
 func map_rect() -> Rect2:
-	var scale := minf((size.x-28.0)/BOUNDS.size.x,(size.y-24.0)/BOUNDS.size.y)
-	var extent := BOUNDS.size*scale
-	return Rect2((size-extent)*0.5,extent)
+	var layout_size := Vector2(maxf(size.x,MAP_SIZE.x),maxf(size.y,MAP_SIZE.y))
+	var map_scale := minf((layout_size.x-28.0)/BOUNDS.size.x,(layout_size.y-24.0)/BOUNDS.size.y)
+	var extent := BOUNDS.size*map_scale
+	return Rect2((layout_size-extent)*0.5,extent)
 
 func map_point(point: Vector2) -> Vector2:
 	var rect := map_rect()
