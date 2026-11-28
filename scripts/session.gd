@@ -431,10 +431,12 @@ func show_public_map() -> void:
 	var origin: Vector3 = world.car.global_position if world.player.driving else world.player.global_position
 	var note := language.label("White arrow: your position") if public_map.contains_world(origin) else language.label("You are outside this map area")
 	var selection: String = world.tracked_place_navigation()
+	if selection.is_empty() and world.economy.taxi_stage>0 and world.manual_navigation_target().is_empty():
+		selection = world.taxi_progress_text()
 	_set_menu("public_map","Public map",note+"\n"+language.label("Select a numbered destination or tap the map for a custom waypoint.")+"\n"+" | ".join(legend)+("\n"+selection if not selection.is_empty() else ""))
 	public_map.show()
 	public_map.queue_redraw()
-	_button("Start navigation",resume_game,world.tracked_place_id.is_empty() and not world.custom_waypoint_active)
+	_button("Start navigation",resume_game,world.tracked_place_id.is_empty() and not world.custom_waypoint_active and world.economy.taxi_stage==0)
 	_button("Back",show_navigation)
 
 func select_map_waypoint(point: Vector2) -> bool:
