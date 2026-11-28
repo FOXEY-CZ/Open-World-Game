@@ -283,6 +283,7 @@ jobs:
           test -s visual-capture/215-workshop-mechanic.png
           test -s visual-capture/216-workshop-menu.png
           test -s visual-capture/217-paint-shop-menu.png
+          test -s visual-capture/218-sport-brakes-menu.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
