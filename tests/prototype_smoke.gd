@@ -1078,7 +1078,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==400.0 and country.AREA==60800.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==400.0 and country.AREA==64400.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1748,8 +1748,23 @@ func _run() -> void:
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(west_saved and slot.load_world(session_world) and country.west_relay_found and country.west_relay_remaining==0.0 and touch_player.global_position.x< -120.0, "Western ridge position and relay result restore")
 	var west_invalid: Dictionary = slot.capture(session_world)
-	west_invalid.player.position = [-120.0,11.5,300.0]
+	west_invalid.player.position = [-120.0,11.5,240.0]
 	_check(not slot.validate(west_invalid,session_world), "Save rejects coordinates outside L-shaped map")
+	_check(is_equal_approx(country.north_valley_height(-110,320),country.west_ridge_height(-110,320)) and country.contains_position(Vector3(-110,6,290)), "Northern valley joins western ridge")
+	var valley_ground_ray := PhysicsRayQueryParameters3D.create(Vector3(-110,24,290),Vector3(-110,-1,290),4)
+	var valley_ground_hit: Dictionary = country_space.intersect_ray(valley_ground_ray)
+	_check(not valley_ground_hit.is_empty() and absf(valley_ground_hit.position.y-country.north_valley_height(-110,290))<0.03 and country.north_valley_tree_count==40, "Valley physical terrain and forest")
+	_check(country.driving_surface_at(Vector2(country.north_valley_road_x(290),290))=="gravel", "Valley maintenance track surface")
+	var valley_seam_height: float = country.north_valley_height(-110,320)
+	var valley_seam_ray := PhysicsRayQueryParameters3D.create(Vector3(-110,valley_seam_height+1.0,321),Vector3(-110,valley_seam_height+1.0,319),1)
+	_check(country_space.intersect_ray(valley_seam_ray).is_empty(), "Ridge to valley passage has no former boundary wall")
+	var valley_x: float = country.north_valley_road_x(290)
+	touch_player.global_position = Vector3(valley_x,country.north_valley_height(valley_x,290)+0.05,290)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var valley_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(14,0.1,290)
+	_check(valley_saved and slot.load_world(session_world) and touch_player.global_position.x< -90.0 and absf(touch_player.global_position.z-290.0)<1.0, "Valley elevated player position restores")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

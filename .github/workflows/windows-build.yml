@@ -205,6 +205,8 @@ jobs:
           test -s visual-capture/137-western-ridge.png
           test -s visual-capture/138-western-relay-tower.png
           test -s visual-capture/139-western-relay-console.png
+          test -s visual-capture/140-northern-valley.png
+          test -s visual-capture/141-valley-track.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

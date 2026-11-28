@@ -2,7 +2,9 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 60800.0
+const AREA := 64400.0
+const NORTH_VALLEY_SITE := Rect2(-140,260,60,60)
+var north_valley_tree_count := 0
 var world
 var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay"]
 const RANGER_SITE := Rect2(43,58,13,12)
@@ -261,6 +263,7 @@ func build(game_world) -> void:
 	_build_observatory_interior()
 	_build_highland_trees()
 	_build_western_ridge()
+	_build_northern_valley()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -288,6 +291,8 @@ func driving_surface_at(point: Vector2) -> String:
 	if world.road_network.is_road(point):
 		return "asphalt"
 	if point.x>=-130.0 and point.x<=highland_road_x(360.0)+2.0 and absf(point.y-west_ridge_trail_z(point.x))<=3.0:
+		return "gravel"
+	if point.y>=260.0 and point.y<=west_ridge_trail_z(-110.0) and absf(point.x-north_valley_road_x(point.y))<=3.0:
 		return "gravel"
 	if OBSERVATORY_PARKING.has_point(point):
 		return "asphalt"
@@ -3014,6 +3019,8 @@ func _build_western_ridge() -> void:
 			for vertex in [a,b,c,b,d,c]:
 				var ground := Color("#65705b").lerp(Color("#89847a"),0.5+0.5*sin(vertex.x*0.22+vertex.z*0.17))
 				var tint := Color("#9b907d").lerp(ground,smoothstep(2.0,4.5,absf(vertex.z-west_ridge_trail_z(vertex.x))))
+				if vertex.z<=west_ridge_trail_z(-110.0) and absf(vertex.x-north_valley_road_x(vertex.z))<=3.0:
+					tint = Color("#9b907d")
 				if WEST_RELAY_SITE.has_point(Vector2(vertex.x,vertex.z)):
 					tint = Color("#89867d")
 				surface.set_color(tint)
@@ -3033,12 +3040,12 @@ func _build_western_ridge() -> void:
 	for z in range(324,400,8):
 		var y := west_ridge_height(-139.5,z)
 		_box(Vector3(-139.5,y+0.2,z),Vector3(0.25,8,8),"#70746a",true)
-	for z in [320.5,399.5]:
+	for z in [399.5]:
 		for x in range(-136,-80,8):
 			var y := west_ridge_height(x,z)
 			_box(Vector3(x,y+0.2,z),Vector3(8,8,0.25),"#70746a",true)
 	# Last four-meter boundary segment closes the rectangular extension.
-	for z in [320.5,399.5]:
+	for z in [399.5]:
 		var y := west_ridge_height(-82,z)
 		_box(Vector3(-82,y+0.2,z),Vector3(4,8,0.25),"#70746a",true)
 	var random := RandomNumberGenerator.new()
@@ -3056,8 +3063,10 @@ func _build_western_ridge() -> void:
 	for i in range(48):
 		var x := random.randf_range(-136.0,-85.0)
 		var z := random.randf_range(326.0,394.0)
-		if absf(z-west_ridge_trail_z(x))<8.0 or WEST_RELAY_SITE.grow(4.0).has_point(Vector2(x,z)):
+		if absf(z-west_ridge_trail_z(x))<8.0 or WEST_RELAY_SITE.grow(4.0).has_point(Vector2(x,z)) or absf(x-north_valley_road_x(z))<6.0:
 			z = 339.0+random.randf_range(-5.0,5.0)
+			if absf(x-north_valley_road_x(z))<6.0:
+				x = -92.0
 		var size := Vector3(random.randf_range(1.0,3.8),random.randf_range(0.8,2.6),random.randf_range(1.0,3.5))
 		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),Vector3(x,west_ridge_height(x,z)+size.y*0.22,z)))
 	var batch := MultiMeshInstance3D.new()
@@ -3103,6 +3112,95 @@ func _build_western_ridge() -> void:
 	for h in [12.4,13.4]:
 		_box(Vector3(-128,y+h,379),Vector3(2.4,0.08,0.12),"#676d70")
 	_update_west_relay_indicator()
+
+
+func north_valley_road_x(z: float) -> float:
+	return -110.0 if z>=320.0 else -110.0+6.0*sin((320.0-z)*0.065)
+
+func north_valley_height(x: float,z: float) -> float:
+	var distance := absf(x-north_valley_road_x(z))
+	var floor_height := 2.0+4.0*smoothstep(260.0,320.0,z)
+	var relief := (1.4+0.9*sin(x*0.15+z*0.09))*smoothstep(4.0,15.0,distance)
+	return lerpf(floor_height+relief,west_ridge_height(x,320.0),smoothstep(300.0,320.0,z))
+
+func _build_northern_valley() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-140,-80,2):
+		for z in range(260,320,2):
+			var a := Vector3(x,north_valley_height(x,z),z)
+			var b := Vector3(x+2,north_valley_height(x+2,z),z)
+			var c := Vector3(x,north_valley_height(x,z+2),z+2)
+			var d := Vector3(x+2,north_valley_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var grass := Color("#52674b").lerp(Color("#84906a"),0.5+0.5*sin(vertex.x*0.17+vertex.z*0.13))
+				surface.set_color(Color("#9b907d").lerp(grass,smoothstep(2.5,5.0,absf(vertex.x-north_valley_road_x(vertex.z)))))
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "NorthernValleyTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.name = "NorthernValleyCollider"
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	# Keep the valley a cul-de-sac until the next road connection is authored.
+	for x in [-139.5,-80.5]:
+		for z in range(264,320,8):
+			_box(Vector3(x,north_valley_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+		_box(Vector3(x,north_valley_height(x,318),318),Vector3(0.25,8,4),"#70746a",true)
+	for x in range(-136,-80,8):
+		_box(Vector3(x,north_valley_height(x,260.5)+0.2,260.5),Vector3(8,8,0.25),"#70746a",true)
+	_box(Vector3(-82,north_valley_height(-82,260.5)+0.2,260.5),Vector3(4,8,0.25),"#70746a",true)
+	# Two shared batches with physical trunks, away from the maintenance track.
+	var random := RandomNumberGenerator.new()
+	random.seed = 72072
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	trunks.instance_count = 40
+	crowns.instance_count = 40
+	for i in range(40):
+		var z := 264.0+float(i%10)*5.5+random.randf_range(-1.0,1.0)
+		var x := north_valley_road_x(z)+(-1.0 if i<20 else 1.0)*(10.0+float(floori(float(i)/10.0)%2)*7.0)+random.randf_range(-1.2,1.2)
+		var at := Vector3(x,north_valley_height(x,z),z)
+		var h := random.randf_range(5.5,8.5)
+		var width := h*0.07
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(width,h*0.85,width)),at+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(h*0.55,h*0.80,h*0.55)),at+Vector3.UP*h*0.64))
+		var trunk_body := StaticBody3D.new()
+		trunk_body.position = at+Vector3.UP*h*0.425
+		var trunk_shape := CylinderShape3D.new()
+		trunk_shape.radius = width*0.5
+		trunk_shape.height = h*0.85
+		var trunk_collider := CollisionShape3D.new()
+		trunk_collider.shape = trunk_shape
+		trunk_body.add_child(trunk_collider)
+		add_child(trunk_body)
+	for spec in [["NorthernValleyTrunks",trunks],["NorthernValleyCrowns",crowns]]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = spec[0]
+		batch.multimesh = spec[1]
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	north_valley_tree_count = 40
+	var sign_x := north_valley_road_x(310.0)+5.0
+	var sign_y := north_valley_height(sign_x,310.0)
+	_box(Vector3(sign_x,sign_y+1.0,310),Vector3(0.12,2.0,0.12),"#655645",true)
+	_box(Vector3(sign_x,sign_y+2.0,310),Vector3(2.8,0.65,0.12),"#36594e")
+	_sign_text("NORTHERN VALLEY",Vector3(sign_x,sign_y+2.0,310.08),0.0,0.006)
 
 func _update_west_relay_indicator() -> void:
 	if is_instance_valid(west_relay_indicator):
@@ -3501,4 +3599,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=322.0 and p.z<=398.0)
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=262.0 and p.z<=398.0)
