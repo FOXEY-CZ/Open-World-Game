@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.36 (development branch)
+## Prototype 0.0.76 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -160,3 +160,6 @@ Extended 0.0.47 with Southwood Listening Post: an 8 x 6 m concrete station with 
 Extended 0.0.47 with a 10 x 14 m earth-covered surface shelter (Shelter 07), nine collision-bearing wall/roof pieces, offset baffles, accessible entrance, gravel approach and crates. Flat ground floor: not yet a true underground or multi-level system. Added player look-direction SpotLight3D flashlight (L or touch), usable on foot in both camera modes, automatically hidden in vehicle, shadows on High only, no battery management. Five additional assertions (339 expected total), mandatory captures 78–80 including same interior with light off/on. Southwood terrain collision corrected to dedicated layer 4 to avoid vehicle hull obstruction. No real traversal or visual/device verification yet.
 
 Extended 0.0.47 with a real below-grade cellar adjacent to Shelter 07: 10 x 18 m terrain opening, continuous eight-meter ramp descending three meters, 10 x 10 m underground chamber, solid walls/roof and vehicle-only barriers. Removed overlapping backdrop triangles and lowered decorative base plane. Underground player saves allowed only within the cutout with a height consistency check; car saves there rejected. Five additional assertions (344 expected total), including actual ramp descent/ascent and save roundtrip; required captures 81–82. Ramp rather than stairs, no opening doors or underground quest yet. Current roof saves above chamber rejected to prevent loading onto lower floor. Runtime, visuals and physical device performance unverified. Verified revised 0.0.46 Windows 46070840828 and Android 46070840762; merged PR #42 at b3fcc6f721b5b26dd434f2c119ec38cff19b8631.
+
+### Northern Valley Details (0.0.76)
+12 batched conifers and static technical equipment in the forwarding station. The new branch includes settlement and local traffic/residents from 0.0.74–0.0.75. Build and visual verification pending.

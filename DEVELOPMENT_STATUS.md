@@ -796,3 +796,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.75 — Northern Valley Life (2026-11-28)
 
 - Added three named villagers with existing lightweight avatars, greeting and patrol paths on valley terrain, one low-speed autonomous car on a closed local route, two parked lightweight cars, two benches/two bins, bounded daytime bird ambience. Local agents kept separate from existing city route/junction tests; shared greeting and traffic weather handling. Five added assertions (517 expected total), mandatory captures 149–151. Includes 0.0.74 explicit roof vertex typing fix; original Windows and Android imports failed, corrected CI pending. No new land, daily routines, vehicle theft, shops or bus service. Local loop is deliberately short with tight low-speed turnarounds; movement, collisions, terrain placement, graphics and device FPS pending exact-head CI. Versions synchronized.
+
+## 0.0.76 — Northern Valley Details (2026-11-28)
+
+- Added 12 hand-placed conifers using two existing mesh batches, physical trunks, and deterministic size variation. Furnished the forwarding station with a static equipment rack, workbench and ventilation grille; central entry remains clear by design. Two added assertions (519 expected total), mandatory captures 152–153. No new land, functioning equipment, story clue or save schema changes. Corrected 0.0.74 Android build passed; 0.0.75 Windows/Android pending at observation. New graphics, collision placement and device FPS pending exact-head CI. Versions synchronized.

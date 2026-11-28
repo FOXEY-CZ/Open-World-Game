@@ -186,6 +186,8 @@ var valley_garden_count := 0
 var valley_lamp_count := 0
 var valley_bus_stop: MeshInstance3D
 var valley_street_detail_count := 0
+var valley_tree_count := 0
+var valley_station_detail_count := 0
 var valley_bird: AudioStreamPlayer3D
 var valley_bird_timer := 6.0
 const POST_SITE := Rect2(25,175,10,10)
@@ -293,6 +295,7 @@ func build(game_world) -> void:
 	_build_northern_valley()
 	_build_valley_settlement()
 	_build_valley_life_details()
+	_build_valley_landscape_details()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -3561,6 +3564,60 @@ func _build_valley_life_details() -> void:
 	valley_bird.unit_size = 3.0
 	valley_bird.volume_db = -25.0
 	add_child(valley_bird)
+
+func _build_valley_landscape_details() -> void:
+	# Hand-placed groves outside the settlement pads, paths and road.
+	var sites: Array[Vector2] = [Vector2(-93,248),Vector2(-93,255),Vector2(-93,262),Vector2(-86,249),Vector2(-86,257),Vector2(-86,265),Vector2(-131,250),Vector2(-132,257),Vector2(-133,264),Vector2(-135,303),Vector2(-135,309),Vector2(-135,315)]
+	var random := RandomNumberGenerator.new()
+	random.seed = 76076
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	trunks.instance_count = sites.size()
+	crowns.instance_count = sites.size()
+	for i in range(sites.size()):
+		var site: Vector2 = sites[i]
+		var at := Vector3(site.x,north_valley_height(site.x,site.y),site.y)
+		var h := random.randf_range(4.5,7.2)
+		var width := h*0.07
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(width,h*0.85,width)),at+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(h*0.55,h*0.80,h*0.55)),at+Vector3.UP*h*0.64))
+		var body := StaticBody3D.new()
+		body.position = at+Vector3.UP*h*0.425
+		var collider := CollisionShape3D.new()
+		var shape := CylinderShape3D.new()
+		shape.radius = width*0.5
+		shape.height = h*0.85
+		collider.shape = shape
+		body.add_child(collider)
+		add_child(body)
+	for spec in [["ValleyTrunks",trunks],["ValleyCrowns",crowns]]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = spec[0]
+		batch.multimesh = spec[1]
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	valley_tree_count = sites.size()
+	# Wall-mounted technical equipment, leaving the western entrance and central aisle clear.
+	var y := NORTH_STATION_LEVEL
+	var rack := _box(Vector3(-101.0,y+1.05,258.2),Vector3(0.9,2.1,1.3),"#454b4d",true)
+	rack.name = "ValleyStationRack"
+	for h in [0.55,0.9,1.25,1.6]:
+		_box(Vector3(-101.47,y+h,258.2),Vector3(0.05,0.23,1.12),"#676d70")
+		_box(Vector3(-101.51,y+h,258.54),Vector3(0.03,0.07,0.08),"#967846")
+	var workbench := _box(Vector3(-106,y+0.93,256.75),Vector3(2.4,0.12,0.85),"#655645",true)
+	workbench.name = "ValleyStationWorkbench"
+	for x in [-106.95,-105.05]:
+		_box(Vector3(x,y+0.43,256.75),Vector3(0.12,0.86,0.63),"#676d70",true)
+	_box(Vector3(-106.3,y+1.18,256.75),Vector3(0.65,0.37,0.48),"#676d70")
+	var vent := _box(Vector3(-100.15,y+2.35,261),Vector3(0.08,0.42,1.35),"#454b4d")
+	vent.name = "ValleyStationVent"
+	for z in [260.5,260.75,261.0,261.25,261.5]:
+		_box(Vector3(-100.21,y+2.35,z),Vector3(0.04,0.30,0.06),"#727779")
+	valley_station_detail_count = 3
 
 func _update_valley_bird(delta: float,point: Vector3,on_foot: bool) -> void:
 	if not is_instance_valid(valley_bird):

@@ -1809,6 +1809,8 @@ func _run() -> void:
 	await _frames(90)
 	_check(absf(valley_moving.route_distance-village_car_start)>0.25, "Village car moves on local route")
 	_check(session_world.valley_parked[0].traffic_active==false and session_world.valley_parked[1].traffic_active==false and country.valley_street_detail_count==4 and country.valley_bird.stream is AudioStreamWAV, "Parked cars, street furniture and daytime ambience constructed")
+	_check(country.valley_tree_count==12 and country.get_node_or_null("ValleyTrunks") is MultiMeshInstance3D and country.get_node_or_null("ValleyCrowns") is MultiMeshInstance3D, "Valley conifers use shared batches")
+	_check(country.valley_station_detail_count==3 and is_instance_valid(country.get_node_or_null("ValleyStationRack")) and country_space.intersect_ray(nv_station_ray).is_empty(), "Station equipment leaves entrance clear")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
