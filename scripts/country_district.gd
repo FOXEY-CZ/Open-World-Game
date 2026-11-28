@@ -33,6 +33,9 @@ const WORKSHOP_SITE := Rect2(39.0,86.0,10.0,9.0)
 const WORKSHOP_MECHANIC := Vector3(47.0,0.05,89.8)
 const FUEL_BAYS := [Rect2(9.7,76,1.4,8),Rect2(14.0,76,1.4,8)]
 const FARM_BOARD := Vector3(-19,0.0,76)
+const CLEANUP_BOARD := Vector3(22,0,110)
+const CLEANUP_POINTS := [Vector3(26,0,113),Vector3(28,0,119),Vector3(26,0,128)]
+var cleanup_props: Array[Node3D] = []
 const FARM_CHECKPOINTS := [Vector3(-19,0.0,88),Vector3(-19,0.0,105),Vector3(-19,0.0,122)]
 const NORTH_MEADOW_PATH := Rect2(-119,68,22,4)
 var north_meadow_vegetation_count := 0
@@ -605,6 +608,25 @@ func _rest_area() -> void:
 	_box(Vector3(21,1.2,108.5),Vector3(0.12,2.4,0.12),"#727779",true)
 	_box(Vector3(21,2.2,108.5),Vector3(3.8,0.8,0.12),"#36594e")
 	_sign_text("PINEWAY REST AREA",Vector3(21,2.2,108.42),PI,0.0075)
+	_box(Vector3(22,0.65,109),Vector3(0.12,1.3,0.12),"#676d70",true)
+	_box(Vector3(22,1.25,109),Vector3(1.3,0.55,0.12),"#36594e")
+	_sign_text("CLEANUP JOB",Vector3(22,1.25,109.08),0.0,0.005)
+	for index in range(CLEANUP_POINTS.size()):
+		var p: Vector3 = CLEANUP_POINTS[index]
+		var litter := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.24,0.13,0.33)
+		mesh.material = world._material(Color(["#f5d89c","#d9e8e4","#c47c4b"][index]))
+		litter.mesh = mesh
+		litter.position = p+Vector3.UP*0.10
+		litter.rotation.y = float(index)*0.9
+		add_child(litter)
+		cleanup_props.append(litter)
+		litter.hide()
+
+func refresh_cleanup_props(active: bool,mask: int) -> void:
+	for index in range(cleanup_props.size()):
+		cleanup_props[index].visible = active and (mask & (1<<index))==0
 
 func _build_police_station() -> void:
 	# Compact fictional district outpost, outside the existing service and farm lots.
