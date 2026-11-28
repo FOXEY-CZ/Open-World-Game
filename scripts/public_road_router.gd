@@ -3,6 +3,9 @@ extends RefCounted
 const SNAP_DISTANCE := 5.0
 var nodes: Dictionary = {}
 var edges: Array = []
+var cached_start := Vector2(INF,INF)
+var cached_goal := Vector2(INF,INF)
+var cached_route := PackedVector2Array()
 
 func configure(world) -> void:
 	nodes = world.road_network.junctions.duplicate()
@@ -14,6 +17,41 @@ func configure(world) -> void:
 	nodes["cedar_market"] = Vector2(-104,26)
 	nodes["cedar_north"] = Vector2(-104,4)
 	edges.append_array([["north_main","north_end"],["south_main","south_end"],["south_west","west_link"],["west_link","cedar_link"],["cedar_link","cedar_market"],["cedar_market","cedar_north"]])
+
+func route_for(start: Vector2,goal: Vector2) -> PackedVector2Array:
+	if not start.is_finite() or not goal.is_finite():
+		return PackedVector2Array()
+	if start!=cached_start or goal!=cached_goal:
+		cached_start = start
+		cached_goal = goal
+		cached_route = shortest_path(start,goal)
+	return cached_route
+
+func remaining_distance(route: PackedVector2Array) -> float:
+	var distance := 0.0
+	for i in range(1,route.size()):
+		distance += route[i-1].distance_to(route[i])
+	return distance
+
+func next_instruction(route: PackedVector2Array) -> Dictionary:
+	var points := PackedVector2Array()
+	for point in route:
+		if points.is_empty() or points[points.size()-1].distance_to(point)>0.05:
+			points.append(point)
+	if points.size()<2:
+		return {}
+	var distance := 0.0
+	for i in range(1,points.size()-1):
+		var incoming := points[i]-points[i-1]
+		var outgoing := points[i+1]-points[i]
+		distance += incoming.length()
+		var angle := incoming.angle_to(outgoing)
+		if absf(angle)>=PI/6.0:
+			var label := "Turn right" if angle>0.0 else "Turn left"
+			if absf(angle)>=PI*0.8:
+				label = "Turn around"
+			return {"label":label,"distance":roundi(distance),"remaining":roundi(remaining_distance(points))}
+	return {"label":"Continue straight","distance":roundi(remaining_distance(points)),"remaining":roundi(remaining_distance(points))}
 
 func nearest_road(point: Vector2) -> Dictionary:
 	if not point.is_finite():
