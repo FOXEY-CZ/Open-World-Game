@@ -1197,6 +1197,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("194-cinder-cargo-record.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-133,24,-97)
+	quality_camera.look_at(Vector3(-105,14,-138))
+	if not await _save_frame(folder.path_join("195-emberwatch-highlands.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-129,14,-130)
+	quality_camera.look_at(Vector3(-105,14,-138))
+	if not await _save_frame(folder.path_join("196-emberwatch-relay.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-110,17,-151)
+	quality_camera.look_at(Vector3(-94,20,-138))
+	if not await _save_frame(folder.path_join("197-emberwatch-mast.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

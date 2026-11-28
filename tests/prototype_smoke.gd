@@ -1049,7 +1049,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==27 and country.tree_count==24, "Twenty-seven country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==29 and country.tree_count==24, "Twenty-nine country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1086,7 +1086,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==400.0 and country.AREA==84800.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==400.0 and country.AREA==89600.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1756,7 +1756,7 @@ func _run() -> void:
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(west_saved and slot.load_world(session_world) and country.west_relay_found and country.west_relay_remaining==0.0 and touch_player.global_position.x< -120.0, "Western ridge position and relay result restore")
 	var west_invalid: Dictionary = slot.capture(session_world)
-	west_invalid.player.position = [-120.0,11.5,-90.0]
+	west_invalid.player.position = [-120.0,11.5,-170.0]
 	_check(not slot.validate(west_invalid,session_world), "Save rejects coordinates outside L-shaped map")
 	_check(country.west_forest_count==36 and is_instance_valid(country.get_node_or_null("WestRidgeCrowns")), "Western ridge forest uses batched conifers")
 	var lookout_rail_ray := PhysicsRayQueryParameters3D.create(Vector3(-112,12.7,334),Vector3(-112,12.7,331),1)
@@ -2075,6 +2075,24 @@ func _run() -> void:
 	cinder_cargo_save.exploration.cinder_gate_open = true
 	cinder_cargo_save.exploration.erase("cinder_cargo_found")
 	_check(slot.validate(cinder_cargo_save,session_world), "Older saves without Cinder cargo flag remain valid")
+	var emberwatch_x: float = country.emberwatch_road_x(-125.0)
+	_check(is_equal_approx(country.emberwatch_height(-125,-80),country.cinder_height(-125,-80)) and country.contains_position(Vector3(emberwatch_x,10,-125)), "Emberwatch extends Cinder with continuous terrain seam")
+	var emberwatch_ground := PhysicsRayQueryParameters3D.create(Vector3(emberwatch_x,24,-125),Vector3(emberwatch_x,-1,-125),4)
+	var emberwatch_hit: Dictionary = country_space.intersect_ray(emberwatch_ground)
+	_check(not emberwatch_hit.is_empty() and emberwatch_hit.position.y>8.0 and country.driving_surface_at(Vector2(emberwatch_x,-125))=="gravel", "Emberwatch has physical climbing gravel road")
+	var emberwatch_seam_x: float = country.emberwatch_road_x(-80)
+	var emberwatch_seam := PhysicsRayQueryParameters3D.create(Vector3(emberwatch_seam_x,6.5,-78),Vector3(emberwatch_seam_x,6.5,-82),1)
+	_check(country_space.intersect_ray(emberwatch_seam).is_empty(), "Emberwatch road crosses former Cinder boundary")
+	_check(country.emberwatch_rock_count==36 and country.emberwatch_tree_count==18 and is_instance_valid(country.get_node_or_null("EmberwatchTrunks")), "Emberwatch woodland and rocks use bounded batches")
+	var emberwatch_entry := PhysicsRayQueryParameters3D.create(Vector3(-113,13.2,-138),Vector3(-109,13.2,-138),1)
+	var emberwatch_wall := PhysicsRayQueryParameters3D.create(Vector3(-113,13.2,-141),Vector3(-109,13.2,-141),1)
+	_check(country.emberwatch_wall_count==6 and country_space.intersect_ray(emberwatch_entry).is_empty() and not country_space.intersect_ray(emberwatch_wall).is_empty(), "Emberwatch relay has open entrance and solid walls")
+	_check(is_instance_valid(country.emberwatch_mast), "Emberwatch relay lattice mast constructed")
+	var emberwatch_save: Dictionary = slot.capture(session_world)
+	emberwatch_save.player.position = [-105.0,12.05,-138.0]
+	_check(slot.validate(emberwatch_save,session_world) and slot._safe_positions(emberwatch_save,session_world), "Emberwatch accepts safe relay interior save")
+	country.update_discovery(0.0,Vector3(emberwatch_x,10,-125),true)
+	_check(country.emberwatch_seen and slot.capture(session_world).exploration.emberwatch_seen, "Emberwatch discovery is persisted")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

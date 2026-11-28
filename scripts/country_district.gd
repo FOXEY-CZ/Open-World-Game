@@ -2,9 +2,9 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 84800.0
+const AREA := 89600.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility","Blackpine Forest","Blackpine Service Station","Ashfall Rail Depot","Cinder Junction","Cinder Transfer Tunnel"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility","Blackpine Forest","Blackpine Service Station","Ashfall Rail Depot","Cinder Junction","Cinder Transfer Tunnel","Emberwatch Highlands","Emberwatch Relay"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -171,6 +171,14 @@ var west_lookout_seen := false
 var west_forest_count := 0
 var west_lookout_rail_count := 0
 var west_wind: AudioStreamPlayer3D
+const EMBERWATCH_SITE := Rect2(-140,-160,60,80)
+const EMBERWATCH_RELAY_SITE := Rect2(-111,-143,12,10)
+const EMBERWATCH_LEVEL := 12.0
+var emberwatch_seen := false
+var emberwatch_rock_count := 0
+var emberwatch_tree_count := 0
+var emberwatch_mast: MeshInstance3D
+var emberwatch_wall_count := 0
 const CINDER_SITE := Rect2(-140,-80,60,80)
 const CINDER_PORTAL_SITE := Rect2(-115,-70,18,14)
 const CINDER_LEVEL := 4.8
@@ -408,6 +416,7 @@ func build(game_world) -> void:
 	_build_cinder()
 	_build_cinder_transfer_tunnel()
 	_build_cinder_facility()
+	_build_emberwatch()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -434,6 +443,8 @@ func driving_surface_at(point: Vector2) -> String:
 	# Latest overlays take precedence; road network remains authoritative.
 	if world.road_network.is_road(point):
 		return "asphalt"
+	if EMBERWATCH_SITE.has_point(point) and (absf(point.x-emberwatch_road_x(point.y))<=3.0 or Rect2(-129,-140,18,4).has_point(point)):
+		return "gravel"
 	if CINDER_SITE.has_point(point) and (absf(point.x-cinder_road_x(point.y))<=3.0 or Rect2(-126,-58,28,8).has_point(point)):
 		return "gravel"
 	if ASHFALL_SITE.has_point(point) and (ASHFALL_YARD.has_point(point) or absf(point.x-ashfall_road_x(point.y))<=3.0):
@@ -724,6 +735,10 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	_update_valley_bird(delta,point,on_foot)
 	_update_blackpine_audio(delta,point,on_foot)
 	_update_ashfall_nightfall(delta,point,on_foot,world.world_clock.daylight,world.world_clock.hour)
+	if not emberwatch_seen and on_foot and EMBERWATCH_SITE.has_point(Vector2(point.x,point.z)) and point.z< -84.0:
+		emberwatch_seen = true
+		discovery_name = "Emberwatch Highlands"
+		discovery_remaining = 5.0
 	if not cinder_seen and on_foot and CINDER_SITE.has_point(Vector2(point.x,point.z)) and point.z< -4.0:
 		cinder_seen = true
 		discovery_name = "Cinder Junction"
@@ -795,7 +810,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false, cinder_discovered: bool = false, cinder_gate_unlocked: bool = false, cinder_cargo_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false, cinder_discovered: bool = false, cinder_gate_unlocked: bool = false, cinder_cargo_read: bool = false, emberwatch_discovered: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -836,6 +851,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	blackpine_seen = blackpine_discovered
 	ashfall_seen = ashfall_discovered
 	cinder_seen = cinder_discovered
+	emberwatch_seen = emberwatch_discovered
 	set_cinder_gate_open(cinder_gate_unlocked)
 	cinder_cargo_found = cinder_cargo_read
 	cinder_cargo_remaining = 0.0
@@ -3977,9 +3993,7 @@ func _build_cinder() -> void:
 	for x in [-139.5,-80.15]:
 		for z in range(-76,0,8):
 			_box(Vector3(x,cinder_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
-	for x in range(-136,-80,8):
-		_box(Vector3(x,cinder_height(x,-79.5)+0.2,-79.5),Vector3(8,8,0.25),"#70746a",true)
-	_box(Vector3(-82,cinder_height(-82,-79.5)+0.2,-79.5),Vector3(4,8,0.25),"#70746a",true)
+	# Northern edge opens into Emberwatch; existing tunnel back walls retained.
 	# Disconnected static sidings, stopped before the sealed transfer portal.
 	var y := CINDER_LEVEL
 	var sleeper_mesh := BoxMesh.new()
@@ -4059,6 +4073,163 @@ func _build_cinder() -> void:
 	rocks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rocks)
 	cinder_rock_count = sites.size()
+
+func emberwatch_road_x(z: float) -> float:
+	return cinder_road_x(-80.0)+3.0*sin((-80.0-z)*0.065)
+
+func emberwatch_height(x: float,z: float) -> float:
+	var offset := absf(x-emberwatch_road_x(z))
+	var grade := 4.8+7.0*(1.0-smoothstep(-154.0,-80.0,z))
+	var relief := (2.1+1.25*sin(x*0.18+z*0.13)+0.85*cos(z*0.19))*smoothstep(3.0,12.0,offset)
+	var h := grade+relief
+	var pad_distance := Vector2(maxf(absf(x+105.0)-7.0,0.0),maxf(absf(z+138.0)-6.0,0.0)).length()
+	h = lerpf(EMBERWATCH_LEVEL,h,smoothstep(0.0,7.0,pad_distance))
+	return lerpf(h,cinder_height(x,-80.0),smoothstep(-92.0,-80.0,z))
+
+func _build_emberwatch() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color.WHITE
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-140,-80,2):
+		for z in range(-160,-80,2):
+			var a := Vector3(x,emberwatch_height(x,z),z)
+			var b := Vector3(x+2,emberwatch_height(x+2,z),z)
+			var c := Vector3(x,emberwatch_height(x,z+2),z+2)
+			var d := Vector3(x+2,emberwatch_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var grass := Color("#4e5e44").lerp(Color("#747960"),0.5+0.5*sin(vertex.x*0.19+vertex.z*0.13))
+				var ground := grass.lerp(Color("#807d71"),smoothstep(8.0,15.0,vertex.y)*0.65)
+				var tint := Color("#9b907d").lerp(ground,smoothstep(2.0,4.5,absf(vertex.x-emberwatch_road_x(vertex.z))))
+				if Rect2(-129,-140,18,4).has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#898377")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "EmberwatchTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.15]:
+		for z in range(-156,-80,8):
+			_box(Vector3(x,emberwatch_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	for x in range(-136,-80,8):
+		_box(Vector3(x,emberwatch_height(x,-159.5)+0.2,-159.5),Vector3(8,8,0.25),"#70746a",true)
+	_box(Vector3(-82,emberwatch_height(-82,-159.5)+0.2,-159.5),Vector3(4,8,0.25),"#70746a",true)
+	# Walk-in relay building, western entry and graded gravel access.
+	var y := EMBERWATCH_LEVEL
+	_box(Vector3(-105,y+0.025,-138),Vector3(12,0.05,10),"#a5a29a")
+	for spec in [[Vector3(-105,y+1.5,-143),Vector3(12,3,0.24)],[Vector3(-105,y+1.5,-133),Vector3(12,3,0.24)],[Vector3(-99,y+1.5,-138),Vector3(0.24,3,10)],[Vector3(-111,y+1.5,-141),Vector3(0.24,3,4)],[Vector3(-111,y+1.5,-135),Vector3(0.24,3,4)],[Vector3(-111,y+2.65,-138),Vector3(0.24,0.7,2)]]:
+		_box(spec[0],spec[1],"#8b8b7e",true)
+		emberwatch_wall_count += 1
+	_box(Vector3(-105,y+3.16,-138),Vector3(12.5,0.32,10.5),"#454b4d",true)
+	_sign_text("EMBERWATCH RELAY",Vector3(-111.16,y+2.66,-138),-PI*0.5,0.006)
+	_box(Vector3(-100.3,y+1.0,-141),Vector3(1.1,2.0,1.3),"#676d70",true)
+	_box(Vector3(-103.0,y+0.85,-134),Vector3(2.0,1.7,0.8),"#655645",true)
+	var access := SurfaceTool.new()
+	access.begin(Mesh.PRIMITIVE_TRIANGLES)
+	access.set_material(world._material(Color("#8c8370")))
+	for x in range(-132,-111,2):
+		var end_x := mini(x+2,-111)
+		for v in [Vector2(x,-140),Vector2(end_x,-140),Vector2(x,-138),Vector2(end_x,-140),Vector2(end_x,-138),Vector2(x,-138),Vector2(x,-138),Vector2(end_x,-138),Vector2(x,-136),Vector2(end_x,-138),Vector2(end_x,-136),Vector2(x,-136)]:
+			access.add_vertex(Vector3(v.x,emberwatch_height(v.x,v.y)+0.04,v.y))
+	access.generate_normals()
+	var spur := MeshInstance3D.new()
+	spur.name = "EmberwatchRelayAccess"
+	spur.mesh = access.commit()
+	add_child(spur)
+	driving_surfaces.append({"rect":Rect2(-132,-140,21,4),"kind":"gravel"})
+	# Lattice relay tower on a separate footing, clear of the doorway and road.
+	var mast_at := Vector3(-94,emberwatch_height(-94,-138),-138)
+	emberwatch_mast = _box(mast_at+Vector3(0,0.20,0),Vector3(3.0,0.40,3.0),"#a5a29a",true)
+	emberwatch_mast.name = "EmberwatchMastFoundation"
+	for sx in [-1.0,1.0]:
+		for sz in [-1.0,1.0]:
+			_yard_bar(mast_at+Vector3(sx*1.1,0.4,sz*1.1),mast_at+Vector3(sx*0.32,12.4,sz*0.32),0.11,"#676d70",true)
+	for h in [3.0,6.0,9.0,12.0]:
+		var radius := lerpf(1.1,0.32,h/12.4)
+		for side in [-1.0,1.0]:
+			_yard_bar(mast_at+Vector3(-radius,h,side*radius),mast_at+Vector3(radius,h,side*radius),0.09,"#454b4d")
+			_yard_bar(mast_at+Vector3(side*radius,h,-radius),mast_at+Vector3(side*radius,h,radius),0.09,"#454b4d")
+	_box(mast_at+Vector3(0,12.9,0),Vector3(0.12,1.1,0.12),"#676d70")
+	_box(mast_at+Vector3(0,12.2,0),Vector3(2.3,0.10,0.10),"#727779")
+	_box(mast_at+Vector3(0,11.8,0),Vector3(0.10,0.10,2.0),"#727779")
+	_build_emberwatch_nature()
+
+func _build_emberwatch_nature() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 93093
+	var sites: Array[Vector2] = []
+	for attempt in range(1600):
+		if sites.size()>=54:
+			break
+		var site := Vector2(random.randf_range(-136.0,-84.0),random.randf_range(-155.0,-86.0))
+		if absf(site.x-emberwatch_road_x(site.y))<6.0 or Rect2(-134,-149,45,22).has_point(site):
+			continue
+		var clear := true
+		for prior in sites:
+			if prior.distance_to(site)<3.0:
+				clear = false
+				break
+		if clear:
+			sites.append(site)
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 7
+	rock.rings = 4
+	rock.material = world._material(Color("#68695f"))
+	var rocks := MultiMesh.new()
+	rocks.transform_format = MultiMesh.TRANSFORM_3D
+	rocks.mesh = rock
+	rocks.instance_count = mini(36,sites.size())
+	for i in range(rocks.instance_count):
+		var site: Vector2 = sites[i]
+		var size := Vector3(random.randf_range(1.2,3.4),random.randf_range(0.8,2.7),random.randf_range(1.2,3.0))
+		var at := Vector3(site.x,emberwatch_height(site.x,site.y)+size.y*0.25,site.y)
+		rocks.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	trunks.instance_count = maxi(0,sites.size()-36)
+	crowns.instance_count = trunks.instance_count
+	for i in range(trunks.instance_count):
+		var site: Vector2 = sites[i+36]
+		var at := Vector3(site.x,emberwatch_height(site.x,site.y),site.y)
+		var h := random.randf_range(4.0,6.8)
+		var width := h*0.07
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(width,h*0.85,width)),at+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(h*0.55,h*0.8,h*0.55)),at+Vector3.UP*h*0.64))
+		var trunk := StaticBody3D.new()
+		trunk.position = at+Vector3.UP*h*0.425
+		var shape := CylinderShape3D.new()
+		shape.radius = width*0.5
+		shape.height = h*0.85
+		var coll := CollisionShape3D.new()
+		coll.shape = shape
+		trunk.add_child(coll)
+		add_child(trunk)
+	for spec in [["EmberwatchRocks",rocks],["EmberwatchTrunks",trunks],["EmberwatchCrowns",crowns]]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = spec[0]
+		batch.multimesh = spec[1]
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	emberwatch_rock_count = rocks.instance_count
+	emberwatch_tree_count = trunks.instance_count
 
 func _build_cinder_transfer_tunnel() -> void:
 	var y := CINDER_LEVEL
@@ -5410,4 +5581,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=-78.0 and p.z<=398.0)
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=-158.0 and p.z<=398.0)

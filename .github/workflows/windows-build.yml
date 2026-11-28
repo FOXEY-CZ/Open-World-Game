@@ -260,6 +260,9 @@ jobs:
           test -s visual-capture/192-cinder-facility.png
           test -s visual-capture/193-cinder-sealed-cargo.png
           test -s visual-capture/194-cinder-cargo-record.png
+          test -s visual-capture/195-emberwatch-highlands.png
+          test -s visual-capture/196-emberwatch-relay.png
+          test -s visual-capture/197-emberwatch-mast.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

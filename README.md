@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.92 (development branch)
+## Prototype 0.0.93 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -211,3 +211,6 @@ New 4,800 m² rocky northern industrial area, continuous gravel road, two discon
 
 ### Cinder Underground Facility (0.0.92)
 Covered 8.4 x 9 m side chamber, static transfer conveyor, three sealed crates, emergency light and localized nineteenth clue toward Emberwatch. Saved cargo progress, closed-gate position checks. Corrects closed gate ray at leaf seam. Verification pending.
+
+### Emberwatch Highlands (0.0.93)
+New 4,800 m² highland area, continuous climbing gravel road, walk-in relay station with 12.4 m lattice tower, 36 targeted rocks and 18 targeted pines. Total authored footprint 105,600 m². No live relay or new clue. Verification pending.

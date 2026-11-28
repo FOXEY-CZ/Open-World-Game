@@ -90,6 +90,8 @@ const CZECH := {
 	"Read Cinder cargo record": "Přečíst nákladní záznam Cinder",
 	"E: read Cinder cargo record": "E: přečíst nákladní záznam Cinder",
 	"Cinder cargo record: The crates contain signal repeaters, not ore. The final unit was never delivered. Its destination is listed as the abandoned Emberwatch relay.": "Nákladní záznam Cinder: Bedny obsahují opakovače signálu, nikoli rudu. Poslední jednotka nebyla nikdy doručena. Jako cíl je uvedena opuštěná retranslační stanice Emberwatch.",
+	"Emberwatch Highlands": "Vysočina Emberwatch",
+	"Emberwatch Relay": "Retranslační stanice Emberwatch",
 	"Cinder Junction": "Železniční uzel Cinder",
 	"Cinder Transfer Tunnel": "Překládací tunel Cinder",
 	"Ashfall Rail Depot": "Železniční depo Ashfall",
