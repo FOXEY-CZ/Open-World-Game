@@ -543,7 +543,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
+		if not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
 			interact_vehicle()
 	if not startup_check:
 		return
@@ -609,6 +609,10 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label("Open signal chamber" if touch_mode() else "E: open signal chamber")
 		elif not country.signal_door_open and not country.mine_report_found and not player.driving and player.global_position.distance_to(Vector3(66,-1.95,294.15))<1.8:
 			hud.text += "\n"+language.label("Read the inspection log first")
+		if country.can_inspect_reservoir(player.global_position,not player.driving):
+			hud.text += "\n"+language.label("Inspect reservoir archive" if touch_mode() else "E: inspect reservoir archive")
+		if country.reservoir_record_remaining>0.0:
+			hud.text += "\n"+language.label(country.RESERVOIR_RECORD_TEXT)
 		if country.can_inspect_waterworks(player.global_position,not player.driving):
 			hud.text += "\n"+language.label("Inspect waterworks receiver" if touch_mode() else "E: inspect waterworks receiver")
 		if country.waterworks_record_remaining>0.0:

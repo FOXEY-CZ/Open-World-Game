@@ -817,3 +817,9 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.79 — Reservoir Pier and Service Station (2026-11-28)
 
 - Verified 0.0.78 Android 46153799996 and Windows 46153799991; merged PR #146 at d9a70a4a67df0e32cc0ebfa12784fba78943c99e. Added 13 x 4 m pedestrian viewing pier, terrain-layer physical deck, shore ramp, three rail sides, vehicle-blocking bollards, safe player save exception on deck and vehicle save rejection. Opened only the pier-facing shore fence section. Added accessible 8 x 6 m service shelter with cabinet and workbench, localized landmark name, 128 batched grass/shrub details and quality limits. Six new assertions (534 expected), mandatory captures 155–156. No new land, water traversal, new clue or multiplayer. Versions synchronized; exact-head tests, graphics and device FPS pending.
+
+- 0.0.79 Android export succeeded (46154549040) but Windows smoke 46154549043 failed: typed Array[Vector2] assigned untyped conditional array in fence generation, aborting shore construction and reed generation. Corrected with typed append operations in bf45e31f31efd295e41e0f70e5162ec841c62021. Exact-head rerun not yet verified.
+
+## 0.0.80 — Reservoir Control Archive (2026-11-28)
+
+- Added illuminated service console, two static switchgear cabinets, two dam-side decorative valve assemblies, low-cost ceiling light, sixteenth localized story clue pointing to a future dry inspection passage. One-time PC/touch interaction gated by waterworks clue, save validation and backward-compatible flag. Six new assertions (540 expected), mandatory captures 157–158. Includes 0.0.79 fence runtime fix. No new land, functioning valves, tunnel or multiplayer. Versions synchronized; exact-head testing and device FPS pending.

@@ -1861,6 +1861,22 @@ func _run() -> void:
 	var pier_car_bad: Dictionary = slot.capture(session_world)
 	pier_car_bad.car.position = [-116.0,2.52,174.0]
 	_check(not slot._safe_positions(pier_car_bad,session_world), "Vehicle saves on pier rejected")
+	_check(country.reservoir_equipment_count==4 and is_instance_valid(country.reservoir_console_material), "Reservoir monitoring equipment constructed")
+	var reservoir_near := Vector3(-88,2.35,189)
+	country.waterworks_record_found = false
+	_check(not country.inspect_reservoir(reservoir_near,true), "Reservoir archive requires waterworks record")
+	country.waterworks_record_found = true
+	_check(not country.inspect_reservoir(reservoir_near,false) and country.inspect_reservoir(reservoir_near,true) and not country.inspect_reservoir(reservoir_near,true), "Reservoir archive collectible once on foot")
+	_check(country.journal_entries().has(country.RESERVOIR_RECORD_TEXT), "Reservoir archive adds sixteenth clue")
+	touch_player.global_position = reservoir_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var archive_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	_check(archive_saved and slot.load_world(session_world) and country.reservoir_record_found and country.reservoir_record_remaining==0.0, "Reservoir archive persists")
+	var reservoir_invalid: Dictionary = slot.capture(session_world)
+	reservoir_invalid.exploration.waterworks_record_found = false
+	_check(not slot.validate(reservoir_invalid,session_world), "Save rejects reservoir archive without waterworks record")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

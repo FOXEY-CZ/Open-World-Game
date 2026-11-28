@@ -10,6 +10,12 @@ const RESERVOIR_PIER := Rect2(-120,172,13,4)
 const RESERVOIR_PIER_LEVEL := 2.50
 const RESERVOIR_STATION := Rect2(-94,184,10,10)
 const RESERVOIR_STATION_LEVEL := 2.3
+const RESERVOIR_CONSOLE := Vector3(-86.6,3.2,189)
+const RESERVOIR_RECORD_TEXT := "Reservoir archive: The submerged station is sealed. A dry inspection passage connects it to the old dam service platform."
+var reservoir_record_found := false
+var reservoir_record_remaining := 0.0
+var reservoir_console_material: StandardMaterial3D
+var reservoir_equipment_count := 0
 var reservoir_pier_rail_count := 0
 var reservoir_station_wall_count := 0
 var reservoir_understory_count := 0
@@ -617,6 +623,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	west_relay_remaining = maxf(0.0,west_relay_remaining-delta)
 	valley_camp_remaining = maxf(0.0,valley_camp_remaining-delta)
 	waterworks_record_remaining = maxf(0.0,waterworks_record_remaining-delta)
+	reservoir_record_remaining = maxf(0.0,reservoir_record_remaining-delta)
 	if not highland_seen and on_foot and point.z>=326.0 and point.z<=398.0 and absf(point.x)<78.0:
 		highland_seen = true
 		discovery_name = "Northstar Highlands"
@@ -664,7 +671,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, valley_camp_read: bool = false, waterworks_record_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, valley_camp_read: bool = false, waterworks_record_read: bool = false, reservoir_record_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -694,6 +701,9 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	highland_seen = highland_discovered
 	observatory_seen = observatory_discovered
 	observatory_record_found = observatory_record_read
+	reservoir_record_found = reservoir_record_read
+	reservoir_record_remaining = 0.0
+	_update_reservoir_console()
 	waterworks_record_found = waterworks_record_read
 	waterworks_record_remaining = 0.0
 	_update_waterworks_receiver()
@@ -3828,13 +3838,62 @@ func _build_reservoir_station() -> void:
 		reservoir_station_wall_count += 1
 	_box(Vector3(-89,y+2.95,189),Vector3(8.5,0.3,6.5),"#454b4d",true)
 	_box(Vector3(-86,y+0.55,189),Vector3(1.0,1.1,2.0),"#676d70",true)
-	_box(Vector3(-86.52,y+0.88,189),Vector3(0.08,0.32,1.25),"#43555f")
+	reservoir_console_material = StandardMaterial3D.new()
+	reservoir_console_material.emission_enabled = true
+	var panel := BoxMesh.new()
+	panel.size = Vector3(0.08,0.32,1.25)
+	panel.material = reservoir_console_material
+	var display := MeshInstance3D.new()
+	display.mesh = panel
+	display.position = Vector3(-86.55,y+0.88,189)
+	add_child(display)
+	_update_reservoir_console()
 	for z in [188.4,189.0,189.6]:
 		_box(Vector3(-86.56,y+0.65,z),Vector3(0.08,0.10,0.10),"#875c45")
 	_box(Vector3(-89,y+0.85,190.9),Vector3(2.4,0.15,0.75),"#87715a",true)
 	for x in [-89.9,-88.1]:
 		_box(Vector3(x,y+0.36,190.9),Vector3(0.15,0.72,0.65),"#655645")
 	_sign_text("RESERVOIR SERVICE",Vector3(-93.14,y+2.55,189),-PI/2.0,0.005)
+	# Static switchgear and monitoring equipment; keep the central aisle clear.
+	for z in [187.0,191.0]:
+		_box(Vector3(-85.6,y+1.25,z),Vector3(0.7,2.5,1.0),"#454b4d",true)
+		_box(Vector3(-85.21,y+1.4,z),Vector3(0.04,0.45,0.65),"#676d70")
+		reservoir_equipment_count += 1
+	_box(Vector3(-89,y+2.65,189),Vector3(1.6,0.12,0.30),"#d0c8b7")
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(-89,y+2.5,189)
+	lamp.light_color = Color("#d0dfd9")
+	lamp.light_energy = 0.65
+	lamp.omni_range = 5.0
+	lamp.shadow_enabled = false
+	add_child(lamp)
+	# Dam-side inspection valves on dry land outside the pedestrian route.
+	for x in [-132.0,-116.0]:
+		var ground := reservoir_height(x,144.0)
+		_box(Vector3(x,ground+0.15,144),Vector3(1.5,0.3,1.4),"#a5a29a",true)
+		_yard_bar(Vector3(x,ground+0.3,144),Vector3(x,ground+1.15,144),0.38,"#875c45")
+		_yard_bar(Vector3(x-0.65,ground+1.15,144),Vector3(x+0.65,ground+1.15,144),0.36,"#676d70")
+		_yard_bar(Vector3(x,ground+1.15,144),Vector3(x,ground+1.6,144),0.12,"#676d70")
+		_yard_bar(Vector3(x-0.30,ground+1.6,144),Vector3(x+0.30,ground+1.6,144),0.12,"#875c45")
+		reservoir_equipment_count += 1
+
+func _update_reservoir_console() -> void:
+	if is_instance_valid(reservoir_console_material):
+		var color := Color("#82d3ad") if reservoir_record_found else Color("#b36d39")
+		reservoir_console_material.albedo_color = color
+		reservoir_console_material.emission = color
+		reservoir_console_material.emission_energy_multiplier = 0.65
+
+func can_inspect_reservoir(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and waterworks_record_found and not reservoir_record_found and Rect2(-93,186,8,6).has_point(Vector2(point.x,point.z)) and absf(point.y-RESERVOIR_STATION_LEVEL)<0.6 and point.distance_to(RESERVOIR_CONSOLE)<1.9
+
+func inspect_reservoir(point: Vector3,on_foot: bool) -> bool:
+	if not can_inspect_reservoir(point,on_foot):
+		return false
+	reservoir_record_found = true
+	reservoir_record_remaining = 15.0
+	_update_reservoir_console()
+	return true
 
 func _build_reservoir_understory() -> void:
 	var random := RandomNumberGenerator.new()
@@ -4188,6 +4247,8 @@ func journal_entries() -> Array[String]:
 		entries.append(VALLEY_CAMP_TEXT)
 	if waterworks_record_found:
 		entries.append(WATERWORKS_TEXT)
+	if reservoir_record_found:
+		entries.append(RESERVOIR_RECORD_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:
