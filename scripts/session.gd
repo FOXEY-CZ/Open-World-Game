@@ -218,13 +218,18 @@ func show_world_map(from: String = "pause") -> void:
 	map_return = from
 	if from=="playing":
 		pause_game()
-	_set_menu("world_map","World map","North-up overview")
+	_set_menu("world_map","World map","Tap the map to set a waypoint.")
+	world.update_gps(true)
 	full_map.custom_minimum_size.y = clampf(get_viewport().get_visible_rect().size.y*0.42,160.0,330.0)
 	full_map.zoomed = false
 	full_map.show()
 	full_map.queue_redraw()
 	_button("Toggle local view",func():
 		full_map.zoomed = not full_map.zoomed
+		full_map.queue_redraw())
+	_button("Clear waypoint",func():
+		world.gps.clear_waypoint()
+		world.update_gps(true)
 		full_map.queue_redraw())
 	_button("Back",close_world_map)
 

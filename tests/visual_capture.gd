@@ -1156,6 +1156,18 @@ func _capture() -> void:
 		quit(1)
 		return
 	session.close_world_map()
+	session.world.player.global_position = Vector3(0,0.05,-20)
+	session.world.gps.set_waypoint(Vector2(-38,20))
+	session.show_world_map("playing")
+	if not await _save_frame(folder.path_join("189-gps-route.png")):
+		quit(1)
+		return
+	session.full_map.zoomed = true
+	session.full_map.queue_redraw()
+	if not await _save_frame(folder.path_join("190-gps-local.png")):
+		quit(1)
+		return
+	session.close_world_map()
 	paused = false
 	quit(0)
 

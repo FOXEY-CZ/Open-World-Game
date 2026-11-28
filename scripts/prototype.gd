@@ -24,6 +24,9 @@ var language := LanguageScript.new()
 const TouchControlsScript = preload("res://scripts/touch_controls.gd")
 const WorldMapScript = preload("res://scripts/world_map.gd")
 var map_atlas: Texture2D
+const GPSScript = preload("res://scripts/road_gps.gd")
+var gps := GPSScript.new()
+var gps_elapsed := 0.0
 var minimap: WorldMapScript
 var touch_controls: TouchControlsScript
 var save_request := 0
@@ -629,6 +632,7 @@ func _build_hud() -> void:
 	hud.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(hud)
 	map_atlas = WorldMapScript.build_atlas(self)
+	gps.build(map_atlas)
 	minimap = WorldMapScript.new()
 	minimap.name = "Minimap"
 	layer.add_child(minimap)
@@ -722,7 +726,21 @@ func _physics_process(_delta: float) -> void:
 		print("RYU_STARTUP_PHYSICS_OK")
 		get_tree().quit(0)
 
+func update_gps(force: bool = false) -> void:
+	if not gps.waypoint_active and not economy.delivery_active:
+		if not gps.route.is_empty():
+			gps.clear_route()
+		return
+	var at: Vector3 = car.global_position if player.driving else player.global_position
+	var target: Vector3 = delivery_target() if economy.delivery_active else Vector3.ZERO
+	var target_2d := gps.waypoint if gps.waypoint_active else Vector2(target.x,target.z)
+	gps.update_route(Vector2(at.x,at.z),target_2d,force)
+
 func _process(_delta: float) -> void:
+	gps_elapsed += _delta
+	if gps_elapsed>=0.6:
+		gps_elapsed = 0.0
+		update_gps()
 	if is_instance_valid(landscape) and is_instance_valid(weather):
 		landscape.update_foliage(weather.wind,weather.wind_time)
 		landscape.set_snow_cover(weather.snow_cover)
@@ -751,6 +769,11 @@ func refresh_hud() -> void:
 		hud.text = "ROADS YET UNKNOWN  |  %s  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [str(ProjectSettings.get_setting("application/config/version")),world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		hud.text += " | $%d" % economy.cash
+		if gps.waypoint_active or economy.delivery_active:
+			if gps.route.size()>1:
+				hud.text += "\n"+language.label("GPS road distance")+": %d m" % roundi(gps.route_length)
+			else:
+				hud.text += "\n"+language.label("No connected road route")
 		if economy.delivery_active:
 			hud.text += "\n"+language.label("Delivery")+": "+language.label(economy.delivery_label())+" | "+delivery_navigation()+" | "+language.label("Parcel in trunk" if economy.parcel_in_trunk else "Parcel carried")
 			if can_transfer_parcel():

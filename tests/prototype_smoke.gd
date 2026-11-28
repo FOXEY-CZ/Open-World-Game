@@ -2211,6 +2211,20 @@ func _run() -> void:
 	_check(session.full_map.view_bounds().size==Vector2(100,100), "Full map supports local zoom")
 	session.close_world_map()
 	_check(session.menu_state=="playing" and not paused and not session.full_map.visible, "Map closes and resumes game")
+	_check(session_world.gps.ready and session_world.gps.nearest_road(Vector2(0,0)).x>=0, "GPS builds road grid from cached atlas")
+	session_world.gps.update_route(Vector2(0,-20),Vector2(-38,20),true)
+	_check(session_world.gps.route.size()>2 and session_world.gps.route_length>40.0, "GPS finds connected city road route")
+	var gps_cells_valid := true
+	for point in session_world.gps.route:
+		if not session_world.road_network.is_road(point):
+			gps_cells_valid = false
+	_check(gps_cells_valid, "GPS city route remains on actual roads")
+	_check(not session_world.gps.set_waypoint(Vector2(-130,-25)) and session_world.gps.set_waypoint(Vector2(-38,20)), "Waypoint rejects outside-world area")
+	session_world.update_gps(true)
+	_check(session_world.gps.waypoint_active and session_world.gps.waypoint==Vector2(-38,20), "Custom waypoint retained")
+	session_world.gps.clear_waypoint()
+	session_world.update_gps(true)
+	_check(not session_world.gps.waypoint_active and session_world.gps.route.is_empty(), "Clearing waypoint removes route when no active delivery")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

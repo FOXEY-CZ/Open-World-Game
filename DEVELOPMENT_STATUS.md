@@ -888,3 +888,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.95 — World Map (2026-11-28)
 
 - 0.0.93 Android 46165385276 passed, Windows 46165385263 reached captures. 0.0.94 Android 46165664624 passed, Windows still testing. Added a 110x225 cached schematic atlas sampled at 2 m from existing road/surface data, north-up HUD minimap centered on player/car, full pause map with local zoom, player heading, vehicle and active delivery markers, PC M and pause-menu access for touch. Six new assertions (646 expected), captures 187–188. Map is a schematic not a rendered aerial view; no free pan, road routing, waypoint placement or detailed building footprints yet. Exact-head tests and device layout pending.
+
+## 0.0.96 — Road GPS (2026-11-28)
+
+- 0.0.93 Windows/Android verified and PR #161 merged at fc132011195d83934738a1c1450e33a562c6eeeb. 0.0.94 and 0.0.95 Android passed; Windows reached capture. Added cached cardinal AStarGrid2D on the 2 m road atlas, nearest-road search within 32 m, route line on both map views, player/car-origin route refresh every 0.6 s when moved 4 m, custom click/tap waypoint with clear and fallback to active delivery. Road-length excludes off-road endpoints. No route shown when roads disconnected. Six added assertions (652 expected), captures 189–190. GPS schematic, not full collision-aware or lane-aware; custom waypoint not persisted, no turn-by-turn instructions yet. Exact-head tests pending.

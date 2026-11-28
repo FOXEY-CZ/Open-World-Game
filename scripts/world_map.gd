@@ -39,7 +39,8 @@ func configure(game_world,texture: Texture2D,is_mini: bool) -> void:
 	world = game_world
 	atlas = texture
 	miniature = is_mini
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_IGNORE if miniature else Control.MOUSE_FILTER_STOP
+	clip_contents = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	queue_redraw()
 
@@ -67,6 +68,33 @@ func _dot(p: Vector2,view: Rect2,screen: Rect2,color: Color,radius: float) -> vo
 	draw_circle(at,radius+1.5,Color("#182329"))
 	draw_circle(at,radius,color)
 
+func map_screen(view: Rect2) -> Rect2:
+	var available := size-Vector2(12,12)
+	var scale_factor := minf(available.x/view.size.x,available.y/view.size.y)
+	return Rect2((size-view.size*scale_factor)*0.5,view.size*scale_factor)
+
+func _gui_input(event: InputEvent) -> void:
+	if miniature or not is_instance_valid(world):
+		return
+	var pressed := false
+	var at := Vector2.ZERO
+	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+		pressed = true
+		at = event.position
+	elif event is InputEventScreenTouch and event.pressed:
+		pressed = true
+		at = event.position
+	if not pressed:
+		return
+	var view := view_bounds()
+	var screen := map_screen(view)
+	if screen.has_point(at):
+		var p := view.position+(at-screen.position)*view.size/screen.size
+		if world.gps.set_waypoint(p):
+			world.update_gps(true)
+			queue_redraw()
+		accept_event()
+
 func _draw() -> void:
 	if not is_instance_valid(world) or atlas==null:
 		return
@@ -83,6 +111,13 @@ func _draw() -> void:
 		var src := Rect2((clipped.position-WORLD_BOUNDS.position)/STEP,clipped.size/STEP)
 		draw_texture_rect_region(atlas,dest,src)
 	draw_rect(screen,Color("#90a39e"),false,1.0)
+	for i in range(1,world.gps.route.size()):
+		var a: Vector2 = world.gps.route[i-1]
+		var b: Vector2 = world.gps.route[i]
+		if view.has_point(a) and view.has_point(b):
+			draw_line(map_position(a,view,screen),map_position(b,view,screen),Color("#a1dfb8"),2.5,true)
+	if world.gps.waypoint_active:
+		_dot(world.gps.waypoint,view,screen,Color("#d49cf1"),4.0 if miniature else 5.0)
 	var car_at: Vector3 = world.car.global_position
 	_dot(Vector2(car_at.x,car_at.z),view,screen,Color("#8bc8ef"),3.0 if miniature else 4.0)
 	if world.economy.delivery_active:
@@ -99,7 +134,7 @@ func _draw() -> void:
 		var legend_x := screen.end.x+10.0
 		if legend_x+105.0>size.x:
 			legend_x = 8.0
-		var labels := [[Color("#f2f5ee"),"Player"],[Color("#8bc8ef"),"Car"],[Color("#f1c35b"),"Delivery"]]
+		var labels := [[Color("#f2f5ee"),"Player"],[Color("#8bc8ef"),"Car"],[Color("#f1c35b"),"Delivery"],[Color("#d49cf1"),"Waypoint"],[Color("#a1dfb8"),"GPS route"]]
 		for i in range(labels.size()):
 			var y := 38.0+float(i)*22.0
 			draw_circle(Vector2(legend_x+5.0,y-4.0),4.0,labels[i][0])
