@@ -2281,6 +2281,27 @@ func _run() -> void:
 	var cancelled_save: bool = slot.save_world(session_world)
 	session_world.economy.accept_delivery("cabin")
 	_check(cancelled_save and slot.load_world(session_world) and not session_world.economy.delivery_active and not session_world.economy.parcel_in_trunk and session_world.economy.cash==cancel_cash and session_world.economy.deliveries_completed==cancel_count, "Cancelled contract remains cleared after save and load")
+	var cleanup_origin: Vector3 = touch_player.global_position
+	var cleanup_baseline: Dictionary = session_world.economy.snapshot()
+	var cleanup_cash: int = session_world.economy.cash
+	_check(not session_world.interact_cleanup(), "Cleanup cannot start remotely")
+	touch_player.global_position = country.CLEANUP_BOARD+Vector3.UP*0.05
+	_check(session_world.interact_cleanup() and session_world.economy.cleanup_active and not session_world.economy.can_start_farm() and not session_world.economy.can_accept_delivery(), "Cleanup starts at board and excludes other jobs")
+	_check(not session_world.interact_cleanup() and country.cleanup_props[0].visible, "Incomplete cleanup cannot pay and litter is visible")
+	for cleanup_index in [2,0,1]:
+		touch_player.global_position = country.CLEANUP_POINTS[cleanup_index]+Vector3.UP*0.05
+		_check(session_world.interact_cleanup() and not country.cleanup_props[cleanup_index].visible and not session_world.interact_cleanup(), "Litter can be collected once in any order")
+	_check(session_world.economy.cleanup_count()==3 and slot.validate(slot.capture(session_world),session_world), "Completed collection progress is save compatible")
+	touch_player.global_position = country.CLEANUP_BOARD+Vector3.UP*0.05
+	_check(session_world.interact_cleanup() and session_world.economy.cash==cleanup_cash+30 and session_world.economy.cleanup_shifts==1 and not session_world.economy.cleanup_active, "Cleanup pays at board exactly once")
+	_check(session_world.interact_cleanup() and session_world.economy.cash==cleanup_cash+30, "New cleanup starts without another payment")
+	session.pause_game()
+	session.show_inventory()
+	session.confirm_abandon_cleanup()
+	_check(session.abandon_cleanup() and not session_world.economy.cleanup_active and session_world.economy.cash==cleanup_cash+30, "Confirmed cleanup cancellation has no reward")
+	session_world.economy.restore(cleanup_baseline)
+	session.resume_game()
+	touch_player.global_position = cleanup_origin
 	var farm_cash: int = session_world.economy.cash
 	_check(not session_world.interact_farm_work(), "Farm shift cannot start remotely")
 	touch_player.global_position = country.FARM_BOARD+Vector3.UP*0.05
