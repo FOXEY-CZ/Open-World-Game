@@ -218,6 +218,8 @@ jobs:
           test -s visual-capture/150-old-waterworks.png
           test -s visual-capture/151-waterworks-interior.png
           test -s visual-capture/152-waterworks-pumps.png
+          test -s visual-capture/153-northstar-reservoir.png
+          test -s visual-capture/154-reservoir-dam.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

@@ -2,7 +2,12 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 68000.0
+const AREA := 71600.0
+const RESERVOIR_WATER := Rect2(-136,150,24,30)
+const RESERVOIR_FENCE := Rect2(-138,148,28,34)
+const RESERVOIR_LEVEL := 1.2
+var reservoir_reed_count := 0
+var reservoir_barrier_count := 0
 const WATERWORKS_SITE := Rect2(-136,214,18,16)
 const WATERWORKS_LEVEL := 2.4
 const WATERWORKS_SPUR := Rect2(-120,220,12,4)
@@ -32,7 +37,7 @@ var valley_understory_count := 0
 const VALLEY_LINK_Z := 314.0
 const VALLEY_LINK := Rect2(-110,310,126,8)
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks","Northstar Reservoir"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -295,6 +300,7 @@ func build(game_world) -> void:
 	_build_valley_cabin()
 	_build_valley_camp()
 	_build_waterworks_district()
+	_build_reservoir_district()
 	_build_valley_understory()
 	_build_listening_post()
 	_build_shelter()
@@ -325,6 +331,8 @@ func driving_surface_at(point: Vector2) -> String:
 	if point.x>=-130.0 and point.x<=highland_road_x(360.0)+2.0 and absf(point.y-west_ridge_trail_z(point.x))<=3.0:
 		return "gravel"
 	if point.y>=260.0 and point.y<=west_ridge_trail_z(-110.0) and absf(point.x-north_valley_road_x(point.y))<=3.0:
+		return "gravel"
+	if point.x< -80.0 and point.y>=140.0 and point.y<200.0 and absf(point.x-reservoir_road_x(point.y))<=3.0:
 		return "gravel"
 	if WATERWORKS_SPUR.has_point(point) or (point.x< -80.0 and point.y>=200.0 and point.y<260.0 and absf(point.x-waterworks_road_x(point.y))<=3.0):
 		return "gravel"
@@ -3521,9 +3529,7 @@ func _build_waterworks_district() -> void:
 		for z in range(204,260,8):
 			_box(Vector3(x,waterworks_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
 		_box(Vector3(x,waterworks_height(x,258)+0.2,258),Vector3(0.25,8,4),"#70746a",true)
-	for x in range(-136,-80,8):
-		_box(Vector3(x,waterworks_height(x,200.5)+0.2,200.5),Vector3(8,8,0.25),"#70746a",true)
-	_box(Vector3(-82,waterworks_height(-82,200.5)+0.2,200.5),Vector3(4,8,0.25),"#70746a",true)
+	# Former northern edge now joins the reservoir district.
 	# Utility station with open service entrance and physical interior.
 	var y := WATERWORKS_LEVEL
 	_box(Vector3(-127,y+0.025,222),Vector3(12,0.05,10),"#a5a29a")
@@ -3630,6 +3636,111 @@ func inspect_waterworks(point: Vector3,on_foot: bool) -> bool:
 	waterworks_record_remaining = 15.0
 	_update_waterworks_receiver()
 	return true
+
+
+func reservoir_road_x(z: float) -> float:
+	return lerpf(-99.0,waterworks_road_x(200.0),smoothstep(180.0,200.0,z))
+
+func reservoir_height(x: float,z: float) -> float:
+	var distance := absf(x-reservoir_road_x(z))
+	var base := 2.3+0.55*sin(x*0.14+z*0.1)*smoothstep(4.0,10.0,distance)
+	var basin := maxf(absf(x+124.0)/12.0,absf(z-165.0)/15.0)
+	base = lerpf(0.35,base,smoothstep(0.73,1.14,basin))
+	return lerpf(base,waterworks_height(x,200.0),smoothstep(186.0,200.0,z))
+
+func _build_reservoir_district() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-140,-80,2):
+		for z in range(140,200,2):
+			var a := Vector3(x,reservoir_height(x,z),z)
+			var b := Vector3(x+2,reservoir_height(x+2,z),z)
+			var c := Vector3(x,reservoir_height(x,z+2),z+2)
+			var d := Vector3(x+2,reservoir_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var grass := Color("#52674b").lerp(Color("#84906a"),0.5+0.5*sin(vertex.x*0.17+vertex.z*0.13))
+				var tint := Color("#9b907d").lerp(grass,smoothstep(2.5,5.0,absf(vertex.x-reservoir_road_x(vertex.z))))
+				if RESERVOIR_FENCE.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#87715a")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "ReservoirTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.name = "ReservoirTerrainCollider"
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.5]:
+		for z in range(144,200,8):
+			_box(Vector3(x,reservoir_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+		_box(Vector3(x,reservoir_height(x,198)+0.2,198),Vector3(0.25,8,4),"#70746a",true)
+	for x in range(-136,-80,8):
+		_box(Vector3(x,reservoir_height(x,140.5)+0.2,140.5),Vector3(8,8,0.25),"#70746a",true)
+	_box(Vector3(-82,reservoir_height(-82,140.5)+0.2,140.5),Vector3(4,8,0.25),"#70746a",true)
+	# Reuse the original animated water material without extra reflection passes.
+	var water_mat := ShaderMaterial.new()
+	water_mat.shader = PondShader
+	water_mat.set_shader_parameter("deep_color",Color("#254c58"))
+	water_mat.set_shader_parameter("shallow_color",Color("#476965"))
+	var plane := PlaneMesh.new()
+	plane.size = RESERVOIR_WATER.size
+	plane.material = water_mat
+	var water := MeshInstance3D.new()
+	water.name = "ReservoirWater"
+	water.mesh = plane
+	water.position = Vector3(-124,RESERVOIR_LEVEL,165)
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water)
+	# Concrete dam at the north end; rail barriers keep the basin out of play.
+	_box(Vector3(-124,1.8,148),Vector3(28,3.0,1.0),"#a5a29a",true)
+	_box(Vector3(-124,3.36,148),Vector3(28,0.12,1.3),"#676d70")
+	reservoir_barrier_count += 1
+	for x in [-138.0,-110.0]:
+		_box(Vector3(x,2.4,165),Vector3(0.18,3.4,34),"#676d70",true).visible = false
+		for z in range(148,183,2):
+			_box(Vector3(x,3.0,z),Vector3(0.12,1.6,0.12),"#676d70")
+		for height in [2.65,3.45]:
+			_box(Vector3(x,height,165),Vector3(0.10,0.10,34),"#676d70")
+		reservoir_barrier_count += 1
+	_box(Vector3(-124,2.4,182),Vector3(28,3.4,0.18),"#676d70",true).visible = false
+	for x in range(-138,-109,2):
+		_box(Vector3(x,3.0,182),Vector3(0.12,1.6,0.12),"#676d70")
+	for height in [2.65,3.45]:
+		_box(Vector3(-124,height,182),Vector3(28,0.10,0.10),"#676d70")
+	reservoir_barrier_count += 1
+	# Shore vegetation is a single shared seasonal mesh batch.
+	var random := RandomNumberGenerator.new()
+	random.seed = 78078
+	var reeds := MultiMesh.new()
+	reeds.transform_format = MultiMesh.TRANSFORM_3D
+	reeds.mesh = _reed_mesh()
+	reeds.instance_count = 64
+	for i in range(reeds.instance_count):
+		var x := -135.0 if i%2==0 else -113.0
+		var z := random.randf_range(151.0,179.0)
+		var scale := random.randf_range(0.8,1.4)
+		reeds.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3.ONE*scale),Vector3(x,reservoir_height(x,z),z)))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "ReservoirReeds"
+	batch.multimesh = reeds
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	reservoir_reed_count = reeds.instance_count
+	var sign_y := reservoir_height(-104,176)
+	_box(Vector3(-104,sign_y+1.0,176),Vector3(0.12,2.0,0.12),"#676d70",true)
+	_box(Vector3(-104,sign_y+2.0,176),Vector3(3.0,0.7,0.12),"#36594e")
+	_sign_text("NORTHSTAR RESERVOIR",Vector3(-104,sign_y+2.0,176.08),0.0,0.005)
 
 func _update_west_relay_indicator() -> void:
 	if is_instance_valid(west_relay_indicator):
@@ -4032,4 +4143,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=202.0 and p.z<=398.0)
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=142.0 and p.z<=398.0)
