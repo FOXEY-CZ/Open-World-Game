@@ -2384,6 +2384,27 @@ func _run() -> void:
 	_check(session.buy_vehicle("sport") and session_world.owned_vehicles.sport and session_world.economy.cash==320 and session_world.owns_vehicle_profile("sport"), "Sport purchase unlocks vehicle and profile")
 	_check(not session.buy_vehicle("sport") and session_world.economy.cash==320, "Duplicate purchase cannot charge twice")
 	_check(session.buy_vehicle("trail") and session_world.owned_vehicles.trail and session_world.economy.cash==80, "Trail purchase deducts separate price")
+	_check(not session_world.can_sell_vehicle("starter") and not session_world.sell_vehicle("sport"), "Starter protected and sales require confirmation")
+	var original_sale_position: Vector3 = sale_sport.global_position
+	var original_sale_condition: float = sale_sport.condition
+	sale_sport.global_position += Vector3(0,0,4)
+	_check(not session_world.can_sell_vehicle("sport"), "Vehicle must be returned to its sales bay")
+	sale_sport.global_position = original_sale_position
+	sale_sport.condition = 50.0
+	_check(session_world.resale_quote("sport")==81 and session_world.can_sell_vehicle("sport"), "Resale quote reflects condition")
+	session.show_vehicle_sale("sport")
+	_check(session.menu_state=="confirm_vehicle_sale", "Sale requires explicit confirmation")
+	_check(not session.confirm_vehicle_sale("trail") and not session_world.sell_vehicle("trail") and session_world.owned_vehicles.trail, "Confirmation cannot sell another vehicle")
+	session._go_back()
+	_check(session.menu_state=="dealership" and session_world.owned_vehicles.sport and session_world.economy.cash==80, "Cancel sale preserves ownership and balance")
+	session.show_vehicle_sale("sport")
+	_check(session.confirm_vehicle_sale("sport") and not session_world.owned_vehicles.sport and session_world.economy.cash==161, "Confirmed resale revokes access and pays quote")
+	_check(not session.confirm_vehicle_sale("sport") and not session_world.can_sell_vehicle("sport"), "Resale cannot pay twice")
+	var resale_snapshot: Dictionary = slot.capture(session_world)
+	_check(not resale_snapshot.owned_vehicles.sport and slot.validate(resale_snapshot,session_world), "Sold ownership state validates in save")
+	session_world.economy.cash = 300
+	_check(session.buy_vehicle("sport") and sale_sport.condition==50.0 and session_world.economy.cash==120, "Repurchase retains vehicle condition and charges list price")
+	sale_sport.condition = original_sale_condition
 	session._go_back()
 	_check(session.menu_state=="playing", "Dealership back resumes game")
 	session_world.economy.cash = prior_sale_cash

@@ -24,6 +24,7 @@ var startup_check := false
 var transfer_return := "title"
 var transfer_field: TextEdit
 var pending_import_code := ""
+var pending_vehicle_sale := ""
 var import_frames := 0
 
 func _ready() -> void:
@@ -385,21 +386,40 @@ func confirm_theft(id: String) -> bool:
 	return taken
 
 func show_dealership(note: String = "") -> void:
-	if not menu_state in ["playing","dealership"] or not world.can_trade_at_dealership():
+	if not menu_state in ["playing","dealership","confirm_vehicle_sale"] or not world.can_trade_at_dealership():
 		return
 	world.player.touch_move = Vector2.ZERO
 	world.player.touch_sprint = false
 	world.player.jump_requested = false
 	world.move_finger = -1
 	world.look_finger = -1
-	_set_menu("dealership","Pineway Auto Sales","%s: $%d\n%s" % [language.label("Wallet"),world.economy.cash,language.label("Buy a parked vehicle to unlock it permanently.")]+("\n"+language.label(note) if not note.is_empty() else ""))
+	pending_vehicle_sale = ""
+	_set_menu("dealership","Pineway Auto Sales","%s: $%d\n%s" % [language.label("Wallet"),world.economy.cash,language.label("Buy vehicles or return owned cars to their original sales bays to sell.")]+("\n"+language.label(note) if not note.is_empty() else ""))
 	for key in world.VEHICLE_PRICES:
 		var id: String = key
 		var label: String = world.fleet[id].profile_label()
 		var price: int = world.VEHICLE_PRICES[id]
 		var owned: bool = world.owned_vehicles[id]
-		_button("%s — %s" % [label,language.label("Owned") if owned else "$%d" % price],func(): buy_vehicle(id),not world.can_purchase_vehicle(id))
+		if owned:
+			_button("%s: %s — $%d" % [language.label("Sell vehicle"),label,world.resale_quote(id)],func(): show_vehicle_sale(id),not world.can_sell_vehicle(id))
+		else:
+			_button("%s — $%d" % [label,price],func(): buy_vehicle(id),not world.can_purchase_vehicle(id))
 	_button("Close shop",resume_game)
+
+func show_vehicle_sale(id: String) -> void:
+	if menu_state!="dealership" or not world.can_sell_vehicle(id):
+		return
+	pending_vehicle_sale = id
+	_set_menu("confirm_vehicle_sale","Sell vehicle?","%s — $%d\n%s" % [world.fleet[id].profile_label(),world.resale_quote(id),language.label("You will lose access to this car until you buy it again. The car keeps its current condition and upgrades.")])
+	_button("Confirm sale",func(): confirm_vehicle_sale(id))
+	_button("Cancel",func(): show_dealership())
+
+func confirm_vehicle_sale(id: String) -> bool:
+	if menu_state!="confirm_vehicle_sale" or id!=pending_vehicle_sale:
+		return false
+	var sold: bool = world.sell_vehicle(id)
+	show_dealership("Vehicle sold" if sold else "Sale unavailable")
+	return sold
 
 func buy_vehicle(id: String) -> bool:
 	var bought: bool = world.purchase_vehicle(id)
@@ -660,6 +680,8 @@ func _go_back() -> void:
 		_leave_settings()
 	elif menu_state in ["market","service_shop","workshop","fuel_station","dealership","confirm_theft","confirm_surrender"]:
 		resume_game()
+	elif menu_state=="confirm_vehicle_sale":
+		show_dealership()
 	elif menu_state in ["workshop_paint","workshop_tuning","workshop_body"]:
 		show_workshop()
 	elif menu_state=="vehicle_profiles":
