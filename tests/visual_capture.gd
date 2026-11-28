@@ -1558,6 +1558,15 @@ func _capture() -> void:
 		push_error("Destination arrival capture unavailable")
 		quit(1)
 		return
+	session.world.economy.cancel_farm()
+	session.world.economy.cancel_delivery()
+	session.world.economy.accept_delivery("cabin")
+	session.pause_game()
+	session.show_inventory()
+	session.show_work_overview()
+	if session.menu_state!="work_overview" or not await _save_frame(folder.path_join("236-work-overview.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

@@ -322,8 +322,31 @@ func show_inventory(note: String = "") -> void:
 	if world.economy.farm_step>0:
 		_button("Abandon farm shift",confirm_abandon_farm)
 	_button("My vehicles",show_my_vehicles)
+	_button("Work overview",show_work_overview)
 	_button("Navigation",show_navigation)
 	_button("Back",_show_pause)
+
+func work_overview_text() -> String:
+	var economy = world.economy
+	var lines: Array[String] = ["%s: %d" % [language.label("Completed deliveries"),economy.deliveries_completed],"%s: %d" % [language.label("Completed farm shifts"),economy.farm_shifts],"%s: $%d" % [language.label("Wallet"),economy.cash],""]
+	if economy.delivery_active:
+		lines.append("%s: %s" % [language.label("Delivery"),language.label(economy.delivery_label())])
+		lines.append("%s: $%d" % [language.label("Expected reward"),economy.delivery_reward()])
+		lines.append(language.label("Parcel in trunk" if economy.parcel_in_trunk else "Parcel carried"))
+		lines.append(world.delivery_navigation())
+	elif economy.farm_step>0:
+		lines.append(world.farm_progress_text())
+		lines.append("%s: $%d" % [language.label("Expected reward"),economy.FARM_REWARD])
+	else:
+		lines.append(language.label("No active work"))
+		lines.append(language.label("Find deliveries at Cedar Glen Market or farm work at Alder Farm."))
+	return "\n".join(lines)
+
+func show_work_overview() -> void:
+	if not menu_state in ["inventory","work_overview"]:
+		return
+	_set_menu("work_overview","Work overview",work_overview_text())
+	_button("Back",func(): show_inventory())
 
 func show_navigation() -> void:
 	if not menu_state in ["inventory","navigation","public_map"]:
@@ -803,7 +826,7 @@ func _go_back() -> void:
 		show_market()
 	elif menu_state=="public_map":
 		show_navigation()
-	elif menu_state in ["confirm_delivery_cancel","confirm_farm_cancel","my_vehicles","navigation"]:
+	elif menu_state in ["confirm_delivery_cancel","confirm_farm_cancel","my_vehicles","navigation","work_overview"]:
 		show_inventory()
 	elif menu_state in ["save_export","save_import","confirm_import"]:
 		show_save_transfer(transfer_return)
