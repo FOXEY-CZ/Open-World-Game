@@ -886,3 +886,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.97 — Meridian Array (2026-11-28)
 
 - Expanded by 60 x 80 m (+4,800 m²; authored footprint 110,400 m², country 94,400 m²), continuous physical terrain, gravel access and graded compound, two original static 9 m parabolic dishes with triangulated bowls, feed horns and physical foundations/supports, accessible 14 x 10 m control center and static power hut. Localized persisted discovery, backdrop and save/vehicle bounds updated. Eight added assertions (668 expected total), mandatory captures 206–208. Android 0.0.95 passed; 0.0.96 builds initially pending and Windows 0.0.92 still capturing. No new clue, moving dishes or actual radio operation; bowls decorative. Exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.98 — Meridian Research Center (2026-11-28)
+
+- Furnished the control center with seven perimeter equipment assemblies (three solid server racks, inactive main terminal, instrument bench, research table with passive covered receiver sample and archive cabinet), nine overhead cable runs and two bounded shadow-free interior lights. Added missing pedestal-to-dish pivot support. Five added assertions (673 expected total), mandatory captures 209–211. Android 0.0.96 passed; Windows 0.0.92–0.0.95 reached actual frame capture at observation. No new land, clue, save-schema change or live research/antenna operation. Procedural models; exact-head tests, renders and device FPS pending. Versions synchronized.

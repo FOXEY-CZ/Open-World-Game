@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.97 (development branch)
+## Prototype 0.0.98 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -226,3 +226,6 @@ Four-second relay decoding event gated by Cinder cargo record, original synthesi
 
 ### Meridian Array (0.0.97)
 New 4,800 m² highland research compound with two original static 9 m parabolic dishes, solid foundations and supports, walk-in 14 x 10 m control center, static power hut and continuous gravel access. Total authored footprint 110,400 m². No live array or new clue. Verification pending.
+
+### Meridian Research Center (0.0.98)
+Seven perimeter equipment assemblies including three server racks, inactive main terminal, instrument bench, covered receiver sample table and archive cabinet, nine overhead cable runs and two bounded interior lights. Added dish pedestal-to-pivot support. No new clue or live research machinery. Verification pending.

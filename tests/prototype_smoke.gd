@@ -2166,6 +2166,15 @@ func _run() -> void:
 	_check(slot.validate(meridian_save,session_world) and slot._safe_positions(meridian_save,session_world), "Meridian accepts safe interior save")
 	country.update_discovery(0.0,Vector3(meridian_x,13,-180),true)
 	_check(country.meridian_seen and slot.capture(session_world).exploration.meridian_seen, "Meridian discovery is persisted")
+	_check(country.meridian_equipment_count==7 and country.meridian_server_count==3 and is_instance_valid(session_world.find_child("MeridianInstrumentBench",true,false)), "Meridian has seven equipment assemblies including three server racks")
+	_check(is_instance_valid(country.meridian_terminal_display) and is_instance_valid(session_world.find_child("MeridianResearchTable",true,false)), "Meridian research sample and main terminal constructed")
+	_check(country.meridian_cable_count==9 and country.meridian_lab_lights.size()==2 and not country.meridian_lab_lights[0].shadow_enabled and country.meridian_lab_lights[0].omni_range<=7.0, "Meridian cables and bounded interior lights constructed")
+	var meridian_aisle := PhysicsRayQueryParameters3D.create(Vector3(-117.5,14.2,-225),Vector3(-105.5,14.2,-225),1)
+	var meridian_rack_ray := PhysicsRayQueryParameters3D.create(Vector3(-107,14.2,-227),Vector3(-107,14.2,-229.2),1)
+	_check(country_space.intersect_ray(meridian_aisle).is_empty() and not country_space.intersect_ray(meridian_rack_ray).is_empty(), "Meridian central aisle remains clear and racks collide")
+	var meridian_furnished_save: Dictionary = slot.capture(session_world)
+	meridian_furnished_save.player.position = [-110.0,13.05,-225.0]
+	_check(slot.validate(meridian_furnished_save,session_world) and slot._safe_positions(meridian_furnished_save,session_world), "Meridian furnished control center accepts safe interior save")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

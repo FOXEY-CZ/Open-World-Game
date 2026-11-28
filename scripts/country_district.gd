@@ -178,6 +178,12 @@ const MERIDIAN_LEVEL := 13.0
 var meridian_seen := false
 var meridian_dish_count := 0
 var meridian_wall_count := 0
+const MERIDIAN_TERMINAL := Vector3(-104.33,14.55,-225)
+var meridian_equipment_count := 0
+var meridian_server_count := 0
+var meridian_cable_count := 0
+var meridian_terminal_display: MeshInstance3D
+var meridian_lab_lights: Array[OmniLight3D] = []
 var meridian_dish_meshes: Array[MeshInstance3D] = []
 const EMBERWATCH_SITE := Rect2(-140,-160,60,80)
 const EMBERWATCH_RELAY_SITE := Rect2(-111,-143,12,10)
@@ -449,6 +455,7 @@ func build(game_world) -> void:
 	_build_emberwatch_relay_interior()
 	_build_emberwatch_sequence()
 	_build_meridian()
+	_build_meridian_research_center()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -4269,8 +4276,7 @@ func _build_meridian() -> void:
 		meridian_wall_count += 1
 	_box(Vector3(-110,y+3.36,-225),Vector3(14.5,0.32,10.5),"#454b4d",true)
 	_sign_text("MERIDIAN CONTROL",Vector3(-117.16,y+2.8,-225),-PI*0.5,0.006)
-	_box(Vector3(-104.3,y+1.05,-228),Vector3(1.3,2.1,1.8),"#676d70",true)
-	_box(Vector3(-106,y+0.85,-221),Vector3(2.6,1.7,0.8),"#655645",true)
+	# Research equipment is built separately in _build_meridian_research_center().
 	var access := SurfaceTool.new()
 	access.begin(Mesh.PRIMITIVE_TRIANGLES)
 	access.set_material(world._material(Color("#8c8370")))
@@ -4291,6 +4297,95 @@ func _build_meridian() -> void:
 	_box(Vector3(-113.54,y+1.02,-191),Vector3(0.06,2.04,1.15),"#454b4d")
 	_sign_text("POWER",Vector3(-113.59,y+2.13,-191),-PI*0.5,0.004)
 
+func _build_meridian_research_center() -> void:
+	var y := MERIDIAN_LEVEL
+	# Three server racks face south, away from the unobstructed central aisle.
+	for x in [-105.0,-107.0,-109.0]:
+		var rack := _box(Vector3(x,y+1.16,-229.05),Vector3(1.45,2.32,1.30),"#343b3c",true)
+		rack.name = "MeridianServerRack%d" % meridian_server_count
+		for i in range(6):
+			var h := 0.36+float(i)*0.32
+			_box(Vector3(x,y+h,-228.38),Vector3(1.29,0.27,0.055),"#676d70")
+			_box(Vector3(x-0.18,y+h,-228.34),Vector3(0.62,0.075,0.035),"#292e31")
+			for dx in [0.26,0.42,0.55]:
+				_box(Vector3(x+dx,y+h,-228.31),Vector3(0.055,0.055,0.035),"#688b83")
+		meridian_server_count += 1
+		meridian_equipment_count += 1
+	# Main terminal faces the entrance. The display has no active story logic yet.
+	var console := _box(Vector3(-103.95,y+0.52,-225),Vector3(1.3,1.04,2.6),"#676d70",true)
+	console.name = "MeridianMainTerminal"
+	_box(Vector3(-103.93,y+1.52,-225),Vector3(0.74,0.78,1.86),"#454b4d",true)
+	meridian_terminal_display = _box(MERIDIAN_TERMINAL,Vector3(0.045,0.46,1.57),"#242d31")
+	meridian_terminal_display.name = "MeridianTerminalDisplay"
+	_box(Vector3(-104.36,y+1.08,-225),Vector3(0.39,0.06,1.18),"#292e31")
+	for i in range(4):
+		_box(Vector3(-104.49+float(i)*0.085,y+1.12,-225),Vector3(0.055,0.025,1.06),"#727779")
+	for z in [-226.04,-225.85,-224.15,-223.96]:
+		_box(Vector3(-104.36,y+1.09,z),Vector3(0.09,0.065,0.09),"#967846")
+	meridian_equipment_count += 1
+	# Long instrument bench with oscilloscope-style enclosure and cable sockets.
+	var bench := _box(Vector3(-113.4,y+0.91,-228.85),Vector3(4.0,0.14,1.1),"#655645",true)
+	bench.name = "MeridianInstrumentBench"
+	for x in [-115.15,-111.65]:
+		_box(Vector3(x,y+0.42,-228.85),Vector3(0.14,0.84,0.9),"#676d70",true)
+	_box(Vector3(-114.2,y+1.23,-228.92),Vector3(1.05,0.50,0.62),"#85877b")
+	_box(Vector3(-114.38,y+1.25,-228.59),Vector3(0.56,0.29,0.045),"#242d31")
+	for h in [1.12,1.34]:
+		_box(Vector3(-113.83,y+h,-228.57),Vector3(0.12,0.12,0.045),"#454b4d")
+	_box(Vector3(-112.65,y+1.16,-228.9),Vector3(0.82,0.36,0.63),"#676d70")
+	for x in [-112.86,-112.65,-112.44]:
+		_box(Vector3(x,y+1.19,-228.56),Vector3(0.075,0.075,0.04),"#292e31")
+	meridian_equipment_count += 1
+	# Separate research table with a passive receiver sample under a transparent cover.
+	var table := _box(Vector3(-110.5,y+0.94,-221.5),Vector3(3.2,0.15,1.35),"#a5a29a",true)
+	table.name = "MeridianResearchTable"
+	for x in [-111.85,-109.15]:
+		_box(Vector3(x,y+0.44,-221.5),Vector3(0.15,0.88,1.1),"#676d70",true)
+	_box(Vector3(-110.5,y+1.12,-221.5),Vector3(1.55,0.22,0.88),"#454b4d")
+	for x in [-110.98,-110.02]:
+		_box(Vector3(x,y+1.30,-221.5),Vector3(0.22,0.14,0.64),"#875c45")
+	_yard_cylinder(Vector3(-110.5,y+1.42,-221.5),0.23,0.46,"#727779",true)
+	var cover := _box(Vector3(-110.5,y+1.63,-221.5),Vector3(1.70,0.72,1.02),"#8eaaab")
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(0.52,0.70,0.72,0.18)
+	glass.roughness = 0.18
+	cover.material_override = glass
+	meridian_equipment_count += 1
+	var cabinet := _box(Vector3(-105.4,y+0.95,-220.85),Vector3(2.5,1.9,1.05),"#676d70",true)
+	cabinet.name = "MeridianArchiveCabinet"
+	for x in [-106.03,-104.77]:
+		_box(Vector3(x,y+0.95,-221.39),Vector3(1.12,1.75,0.06),"#85877b")
+		_box(Vector3(x,y+1.02,-221.43),Vector3(0.35,0.065,0.055),"#343b3c")
+	meridian_equipment_count += 1
+	# High cable routes link racks and terminal without obstructing the player.
+	for x in [-105.0,-107.0,-109.0]:
+		_yard_bar(Vector3(x,y+2.35,-229.05),Vector3(x,y+2.92,-229.05),0.075,"#343b3c")
+		_yard_bar(Vector3(x,y+2.92,-229.05),Vector3(x,y+2.92,-227.2),0.075,"#343b3c")
+		meridian_cable_count += 2
+	_yard_bar(Vector3(-109,y+2.92,-227.2),Vector3(-103.95,y+2.92,-227.2),0.11,"#454b4d")
+	_yard_bar(Vector3(-103.95,y+2.92,-227.2),Vector3(-103.95,y+2.92,-225),0.11,"#454b4d")
+	_yard_bar(Vector3(-103.95,y+2.92,-225),Vector3(-103.95,y+1.91,-225),0.075,"#343b3c")
+	meridian_cable_count += 3
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color("#d2ccb9")
+	glow.emission_enabled = true
+	glow.emission = Color("#d2ccb9")
+	glow.emission_energy_multiplier = 0.5
+	for at in [Vector3(-113,y+3.03,-225),Vector3(-106.5,y+3.03,-225)]:
+		_box(at+Vector3(0,0.08,0),Vector3(1.5,0.13,0.35),"#454b4d")
+		var diffuser := _box(at,Vector3(1.3,0.04,0.24),"#c9c1a7")
+		diffuser.material_override = glow
+		var light := OmniLight3D.new()
+		light.name = "MeridianLabLight%d" % meridian_lab_lights.size()
+		light.position = at+Vector3(0,-0.13,0)
+		light.light_color = Color("#d6c6a5")
+		light.light_energy = 0.42
+		light.omni_range = 7.0
+		light.shadow_enabled = false
+		add_child(light)
+		meridian_lab_lights.append(light)
+
 func _meridian_dish_vertex(r: float,a: float) -> Vector3:
 	return Vector3(r*cos(a),1.75*pow(r/4.5,2.0),r*sin(a))
 
@@ -4298,6 +4393,8 @@ func _build_meridian_dish(at: Vector3,tilt: float) -> void:
 	var foundation := _box(at+Vector3(0,0.20,0),Vector3(4.2,0.40,4.2),"#a5a29a",true)
 	foundation.name = "MeridianDishFoundation%d" % meridian_dish_count
 	_box(at+Vector3(0,2.15,0),Vector3(1.45,3.9,1.45),"#676d70",true)
+	# Connect the pedestal to the raised dish pivot; no floating bowl.
+	_box(at+Vector3(0,4.62,0),Vector3(1.1,1.24,1.1),"#454b4d",true)
 	for side in [-1.0,1.0]:
 		_yard_bar(at+Vector3(side*1.7,0.4,0),at+Vector3(side*0.6,3.8,0),0.22,"#454b4d",true)
 	var pivot := Node3D.new()
