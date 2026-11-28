@@ -311,7 +311,34 @@ func show_inventory(note: String = "") -> void:
 	if world.economy.farm_step>0:
 		_button("Abandon farm shift",confirm_abandon_farm)
 	_button("My vehicles",show_my_vehicles)
+	_button("Navigation",show_navigation)
 	_button("Back",_show_pause)
+
+func show_navigation() -> void:
+	if not menu_state in ["inventory","navigation"]:
+		return
+	_set_menu("navigation","Navigation","Choose a public destination. The arrow shows the direct direction, not a road route.")
+	for key in world.PUBLIC_DESTINATIONS:
+		var id: String = key
+		var destination: Dictionary = world.PUBLIC_DESTINATIONS[id]
+		var label: String = language.label(destination.label)
+		var suffix: String = language.label("Selected") if world.tracked_place_id==id else world.navigation_to(destination.point)
+		_button("%s — %s" % [label,suffix],func(): select_destination(id),world.tracked_place_id==id)
+	if not world.tracked_place_id.is_empty():
+		_button("Clear destination",clear_destination)
+	_button("Back",func(): show_inventory())
+
+func select_destination(id: String) -> bool:
+	if menu_state!="navigation" or not world.track_place(id):
+		return false
+	resume_game()
+	return true
+
+func clear_destination() -> void:
+	if menu_state!="navigation":
+		return
+	world.tracked_place_id = ""
+	show_navigation()
 
 func show_my_vehicles() -> void:
 	if not menu_state in ["inventory","my_vehicles"]:
@@ -721,7 +748,7 @@ func _go_back() -> void:
 		show_fuel_station()
 	elif menu_state=="delivery_jobs":
 		show_market()
-	elif menu_state in ["confirm_delivery_cancel","confirm_farm_cancel","my_vehicles"]:
+	elif menu_state in ["confirm_delivery_cancel","confirm_farm_cancel","my_vehicles","navigation"]:
 		show_inventory()
 	elif menu_state in ["save_export","save_import","confirm_import"]:
 		show_save_transfer(transfer_return)
