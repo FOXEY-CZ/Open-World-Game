@@ -1000,3 +1000,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.3.1 — Public Destination Navigation (2026-11-28)
 
 - Corrected 0.2.8 Windows 46185695858 and Android 46185695814 passed; PR #195 merged at 94381102dbdfcdaeaf799e3a0ef9a3190d404e0a. 0.3.0 Android 46186237830 passed; 0.2.9 and 0.3.0 Windows pending at start. Inventory offers five public destinations (fuel, dealer, workshop, farm, Cedar Glen market parking). Localized direct bearing/distance uses same helper as deliveries and car tracking, mutually exclusive with manual vehicle marker; independent job hints remain. No spoiler locations, teleportation, road routing or schema change. Clear manually or on load. Ten added smoke assertions (906 expected) and mandatory captures 222–223. Exact-head tests and physical phone usability pending; depends on 0.3.0.
+
+## 0.3.2 — Dedicated Navigation HUD (2026-11-28)
+
+- 0.2.9 Windows 46186052147 / Android 46186052057 and 0.3.0 Windows 46186237881 / Android 46186237830 passed and PRs #196/#197 merged. 0.3.1 Android 46186968754 passed; Windows pending at start. Manual car/place navigation now has a separate translucent bottom-centred panel, hidden when no manual target, scaled to viewport and shifted above mobile action buttons. Panel and label ignore mouse input; delivery and farm HUD unchanged. Three added assertions (909 expected), updated existing HUD assertions, mandatory simulated mobile capture 224. No road routing or actual physical-device validation yet. Depends on 0.3.1.

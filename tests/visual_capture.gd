@@ -1478,6 +1478,11 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("223-public-navigation-hud.png")):
 		quit(1)
 		return
+	session.world.build_touch_overlay()
+	session.world.refresh_hud()
+	if not session.world.navigation_panel.visible or not await _save_frame(folder.path_join("224-mobile-navigation-panel.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

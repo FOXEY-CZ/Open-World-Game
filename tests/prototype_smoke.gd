@@ -2498,7 +2498,7 @@ func _run() -> void:
 	_check(session.menu_state=="my_vehicles" and session.detail.text.contains(sport_car.profile_label()) and session.detail.text.contains("42%") and session.detail.text.contains("73%"), "Vehicle overview lists separate fuel and condition")
 	_check(session.select_tracked_vehicle("sport") and session.menu_state=="playing" and session_world.tracked_vehicle_id=="sport", "Selecting owned parked vehicle resumes navigation")
 	session_world.refresh_hud()
-	_check(session_world.hud.text.contains(sport_car.profile_label()) and session_world.tracked_vehicle_navigation().contains(" m"), "HUD tracks parked vehicle with distance")
+	_check(session_world.navigation_panel.visible and session_world.navigation_label.text.contains(sport_car.profile_label()) and session_world.tracked_vehicle_navigation().contains(" m"), "HUD tracks parked vehicle with distance")
 	var locator_yaw: float = touch_player.rotation.y
 	touch_player.rotation.y = 0.0
 	_check(session_world.navigation_to(touch_player.global_position+Vector3(0,0,-10))=="↑ 10 m", "Vehicle navigation uses player-relative direction")
@@ -2524,7 +2524,7 @@ func _run() -> void:
 	_check(session.menu_state=="navigation" and session.buttons.get_child_count()==6, "Navigation menu lists five destinations and back")
 	_check(session.select_destination("fuel") and session.menu_state=="playing" and session_world.tracked_place_id=="fuel" and session_world.tracked_vehicle_id.is_empty(), "Destination selection replaces vehicle tracking")
 	session_world.refresh_hud()
-	_check(session_world.hud.text.contains(session_world.tracked_place_navigation()) and session_world.tracked_place_navigation().contains(" m"), "Public destination direction and distance appear in HUD")
+	_check(session_world.navigation_panel.visible and session_world.navigation_label.text==session_world.tracked_place_navigation() and session_world.tracked_place_navigation().contains(" m"), "Public destination direction and distance appear in HUD")
 	_check(session_world.track_vehicle("sport") and session_world.tracked_place_id.is_empty(), "Vehicle tracking replaces public destination")
 	_check(session_world.track_place("farm"), "Farm destination can be tracked")
 	session.pause_game()
@@ -2532,6 +2532,16 @@ func _run() -> void:
 	session.show_navigation()
 	session.clear_destination()
 	_check(session_world.tracked_place_id.is_empty() and session.menu_state=="navigation", "Destination cleared manually")
+	session_world.refresh_hud()
+	_check(not session_world.navigation_panel.visible, "Navigation panel hidden without a manual destination")
+	var nav_view := Vector2(960,540)
+	var nav_desktop: Rect2 = session_world.navigation_panel_rect(nav_view,false)
+	var nav_mobile: Rect2 = session_world.navigation_panel_rect(nav_view,true)
+	_check(nav_desktop.position.y>nav_mobile.position.y and nav_desktop.end.y<=nav_view.y and nav_mobile.position.x>=0.0, "Navigation panel moves above mobile controls")
+	var nav_controls_clear := true
+	for nav_rect in mobile.button_rects(nav_view,false).values():
+		nav_controls_clear = nav_controls_clear and not nav_mobile.intersects(nav_rect)
+	_check(nav_controls_clear and session_world.navigation_panel.mouse_filter==Control.MOUSE_FILTER_IGNORE and session_world.navigation_label.mouse_filter==Control.MOUSE_FILTER_IGNORE, "Navigation panel does not overlap action buttons or intercept input")
 	session._go_back()
 	_check(session.menu_state=="inventory", "Navigation back returns to inventory")
 	session.resume_game()
