@@ -1084,3 +1084,8 @@ Read this file and relevant source files before each development change. Update 
 
 - Android 0.5.2 export passed (46146299707, artifact 15264375158), source a94a94d4a0a828b0f90908c41b35126e8ed5fa33. No physical device launch or rendered comparison claimed.
 - Foliage shader derives stable instance tone from world origin, adds restrained variation by grass/needle/broadleaf profile and warmer tips. Seasonal and snow blends remain. Bark shader skips fine noise when projected detail is negligible or Low quality, omits warp on Balanced. Quality setting propagated to existing and newly built bark material. No new meshes or textures; geometry and instance budgets unchanged. Five new direct assertions (910), 270 captures unchanged. Version/code 503. Engine validation and physical FPS pending.
+
+## 0.5.4 — Architecture Polish (2026-11-28)
+
+- Android 0.5.3 export passed (46146973085, artifact 15263742512), source 22b7d9efcafcbf0d701e25e9b50d504878c260e7. Physical installation and current rendered comparisons pending.
+- Existing three shared window materials now change tint/roughness with daylight, dusk, cloud and precipitation while preserving night schedule. Refined plaster weathering, overlapping roof courses, siding lip highlights and brick tone separation, using existing noise and distance fade; no new geometry, textures, material instances, reflections or interiors. Four new direct assertions (914), 270 captures unchanged. Version/code 504. Engine tests and physical FPS pending.

@@ -304,10 +304,28 @@ func _apply() -> void:
 	moon_light.look_at(moon_light.global_position-moon_dir,Vector3.UP)
 	moon_light.light_energy = 0.075*moon_illumination*night_visibility
 	moon_light.visible = moon_light.light_energy>0.001
+	_apply_window_appearance()
+	_update_lamp_budget()
+
+# Three shared opaque glass materials: approximate sky tint and reflection,
+# not real interiors or screen-space reflections. Preserve the lighting schedule.
+func _apply_window_appearance() -> void:
+	var day_weight := clampf(daylight,0.0,1.0)
+	var wet := clampf(precipitation,0.0,1.0)
+	var overcast := clampf(cloud_cover,0.0,1.0)
+	var base := Color("#192632").lerp(Color("#536e7e"),day_weight)
+	base = base.lerp(Color("#68717a"),overcast*day_weight*0.55)
+	base = base.lerp(Color("#354752"),wet*0.45)
+	var dusk := clampf(golden_hour_strength,0.0,1.0)
+	base = base.lerp(Color("#826e60"),dusk*0.22)
+	var glass_roughness := lerpf(0.24,0.13,wet)
+	for i in range(window_materials.size()):
+		var glass := window_materials[i]
+		glass.albedo_color = base.lerp(Color("#9aa5a9"),0.08 if i==0 else (0.04 if i==1 else 0.0))
+		glass.roughness = glass_roughness
 	window_materials[0].emission_energy_multiplier = 1.6*street_light_level
 	window_materials[1].emission_energy_multiplier = 1.0*street_light_level*(1.0-smoothstep(22.0,23.5,hour)) if hour>=12.0 else 0.0
 	window_materials[2].emission_energy_multiplier = 0.0
-	_update_lamp_budget()
 
 # _apply and settings changes still call the immediate update. Between
 # them, refresh at 5 Hz while illuminated; large camera jumps refresh now.

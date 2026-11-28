@@ -1,13 +1,13 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Public source development repository; not a public game release or a grant of a distribution license.
 
-## Alpha candidate 0.5.3 (development branch; not release-approved)
+## Alpha candidate 0.5.4 (development branch; not release-approved)
 
 **Active development:** use the [develop branch](https://github.com/FOXEY-CZ/Open-World-Game/tree/develop). See [REPOSITORY_WORKFLOW.md](REPOSITORY_WORKFLOW.md) for the single integration PR and on-demand builds. Main remains the previous baseline until verified.
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
-**Build status:** Android 0.5.2 [successful export](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46146299707), [APK artifact](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46146299707/artifacts/15264375158). Phone launch and rendered comparison remain unverified. 0.5.3 is a newer source candidate pending exact-revision validation. See [ALPHA_READINESS.md](ALPHA_READINESS.md) and [BUILD_RECOVERY.md](BUILD_RECOVERY.md).
+**Build status:** Android 0.5.3 [successful export](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46146973085), [APK artifact](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46146973085/artifacts/15263742512). Phone launch and rendered comparison remain unverified. 0.5.4 is a newer source candidate pending exact-revision validation. See [ALPHA_READINESS.md](ALPHA_READINESS.md) and [BUILD_RECOVERY.md](BUILD_RECOVERY.md).
 
 **Start here:** explore, drive, investigate locations on foot using E or the touch interaction button, and open the pause-menu Journal for the latest found clue. Save on solid ground outside active decoding events. Existing schema-1 saves remain compatible; a blocked primary can recover a safe backup. The journal marks the current alpha story milestone without ending free exploration.
 
@@ -374,3 +374,6 @@ Shared visual-only shoulder tint on nine vertex-coloured terrain regions (highla
 
 ### 0.5.3 — Vegetation Polish
 Stable per-instance foliage colour variation for grass, needles and broadleaf canopies; subtle warm tips and cluster tones retain seasonal tint and snow. Bark shader uses coarse noise only on Low, one additional fine noise on Balanced and optional warped grain on High; fine detail skipped when projected detail is negligible. No new meshes, texture assets or instance budgets. Five new regression assertions check material configuration, not rendered pixel accuracy. Real render comparison and GPU profiling pending.
+
+### 0.5.4 — Architecture Polish
+Three existing shared opaque window materials respond to daylight, cloud cover, precipitation and dusk, with distinct restrained tints and wet roughness. Existing night emission schedule retained. Plaster weathering, roof overlaps, timber lap highlights and brick tone separation reuse existing shader noise and distance fades. No new geometry, textures, materials, actual reflections or interiors. Four new direct assertions for window parameters. Rendered comparison and device profiling pending.

@@ -81,6 +81,9 @@ void fragment() {
 		float wall_weight = 1.0 - abs(normalize(world_normal).y);
 		shade *= 1.0 - lower_wall * wall_weight * (0.08 + 0.12 * coarse);
 		shade *= 0.90 + coarse*0.16;
+		// Irregular weathered streaks use existing noise, restricted to walls.
+		float streak = smoothstep(0.58,0.83,coarse)*wall_weight;
+		shade *= 1.0-streak*(0.035+weather_wetness*0.055);
 		shade -= smoothstep(0.65,0.90,fine)*0.065*fine_weight;
 		rough = 0.91;
 	} else if (surface_kind == 5) {
@@ -92,7 +95,8 @@ void fragment() {
 		float seam = 1.0 - smoothstep(0.025, 0.09, edge);
 		float visible_detail = (1.0 - smoothstep(0.035, 0.14, footprint)) * abs(normalize(world_normal).y) * (surface_quality == 0 ? 0.35 : 1.0);
 		float tile_tone = hash31(vec3(row, floor(tile.y), 17.0));
-		shade *= 1.0 + visible_detail * ((tile_tone - 0.5) * 0.14 - seam * 0.24);
+		float overlap = (1.0-smoothstep(0.04,0.19,cell.x))*0.10;
+		shade *= 1.0 + visible_detail * ((tile_tone - 0.5) * 0.18 - seam * 0.24 - overlap);
 		rough = 0.90;
 	} else if (surface_kind == 6) {
 		// Worn painted road lines; visual only.
@@ -120,7 +124,8 @@ void fragment() {
 		float seam = 1.0-smoothstep(0.025,0.12,cell_y);
 		float visible_detail = (1.0-smoothstep(0.025,0.13,footprint))*(1.0-abs(normalize(world_normal).y));
 		float board_tone = hash31(vec3(course,floor(p.x/10.0),floor(p.z/12.0)));
-		shade *= 1.0+visible_detail*((board_tone-0.5)*0.09-seam*0.30);
+		float lip = 1.0-smoothstep(0.12,0.30,cell_y);
+		shade *= 1.0+visible_detail*((board_tone-0.5)*0.12-seam*0.30+lip*0.055);
 		shade *= 0.94+coarse*0.12;
 		rough = 0.87;
 	} else if (surface_kind == 11) {
@@ -131,7 +136,8 @@ void fragment() {
 		vec2 cell = fract(brick);
 		float joint = 1.0-smoothstep(0.025,0.075,min(min(cell.x,1.0-cell.x),min(cell.y,1.0-cell.y)));
 		float visible_detail = (1.0-smoothstep(0.012,0.065,footprint))*(1.0-abs(normalize(world_normal).y));
-		shade *= 1.0+visible_detail*((hash31(vec3(floor(brick.x),row,13.0))-0.5)*0.17+joint*0.24);
+		float brick_tone = hash31(vec3(floor(brick.x),row,13.0));
+		shade *= 1.0+visible_detail*((brick_tone-0.5)*0.21*(1.0-joint)+joint*0.24);
 		rough = 0.95;
 	} else if (surface_kind == 12) {
 		// Concrete slab joints aligned to the ground plane, with distance fade.

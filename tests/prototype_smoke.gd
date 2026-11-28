@@ -590,6 +590,19 @@ func _run() -> void:
 	_check(clock.day==day_before+1 and absf(clock.hour-7.0)<0.001, "Full game day lasts 7200 seconds")
 	clock.set_hour(12.0)
 	_check(not clock.celestial.visible and clock.window_materials[0].emission_energy_multiplier==0.0, "Stars moon and windows inactive in daylight")
+	var clear_glass_color: Color = clock.window_materials[2].albedo_color
+	var clear_glass_roughness: float = clock.window_materials[2].roughness
+	_check(clock.window_materials.size()==3 and clock.window_materials[0].albedo_color!=clock.window_materials[2].albedo_color, "Window tint variation retains three shared materials")
+	var glass_old_cloud: float = clock.cloud_cover
+	var glass_old_precipitation: float = clock.precipitation
+	clock.cloud_cover = 1.0
+	clock.precipitation = 1.0
+	clock._apply()
+	_check(clock.window_materials[2].roughness<clear_glass_roughness and clock.window_materials[2].albedo_color!=clear_glass_color, "Wet overcast windows change tint and roughness")
+	clock.cloud_cover = glass_old_cloud
+	clock.precipitation = glass_old_precipitation
+	clock._apply()
+	_check(clock.window_materials[2].albedo_color.is_equal_approx(clear_glass_color) and is_equal_approx(clock.window_materials[2].roughness,clear_glass_roughness), "Clearing weather restores glass appearance")
 	clock.set_hour(20.0)
 	_check(clock.celestial.visible and clock.stars.multimesh.instance_count==180 and clock.moon.visible, "Moon and batched star field visible at night")
 	var lunar_test_day: int = clock.day
@@ -608,6 +621,7 @@ func _run() -> void:
 	_check(clock.window_count>100 and clock.window_materials[0].emission_energy_multiplier>0.5 and clock.window_materials[1].emission_energy_multiplier>0.5 and clock.window_materials[2].emission_energy_multiplier==0.0, "Night windows use lit and dark shared materials")
 	clock.set_hour(0.0)
 	_check(clock.window_materials[1].emission_energy_multiplier==0.0 and clock.window_materials[0].emission_energy_multiplier>1.0, "Some windows go dark after bedtime")
+	_check(clock.window_materials[2].albedo_color.get_luminance()<clear_glass_color.get_luminance() and is_zero_approx(clock.window_materials[2].emission_energy_multiplier), "Unlit windows become darker at night")
 	clock.observer_position = Vector3(-42,2,0)
 	clock._update_lamp_budget()
 	var farthest_active := 0.0
