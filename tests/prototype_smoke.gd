@@ -2112,6 +2112,15 @@ func _run() -> void:
 	emberwatch_lookout_save.player.position = [-115.0,12.55,-153.0]
 	_check(slot.validate(emberwatch_lookout_save,session_world) and slot._safe_positions(emberwatch_lookout_save,session_world), "Emberwatch lookout accepts safe save")
 	_check(country.emberwatch_wind.stream is AudioStreamWAV and country._emberwatch_audio_allowed(Vector3(-115,12.55,-153),true) and not country._emberwatch_audio_allowed(Vector3(-105,12.05,-138),true) and not country._emberwatch_audio_allowed(Vector3(-115,12.55,-153),false), "Emberwatch wind limited to outdoor pedestrians")
+	_check(country.emberwatch_equipment_count==5 and is_instance_valid(session_world.find_child("EmberwatchRadioRack0",true,false)) and is_instance_valid(country.emberwatch_console_display), "Emberwatch relay has five equipment assemblies")
+	_check(country.emberwatch_cable_count==8, "Emberwatch relay overhead cable runs constructed")
+	_check(country.emberwatch_interior_lights.size()==2 and not country.emberwatch_interior_lights[0].shadow_enabled and not country.emberwatch_interior_lights[1].shadow_enabled and country.emberwatch_interior_lights[0].omni_range<=6.0, "Emberwatch relay uses two bounded shadow-free lights")
+	var emberwatch_aisle := PhysicsRayQueryParameters3D.create(Vector3(-111.5,13.2,-138),Vector3(-102,13.2,-138),1)
+	var emberwatch_rack_ray := PhysicsRayQueryParameters3D.create(Vector3(-102,13.2,-141),Vector3(-99.7,13.2,-141),1)
+	_check(country_space.intersect_ray(emberwatch_aisle).is_empty() and not country_space.intersect_ray(emberwatch_rack_ray).is_empty(), "Emberwatch central aisle remains clear and radio rack collides")
+	var emberwatch_furnished_save: Dictionary = slot.capture(session_world)
+	emberwatch_furnished_save.player.position = [-105.0,12.05,-138.0]
+	_check(slot.validate(emberwatch_furnished_save,session_world) and slot._safe_positions(emberwatch_furnished_save,session_world), "Emberwatch furnished relay accepts safe interior save")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

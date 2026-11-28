@@ -1227,6 +1227,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("200-emberwatch-panorama.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-109.5,13.8,-138)
+	quality_camera.look_at(Vector3(-100.3,13.4,-138))
+	if not await _save_frame(folder.path_join("201-emberwatch-relay-interior.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-103.5,13.8,-139.8)
+	quality_camera.look_at(session.world.country.EMBERWATCH_CONSOLE)
+	if not await _save_frame(folder.path_join("202-emberwatch-control-console.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-106.2,13.8,-140.0)
+	quality_camera.look_at(Vector3(-108,13.2,-142))
+	if not await _save_frame(folder.path_join("203-emberwatch-maintenance-desk.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

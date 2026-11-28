@@ -186,6 +186,11 @@ var emberwatch_rock_count := 0
 var emberwatch_tree_count := 0
 var emberwatch_mast: MeshInstance3D
 var emberwatch_wall_count := 0
+var emberwatch_equipment_count := 0
+var emberwatch_cable_count := 0
+var emberwatch_console_display: MeshInstance3D
+var emberwatch_interior_lights: Array[OmniLight3D] = []
+const EMBERWATCH_CONSOLE := Vector3(-100.27,13.45,-138)
 const CINDER_SITE := Rect2(-140,-80,60,80)
 const CINDER_PORTAL_SITE := Rect2(-115,-70,18,14)
 const CINDER_LEVEL := 4.8
@@ -425,6 +430,7 @@ func build(game_world) -> void:
 	_build_cinder_facility()
 	_build_emberwatch()
 	_build_emberwatch_atmosphere()
+	_build_emberwatch_relay_interior()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -4147,8 +4153,7 @@ func _build_emberwatch() -> void:
 		emberwatch_wall_count += 1
 	_box(Vector3(-105,y+3.16,-138),Vector3(12.5,0.32,10.5),"#454b4d",true)
 	_sign_text("EMBERWATCH RELAY",Vector3(-111.16,y+2.66,-138),-PI*0.5,0.006)
-	_box(Vector3(-100.3,y+1.0,-141),Vector3(1.1,2.0,1.3),"#676d70",true)
-	_box(Vector3(-103.0,y+0.85,-134),Vector3(2.0,1.7,0.8),"#655645",true)
+	# Interior furniture is built separately in _build_emberwatch_relay_interior().
 	var access := SurfaceTool.new()
 	access.begin(Mesh.PRIMITIVE_TRIANGLES)
 	access.set_material(world._material(Color("#8c8370")))
@@ -4337,6 +4342,76 @@ func _build_emberwatch_atmosphere() -> void:
 	emberwatch_wind.max_distance = 32.0
 	emberwatch_wind.volume_db = -25.0
 	add_child(emberwatch_wind)
+
+func _build_emberwatch_relay_interior() -> void:
+	var y := EMBERWATCH_LEVEL
+	# Equipment is arranged around the perimeter; the western doorway and central aisle remain clear.
+	for z in [-141.0,-135.5]:
+		var rack := _box(Vector3(-100.1,y+1.13,z),Vector3(1.25,2.26,1.55),"#454b4d",true)
+		rack.name = "EmberwatchRadioRack%d" % emberwatch_equipment_count
+		for i in range(5):
+			var h := 0.40+float(i)*0.35
+			_box(Vector3(-100.75,y+h,z),Vector3(0.06,0.29,1.42),"#676d70")
+			_box(Vector3(-100.80,y+h,z-0.35),Vector3(0.045,0.12,0.47),"#292e31")
+			for dz in [0.12,0.31,0.50]:
+				_box(Vector3(-100.81,y+h,z+dz),Vector3(0.035,0.07,0.08),"#967846")
+		emberwatch_equipment_count += 1
+	var console := _box(Vector3(-100.1,y+0.52,-138),Vector3(1.40,1.04,2.2),"#676d70",true)
+	console.name = "EmberwatchControlConsole"
+	_box(Vector3(-99.84,y+1.40,-138),Vector3(0.80,0.69,1.65),"#454b4d",true)
+	emberwatch_console_display = _box(EMBERWATCH_CONSOLE,Vector3(0.045,0.37,1.28),"#242d31")
+	emberwatch_console_display.name = "EmberwatchConsoleDisplay"
+	# Inactive monitor, keyboard and rotary controls; interaction is reserved for a later clue.
+	_box(Vector3(-100.56,y+1.075,-138),Vector3(0.47,0.055,0.91),"#292e31")
+	for i in range(4):
+		_box(Vector3(-100.58+float(i)*0.10,y+1.11,-138),Vector3(0.065,0.025,0.78),"#727779")
+	for z in [-138.89,-138.68,-137.32,-137.11]:
+		_box(Vector3(-100.58,y+1.08,z),Vector3(0.09,0.07,0.10),"#967846")
+	emberwatch_equipment_count += 1
+	var desk := _box(Vector3(-107.5,y+0.86,-142.1),Vector3(3.2,0.16,1.05),"#655645",true)
+	desk.name = "EmberwatchMaintenanceDesk"
+	for x in [-108.9,-106.1]:
+		_box(Vector3(x,y+0.39,-142.1),Vector3(0.14,0.78,0.85),"#676d70",true)
+	# Chunky period computer with a dark screen, facing into the room.
+	_box(Vector3(-108.2,y+1.24,-142.16),Vector3(0.72,0.61,0.67),"#85877b")
+	_box(Vector3(-108.2,y+1.27,-141.81),Vector3(0.55,0.37,0.045),"#292e31")
+	_box(Vector3(-108.2,y+0.98,-141.62),Vector3(0.67,0.07,0.30),"#676d70")
+	_box(Vector3(-106.7,y+1.09,-142.16),Vector3(0.52,0.30,0.48),"#875c45")
+	emberwatch_equipment_count += 1
+	var shelf := _box(Vector3(-103.0,y+0.96,-134),Vector3(2.0,1.92,0.8),"#454b4d",true)
+	shelf.name = "EmberwatchPartsCabinet"
+	for h in [0.44,0.90,1.36]:
+		_box(Vector3(-103.0,y+h,-134.42),Vector3(1.80,0.30,0.045),"#676d70")
+		_box(Vector3(-103.0,y+h,-134.46),Vector3(0.38,0.06,0.06),"#292e31")
+	emberwatch_equipment_count += 1
+	# Decorative overhead cable tray and feeder lines stay above head height.
+	for z in [-141.0,-138.0,-135.5]:
+		_yard_bar(Vector3(-99.65,y+2.67,z),Vector3(-105.0,y+2.67,z),0.065,"#343b3c")
+		emberwatch_cable_count += 1
+	for x in [-104.85,-105.15]:
+		_yard_bar(Vector3(x,y+2.67,-141.0),Vector3(x,y+2.67,-134.0),0.075,"#454b4d")
+		emberwatch_cable_count += 1
+	for z in [-141.0,-138.0,-135.5]:
+		_yard_bar(Vector3(-99.65,y+2.30,z),Vector3(-99.65,y+2.67,z),0.07,"#454b4d")
+		emberwatch_cable_count += 1
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color("#d2ccb9")
+	glow.emission_enabled = true
+	glow.emission = Color("#d2ccb9")
+	glow.emission_energy_multiplier = 0.45
+	for z in [-140.4,-135.6]:
+		_box(Vector3(-105,y+2.83,z),Vector3(1.45,0.13,0.32),"#454b4d")
+		var diffuser := _box(Vector3(-105,y+2.75,z),Vector3(1.25,0.04,0.23),"#c9c1a7")
+		diffuser.material_override = glow
+		var light := OmniLight3D.new()
+		light.name = "EmberwatchInteriorLight%d" % emberwatch_interior_lights.size()
+		light.position = Vector3(-105,y+2.65,z)
+		light.light_color = Color("#d6c6a5")
+		light.light_energy = 0.34
+		light.omni_range = 6.0
+		light.shadow_enabled = false
+		add_child(light)
+		emberwatch_interior_lights.append(light)
 
 func _emberwatch_detail_allowed(site: Vector2) -> bool:
 	if not EMBERWATCH_SITE.grow(-3.0).has_point(site) or absf(site.x-emberwatch_road_x(site.y))<5.5:

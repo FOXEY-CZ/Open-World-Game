@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.94 (development branch)
+## Prototype 0.0.95 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -217,3 +217,6 @@ New 4,800 m² highland area, continuous climbing gravel road, walk-in relay stat
 
 ### Emberwatch Atmosphere (0.0.94)
 40 m terrain-following trail with gravel access crossing, 8 x 6 m lookout with railings and bench, three quality-scaled foliage/scree batches targeting 150 instances, outdoor synthesized wind. Corrected grass surface fallback in northern regions. No new land or story clue. Verification pending.
+
+### Emberwatch Relay Interior (0.0.95)
+Five perimeter equipment assemblies, two radio racks, inactive control console, period computer maintenance desk, parts cabinet, eight overhead cable runs and two bounded interior lights. Central aisle and saved interior position retained. No new clue or live radio simulation. Verification pending.

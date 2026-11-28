@@ -874,3 +874,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.94 — Emberwatch Atmosphere (2026-11-28)
 
 - Added 40 m terrain-following soil trail crossing existing gravel access, leveled 8 x 6 m named lookout with five railing sections, bench and sign, 96 grass tufts/36 shrubs/18 scree rocks targeted in three bounded quality-scaled batches, and original reused spatial wind limited to outdoor pedestrians. Excluded large nature sites from path/lookout and corrected northern-region grass fallback. Eight added assertions (644 expected total), mandatory captures 198–200. 0.0.92 Android passed, Windows testing at initial observation; 0.0.93 builds in progress. No new land, journal clue or saved discovery flag. Exact-head tests, counts, renders and device FPS pending. Versions synchronized.
+
+## 0.0.95 — Emberwatch Relay Interior (2026-11-28)
+
+- Furnished the existing relay with five collidable perimeter equipment assemblies (two radio racks, inactive control console, maintenance desk and parts cabinet), period computer, eight decorative overhead cable runs and two shadow-free bounded interior lights. Five additional assertions (649 expected total), mandatory captures 201–203. 0.0.92 Windows reached actual frame capture at observation; 0.0.93 Android passed; 0.0.94 builds initially pending. No new land, clue, save-schema change or live communication machinery. Procedural models; exact-head tests, renders and device FPS pending. Versions synchronized.
