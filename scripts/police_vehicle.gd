@@ -7,6 +7,10 @@ var red_beacon: StandardMaterial3D
 var blue_beacon: StandardMaterial3D
 var siren: AudioStreamPlayer3D
 var target_near_road := false
+var has_contact := false
+var last_seen := Vector3.ZERO
+var response_state := "idle"
+var search_elapsed := 0.0
 
 func _ready() -> void:
 	body_color = Color("#283c55")
@@ -63,6 +67,9 @@ func deactivate() -> void:
 	speed = 0.0
 	velocity = Vector3.ZERO
 	target_near_road = false
+	has_contact = false
+	response_state = "idle"
+	search_elapsed = 0.0
 	hide()
 	red_beacon.emission_energy_multiplier = 0.0
 	blue_beacon.emission_energy_multiplier = 0.0
@@ -81,6 +88,10 @@ func deploy(target: Vector3) -> bool:
 		traffic_active = true
 		show()
 		beacon_phase = 0.0
+		last_seen = target
+		response_state = "search"
+		has_contact = false
+		search_elapsed = 0.0
 		siren.play()
 		return true
 	collision_mask = 0
@@ -96,6 +107,25 @@ func follow_target(target: Vector3, level: int) -> void:
 	var separation := global_position.distance_to(projected)
 	# Pursue the projected target along the road, stopping short of its position.
 	cruise_speed = 0.0 if gap<6.0 or separation<5.0 else 12.0+float(clampi(level,1,3))*1.5
+
+func observe_target(target: Vector3, visible_target: bool, level: int, delta: float) -> void:
+	if not pursuit_active:
+		return
+	has_contact = visible_target
+	if has_contact:
+		last_seen = target
+		response_state = "pursuit"
+		search_elapsed = 0.0
+		follow_target(target,level)
+	else:
+		response_state = "search"
+		search_elapsed += maxf(delta,0.0)
+		follow_target(last_seen,level)
+		if search_elapsed>5.0 and is_zero_approx(cruise_speed):
+			# Continue a slow road sweep once the last known point is reached.
+			cruise_speed = 5.0
+		else:
+			cruise_speed = minf(cruise_speed,8.0)
 
 func update_beacons(delta: float) -> void:
 	if not pursuit_active:

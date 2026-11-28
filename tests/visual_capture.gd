@@ -1253,6 +1253,20 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("199-police-surrender.png")):
 		quit(1)
 		return
+	session.resume_game()
+	paused = true
+	session.world.police.observe_target(session.world.player.global_position,true,1,0.0)
+	session.world.advance_arrest(2.0)
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("200-police-arrest-countdown.png")):
+		quit(1)
+		return
+	session.world.police.observe_target(Vector3(65,0.05,130),false,1,0.2)
+	session.world.arrest_progress = 0.0
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("201-police-search-hud.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
