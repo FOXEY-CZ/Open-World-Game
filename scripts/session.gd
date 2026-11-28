@@ -462,7 +462,20 @@ func show_race_start() -> void:
 	_button("Start time trial",func():
 		if world.start_race():
 			resume_game())
+	_button("Start duel",func():
+		if world.start_race(true):
+			resume_game()
+		else:
+			detail.text = language.label("Duel unavailable"),world.economy.cash>world.economy.MAX_CASH-world.DUEL_REWARD)
 	_button("Cancel",resume_game)
+
+func show_duel_results() -> void:
+	if menu_state!="playing":
+		return
+	var rival_time := "%.2f s" % world.duel_result_rival_time if world.duel_result_rival_time>0.0 else language.label("Not finished")
+	var description := language.label(world.race_result)+"\n"+language.label("Your time")+": %.2f s" % world.duel_result_time+"\n"+language.label("Rival time")+": "+rival_time+"\n"+language.label("Reward")+": $"+str(world.duel_result_reward)
+	_set_menu("duel_results","Pineway Duel",description)
+	_button("Resume",resume_game)
 
 func show_workshop(note: String = "") -> void:
 	if not menu_state in ["playing","workshop","workshop_tuning","workshop_body"] or not world.can_use_workshop():
@@ -634,7 +647,7 @@ func _go_back() -> void:
 		show_settings(settings_return)
 	elif menu_state=="settings":
 		_leave_settings()
-	elif menu_state in ["market","service_shop","workshop","fuel_station","dealership","confirm_theft","confirm_surrender","race_start"]:
+	elif menu_state in ["market","service_shop","workshop","fuel_station","dealership","confirm_theft","confirm_surrender","race_start","duel_results"]:
 		resume_game()
 	elif menu_state in ["workshop_tuning","workshop_body"]:
 		show_workshop()

@@ -2875,6 +2875,33 @@ func _run() -> void:
 	_check(race_snapshot.economy.races_completed==1 and is_equal_approx(float(race_snapshot.economy.race_best_time),race_record) and slot.validate(race_snapshot,session_world), "Race record persists in save")
 	race_snapshot.economy.race_best_time = 25.0
 	_check(not slot.validate(race_snapshot,session_world), "Invalid race time rejected")
+	# Duel has independent countdown and reward, without contaminating solo record.
+	painting_car.global_position = session_world.country.RACE_START
+	painting_car.speed = 0.0
+	painting_car.fuel = 100.0
+	painting_car.set_occupied(true)
+	touch_player.set_driving(true)
+	_check(session_world.open_race() and session_world.start_race(true), "Duel starts with an AI rival")
+	session.resume_game()
+	_check(session_world.race_countdown==3.0 and painting_car.race_start_locked and session_world.race_rival.visible, "Duel countdown locks player and deploys rival")
+	session_world.advance_race(1.0)
+	_check(session_world.race_elapsed==0.0 and session_world.race_rival.global_position.z==58.0 and painting_car.race_start_locked, "Countdown does not consume race time")
+	session_world.advance_race(2.0)
+	_check(not painting_car.race_start_locked and session_world.race_countdown==0.0, "Countdown releases player")
+	var prior_duel_cash: int = session_world.economy.cash
+	var rival_start_z: float = session_world.race_rival.global_position.z
+	session_world.advance_race(0.1)
+	_check(session_world.race_rival.global_position.z>rival_start_z, "Rival advances physically along its lane")
+	for z in range(59,154):
+		painting_car.global_position = Vector3(2,0.02,z)
+		session_world.advance_race(0.1)
+	_check(not session_world.race_active and session.menu_state=="duel_results" and session_world.duel_result_won and session_world.economy.cash==prior_duel_cash+50, "Winning duel grants reward and results menu")
+	_check(session_world.economy.races_completed==1 and is_equal_approx(session_world.economy.race_best_time,race_record), "Duel does not overwrite solo record")
+	_check(not session_world.race_rival.visible and session_world.race_rival.collision_layer==0, "Rival retires and disables collision")
+	session._go_back()
+	_check(session.menu_state=="playing", "Duel results can resume world")
+	painting_car.set_occupied(false)
+	touch_player.set_driving(false)
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

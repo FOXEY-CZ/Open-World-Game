@@ -135,6 +135,7 @@ func consume_fuel(distance: float) -> void:
 var body_color := Color("#315b68")
 var traffic_visual := false
 var occupied := false
+var race_start_locked := false
 var drive_axis := Vector2.ZERO
 var brake := false
 var handbrake := false
@@ -653,6 +654,10 @@ func toggle_view() -> void:
 		camera.make_current()
 
 func _physics_process(delta: float) -> void:
+	if race_start_locked:
+		speed = 0.0
+		velocity = Vector3.ZERO
+		return
 	var axis := drive_axis if occupied else Vector2.ZERO
 	var stopping := brake if occupied else true
 	var parking := handbrake and occupied

@@ -980,3 +980,7 @@ Read this file and relevant source files before each development change. Update 
 ### 0.2.6 follow-up — race continuity
 
 - 0.2.4 exact-head Windows and Android passed and merged. Existing PR #190 retained rather than creating duplicate implementation. Added movement continuity check based on configured maximum speed and physics delta, fuel-exhaustion cancellation and sequential sample tests instead of teleporting through checkpoints. 3 additional assertions (870 expected), 216 captures unchanged. Offline-only integrity guard, not anti-cheat or actual driving benchmark. Updated exact-head CI required.
+
+## 0.2.7 — Pineway Duel (2026-11-28)
+
+- Optional duel alongside unchanged solo time trial. One AI rival on opposite rural lane, start occupancy query, swept obstacle collision, weather-adjusted speed, 3-second countdown with player input locked, relative position HUD, results menu and $50 win reward. Solo record unaffected; rival retires and collision disabled on completion/cancellation/load. Nine additional checks (879 expected), required capture 217. No multi-car AI, overtaking, closed traffic, persistent duel leaderboard or real-device race balance yet. Previous Windows builds pending at start; merge only after exact-head validation.

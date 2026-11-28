@@ -1408,6 +1408,15 @@ func _capture() -> void:
 		quit(1)
 		return
 	session.world.country.show_race_checkpoint(-1)
+	session.world.car.global_position = session.world.country.RACE_START
+	session.world.car.rotation.y = PI
+	session.world.race_rival.deploy()
+	quality_camera.global_position = Vector3(7,3.8,53)
+	quality_camera.look_at(Vector3(0,0.8,58))
+	if not await _save_frame(folder.path_join("217-pineway-duel-grid.png")):
+		quit(1)
+		return
+	session.world.race_rival.retire()
 	paused = false
 	quit(0)
 
