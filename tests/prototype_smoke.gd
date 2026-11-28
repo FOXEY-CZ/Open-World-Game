@@ -1803,7 +1803,7 @@ func _run() -> void:
 	_check(is_equal_approx(country.waterworks_height(-112,260),country.north_valley_height(-112,260)) and country.contains_position(Vector3(-112,2,240)), "Waterworks district joins valley seam")
 	var waterworks_ray := PhysicsRayQueryParameters3D.create(Vector3(-127,24,222),Vector3(-127,-1,222),4)
 	var waterworks_hit: Dictionary = country_space.intersect_ray(waterworks_ray)
-	_check(not waterworks_hit.is_empty() and absf(waterworks_hit.position.y-country.WATERWORKS_LEVEL)<0.03 and country.waterworks_wall_count==4 and country.waterworks_rock_count==32, "Waterworks physical terrain and closed building shell")
+	_check(not waterworks_hit.is_empty() and absf(waterworks_hit.position.y-country.WATERWORKS_LEVEL)<0.03 and country.waterworks_wall_count==6 and country.waterworks_rock_count==32, "Waterworks physical terrain and building shell")
 	var waterworks_seam_height: float = country.waterworks_height(-112,260)
 	var waterworks_seam_ray := PhysicsRayQueryParameters3D.create(Vector3(-112,waterworks_seam_height+1.2,261),Vector3(-112,waterworks_seam_height+1.2,259),1)
 	_check(country_space.intersect_ray(waterworks_seam_ray).is_empty() and country.driving_surface_at(Vector2(country.waterworks_road_x(240),240))=="gravel", "Waterworks access is open and gravel")
@@ -1814,6 +1814,23 @@ func _run() -> void:
 	var waterworks_saved: bool = slot.save_world(session_world)
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(waterworks_saved and slot.load_world(session_world) and touch_player.global_position.x< -90.0 and absf(touch_player.global_position.z-240.0)<1.0, "Waterworks district position restores")
+	var waterworks_entry_ray := PhysicsRayQueryParameters3D.create(Vector3(-119,3.6,222),Vector3(-124,3.6,222),1)
+	_check(country_space.intersect_ray(waterworks_entry_ray).is_empty() and country.waterworks_pump_count==2, "Waterworks doorway and central aisle are open")
+	var receiver_near := Vector3(-129.6,2.45,222)
+	country.valley_camp_found = false
+	_check(not country.inspect_waterworks(receiver_near,true), "Receiver requires camp log")
+	country.valley_camp_found = true
+	_check(not country.inspect_waterworks(receiver_near,false) and country.inspect_waterworks(receiver_near,true) and not country.inspect_waterworks(receiver_near,true), "Waterworks receiver collectible once on foot")
+	_check(country.journal_entries().has(country.WATERWORKS_TEXT), "Waterworks receiver adds fifteenth clue")
+	touch_player.global_position = receiver_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var receiver_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	_check(receiver_saved and slot.load_world(session_world) and country.waterworks_record_found and country.waterworks_record_remaining==0.0, "Receiver clue and indoor position persist")
+	var receiver_invalid: Dictionary = slot.capture(session_world)
+	receiver_invalid.exploration.valley_camp_found = false
+	_check(not slot.validate(receiver_invalid,session_world), "Save rejects receiver clue without camp log")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

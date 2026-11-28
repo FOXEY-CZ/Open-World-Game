@@ -6,6 +6,12 @@ const AREA := 68000.0
 const WATERWORKS_SITE := Rect2(-136,214,18,16)
 const WATERWORKS_LEVEL := 2.4
 const WATERWORKS_SPUR := Rect2(-120,220,12,4)
+const WATERWORKS_RECEIVER := Vector3(-131,3.55,222)
+const WATERWORKS_TEXT := "Waterworks receiver: The last transmission originated at a submerged station. A pipeline survey points to the reservoir."
+var waterworks_record_found := false
+var waterworks_record_remaining := 0.0
+var waterworks_receiver_material: StandardMaterial3D
+var waterworks_pump_count := 0
 var waterworks_wall_count := 0
 var waterworks_rock_count := 0
 const NORTH_VALLEY_SITE := Rect2(-140,260,60,60)
@@ -592,6 +598,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	observatory_record_remaining = maxf(0.0,observatory_record_remaining-delta)
 	west_relay_remaining = maxf(0.0,west_relay_remaining-delta)
 	valley_camp_remaining = maxf(0.0,valley_camp_remaining-delta)
+	waterworks_record_remaining = maxf(0.0,waterworks_record_remaining-delta)
 	if not highland_seen and on_foot and point.z>=326.0 and point.z<=398.0 and absf(point.x)<78.0:
 		highland_seen = true
 		discovery_name = "Northstar Highlands"
@@ -639,7 +646,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, valley_camp_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, valley_camp_read: bool = false, waterworks_record_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -669,6 +676,9 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	highland_seen = highland_discovered
 	observatory_seen = observatory_discovered
 	observatory_record_found = observatory_record_read
+	waterworks_record_found = waterworks_record_read
+	waterworks_record_remaining = 0.0
+	_update_waterworks_receiver()
 	valley_camp_found = valley_camp_read
 	valley_camp_remaining = 0.0
 	_update_valley_camp_note()
@@ -3514,14 +3524,15 @@ func _build_waterworks_district() -> void:
 	for x in range(-136,-80,8):
 		_box(Vector3(x,waterworks_height(x,200.5)+0.2,200.5),Vector3(8,8,0.25),"#70746a",true)
 	_box(Vector3(-82,waterworks_height(-82,200.5)+0.2,200.5),Vector3(4,8,0.25),"#70746a",true)
-	# Former utility station: exterior shell only, with closed service doors.
+	# Utility station with open service entrance and physical interior.
 	var y := WATERWORKS_LEVEL
 	_box(Vector3(-127,y+0.025,222),Vector3(12,0.05,10),"#a5a29a")
-	for spec in [[Vector3(-133,y+2.0,222),Vector3(0.25,4,10)],[Vector3(-121,y+2.0,222),Vector3(0.25,4,10)],[Vector3(-127,y+2.0,217),Vector3(12,4,0.25)],[Vector3(-127,y+2.0,227),Vector3(12,4,0.25)]]:
+	for spec in [[Vector3(-133,y+2.0,222),Vector3(0.25,4,10)],[Vector3(-121,y+2.0,218.8),Vector3(0.25,4,3.6)],[Vector3(-121,y+2.0,225.2),Vector3(0.25,4,3.6)],[Vector3(-121,y+3.45,222),Vector3(0.25,1.1,2.8)],[Vector3(-127,y+2.0,217),Vector3(12,4,0.25)],[Vector3(-127,y+2.0,227),Vector3(12,4,0.25)]]:
 		_box(spec[0],spec[1],"#a5a29a",true)
 		waterworks_wall_count += 1
 	_box(Vector3(-127,y+4.15,222),Vector3(12.6,0.30,10.6),"#454b4d",true)
-	_box(Vector3(-120.83,y+1.35,222),Vector3(0.10,2.7,2.4),"#676d70")
+	for z in [220.45,223.55]:
+		_box(Vector3(-120.83,y+1.4,z),Vector3(0.10,2.8,0.12),"#676d70")
 	for z in [219.0,225.0]:
 		_box(Vector3(-120.83,y+2.55,z),Vector3(0.10,1.1,1.7),"#43555f")
 		_box(Vector3(-120.75,y+2.55,z),Vector3(0.08,1.1,0.08),"#676d70")
@@ -3558,6 +3569,67 @@ func _build_waterworks_district() -> void:
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(batch)
 	waterworks_rock_count = group.instance_count
+	_build_waterworks_interior()
+
+
+func _build_waterworks_interior() -> void:
+	var y := WATERWORKS_LEVEL
+	# Two static pump assemblies with clear central aisle.
+	for z in [218.6,225.4]:
+		_box(Vector3(-127.5,y+0.16,z),Vector3(3.2,0.32,1.9),"#676d70",true)
+		_box(Vector3(-127.5,y+0.75,z),Vector3(1.7,0.86,1.2),"#497f74",true)
+		_yard_bar(Vector3(-129.4,y+0.85,z),Vector3(-126.6,y+0.85,z),0.50,"#454b4d")
+		_yard_bar(Vector3(-126.6,y+0.85,z),Vector3(-126.6,y+2.8,z),0.32,"#875c45")
+		_yard_bar(Vector3(-126.6,y+2.8,z),Vector3(-130.5,y+2.8,z),0.32,"#875c45")
+		for i in range(5):
+			_box(Vector3(-128.0+float(i)*0.25,y+1.21,z),Vector3(0.09,0.16,1.25),"#676d70")
+		waterworks_pump_count += 1
+	# Receiver cabinet and illuminated status panel.
+	_box(Vector3(-131,y+0.55,222),Vector3(1.15,1.10,1.6),"#676d70",true)
+	_box(WATERWORKS_RECEIVER,Vector3(0.64,0.15,0.86),"#454b4d")
+	waterworks_receiver_material = StandardMaterial3D.new()
+	waterworks_receiver_material.emission_enabled = true
+	var panel := BoxMesh.new()
+	panel.size = Vector3(0.035,0.22,0.66)
+	panel.material = waterworks_receiver_material
+	var screen := MeshInstance3D.new()
+	screen.mesh = panel
+	screen.position = WATERWORKS_RECEIVER+Vector3(0.35,0.10,0)
+	add_child(screen)
+	for z in [221.5,222.0,222.5]:
+		_box(Vector3(-130.4,y+0.93,z),Vector3(0.06,0.09,0.09),"#292e31")
+	# Electrical cabinets, wall-mounted sign and two restrained ceiling lights.
+	for z in [219.1,224.9]:
+		_box(Vector3(-132.25,y+1.0,z),Vector3(0.65,2.0,1.4),"#454b4d",true)
+		_box(Vector3(-131.91,y+1.2,z),Vector3(0.04,0.35,0.85),"#676d70")
+		_box(Vector3(-127,y+3.85,z),Vector3(1.5,0.10,0.30),"#d0c8b7")
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(-127,y+3.55,z)
+		lamp.light_color = Color("#d0dfd9")
+		lamp.light_energy = 0.65
+		lamp.omni_range = 5.5
+		lamp.shadow_enabled = false
+		add_child(lamp)
+	_sign_text("RECEIVER",Vector3(-132.85,y+2.45,222),PI/2.0,0.006)
+	_update_waterworks_receiver()
+
+func _update_waterworks_receiver() -> void:
+	if is_instance_valid(waterworks_receiver_material):
+		var color := Color("#82d3ad") if waterworks_record_found else Color("#b36d39")
+		waterworks_receiver_material.albedo_color = color
+		waterworks_receiver_material.emission = color
+		waterworks_receiver_material.emission_energy_multiplier = 0.65
+
+func can_inspect_waterworks(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and valley_camp_found and not waterworks_record_found and Rect2(-133,217,12,10).has_point(Vector2(point.x,point.z)) and absf(point.y-WATERWORKS_LEVEL)<0.6 and point.distance_to(WATERWORKS_RECEIVER)<1.9
+
+func inspect_waterworks(point: Vector3,on_foot: bool) -> bool:
+	if not can_inspect_waterworks(point,on_foot):
+		return false
+	waterworks_record_found = true
+	waterworks_record_remaining = 15.0
+	_update_waterworks_receiver()
+	return true
 
 func _update_west_relay_indicator() -> void:
 	if is_instance_valid(west_relay_indicator):
@@ -3880,6 +3952,8 @@ func journal_entries() -> Array[String]:
 		entries.append(WEST_RELAY_TEXT)
 	if valley_camp_found:
 		entries.append(VALLEY_CAMP_TEXT)
+	if waterworks_record_found:
+		entries.append(WATERWORKS_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:

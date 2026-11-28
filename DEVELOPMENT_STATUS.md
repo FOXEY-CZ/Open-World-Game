@@ -805,3 +805,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.76 — Old Waterworks (2026-11-28)
 
 - Verified 0.0.74 Windows 46151201601 and Android 46151201577; merged PR #142 at 50a49b42368ce59e647f300ca98e45d8c018b013. Includes corrected 0.0.75 source; no claim of its passing CI yet. Added 60 x 60 m district north of valley (3,600 m²; total authored surface 84,000 m², country 68,000 m²), continuous physical terrain, maintenance track, leveled waterworks pad, 12 x 10 m closed building shell, static exterior pipes, 32 batched decorative rocks, updated save bounds, elevated raycasts and backdrop. Four new assertions (517 expected), mandatory captures 149–150. No enterable interior, new clue, NPC road or multiplayer. Versions synchronized; exact-head engine, traversal, visual and device validation pending.
+
+## 0.0.77 — Waterworks Interior (2026-11-28)
+
+- 0.0.76 Android run 46152240305 passed; Windows run 46152240277 reached screenshot capture at observation. Opened service doorway, built two static pump assemblies, fixed pipes, electrical cabinets, receiver cabinet with status light, two non-shadowing ceiling lights, preserved clear aisle. Fifteenth localized story clue leads toward future reservoir; gated by camp log, once-only interaction on PC/touch and backward-compatible save flag. Six additional assertions (523 expected), mandatory captures 151–152. No new land, functioning pumps, reservoir or multiplayer. Versions synchronized; exact-head tests and device FPS pending.
