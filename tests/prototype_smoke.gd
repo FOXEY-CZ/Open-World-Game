@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==17 and country.tree_count==24, "Seventeen country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==18 and country.tree_count==24, "Eighteen country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1486,7 +1486,7 @@ func _run() -> void:
 	_check(not slot.validate(archive_invalid,session_world), "Malformed archive clue flag rejected")
 	_check(country.archive_panel_open and slot.capture(session_world).exploration.archive_panel_open, "Secret panel state persists")
 	var journal_entries: Array[String] = country.journal_entries()
-	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=13, "Journal includes found clues without duplicates")
+	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=14, "Journal includes found clues without duplicates")
 	country.restore_exploration(false,false)
 	_check(country.journal_entries().is_empty() and not country.archive_panel_open, "Fresh exploration hides all undiscovered clues")
 	_check(country.open_archive_panel(Vector3(-4.8,-2.95,191),true), "Concealed panel can open from archive side")
@@ -1750,6 +1750,25 @@ func _run() -> void:
 	var west_invalid: Dictionary = slot.capture(session_world)
 	west_invalid.player.position = [-120.0,11.5,300.0]
 	_check(not slot.validate(west_invalid,session_world), "Save rejects coordinates outside L-shaped map")
+	_check(country.west_forest_count==36 and is_instance_valid(country.get_node_or_null("WestRidgeCrowns")), "Western ridge forest uses batched conifers")
+	var lookout_rail_ray := PhysicsRayQueryParameters3D.create(Vector3(-112,12.7,334),Vector3(-112,12.7,331),1)
+	var lookout_entry_ray := PhysicsRayQueryParameters3D.create(Vector3(-112,12.7,341),Vector3(-112,12.7,337),1)
+	_check(country.west_lookout_rail_count==3 and not country_space.intersect_ray(lookout_rail_ray).is_empty() and country_space.intersect_ray(lookout_entry_ray).is_empty(), "Westwind lookout has open entrance and protective rails")
+	_check(absf(country.west_ridge_height(-112,336)-country.WEST_LOOKOUT_LEVEL)<0.01 and country.driving_surface_at(Vector2(-112,350))=="gravel", "Westwind lookout and footpath follow graded terrain")
+	country.update_discovery(0.0,Vector3(-112,12.05,336),true)
+	_check(country.west_lookout_seen and country.west_wind.stream is AudioStreamWAV and country.west_wind.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD, "Lookout discovery and looping mountain ambience available")
+	var archive_near := Vector3(-125.2,11.55,372.4)
+	country.west_relay_found = false
+	_check(not country.read_west_archive(archive_near,true), "Western archive requires relay inspection")
+	country.west_relay_found = true
+	_check(not country.read_west_archive(archive_near,false) and country.read_west_archive(archive_near,true) and country.journal_entries().has(country.WEST_ARCHIVE_TEXT), "Western archive adds fourteenth clue")
+	touch_player.global_position = archive_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var west_archive_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	touch_player.global_position = Vector3(14,0.1,290)
+	_check(west_archive_saved and slot.load_world(session_world) and country.west_archive_found and country.west_lookout_seen and country.west_archive_remaining==0.0, "Archive and lookout restore silently")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

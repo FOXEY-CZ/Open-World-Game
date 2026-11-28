@@ -4,7 +4,7 @@ const SOUTH_END := 400.0
 const WIDTH := 160.0
 const AREA := 60800.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -160,6 +160,17 @@ var west_relay_remaining := 0.0
 var west_relay_indicator: StandardMaterial3D
 var west_tower_support_count := 0
 var west_ridge_rock_count := 0
+const WEST_LOOKOUT := Rect2(-118,332,12,8)
+const WEST_LOOKOUT_LEVEL := 12.0
+const WEST_FOOTPATH := Rect2(-114,340,4,36)
+const WEST_ARCHIVE := Vector3(-125.2,12.48,371.1)
+const WEST_ARCHIVE_TEXT := "Relay maintenance archive: Follow the old service road into Northern Valley. The forwarding station is listed as inactive, despite the continuing transmissions."
+var west_archive_found := false
+var west_archive_remaining := 0.0
+var west_lookout_seen := false
+var west_forest_count := 0
+var west_lookout_rail_count := 0
+var west_wind: AudioStreamPlayer3D
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -261,6 +272,7 @@ func build(game_world) -> void:
 	_build_observatory_interior()
 	_build_highland_trees()
 	_build_western_ridge()
+	_build_western_details()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -552,6 +564,12 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	advance_signal_event(delta)
 	observatory_record_remaining = maxf(0.0,observatory_record_remaining-delta)
 	west_relay_remaining = maxf(0.0,west_relay_remaining-delta)
+	west_archive_remaining = maxf(0.0,west_archive_remaining-delta)
+	_update_west_wind(point,on_foot)
+	if not west_lookout_seen and on_foot and WEST_LOOKOUT.has_point(Vector2(point.x,point.z)) and absf(point.y-WEST_LOOKOUT_LEVEL)<0.6:
+		west_lookout_seen = true
+		discovery_name = "Westwind Lookout"
+		discovery_remaining = 5.0
 	if not highland_seen and on_foot and point.z>=326.0 and point.z<=398.0 and absf(point.x)<78.0:
 		highland_seen = true
 		discovery_name = "Northstar Highlands"
@@ -599,7 +617,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -630,6 +648,9 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	observatory_seen = observatory_discovered
 	observatory_record_found = observatory_record_read
 	west_relay_found = west_relay_read
+	west_archive_found = west_archive_read
+	west_archive_remaining = 0.0
+	west_lookout_seen = west_lookout_discovered
 	west_relay_remaining = 0.0
 	_update_west_relay_indicator()
 	observatory_record_remaining = 0.0
@@ -1326,7 +1347,7 @@ func _build_ridge_understory() -> void:
 func _update_ridge_audio(delta: float, point: Vector3, on_foot: bool) -> void:
 	if not is_instance_valid(ridge_bird_audio):
 		return
-	if not on_foot or point.z<202.0 or point.y<0.0:
+	if not on_foot or point.z<202.0 or point.z>=260.0 or point.y<0.0:
 		ridge_bird_audio.stop()
 		ridge_bird_timer = 4.0
 		return
@@ -2995,6 +3016,11 @@ func west_ridge_height(x: float,z: float) -> float:
 	var base := grade+relief
 	var pad_distance := Vector2(maxf(absf(x+128.0)-6.0,0.0),maxf(absf(z-376.0)-6.0,0.0)).length()
 	base = lerpf(WEST_RELAY_LEVEL,base,smoothstep(0.0,5.0,pad_distance))
+	var foot_grade := lerpf(WEST_LOOKOUT_LEVEL,grade,smoothstep(340.0,374.0,z))
+	if z>=340.0 and z<=376.0:
+		base = lerpf(foot_grade,base,smoothstep(2.0,7.0,absf(x+112.0)))
+	var lookout_distance := Vector2(maxf(absf(x+112.0)-6.0,0.0),maxf(absf(z-336.0)-4.0,0.0)).length()
+	base = lerpf(WEST_LOOKOUT_LEVEL,base,smoothstep(0.0,5.0,lookout_distance))
 	return lerpf(highland_height(-80.0,z),base,smoothstep(0.0,12.0,distance))
 
 func _build_western_ridge() -> void:
@@ -3014,6 +3040,10 @@ func _build_western_ridge() -> void:
 			for vertex in [a,b,c,b,d,c]:
 				var ground := Color("#65705b").lerp(Color("#89847a"),0.5+0.5*sin(vertex.x*0.22+vertex.z*0.17))
 				var tint := Color("#9b907d").lerp(ground,smoothstep(2.0,4.5,absf(vertex.z-west_ridge_trail_z(vertex.x))))
+				if WEST_FOOTPATH.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#a49a85")
+				if WEST_LOOKOUT.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#89867d")
 				if WEST_RELAY_SITE.has_point(Vector2(vertex.x,vertex.z)):
 					tint = Color("#89867d")
 				surface.set_color(tint)
@@ -3058,6 +3088,9 @@ func _build_western_ridge() -> void:
 		var z := random.randf_range(326.0,394.0)
 		if absf(z-west_ridge_trail_z(x))<8.0 or WEST_RELAY_SITE.grow(4.0).has_point(Vector2(x,z)):
 			z = 339.0+random.randf_range(-5.0,5.0)
+		if WEST_LOOKOUT.grow(3.0).has_point(Vector2(x,z)) or WEST_FOOTPATH.grow(3.0).has_point(Vector2(x,z)):
+			x = -92.0+random.randf_range(-3.0,3.0)
+			z = 330.0+random.randf_range(0.0,5.0)
 		var size := Vector3(random.randf_range(1.0,3.8),random.randf_range(0.8,2.6),random.randf_range(1.0,3.5))
 		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),Vector3(x,west_ridge_height(x,z)+size.y*0.22,z)))
 	var batch := MultiMeshInstance3D.new()
@@ -3120,6 +3153,135 @@ func inspect_west_relay(point: Vector3,on_foot: bool) -> bool:
 	west_relay_found = true
 	west_relay_remaining = 15.0
 	_update_west_relay_indicator()
+	return true
+
+func _build_western_details() -> void:
+	# Two deterministic forest batches with physical trunks; preserve trail and views.
+	var random := RandomNumberGenerator.new()
+	random.seed = 72072
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	trunks.instance_count = 36
+	crowns.instance_count = 36
+	for i in range(36):
+		var x := (-135.0 if i%2==0 else -99.0)+float((i/2)%3)*4.0+random.randf_range(-0.7,0.7)
+		var z := 327.0+float(floori(float(i)/6.0))*10.0+random.randf_range(-1.0,1.0)
+		if absf(z-west_ridge_trail_z(x))<6.0 or WEST_RELAY_SITE.grow(4.0).has_point(Vector2(x,z)):
+			z = 386.0+float(i%3)*3.0
+			x = -99.0-float(i%4)*2.5
+		var h := random.randf_range(5.5,9.0)
+		var width := h*0.07
+		var at := Vector3(x,west_ridge_height(x,z),z)
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(width,h*0.85,width)),at+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(h*0.55,h*0.8,h*0.55)),at+Vector3.UP*h*0.64))
+		var body := StaticBody3D.new()
+		body.position = at+Vector3.UP*h*0.425
+		var collider := CollisionShape3D.new()
+		var shape := CylinderShape3D.new()
+		shape.radius = width*0.5
+		shape.height = h*0.85
+		collider.shape = shape
+		body.add_child(collider)
+		add_child(body)
+	for spec in [["WestRidgeTrunks",trunks],["WestRidgeCrowns",crowns]]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = spec[0]
+		batch.multimesh = spec[1]
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	west_forest_count = 36
+	driving_surfaces.append({"rect":WEST_FOOTPATH,"kind":"gravel"})
+	# Open lookout with a flat terrain-backed surface, three solid railings.
+	var y := WEST_LOOKOUT_LEVEL
+	_box(Vector3(-112,y+0.025,336),Vector3(12,0.05,8),"#a5a29a")
+	for spec in [[Vector3(-112,y+0.55,332.15),Vector3(12,1.1,0.12)],[Vector3(-117.85,y+0.55,336),Vector3(0.12,1.1,8)],[Vector3(-106.15,y+0.55,336),Vector3(0.12,1.1,8)]]:
+		var center: Vector3 = spec[0]
+		var size: Vector3 = spec[1]
+		var along_x := size.x>size.z
+		var span := size.x if along_x else size.z
+		for i in range(9):
+			var offset := -span*0.5+float(i)*span/8.0
+			_box(center+(Vector3(offset,0,0) if along_x else Vector3(0,0,offset)),Vector3(0.08,1.1,0.08),"#676d70")
+		_box(center+Vector3.UP*0.50,Vector3(size.x,0.10,size.z),"#676d70",true)
+		var rail := StaticBody3D.new()
+		rail.position = center
+		var collider := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		collider.shape = shape
+		rail.add_child(collider)
+		add_child(rail)
+		west_lookout_rail_count += 1
+	_box(Vector3(-109,y+0.46,333.4),Vector3(2.5,0.14,0.55),"#655645")
+	for x in [-110.0,-108.0]:
+		_box(Vector3(x,y+0.20,333.4),Vector3(0.12,0.4,0.48),"#676d70")
+	_box(Vector3(-116,y+0.8,334),Vector3(0.12,1.6,0.12),"#676d70")
+	_box(Vector3(-116,y+1.5,334),Vector3(1.6,0.48,0.12),"#454b4d")
+	_sign_text("WESTWIND LOOKOUT",Vector3(-116,y+1.5,334.08),0.0,0.005)
+	# Service archive in the existing cabin, away from the original console.
+	y = WEST_RELAY_LEVEL
+	_box(Vector3(-125.2,y+0.46,371.1),Vector3(1.0,0.92,0.70),"#676d70",true)
+	_box(WEST_ARCHIVE,Vector3(0.42,0.035,0.50),"#e0d6b7")
+	for i in range(3):
+		_box(Vector3(-125.2,y+0.22+float(i)*0.25,371.47),Vector3(0.35,0.05,0.04),"#292e31")
+	# Low-cost ambient mountain wind, original filtered noise and seamless loop.
+	west_wind = AudioStreamPlayer3D.new()
+	west_wind.name = "WestRidgeWind"
+	west_wind.stream = _make_west_wind()
+	west_wind.unit_size = 8.0
+	west_wind.max_distance = 30.0
+	west_wind.volume_db = -26.0
+	add_child(west_wind)
+
+func _make_west_wind() -> AudioStreamWAV:
+	var random := RandomNumberGenerator.new()
+	random.seed = 72073
+	var count := 44100
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var filtered := 0.0
+	for i in range(count):
+		filtered = lerpf(filtered,random.randf_range(-1.0,1.0),0.035)
+		samples[i] = filtered*0.75
+	for i in range(1024):
+		var blend := float(i)/1023.0
+		samples[count-1024+i] = lerpf(samples[count-1024+i],samples[i],blend)
+	var bytes := PackedByteArray()
+	bytes.resize((count-1024)*2)
+	for i in range(count-1024):
+		bytes.encode_s16(i*2,roundi(clampf(samples[i+1024],-1.0,1.0)*16000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = count-1024
+	stream.data = bytes
+	return stream
+
+func _update_west_wind(point: Vector3,on_foot: bool) -> void:
+	if not is_instance_valid(west_wind):
+		return
+	if not on_foot or not WEST_RIDGE_SITE.has_point(Vector2(point.x,point.z)) or (WEST_RELAY_SITE.has_point(Vector2(point.x,point.z)) and point.z<374.0):
+		if west_wind.playing:
+			west_wind.stop()
+		return
+	west_wind.position = point+Vector3(3.0,3.0,-4.0)
+	if not west_wind.playing:
+		west_wind.play()
+
+func can_read_west_archive(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and west_relay_found and WEST_RELAY_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-WEST_RELAY_LEVEL)<0.6 and point.distance_to(WEST_ARCHIVE)<1.9
+
+func read_west_archive(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_west_archive(point,on_foot):
+		return false
+	west_archive_found = true
+	west_archive_remaining = 15.0
 	return true
 
 func _build_southwood_rocks() -> void:
@@ -3423,6 +3585,8 @@ func journal_entries() -> Array[String]:
 		entries.append(OBSERVATORY_RECORD_TEXT)
 	if west_relay_found:
 		entries.append(WEST_RELAY_TEXT)
+	if west_archive_found:
+		entries.append(WEST_ARCHIVE_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:
