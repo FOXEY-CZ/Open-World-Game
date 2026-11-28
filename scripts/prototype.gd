@@ -863,6 +863,37 @@ func purchase_vehicle(id: String) -> bool:
 	stolen_vehicles[id] = false
 	return true
 
+func resale_quote(id: String) -> int:
+	if not VEHICLE_PRICES.has(id) or not bool(owned_vehicles.get(id,false)):
+		return 0
+	var offered: VehicleScript = fleet[id]
+	return floori(float(VEHICLE_PRICES[id])*0.60*lerpf(0.5,1.0,clampf(offered.condition/100.0,0.0,1.0)))
+
+func can_sell_vehicle(id: String) -> bool:
+	if not can_trade_at_dealership() or economy.delivery_active or economy.farm_step>0 or wanted_level>0:
+		return false
+	var quote := resale_quote(id)
+	if quote<=0 or economy.cash>economy.MAX_CASH-quote:
+		return false
+	var offered: VehicleScript = fleet[id]
+	var bay: Vector3 = FLEET_SPAWNS[id]
+	return not offered.occupied and absf(offered.speed)<0.2 and offered.global_position.distance_to(bay)<0.75
+
+func sell_vehicle(id: String) -> bool:
+	if session==null or session.menu_state!="confirm_vehicle_sale" or not can_sell_vehicle(id):
+		return false
+	var quote := resale_quote(id)
+	var offered: VehicleScript = fleet[id]
+	offered.set_headlights(false)
+	offered.set_indicator(0)
+	owned_vehicles[id] = false
+	stolen_vehicles[id] = false
+	economy.cash += quote
+	if active_vehicle_id==id:
+		active_vehicle_id = "starter"
+		car = fleet.starter
+	return true
+
 func change_vehicle_profile(id: String) -> bool:
 	if session==null or session.menu_state!="vehicle_profiles" or not can_refuel() or not owns_vehicle_profile(id):
 		return false
