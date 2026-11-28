@@ -281,6 +281,8 @@ jobs:
           test -s visual-capture/213-sport-wheel-detail.png
           test -s visual-capture/214-custom-body-kit.png
           test -s visual-capture/215-workshop-mechanic.png
+          test -s visual-capture/216-workshop-menu.png
+          test -s visual-capture/217-paint-shop-menu.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
