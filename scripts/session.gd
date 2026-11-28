@@ -321,6 +321,8 @@ func show_inventory(note: String = "") -> void:
 		_button("Abandon delivery",confirm_abandon_delivery)
 	if world.economy.farm_step>0:
 		_button("Abandon farm shift",confirm_abandon_farm)
+	if world.economy.cleanup_active:
+		_button("Abandon cleanup",confirm_abandon_cleanup)
 	_button("My vehicles",show_my_vehicles)
 	_button("Work overview",show_work_overview)
 	_button("Navigation",show_navigation)
@@ -333,7 +335,11 @@ func work_overview_text() -> String:
 	lines.insert(4,"%s: $%d" % [language.label("Farm earnings"),economy.farm_shifts*economy.FARM_REWARD])
 	if economy.recorded_delivery_count<economy.deliveries_completed:
 		lines.insert(5,"%s: %d / %d" % [language.label("Deliveries with recorded earnings"),economy.recorded_delivery_count,economy.deliveries_completed])
-	if economy.delivery_active:
+	lines.insert(5,"%s: %d | $%d" % [language.label("Completed cleanup shifts"),economy.cleanup_shifts,economy.cleanup_shifts*economy.CLEANUP_REWARD])
+	if economy.cleanup_active:
+		lines.append(world.cleanup_progress_text())
+		lines.append("%s: $%d" % [language.label("Expected reward"),economy.CLEANUP_REWARD])
+	elif economy.delivery_active:
 		lines.append("%s: %s" % [language.label("Delivery"),language.label(economy.delivery_label())])
 		lines.append("%s: $%d" % [language.label("Expected reward"),economy.delivery_reward()])
 		lines.append(language.label("Parcel in trunk" if economy.parcel_in_trunk else "Parcel carried"))
@@ -451,6 +457,21 @@ func clear_vehicle_tracking() -> void:
 		return
 	world.tracked_vehicle_id = ""
 	show_my_vehicles()
+
+func confirm_abandon_cleanup() -> void:
+	if menu_state!="inventory" or not world.economy.cleanup_active:
+		return
+	_set_menu("confirm_cleanup_cancel","Abandon cleanup?","You will lose this shift's progress and receive no payment.")
+	_button("Abandon cleanup",abandon_cleanup)
+	_button("Cancel",func(): show_inventory())
+
+func abandon_cleanup() -> bool:
+	if menu_state!="confirm_cleanup_cancel":
+		return false
+	var cancelled: bool = world.economy.cancel_cleanup()
+	world.country.refresh_cleanup_props(world.economy.cleanup_active,world.economy.cleanup_mask)
+	show_inventory()
+	return cancelled
 
 func confirm_abandon_farm() -> void:
 	if menu_state!="inventory" or world.economy.farm_step==0:
@@ -830,7 +851,7 @@ func _go_back() -> void:
 		show_market()
 	elif menu_state=="public_map":
 		show_navigation()
-	elif menu_state in ["confirm_delivery_cancel","confirm_farm_cancel","my_vehicles","navigation","work_overview"]:
+	elif menu_state in ["confirm_delivery_cancel","confirm_farm_cancel","confirm_cleanup_cancel","my_vehicles","navigation","work_overview"]:
 		show_inventory()
 	elif menu_state in ["save_export","save_import","confirm_import"]:
 		show_save_transfer(transfer_return)
