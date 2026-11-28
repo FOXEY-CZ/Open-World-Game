@@ -1515,6 +1515,30 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("246-resident-ambient-glance.png")):
 		quit(1)
 		return
+	var grade_clock = session.world.world_clock
+	grade_clock.set_atmosphere_quality(2)
+	session.world.weather.set_weather("Clear",true)
+	session.world.weather._apply()
+	quality_camera.global_position = Vector3(12.0,4.2,-19.0)
+	quality_camera.look_at(Vector3(-3.0,1.6,6.0))
+	grade_clock.set_hour(12.0)
+	if not await _save_frame(folder.path_join("247-color-grade-day.png")):
+		quit(1)
+		return
+	grade_clock.set_hour(grade_clock.sunset_hour()-0.5)
+	if not await _save_frame(folder.path_join("248-color-grade-golden-hour.png")):
+		quit(1)
+		return
+	grade_clock.set_hour(0.0)
+	if not await _save_frame(folder.path_join("249-color-grade-night.png")):
+		quit(1)
+		return
+	grade_clock.set_hour(12.0)
+	session.world.weather.set_weather("Fog",true)
+	session.world.weather._apply()
+	if not await _save_frame(folder.path_join("250-color-grade-fog.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

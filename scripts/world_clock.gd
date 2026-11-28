@@ -45,6 +45,23 @@ var atmosphere_quality := 2
 var golden_hour_strength := 0.0
 var atmospheric_haze := 0.0
 
+func _apply_color_grade() -> void:
+	# Bounded built-in scene color adjustments; no screen-space overlay or LUT asset.
+	# Preserve the HUD and keep dark scenes legible, with a neutral fog palette.
+	var day_weight := clampf(daylight,0.0,1.0)
+	var weather_weight := maxf(clampf(cloud_cover,0.0,1.0)*0.65,clampf(weather_fog,0.0,1.0))
+	var warmth := clampf(golden_hour_strength,0.0,1.0)
+	var strength: float = [0.55,0.80,1.0][atmosphere_quality]
+	var brightness := lerpf(1.055,0.985,day_weight)+weather_weight*0.025
+	var contrast := lerpf(1.025,1.075,day_weight)+warmth*0.015
+	contrast = lerpf(contrast,0.98,weather_weight)
+	var saturation := lerpf(0.82,0.95,day_weight)+warmth*0.045
+	saturation = lerpf(saturation,0.78,weather_weight)
+	environment.adjustment_enabled = true
+	environment.adjustment_brightness = lerpf(1.0,brightness,strength)
+	environment.adjustment_contrast = lerpf(1.0,contrast,strength)
+	environment.adjustment_saturation = lerpf(1.0,saturation,strength)
+
 func set_atmosphere_quality(quality: int) -> void:
 	atmosphere_quality = clampi(quality,0,2)
 	_apply()
@@ -255,6 +272,7 @@ func _apply() -> void:
 	environment.fog_light_color = haze_color.lerp(cloud_color,weather_fog*0.55)
 	# Directional sun scattering is a visual budget, not a change to weather state.
 	environment.fog_sun_scatter = [0.0,0.15,0.32][atmosphere_quality]*daylight*(1.0-cloud_cover)*(1.0-weather_fog)
+	_apply_color_grade()
 	street_light_level = maxf(1.0-smoothstep(-0.10,0.18,elevation),cloud_cover*weather_fog*0.6)
 	lamp_material.emission_energy_multiplier = 2.8*street_light_level
 	night_visibility = (1.0-smoothstep(-0.25,-0.08,elevation))*(1.0-cloud_cover)

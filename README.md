@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Alpha candidate 0.2.7 (development branch)
+## Alpha candidate 0.2.8 (development branch)
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
@@ -292,3 +292,6 @@ Shared original engine, tire and braking loops. Speed/load pitch variation, roug
 
 ### Nature Audio (0.2.7)
 Three spatial voices at four town-edge sites: wind responds to weather, daytime birds cycle three generated chirps, and warm dry nights activate insects. No overlap with existing rural sound regions; no playback in vehicles. Fixed explicit bool type in the audio smoke test that blocked 0.2.5–0.2.6 builds. Listening and exact-head verification pending.
+
+### Cinematic Color (0.2.8)
+Bounded built-in environment brightness, contrast and saturation grading driven by daylight, golden hour, cloud and fog. A gentler Low preset, no new overlay, LUT, cinematic bars or physics changes. Four matching-camera validation captures; actual rendered appearance depends on renderer and requires review.

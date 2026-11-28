@@ -2467,6 +2467,23 @@ func _run() -> void:
 	_check(is_zero_approx(lighting_clock.environment.fog_sun_scatter) and is_equal_approx(lighting_clock.environment.fog_density,lighting_noon_haze), "Lighting low disables sun scattering but preserves fog")
 	lighting_clock.set_atmosphere_quality(2)
 	_check(lighting_clock.environment.fog_sun_scatter>0.3 and is_equal_approx(lighting_clock.environment.fog_density,lighting_noon_haze), "Lighting high restores sun scattering")
+	var grade_env: Environment = lighting_clock.environment
+	_check(grade_env.adjustment_enabled and is_equal_approx(grade_env.adjustment_saturation,0.95) and grade_env.adjustment_contrast>1.05, "Clear midday grade adds mild contrast and restrained saturation")
+	var noon_grade_contrast: float = grade_env.adjustment_contrast
+	lighting_clock.set_atmosphere_quality(0)
+	_check(grade_env.adjustment_contrast>1.0 and grade_env.adjustment_contrast<noon_grade_contrast, "Low preset retains a gentler grade")
+	lighting_clock.set_atmosphere_quality(2)
+	lighting_clock.set_hour(0.0)
+	_check(grade_env.adjustment_brightness>1.04 and grade_env.adjustment_saturation<0.85, "Night grade preserves visibility with subdued colors")
+	lighting_clock.set_hour(12.0)
+	lighting_clock.cloud_cover = 1.0
+	lighting_clock.weather_fog = 1.0
+	lighting_clock._apply()
+	_check(is_equal_approx(grade_env.adjustment_saturation,0.78) and is_equal_approx(grade_env.adjustment_contrast,0.98), "Dense fog grade avoids excessive contrast")
+	lighting_clock.cloud_cover = 0.0
+	lighting_clock.weather_fog = 0.0
+	lighting_clock.set_hour(lighting_clock.sunset_hour()-0.5)
+	_check(grade_env.adjustment_saturation>0.90 and grade_env.adjustment_saturation<=1.0 and grade_env.adjustment_brightness>=0.98, "Golden hour grade remains bounded")
 	lighting_clock.cloud_cover = lighting_cloud
 	lighting_clock.weather_fog = lighting_fog
 	lighting_clock.set_hour(lighting_hour)
