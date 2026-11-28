@@ -310,8 +310,10 @@ jobs:
           test -s visual-capture/242-resident-face.png
           test -s visual-capture/243-character-running-pose.png
           test -s visual-capture/244-character-strafe-pose.png
+          test -s visual-capture/245-resident-greeting-wave.png
+          test -s visual-capture/246-resident-ambient-glance.png
           grep -Fx "RYU_CAPTURE_COMPLETE" /tmp/capture.log
-          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 244
+          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 246
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

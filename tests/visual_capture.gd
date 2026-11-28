@@ -1496,6 +1496,25 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("244-character-strafe-pose.png")):
 		quit(1)
 		return
+	face_npc.greeting_active = true
+	face_npc.pause_remaining = 2.45
+	face_npc.update_social_pose(0.0)
+	for pose_frame in range(60):
+		face_npc.avatar.update_pose(1.0/60.0,Vector3.ZERO,true)
+	quality_camera.global_position = face_npc.global_position+face_npc.global_transform.basis*Vector3(1.4,1.35,-2.7)
+	quality_camera.look_at(face_npc.global_position+Vector3(0,1.0,0))
+	if not await _save_frame(folder.path_join("245-resident-greeting-wave.png")):
+		quit(1)
+		return
+	face_npc.greeting_active = false
+	face_npc.pause_remaining = 0.0
+	face_npc.social_clock = fposmod(0.85-face_npc.social_offset,8.0)
+	face_npc.update_social_pose(0.0)
+	for pose_frame in range(60):
+		face_npc.avatar.update_pose(1.0/60.0,Vector3.ZERO,true)
+	if not await _save_frame(folder.path_join("246-resident-ambient-glance.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

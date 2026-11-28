@@ -17,6 +17,8 @@ var greeting_count := 0
 var greeting_target := Vector3.ZERO
 var greeting_active := false
 var blocked_time := 0.0
+var social_clock := 0.0
+var social_offset := 0.0
 
 func _ready() -> void:
 	# NPCs yield to world/player/car; on-foot and car collision masks are unchanged.
@@ -37,6 +39,7 @@ func _ready() -> void:
 	avatar.hair_color = hair_color
 	# Existing persistent identities provide stable cosmetic variation.
 	var appearance_index := int(identity_id.substr(1)) if identity_id.begins_with("p") else 0
+	social_offset = float(appearance_index)*1.73
 	avatar.face_style = posmod(appearance_index,3)
 	avatar.hair_style = posmod(appearance_index+1,3)
 	var eye_palette: Array[Color] = [Color("#39413e"),Color("#63503d"),Color("#496575")]
@@ -53,6 +56,20 @@ func greet(from_position: Vector3) -> String:
 	greeting_active = true
 	pause_remaining = 3.0
 	return "%s: Hey, good to see you! / Ahoj, rád tě vidím!" % display_name
+
+func update_social_pose(delta: float) -> void:
+	social_clock += maxf(delta,0.0)
+	if greeting_active and pause_remaining>0.0:
+		var elapsed := clampf(3.0-pause_remaining,0.0,3.0)
+		var wave := smoothstep(0.0,0.32,elapsed)*(1.0-smoothstep(1.05,1.65,elapsed))
+		var nod := 0.10*sin(clampf((elapsed-0.18)/0.70,0.0,1.0)*PI)
+		avatar.set_social_pose(0.0,wave,nod,elapsed*TAU*2.2)
+	else:
+		# Offset each resident's periodic glance; no random calls or physics queries.
+		var cycle := fposmod(social_clock+social_offset,8.0)
+		var envelope := smoothstep(0.0,0.55,cycle)*(1.0-smoothstep(1.35,2.1,cycle))
+		var look := envelope*0.28*sin(cycle*2.1+social_offset)
+		avatar.set_social_pose(look,0.0,0.0,0.0)
 
 func _physics_process(delta: float) -> void:
 	if route.size() < 2:
@@ -88,4 +105,5 @@ func _physics_process(delta: float) -> void:
 			blocked_time = 0.0
 	else:
 		blocked_time = 0.0
+	update_social_pose(delta)
 	avatar.update_pose(delta,global_transform.basis.inverse()*actual,is_on_floor())

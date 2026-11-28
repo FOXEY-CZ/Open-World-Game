@@ -242,6 +242,12 @@ func _run() -> void:
 	for i in range(30):
 		pose_fixture.update_pose(1.0/60.0,Vector3(0,0,-4.2),false)
 	_check(is_equal_approx(pose_fixture.phase,frozen_phase) and pose_fixture.grounded_blend<0.02, "Airborne walking phase pauses")
+	pose_fixture.set_social_pose(0.9,2.0,-0.9,0.0)
+	_check(is_equal_approx(pose_fixture.social_look,0.38) and is_equal_approx(pose_fixture.social_wave,1.0) and is_equal_approx(pose_fixture.social_nod,-0.12), "Social animation inputs are clamped")
+	pose_fixture.set_social_pose(0.0,0.0,0.0,0.0)
+	for i in range(60):
+		pose_fixture.update_pose(1.0/60.0,Vector3.ZERO,true)
+	_check(absf(pose_fixture.forearms[1].rotation.z)<0.02 and absf(pose_fixture.head.rotation.y)<0.05, "Social animation returns to neutral")
 	pose_fixture.queue_free()
 	var start: Vector3 = player.position
 	player.touch_move = Vector2(0, -1)
@@ -367,6 +373,9 @@ func _run() -> void:
 	await _frames(3)
 	_check(world.greet_pedestrian() and walker.greeting_active and walker.greeting_count == 1, "Nearby pedestrian responds to greeting")
 	_check(not world.greet_pedestrian() and walker.greeting_count == 1, "Greeting cooldown prevents repeat")
+	await _frames(35)
+	_check(walker.avatar.social_wave>0.8 and walker.avatar.upper_arms[1].rotation.z>0.65, "Greeting raises a resident's waving arm")
+	_check(walker.avatar.social_nod>=0.0 and walker.avatar.social_nod<=0.12, "Greeting nod stays bounded")
 	# Observe actual resumed walking within a bounded window. A single fixed
 	# frame can fall into the normal waypoint pause after the greeting ends.
 	var resumed_walking := false
