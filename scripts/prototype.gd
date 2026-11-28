@@ -54,6 +54,9 @@ var fleet: Dictionary = {}
 var active_vehicle_id := "starter"
 var tracked_vehicle_id := ""
 var tracked_place_id := ""
+const PublicMapScript = preload("res://scripts/public_map.gd")
+var custom_waypoint_active := false
+var custom_waypoint := Vector2.ZERO
 const PUBLIC_DESTINATIONS := {
 	"fuel":{"label":"Pineway Service","point":Vector3(10.4,0,80)},
 	"dealer":{"label":"Pineway Auto Sales","point":CountryScript.DEALER_POINT},
@@ -1040,6 +1043,7 @@ func track_vehicle(id: String) -> bool:
 		return false
 	tracked_vehicle_id = id
 	tracked_place_id = ""
+	custom_waypoint_active = false
 	return true
 
 func tracked_vehicle_navigation() -> String:
@@ -1056,9 +1060,26 @@ func track_place(id: String) -> bool:
 		return false
 	tracked_place_id = id
 	tracked_vehicle_id = ""
+	custom_waypoint_active = false
 	return true
 
+func track_custom_waypoint(point: Vector2) -> bool:
+	if not point.is_finite() or not PublicMapScript.BOUNDS.has_point(point):
+		return false
+	custom_waypoint = point
+	custom_waypoint_active = true
+	tracked_place_id = ""
+	tracked_vehicle_id = ""
+	return true
+
+func clear_place_navigation() -> void:
+	tracked_place_id = ""
+	custom_waypoint_active = false
+	custom_waypoint = Vector2.ZERO
+
 func tracked_place_navigation() -> String:
+	if custom_waypoint_active:
+		return "%s | %s" % [language.label("Custom waypoint"),navigation_to(Vector3(custom_waypoint.x,0,custom_waypoint.y))]
 	if not PUBLIC_DESTINATIONS.has(tracked_place_id):
 		return ""
 	var destination: Dictionary = PUBLIC_DESTINATIONS[tracked_place_id]
