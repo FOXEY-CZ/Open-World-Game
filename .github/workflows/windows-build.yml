@@ -207,6 +207,8 @@ jobs:
           test -s visual-capture/139-western-relay-console.png
           test -s visual-capture/140-northern-valley.png
           test -s visual-capture/141-valley-track.png
+          test -s visual-capture/142-valley-quarry-link.png
+          test -s visual-capture/143-quarry-link-road.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

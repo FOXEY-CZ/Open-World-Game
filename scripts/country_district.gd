@@ -5,6 +5,8 @@ const WIDTH := 160.0
 const AREA := 64400.0
 const NORTH_VALLEY_SITE := Rect2(-140,260,60,60)
 var north_valley_tree_count := 0
+const VALLEY_LINK_Z := 314.0
+const VALLEY_LINK := Rect2(-110,310,126,8)
 var world
 var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay"]
 const RANGER_SITE := Rect2(43,58,13,12)
@@ -226,8 +228,9 @@ func build(game_world) -> void:
 	_build_pond_basin()
 	# Seamless extension of the existing southern approach; no new NPC routes yet.
 	world.road_network._segment(box,Vector2(0,49),Vector2(0,164),0.0,0.0)
-	for x in [-79.5,79.5]:
-		box.call(Vector3(x,1.8,185),Vector3(0.25,3.8,271),Color("#70746a"),true)
+	box.call(Vector3(79.5,1.8,185),Vector3(0.25,3.8,271),Color("#70746a"),true)
+	# Open the western quarry edge between z=308 and z=320.
+	box.call(Vector3(-79.5,1.8,178.75),Vector3(0.25,3.8,258.5),Color("#70746a"),true)
 	_service_stop()
 	_farm()
 	_rest_area()
@@ -264,6 +267,7 @@ func build(game_world) -> void:
 	_build_highland_trees()
 	_build_western_ridge()
 	_build_northern_valley()
+	_build_valley_link()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -293,6 +297,8 @@ func driving_surface_at(point: Vector2) -> String:
 	if point.x>=-130.0 and point.x<=highland_road_x(360.0)+2.0 and absf(point.y-west_ridge_trail_z(point.x))<=3.0:
 		return "gravel"
 	if point.y>=260.0 and point.y<=west_ridge_trail_z(-110.0) and absf(point.x-north_valley_road_x(point.y))<=3.0:
+		return "gravel"
+	if VALLEY_LINK.has_point(point):
 		return "gravel"
 	if OBSERVATORY_PARKING.has_point(point):
 		return "asphalt"
@@ -1804,7 +1810,12 @@ func quarry_height(x: float,z: float) -> float:
 	var tech_distance := Vector2(maxf(absf(x-66.0)-4.0,0.0),maxf(absf(z-299.0)-5.0,0.0)).length()
 	base = lerpf(QUARRY_TUNNEL_ENTRY_LEVEL,base,smoothstep(0.0,4.0,minf(gallery_distance,tech_distance)))
 	var signal_distance := Vector2(maxf(absf(x-65.0)-5.0,0.0),maxf(absf(z-288.0)-6.0,0.0)).length()
-	return lerpf(QUARRY_TUNNEL_ENTRY_LEVEL,base,smoothstep(0.0,4.0,signal_distance))
+	base = lerpf(QUARRY_TUNNEL_ENTRY_LEVEL,base,smoothstep(0.0,4.0,signal_distance))
+	if x<=16.0 and x>=-80.0:
+		var link_grade := lerpf(3.55,0.12,smoothstep(-80.0,14.0,x))
+		var link_weight := (1.0-smoothstep(3.0,6.0,absf(z-VALLEY_LINK_Z)))*(1.0-smoothstep(10.0,16.0,x))
+		base = lerpf(base,link_grade,link_weight)
+	return base
 
 func _build_quarry() -> void:
 	var surface := SurfaceTool.new()
@@ -1885,6 +1896,8 @@ func _build_quarry() -> void:
 		var z := random.randf_range(278.0,314.0)
 		if Rect2(-25,274,25,18).has_point(Vector2(x,z)):
 			x = -36.0-random.randf_range(0.0,6.0)
+		if VALLEY_LINK.grow(2.0).has_point(Vector2(x,z)):
+			z = 304.0
 		if QUARRY_TUNNEL_CUTOUT.grow(4.0).has_point(Vector2(x,z)):
 			x = 74.0+random.randf_range(0.0,2.0)
 		var size := Vector3(random.randf_range(0.9,3.2),random.randf_range(0.5,1.8),random.randf_range(0.8,2.8))
@@ -2078,7 +2091,7 @@ func _build_quarry_yard() -> void:
 		quarry_fence_sections += 1
 	# Three coarse gravel piles, shaped as irregular low mounds with physical
 	# collision, and no loose-rock rigid bodies.
-	for center in [Vector2(-13,311),Vector2(-20,302),Vector2(39,296)]:
+	for center in [Vector2(-13,305),Vector2(-20,302),Vector2(39,296)]:
 		var mound := SurfaceTool.new()
 		mound.begin(Mesh.PRIMITIVE_TRIANGLES)
 		mound.set_material(world._material(Color("#8c8370")))
@@ -3121,7 +3134,12 @@ func north_valley_height(x: float,z: float) -> float:
 	var distance := absf(x-north_valley_road_x(z))
 	var floor_height := 2.0+4.0*smoothstep(260.0,320.0,z)
 	var relief := (1.4+0.9*sin(x*0.15+z*0.09))*smoothstep(4.0,15.0,distance)
-	return lerpf(floor_height+relief,west_ridge_height(x,320.0),smoothstep(300.0,320.0,z))
+	var base := lerpf(floor_height+relief,west_ridge_height(x,320.0),smoothstep(300.0,320.0,z))
+	# Match the exact quarry seam; soften the grade on the new connector.
+	if x>=-108.0:
+		var road_grade := lerpf(base,quarry_height(-80.0,z),smoothstep(-108.0,-80.0,x))
+		base = lerpf(base,road_grade,1.0-smoothstep(3.0,7.0,absf(z-VALLEY_LINK_Z)))
+	return lerpf(base,quarry_height(-80.0,z),smoothstep(-92.0,-80.0,x))
 
 func _build_northern_valley() -> void:
 	var surface := SurfaceTool.new()
@@ -3153,11 +3171,14 @@ func _build_northern_valley() -> void:
 	collider.shape = terrain.create_trimesh_shape()
 	body.add_child(collider)
 	add_child(body)
-	# Keep the valley a cul-de-sac until the next road connection is authored.
+	# Preserve the outside boundary and open the quarry-side connection only.
 	for x in [-139.5,-80.5]:
 		for z in range(264,320,8):
+			if x> -100.0 and z>=312:
+				continue
 			_box(Vector3(x,north_valley_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
-		_box(Vector3(x,north_valley_height(x,318),318),Vector3(0.25,8,4),"#70746a",true)
+		if x< -100.0:
+			_box(Vector3(x,north_valley_height(x,318),318),Vector3(0.25,8,4),"#70746a",true)
 	for x in range(-136,-80,8):
 		_box(Vector3(x,north_valley_height(x,260.5)+0.2,260.5),Vector3(8,8,0.25),"#70746a",true)
 	_box(Vector3(-82,north_valley_height(-82,260.5)+0.2,260.5),Vector3(4,8,0.25),"#70746a",true)
@@ -3175,6 +3196,8 @@ func _build_northern_valley() -> void:
 	for i in range(40):
 		var z := 264.0+float(i%10)*5.5+random.randf_range(-1.0,1.0)
 		var x := north_valley_road_x(z)+(-1.0 if i<20 else 1.0)*(10.0+float(floori(float(i)/10.0)%2)*7.0)+random.randf_range(-1.2,1.2)
+		if x>=-110.0 and z>=307.0:
+			z = 304.0
 		var at := Vector3(x,north_valley_height(x,z),z)
 		var h := random.randf_range(5.5,8.5)
 		var width := h*0.07
@@ -3196,11 +3219,40 @@ func _build_northern_valley() -> void:
 		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(batch)
 	north_valley_tree_count = 40
-	var sign_x := north_valley_road_x(310.0)+5.0
-	var sign_y := north_valley_height(sign_x,310.0)
-	_box(Vector3(sign_x,sign_y+1.0,310),Vector3(0.12,2.0,0.12),"#655645",true)
-	_box(Vector3(sign_x,sign_y+2.0,310),Vector3(2.8,0.65,0.12),"#36594e")
-	_sign_text("NORTHERN VALLEY",Vector3(sign_x,sign_y+2.0,310.08),0.0,0.006)
+	var sign_x := north_valley_road_x(306.0)+5.0
+	var sign_y := north_valley_height(sign_x,306.0)
+	_box(Vector3(sign_x,sign_y+1.0,306),Vector3(0.12,2.0,0.12),"#655645",true)
+	_box(Vector3(sign_x,sign_y+2.0,306),Vector3(2.8,0.65,0.12),"#36594e")
+	_sign_text("NORTHERN VALLEY",Vector3(sign_x,sign_y+2.0,306.08),0.0,0.006)
+
+
+func valley_link_height(x: float,z: float) -> float:
+	return north_valley_height(x,z) if x< -80.0 else quarry_height(x,z)
+
+func _build_valley_link() -> void:
+	# Grid-aligned overlay follows the physical ground exactly, no second collider.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world._material(Color("#8c8370")))
+	for x in range(-110,16,2):
+		for z in range(310,318,2):
+			var a := Vector3(x,valley_link_height(x,z)+0.04,z)
+			var b := Vector3(x+2,valley_link_height(x+2,z)+0.04,z)
+			var c := Vector3(x,valley_link_height(x,z+2)+0.04,z+2)
+			var d := Vector3(x+2,valley_link_height(x+2,z+2)+0.04,z+2)
+			for vertex in [a,b,c,b,d,c]:
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var road := MeshInstance3D.new()
+	road.name = "ValleyQuarryLink"
+	road.mesh = surface.commit()
+	add_child(road)
+	# Signs sit outside both the road and the former boundary opening.
+	for x in [-90.0,-40.0]:
+		var y := valley_link_height(x,308.0)
+		_box(Vector3(x,y+0.9,308),Vector3(0.12,1.8,0.12),"#676d70",true)
+		_box(Vector3(x,y+1.75,308),Vector3(2.8,0.65,0.12),"#36594e")
+		_sign_text("QUARRY  →" if x< -80.0 else "VALLEY  ←",Vector3(x,y+1.75,308.08),0.0,0.006)
 
 func _update_west_relay_indicator() -> void:
 	if is_instance_valid(west_relay_indicator):
