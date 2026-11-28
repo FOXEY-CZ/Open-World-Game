@@ -2,7 +2,7 @@ extends Node
 ## Session controls are always processed; the game world is pausable.
 const WorldScene = preload("res://scenes/prototype.tscn")
 const PublicMapScript = preload("res://scripts/public_map.gd")
-var public_map: Control
+var public_map: PublicMapScript
 const AUTOSAVE_SECONDS := 120.0
 const LanguageScript = preload("res://scripts/interface_language.gd")
 const DeviceSettingsScript = preload("res://scripts/device_settings.gd")
