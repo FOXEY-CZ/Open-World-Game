@@ -1990,6 +1990,21 @@ func _run() -> void:
 	var cedar_position_saved: bool = slot.save_world(session_world)
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(cedar_position_saved and slot.load_world(session_world) and absf(touch_player.global_position.z-20.0)<0.5, "Cedar Glen player position restores")
+	_check(is_equal_approx(country.cedar_glen_height(-80,43),0.0) and is_equal_approx(country.cedar_glen_height(-80,50),country.north_meadow_height(-80,50)), "Cedar link grade meets town and preserves meadow seam")
+	var cedar_link_ray := PhysicsRayQueryParameters3D.create(Vector3(-82,1.1,43),Vector3(-78,1.1,43),1)
+	_check(country_space.intersect_ray(cedar_link_ray).is_empty(), "Cedar link crosses both former boundary walls")
+	_check(country.driving_surface_at(Vector2(-90,43))=="asphalt" and session_world.road_network.is_road(Vector2(-65,43)), "Cedar link joins town asphalt network")
+	var cedar_link_ground_ray := PhysicsRayQueryParameters3D.create(Vector3(-84,24,44),Vector3(-84,-1,44),4)
+	var cedar_link_ground_hit: Dictionary = country_space.intersect_ray(cedar_link_ground_ray)
+	_check(not cedar_link_ground_hit.is_empty() and absf(cedar_link_ground_hit.position.y-country.cedar_glen_height(-84,44))<0.03, "Cedar link has physical graded terrain")
+	var cedar_link_pose: Vector3 = session_world.car.sample_terrain_pose(Vector3(-84,1,43),PI/2.0)
+	_check(cedar_link_pose.x>=0.0 and cedar_link_pose.x<1.6 and absf(cedar_link_pose.y)<0.35 and absf(cedar_link_pose.z)<0.35, "Cedar link vehicle terrain pose remains drivable")
+	touch_player.global_position = Vector3(-84,country.cedar_glen_height(-84,43)+0.05,43)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var cedar_link_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(14,0.1,290)
+	_check(cedar_link_saved and slot.load_world(session_world) and absf(touch_player.global_position.z-43.0)<0.5, "Cedar connector player position restores")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

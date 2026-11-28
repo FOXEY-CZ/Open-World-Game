@@ -23,6 +23,8 @@ func _ready() -> void:
 	for i in range(48):
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var p := Vector3(side * rng.randf_range(63, 75), 0, rng.randf_range(-45, 45))
+		if side<0.0 and p.z>=34.0:
+			p.z -= 20.0
 		_tree(p, rng.randf_range(4.5, 8.0), i % 3, true)
 	for i in range(112):
 		var a := rng.randf_range(0, TAU)
@@ -97,7 +99,7 @@ func _build_horizon_forest() -> void:
 			var p := Vector3.ZERO
 			match side:
 				0: p = Vector3(85.0+distance,0,along+40.0)
-				1: p = Vector3(-85.0-distance,0,along+40.0)
+				1: p = Vector3(-145.0-distance,0,along+40.0)
 				2: p = Vector3(along,0,405.0+distance)
 				3: p = Vector3(along,0,-55.0-distance)
 			p.y = _hill_height(p.x,p.z)

@@ -4,6 +4,8 @@ const SOUTH_END := 400.0
 const WIDTH := 160.0
 const AREA := 80000.0
 const CEDAR_GLEN_LEVEL := 2.4
+const CEDAR_TOWN_LINK := Rect2(-104,40,66,6)
+const CEDAR_LINK_Z := 43.0
 const CEDAR_GLEN_SITE := Rect2(-140,0,60,50)
 const CEDAR_GLEN_DRIVEWAYS := [Rect2(-120,10,13,4),Rect2(-101,10,8,4),Rect2(-120,32,13,4),Rect2(-101,32,8,4)]
 var cedar_glen_house_count := 0
@@ -389,6 +391,8 @@ func driving_surface_at(point: Vector2) -> String:
 		return "gravel"
 	if point.y>=260.0 and point.y<=west_ridge_trail_z(-110.0) and absf(point.x-north_valley_road_x(point.y))<=3.0:
 		return "gravel"
+	if CEDAR_TOWN_LINK.has_point(point):
+		return "asphalt"
 	if CEDAR_GLEN_SITE.has_point(point):
 		if absf(point.x-cedar_glen_road_x(point.y))<=3.0:
 			return "asphalt"
@@ -4435,7 +4439,10 @@ func cedar_glen_height(x: float,z: float) -> float:
 	var base := CEDAR_GLEN_LEVEL
 	var margin := smoothstep(25.0,30.0,absf(x+110.0))
 	base += margin*0.4*sin(z*0.2)
-	return lerpf(base,north_meadow_height(x,50.0),smoothstep(41.0,50.0,z))
+	base = lerpf(base,north_meadow_height(x,50.0),smoothstep(41.0,50.0,z))
+	# Grade toward the flat town only inside the link corridor, retaining the meadow seam.
+	var link_weight := smoothstep(39.0,40.0,z)*(1.0-smoothstep(46.0,50.0,z))*smoothstep(-96.0,-80.0,x)
+	return lerpf(base,0.0,link_weight)
 
 func _build_cedar_glen() -> void:
 	var surface := SurfaceTool.new()
@@ -4479,10 +4486,15 @@ func _build_cedar_glen() -> void:
 	road_node.name = "CedarGlenRoad"
 	road_node.mesh = road.commit()
 	add_child(road_node)
-	for x in [-139.5,-80.5]:
-		for z in range(4,49,8):
-			_box(Vector3(x,cedar_glen_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
-		_box(Vector3(x,cedar_glen_height(x,49)+0.2,49),Vector3(0.25,8,2),"#70746a",true)
+	for z in range(4,49,8):
+		_box(Vector3(-139.5,cedar_glen_height(-139.5,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	_box(Vector3(-139.5,cedar_glen_height(-139.5,49)+0.2,49),Vector3(0.25,8,2),"#70746a",true)
+	# East barrier retains only the sections outside the new road opening.
+	for z in range(4,36,8):
+		_box(Vector3(-80.5,cedar_glen_height(-80.5,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	_box(Vector3(-80.5,cedar_glen_height(-80.5,35.5)+0.2,35.5),Vector3(0.25,8,7),"#70746a",true)
+	_box(Vector3(-80.5,cedar_glen_height(-80.5,48.5)+0.2,48.5),Vector3(0.25,8,3),"#70746a",true)
+	_build_cedar_town_link()
 	for x in range(-136,-80,8):
 		_box(Vector3(x,cedar_glen_height(x,0.5)+0.2,0.5),Vector3(8,8,0.25),"#70746a",true)
 	_box(Vector3(-82,cedar_glen_height(-82,0.5)+0.2,0.5),Vector3(4,8,0.25),"#70746a",true)
@@ -4515,6 +4527,33 @@ func _build_cedar_glen() -> void:
 	_box(Vector3(-112,sign_y+1.0,45),Vector3(0.12,2.0,0.12),"#676d70",true)
 	_box(Vector3(-112,sign_y+2.0,45),Vector3(3.0,0.7,0.12),"#36594e")
 	_sign_text("CEDAR GLEN",Vector3(-112,sign_y+2.0,45.08),0.0,0.007)
+
+
+func _build_cedar_town_link() -> void:
+	# Overlay follows the existing terrain grid exactly, with no second collision layer.
+	var road := SurfaceTool.new()
+	road.begin(Mesh.PRIMITIVE_TRIANGLES)
+	road.set_material(world._material(Color("#626360")))
+	for x in range(-104,-80,2):
+		for z in range(40,46,2):
+			var a := Vector3(x,cedar_glen_height(x,z)+0.045,z)
+			var b := Vector3(x+2,cedar_glen_height(x+2,z)+0.045,z)
+			var c := Vector3(x,cedar_glen_height(x,z+2)+0.045,z+2)
+			var d := Vector3(x+2,cedar_glen_height(x+2,z+2)+0.045,z+2)
+			for vertex in [a,b,c,b,d,c]:
+				road.add_vertex(vertex)
+	road.generate_normals()
+	var node := MeshInstance3D.new()
+	node.name = "CedarTownLink"
+	node.mesh = road.commit()
+	add_child(node)
+	# Direction signs outside the driving lane; no NPC graph changes.
+	for spec in [[Vector2(-94,47),"PINEWAY"],[Vector2(-74,38),"CEDAR GLEN"]]:
+		var point: Vector2 = spec[0]
+		var y := cedar_glen_height(point.x,point.y) if point.x< -80.0 else 0.0
+		_box(Vector3(point.x,y+0.9,point.y),Vector3(0.10,1.8,0.10),"#676d70",true)
+		_box(Vector3(point.x,y+1.85,point.y),Vector3(2.6,0.65,0.12),"#36594e")
+		_sign_text(spec[1],Vector3(point.x,y+1.85,point.y+0.08),0.0,0.007)
 
 func _update_west_relay_indicator() -> void:
 	if is_instance_valid(west_relay_indicator):
