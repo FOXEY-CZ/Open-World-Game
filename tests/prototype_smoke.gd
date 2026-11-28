@@ -75,7 +75,7 @@ func _run() -> void:
 		_check(int(slab_material.get_shader_parameter("surface_kind"))==12 and world.materials.values().has(slab_material), "Sidewalk slabs use a cached weather-aware material")
 	var audio_fixture = world.AmbientAudioScript.new()
 	root.add_child(audio_fixture)
-	var sample_bank_ok := audio_fixture.samples.size()==7
+	var sample_bank_ok: bool = audio_fixture.samples.size()==7
 	for kind in audio_fixture.samples:
 		var variants: Array = audio_fixture.samples[kind]
 		sample_bank_ok = sample_bank_ok and variants.size()==3 and variants[0].data!=variants[1].data and variants[0].get_length()>0.1
@@ -124,6 +124,21 @@ func _run() -> void:
 	sound_car.queue_free()
 	sound_npc.queue_free()
 	vehicle_audio_fixture.queue_free()
+	var nature_fixture = world.NatureAudioScript.new()
+	root.add_child(nature_fixture)
+	_check(nature_fixture.bird_samples.size()==3 and nature_fixture.bird_samples[0].data!=nature_fixture.bird_samples[1].data and nature_fixture.wind_voice.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD and nature_fixture.insect_voice.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD, "Nature sound bank contains three bird variants and two loops")
+	_check(nature_fixture.nearest_site(Vector3(-25,0,-18))==0 and nature_fixture.nearest_site(Vector3(-115,4,130))==-1 and nature_fixture.nearest_site(Vector3(0,-2,0))==-1, "Town nature sources do not overlap rural or underground ambience")
+	nature_fixture.update_ambience(5.0,Vector3(-25,0,-18),1.0,2.0,0.0,20.0,true)
+	_check(nature_fixture.bird_count==1 and nature_fixture.wind_level>0.05 and is_zero_approx(nature_fixture.insect_level), "Day ambience plays birds and wind without insects")
+	nature_fixture.update_ambience(2.0,Vector3(-25,0,-18),0.0,7.0,0.0,20.0,true)
+	_check(nature_fixture.insect_level>0.10 and nature_fixture.wind_level>0.10 and not nature_fixture.bird_voice.playing, "Warm night activates insects and stronger wind")
+	nature_fixture.update_ambience(2.0,Vector3(-25,0,-18),0.0,7.0,1.0,20.0,true)
+	_check(is_zero_approx(nature_fixture.insect_level), "Heavy rain suppresses insects")
+	nature_fixture.update_ambience(2.0,Vector3(-25,0,-18),0.0,2.0,0.0,0.0,true)
+	_check(is_zero_approx(nature_fixture.insect_level), "Cold weather suppresses insects")
+	nature_fixture.update_ambience(2.0,Vector3(-25,0,-18),1.0,2.0,0.0,20.0,false)
+	_check(nature_fixture.active_site==-1 and is_zero_approx(nature_fixture.wind_level) and not nature_fixture.wind_voice.playing, "Driving disables town nature playback")
+	nature_fixture.queue_free()
 	var landscape = world.get_node_or_null("Landscape")
 	_check(landscape != null, "Landscape module present")
 	if landscape != null:

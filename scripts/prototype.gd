@@ -14,6 +14,8 @@ const TrafficSignsScript = preload("res://scripts/traffic_signs.gd")
 const WorldClockScript = preload("res://scripts/world_clock.gd")
 const WeatherScript = preload("res://scripts/weather.gd")
 const AmbientAudioScript = preload("res://scripts/ambient_audio.gd")
+const NatureAudioScript = preload("res://scripts/nature_audio.gd")
+var nature_audio: NatureAudioScript
 const VehicleAudioScript = preload("res://scripts/vehicle_audio.gd")
 var vehicle_audio: VehicleAudioScript
 var ambient_audio: AmbientAudioScript
@@ -84,6 +86,9 @@ func _ready() -> void:
 	ambient_audio = AmbientAudioScript.new()
 	ambient_audio.name = "AmbientAudio"
 	add_child(ambient_audio)
+	nature_audio = NatureAudioScript.new()
+	nature_audio.name = "NatureAudio"
+	add_child(nature_audio)
 	car = VehicleScript.new()
 	car.name = "TestCar"
 	car.position = Vector3(7.25, 0.02, 18.0)
@@ -713,6 +718,7 @@ func _physics_process(_delta: float) -> void:
 	var foot_velocity := player.get_real_velocity()
 	ambient_audio.update_steps(_delta,Vector2(foot_velocity.x,foot_velocity.z).length(),player.is_on_floor(),player.driving,footstep_surface_at(foot_point),player.water_depth,weather.snow_cover)
 	ambient_audio.update_rain(_delta,weather.rain_intensity(),player.driving)
+	nature_audio.update_ambience(_delta,player.global_position,world_clock.daylight,weather.wind.length(),weather.rain_intensity(),climate.temperature_c,not player.driving)
 	country.update_discovery(_delta,player.global_position,not player.driving)
 	player.thermal.advance(_delta,climate.temperature_c,weather.wind.length(),weather.rain_intensity(),player.driving)
 	var car_point := Vector2(car.global_position.x,car.global_position.z)
