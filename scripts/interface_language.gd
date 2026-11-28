@@ -71,6 +71,7 @@ const CZECH := {
 	"Western Ridge Relay": "Vysílač na západním hřebeni",
 	"Valley Forest Cabin": "Lesní chata v údolí",
 	"Valley Field Camp": "Terénní tábořiště v údolí",
+	"Old Waterworks": "Stará vodárna",
 	"Read camp log": "Přečíst deník tábora",
 	"E: read camp log": "E: přečíst deník tábora",
 	"Camp log: The receiver was moved to the old waterworks. Follow the service road beyond the valley.": "Deník tábora: Přijímač byl přesunut do staré vodárny. Pokračuj po servisní cestě za údolím.",

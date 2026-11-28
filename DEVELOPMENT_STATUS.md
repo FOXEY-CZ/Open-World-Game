@@ -799,3 +799,9 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.75 — Valley Field Camp (2026-11-28)
 
 - Verified 0.0.73 Windows 46151039929 and Android 46151039877, merged PR #141 at 225b599a49f53a7782eaea65156d5e4963519abf. 0.0.74 Android 46151201577 passed, Windows pending. Added leveled 12 x 12 m camp clearing, two static canvas tents, bedding, cold fire ring, logs, table, crate, bench and 12 m gravel approach, relocated vegetation. Fourteenth localized story clue leads toward future old waterworks, gated by western relay, one-time E/touch collection, journal and optional save flag with dependency validation. Six additional assertions (513 expected), mandatory captures 147–148. No new land, functioning fire, sleeping, waterworks building or multiplayer. Tent canvas is decorative noncolliding geometry; furniture has basic collision. Versions synchronized. Exact-head tests, appearance and device FPS pending.
+
+- 0.0.75 initial Windows/Android import failed because a valley foliage exclusion was accidentally inserted into meadow generation (undeclared z). Corrected placement in commit 579efc389ba186a5d387232e129dc09e0480eabe; rerun pending.
+
+## 0.0.76 — Old Waterworks (2026-11-28)
+
+- Verified 0.0.74 Windows 46151201601 and Android 46151201577; merged PR #142 at 50a49b42368ce59e647f300ca98e45d8c018b013. Includes corrected 0.0.75 source; no claim of its passing CI yet. Added 60 x 60 m district north of valley (3,600 m²; total authored surface 84,000 m², country 68,000 m²), continuous physical terrain, maintenance track, leveled waterworks pad, 12 x 10 m closed building shell, static exterior pipes, 32 batched decorative rocks, updated save bounds, elevated raycasts and backdrop. Four new assertions (517 expected), mandatory captures 149–150. No enterable interior, new clue, NPC road or multiplayer. Versions synchronized; exact-head engine, traversal, visual and device validation pending.

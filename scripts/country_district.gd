@@ -2,7 +2,12 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 64400.0
+const AREA := 68000.0
+const WATERWORKS_SITE := Rect2(-136,214,18,16)
+const WATERWORKS_LEVEL := 2.4
+const WATERWORKS_SPUR := Rect2(-120,220,12,4)
+var waterworks_wall_count := 0
+var waterworks_rock_count := 0
 const NORTH_VALLEY_SITE := Rect2(-140,260,60,60)
 var north_valley_tree_count := 0
 const VALLEY_CAMP_SITE := Rect2(-100,268,12,12)
@@ -21,7 +26,7 @@ var valley_understory_count := 0
 const VALLEY_LINK_Z := 314.0
 const VALLEY_LINK := Rect2(-110,310,126,8)
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -283,6 +288,7 @@ func build(game_world) -> void:
 	_build_valley_link()
 	_build_valley_cabin()
 	_build_valley_camp()
+	_build_waterworks_district()
 	_build_valley_understory()
 	_build_listening_post()
 	_build_shelter()
@@ -313,6 +319,8 @@ func driving_surface_at(point: Vector2) -> String:
 	if point.x>=-130.0 and point.x<=highland_road_x(360.0)+2.0 and absf(point.y-west_ridge_trail_z(point.x))<=3.0:
 		return "gravel"
 	if point.y>=260.0 and point.y<=west_ridge_trail_z(-110.0) and absf(point.x-north_valley_road_x(point.y))<=3.0:
+		return "gravel"
+	if WATERWORKS_SPUR.has_point(point) or (point.x< -80.0 and point.y>=200.0 and point.y<260.0 and absf(point.x-waterworks_road_x(point.y))<=3.0):
 		return "gravel"
 	if VALLEY_CAMP_PATH.has_point(point):
 		return "gravel"
@@ -3207,9 +3215,7 @@ func _build_northern_valley() -> void:
 			_box(Vector3(x,north_valley_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
 		if x< -100.0:
 			_box(Vector3(x,north_valley_height(x,318),318),Vector3(0.25,8,4),"#70746a",true)
-	for x in range(-136,-80,8):
-		_box(Vector3(x,north_valley_height(x,260.5)+0.2,260.5),Vector3(8,8,0.25),"#70746a",true)
-	_box(Vector3(-82,north_valley_height(-82,260.5)+0.2,260.5),Vector3(4,8,0.25),"#70746a",true)
+	# Former northern edge is now joined to the waterworks district.
 	# Two shared batches with physical trunks, away from the maintenance track.
 	var random := RandomNumberGenerator.new()
 	random.seed = 72072
@@ -3454,6 +3460,104 @@ func read_valley_camp(point: Vector3,on_foot: bool) -> bool:
 	valley_camp_remaining = 15.0
 	_update_valley_camp_note()
 	return true
+
+
+func waterworks_road_x(z: float) -> float:
+	return north_valley_road_x(260.0)+5.0*sin((260.0-z)*0.065)
+
+func waterworks_height(x: float,z: float) -> float:
+	var distance := absf(x-waterworks_road_x(z))
+	var base := 1.8+0.6*sin(z*0.06)+(1.2+0.6*sin(x*0.17+z*0.11))*smoothstep(4.0,12.0,distance)
+	var pad_distance := Vector2(maxf(absf(x+127.0)-9.0,0.0),maxf(absf(z-222.0)-8.0,0.0)).length()
+	base = lerpf(WATERWORKS_LEVEL,base,smoothstep(0.0,4.0,pad_distance))
+	return lerpf(base,north_valley_height(x,260.0),smoothstep(246.0,260.0,z))
+
+func _build_waterworks_district() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-140,-80,2):
+		for z in range(200,260,2):
+			var a := Vector3(x,waterworks_height(x,z),z)
+			var b := Vector3(x+2,waterworks_height(x+2,z),z)
+			var c := Vector3(x,waterworks_height(x,z+2),z+2)
+			var d := Vector3(x+2,waterworks_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var grass := Color("#52674b").lerp(Color("#84906a"),0.5+0.5*sin(vertex.x*0.17+vertex.z*0.13))
+				var tint := Color("#9b907d").lerp(grass,smoothstep(2.5,5.0,absf(vertex.x-waterworks_road_x(vertex.z))))
+				if WATERWORKS_SITE.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#89867d")
+				if WATERWORKS_SPUR.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#9b907d")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "WaterworksTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.name = "WaterworksTerrainCollider"
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.5]:
+		for z in range(204,260,8):
+			_box(Vector3(x,waterworks_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+		_box(Vector3(x,waterworks_height(x,258)+0.2,258),Vector3(0.25,8,4),"#70746a",true)
+	for x in range(-136,-80,8):
+		_box(Vector3(x,waterworks_height(x,200.5)+0.2,200.5),Vector3(8,8,0.25),"#70746a",true)
+	_box(Vector3(-82,waterworks_height(-82,200.5)+0.2,200.5),Vector3(4,8,0.25),"#70746a",true)
+	# Former utility station: exterior shell only, with closed service doors.
+	var y := WATERWORKS_LEVEL
+	_box(Vector3(-127,y+0.025,222),Vector3(12,0.05,10),"#a5a29a")
+	for spec in [[Vector3(-133,y+2.0,222),Vector3(0.25,4,10)],[Vector3(-121,y+2.0,222),Vector3(0.25,4,10)],[Vector3(-127,y+2.0,217),Vector3(12,4,0.25)],[Vector3(-127,y+2.0,227),Vector3(12,4,0.25)]]:
+		_box(spec[0],spec[1],"#a5a29a",true)
+		waterworks_wall_count += 1
+	_box(Vector3(-127,y+4.15,222),Vector3(12.6,0.30,10.6),"#454b4d",true)
+	_box(Vector3(-120.83,y+1.35,222),Vector3(0.10,2.7,2.4),"#676d70")
+	for z in [219.0,225.0]:
+		_box(Vector3(-120.83,y+2.55,z),Vector3(0.10,1.1,1.7),"#43555f")
+		_box(Vector3(-120.75,y+2.55,z),Vector3(0.08,1.1,0.08),"#676d70")
+	for i in range(9):
+		_box(Vector3(-133+float(i)*1.5,y+0.30,227.16),Vector3(0.12,0.6,0.12),"#875c45")
+	_sign_text("OLD WATERWORKS",Vector3(-120.77,y+3.45,222),PI/2.0,0.006)
+	# Static external pipes and support brackets, away from access road.
+	_yard_bar(Vector3(-134.5,y+0.6,218),Vector3(-134.5,y+3.0,218),0.38,"#875c45")
+	_yard_bar(Vector3(-134.5,y+3.0,218),Vector3(-133.0,y+3.0,218),0.38,"#875c45")
+	_yard_bar(Vector3(-134.5,y+0.6,218),Vector3(-134.5,y+0.6,226),0.38,"#875c45")
+	# Low-cost batched stones outside the driveway and utility yard.
+	var random := RandomNumberGenerator.new()
+	random.seed = 76076
+	var rock := SphereMesh.new()
+	rock.radius = 0.5
+	rock.height = 1.0
+	rock.radial_segments = 7
+	rock.rings = 4
+	rock.material = world._material(Color("#77766d"))
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = rock
+	group.instance_count = 32
+	for i in range(32):
+		var z := random.randf_range(204.0,255.0)
+		var x := waterworks_road_x(z)+(-1.0 if i%2==0 else 1.0)*random.randf_range(8.0,17.0)
+		if WATERWORKS_SITE.grow(3.0).has_point(Vector2(x,z)) or WATERWORKS_SPUR.grow(2.0).has_point(Vector2(x,z)):
+			z = 244.0+random.randf_range(0.0,8.0)
+		var size := Vector3(random.randf_range(0.7,1.8),random.randf_range(0.45,1.0),random.randf_range(0.7,1.8))
+		group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),Vector3(x,waterworks_height(x,z)+size.y*0.25,z)))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "WaterworksRocks"
+	batch.multimesh = group
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	waterworks_rock_count = group.instance_count
 
 func _update_west_relay_indicator() -> void:
 	if is_instance_valid(west_relay_indicator):
@@ -3854,4 +3958,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=262.0 and p.z<=398.0)
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=202.0 and p.z<=398.0)

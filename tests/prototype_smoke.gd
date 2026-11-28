@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==19 and country.tree_count==24, "Nineteen country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==20 and country.tree_count==24, "Twenty country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1078,7 +1078,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==400.0 and country.AREA==64400.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==400.0 and country.AREA==68000.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1748,7 +1748,7 @@ func _run() -> void:
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(west_saved and slot.load_world(session_world) and country.west_relay_found and country.west_relay_remaining==0.0 and touch_player.global_position.x< -120.0, "Western ridge position and relay result restore")
 	var west_invalid: Dictionary = slot.capture(session_world)
-	west_invalid.player.position = [-120.0,11.5,240.0]
+	west_invalid.player.position = [-120.0,11.5,180.0]
 	_check(not slot.validate(west_invalid,session_world), "Save rejects coordinates outside L-shaped map")
 	_check(is_equal_approx(country.north_valley_height(-110,320),country.west_ridge_height(-110,320)) and country.contains_position(Vector3(-110,6,290)), "Northern valley joins western ridge")
 	var valley_ground_ray := PhysicsRayQueryParameters3D.create(Vector3(-110,24,290),Vector3(-110,-1,290),4)
@@ -1800,6 +1800,20 @@ func _run() -> void:
 	var camp_invalid: Dictionary = slot.capture(session_world)
 	camp_invalid.exploration.west_relay_found = false
 	_check(not slot.validate(camp_invalid,session_world), "Save rejects camp log without western relay")
+	_check(is_equal_approx(country.waterworks_height(-112,260),country.north_valley_height(-112,260)) and country.contains_position(Vector3(-112,2,240)), "Waterworks district joins valley seam")
+	var waterworks_ray := PhysicsRayQueryParameters3D.create(Vector3(-127,24,222),Vector3(-127,-1,222),4)
+	var waterworks_hit: Dictionary = country_space.intersect_ray(waterworks_ray)
+	_check(not waterworks_hit.is_empty() and absf(waterworks_hit.position.y-country.WATERWORKS_LEVEL)<0.03 and country.waterworks_wall_count==4 and country.waterworks_rock_count==32, "Waterworks physical terrain and closed building shell")
+	var waterworks_seam_height: float = country.waterworks_height(-112,260)
+	var waterworks_seam_ray := PhysicsRayQueryParameters3D.create(Vector3(-112,waterworks_seam_height+1.2,261),Vector3(-112,waterworks_seam_height+1.2,259),1)
+	_check(country_space.intersect_ray(waterworks_seam_ray).is_empty() and country.driving_surface_at(Vector2(country.waterworks_road_x(240),240))=="gravel", "Waterworks access is open and gravel")
+	var waterworks_x: float = country.waterworks_road_x(240)
+	touch_player.global_position = Vector3(waterworks_x,country.waterworks_height(waterworks_x,240)+0.05,240)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var waterworks_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(14,0.1,290)
+	_check(waterworks_saved and slot.load_world(session_world) and touch_player.global_position.x< -90.0 and absf(touch_player.global_position.z-240.0)<1.0, "Waterworks district position restores")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
