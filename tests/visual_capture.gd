@@ -74,6 +74,10 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("07-pedestrians.png")):
 		quit(1)
 		return
+	npc.pause_remaining = 0.0
+	if not world.greet_pedestrian() or not await _save_frame(folder.path_join("247-contextual-dialogue.png")):
+		quit(1)
+		return
 	var traffic_car = world.traffic[1]
 	camera.global_position = traffic_car.global_position + Vector3(7,4.2,-7)
 	camera.look_at(traffic_car.global_position + Vector3(0,0.6,1.5))
