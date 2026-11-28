@@ -179,6 +179,17 @@ var meridian_seen := false
 var meridian_dish_count := 0
 var meridian_wall_count := 0
 const MERIDIAN_TERMINAL := Vector3(-104.33,14.55,-225)
+const MERIDIAN_ACTIVATION_DURATION := 6.0
+const MERIDIAN_RETURN_TEXT := "Meridian return channel: The signal is not a warning from another person. It is a recording of a journey you have not made yet. The return coordinates point to a place beyond the mapped roads."
+var meridian_activated := false
+var meridian_activation_running := false
+var meridian_activation_elapsed := 0.0
+var meridian_return_remaining := 0.0
+var meridian_terminal_material: StandardMaterial3D
+var meridian_activation_audio: AudioStreamPlayer3D
+var meridian_dish_audio: AudioStreamPlayer3D
+var meridian_dish_pivots: Array[Node3D] = []
+var meridian_dish_rest_tilts: Array[float] = []
 var meridian_equipment_count := 0
 var meridian_server_count := 0
 var meridian_cable_count := 0
@@ -456,6 +467,7 @@ func build(game_world) -> void:
 	_build_emberwatch_sequence()
 	_build_meridian()
 	_build_meridian_research_center()
+	_build_meridian_activation()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -775,6 +787,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	ashfall_archive_remaining = maxf(0.0,ashfall_archive_remaining-delta)
 	cinder_cargo_remaining = maxf(0.0,cinder_cargo_remaining-delta)
 	advance_emberwatch_sequence(delta)
+	advance_meridian_activation(delta)
 	_update_west_wind(point,on_foot)
 	_update_valley_bird(delta,point,on_foot)
 	_update_blackpine_audio(delta,point,on_foot)
@@ -859,7 +872,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false, cinder_discovered: bool = false, cinder_gate_unlocked: bool = false, cinder_cargo_read: bool = false, emberwatch_discovered: bool = false, emberwatch_transmission_read: bool = false, meridian_discovered: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false, cinder_discovered: bool = false, cinder_gate_unlocked: bool = false, cinder_cargo_read: bool = false, emberwatch_discovered: bool = false, emberwatch_transmission_read: bool = false, meridian_discovered: bool = false, meridian_return_received: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -902,6 +915,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	cinder_seen = cinder_discovered
 	emberwatch_seen = emberwatch_discovered
 	meridian_seen = meridian_discovered
+	_restore_meridian_activation(meridian_return_received)
 	_restore_emberwatch_sequence(emberwatch_transmission_read)
 	set_cinder_gate_open(cinder_gate_unlocked)
 	cinder_cargo_found = cinder_cargo_read
@@ -4311,7 +4325,7 @@ func _build_meridian_research_center() -> void:
 				_box(Vector3(x+dx,y+h,-228.31),Vector3(0.055,0.055,0.035),"#688b83")
 		meridian_server_count += 1
 		meridian_equipment_count += 1
-	# Main terminal faces the entrance. The display has no active story logic yet.
+	# Main terminal faces the entrance; activation state is assigned after construction.
 	var console := _box(Vector3(-103.95,y+0.52,-225),Vector3(1.3,1.04,2.6),"#676d70",true)
 	console.name = "MeridianMainTerminal"
 	_box(Vector3(-103.93,y+1.52,-225),Vector3(0.74,0.78,1.86),"#454b4d",true)
@@ -4386,6 +4400,125 @@ func _build_meridian_research_center() -> void:
 		add_child(light)
 		meridian_lab_lights.append(light)
 
+func _build_meridian_activation() -> void:
+	meridian_terminal_material = StandardMaterial3D.new()
+	meridian_terminal_material.emission_enabled = true
+	meridian_terminal_display.material_override = meridian_terminal_material
+	meridian_activation_audio = AudioStreamPlayer3D.new()
+	meridian_activation_audio.name = "MeridianReturnAudio"
+	meridian_activation_audio.position = MERIDIAN_TERMINAL
+	meridian_activation_audio.stream = _make_meridian_activation_audio(false)
+	meridian_activation_audio.unit_size = 3.0
+	meridian_activation_audio.max_distance = 15.0
+	meridian_activation_audio.volume_db = -20.0
+	add_child(meridian_activation_audio)
+	meridian_dish_audio = AudioStreamPlayer3D.new()
+	meridian_dish_audio.name = "MeridianDishMotorAudio"
+	meridian_dish_audio.position = Vector3(-96,MERIDIAN_LEVEL+4.0,-196)
+	meridian_dish_audio.stream = _make_meridian_activation_audio(true)
+	meridian_dish_audio.unit_size = 8.0
+	meridian_dish_audio.max_distance = 38.0
+	meridian_dish_audio.volume_db = -23.0
+	add_child(meridian_dish_audio)
+	_restore_meridian_activation(false)
+
+func _make_meridian_activation_audio(motor: bool) -> AudioStreamWAV:
+	# Original bounded electronic and mechanical sound effects, not speech.
+	var count := 132300
+	var bytes := PackedByteArray()
+	bytes.resize(count*2)
+	var random := RandomNumberGenerator.new()
+	random.seed = 99099 if motor else 99100
+	var noise := 0.0
+	for i in range(count):
+		var t := float(i)/22050.0
+		noise = lerpf(noise,random.randf_range(-1.0,1.0),0.12)
+		var fade := smoothstep(0.0,0.35,t)*(1.0-smoothstep(5.35,6.0,t))
+		var value := noise*0.12
+		if motor:
+			value += 0.24*sin(TAU*(46.0*t+2.0*t*t))+0.12*sin(TAU*93.0*t)*(0.65+0.35*sin(TAU*3.0*t))
+		else:
+			value += 0.15*sin(TAU*(130.0*t+11.0*t*t))
+			for start in [0.55,2.1,3.8,5.0]:
+				var u: float = t-start
+				if u>=0.0 and u<0.5:
+					value += sin(TAU*(380.0*u+60.0*u*u))*sin(PI*u/0.5)*0.32
+		bytes.encode_s16(i*2,roundi(clampf(value*fade,-1.0,1.0)*14000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.data = bytes
+	return stream
+
+func _update_meridian_activation_pose() -> void:
+	var progress := clampf(meridian_activation_elapsed/MERIDIAN_ACTIVATION_DURATION,0.0,1.0)
+	var eased := smoothstep(0.0,1.0,progress)
+	for i in range(meridian_dish_pivots.size()):
+		meridian_dish_pivots[i].rotation.x = lerpf(meridian_dish_rest_tilts[i],0.48,eased)
+		meridian_dish_pivots[i].rotation.y = lerpf(0.0,0.68,eased)
+	if not is_instance_valid(meridian_terminal_material):
+		return
+	var color := Color("#242d31")
+	var emission := 0.0
+	var energy := 0.42
+	if meridian_activation_running:
+		color = Color("#b36d39").lerp(Color("#82d3ad"),progress)
+		emission = 0.35+0.65*progress
+		energy += 0.18*sin(PI*progress)
+	elif meridian_activated:
+		color = Color("#82d3ad")
+		emission = 0.8
+	meridian_terminal_material.albedo_color = color
+	meridian_terminal_material.emission = color
+	meridian_terminal_material.emission_energy_multiplier = emission
+	for light in meridian_lab_lights:
+		light.light_energy = energy
+
+func _restore_meridian_activation(activated: bool) -> void:
+	meridian_activated = activated
+	meridian_activation_running = false
+	meridian_activation_elapsed = MERIDIAN_ACTIVATION_DURATION if activated else 0.0
+	meridian_return_remaining = 0.0
+	if is_instance_valid(meridian_activation_audio):
+		meridian_activation_audio.stop()
+	if is_instance_valid(meridian_dish_audio):
+		meridian_dish_audio.stop()
+	_update_meridian_activation_pose()
+
+func can_activate_meridian(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and emberwatch_transmission_found and not meridian_activation_running and MERIDIAN_CONTROL_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-MERIDIAN_LEVEL)<0.6 and point.distance_to(MERIDIAN_TERMINAL)<2.3
+
+func activate_meridian(point: Vector3,on_foot: bool) -> bool:
+	if not can_activate_meridian(point,on_foot):
+		return false
+	if meridian_activated:
+		meridian_return_remaining = 20.0
+		return true
+	meridian_activation_elapsed = 0.0
+	meridian_activation_running = true
+	_update_meridian_activation_pose()
+	if is_instance_valid(meridian_activation_audio):
+		meridian_activation_audio.play()
+	if is_instance_valid(meridian_dish_audio):
+		meridian_dish_audio.play()
+	return true
+
+func advance_meridian_activation(delta: float) -> void:
+	meridian_return_remaining = maxf(0.0,meridian_return_remaining-maxf(delta,0.0))
+	if not meridian_activation_running:
+		return
+	meridian_activation_elapsed = minf(MERIDIAN_ACTIVATION_DURATION,meridian_activation_elapsed+maxf(delta,0.0))
+	if meridian_activation_elapsed>=MERIDIAN_ACTIVATION_DURATION:
+		meridian_activation_running = false
+		meridian_activated = true
+		meridian_return_remaining = 20.0
+		if is_instance_valid(meridian_activation_audio):
+			meridian_activation_audio.stop()
+		if is_instance_valid(meridian_dish_audio):
+			meridian_dish_audio.stop()
+	_update_meridian_activation_pose()
+
 func _meridian_dish_vertex(r: float,a: float) -> Vector3:
 	return Vector3(r*cos(a),1.75*pow(r/4.5,2.0),r*sin(a))
 
@@ -4428,6 +4561,8 @@ func _build_meridian_dish(at: Vector3,tilt: float) -> void:
 	dish.mesh = st.commit()
 	pivot.add_child(dish)
 	meridian_dish_meshes.append(dish)
+	meridian_dish_pivots.append(pivot)
+	meridian_dish_rest_tilts.append(tilt)
 	# Feed horn and three structural supports in the same tilted local coordinate system.
 	var horn := MeshInstance3D.new()
 	var cylinder := CylinderMesh.new()
@@ -6078,6 +6213,8 @@ func journal_entries() -> Array[String]:
 		entries.append(CINDER_CARGO_TEXT)
 	if emberwatch_transmission_found:
 		entries.append(EMBERWATCH_TRANSMISSION_TEXT)
+	if meridian_activated:
+		entries.append(MERIDIAN_RETURN_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:

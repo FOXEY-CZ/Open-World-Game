@@ -277,6 +277,9 @@ jobs:
           test -s visual-capture/209-meridian-research-center.png
           test -s visual-capture/210-meridian-server-racks.png
           test -s visual-capture/211-meridian-research-sample.png
+          test -s visual-capture/212-meridian-aligning.png
+          test -s visual-capture/213-meridian-return-channel.png
+          test -s visual-capture/214-meridian-aligned-array.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

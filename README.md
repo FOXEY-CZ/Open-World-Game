@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.98 (development branch)
+## Prototype 0.0.99 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -229,3 +229,6 @@ New 4,800 m² highland research compound with two original static 9 m parabolic 
 
 ### Meridian Research Center (0.0.98)
 Seven perimeter equipment assemblies including three server racks, inactive main terminal, instrument bench, covered receiver sample table and archive cabinet, nine overhead cable runs and two bounded interior lights. Added dish pedestal-to-pivot support. No new clue or live research machinery. Verification pending.
+
+### Meridian Activation (0.0.99)
+Six-second terminal activation after Emberwatch transmission, two animated dish pivots, original spatial motor and electronic sound, smooth local lighting and twenty-first localized clue. Persistent final alignment and return record. No new land or completed full story. Verification pending.

@@ -1286,6 +1286,25 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("211-meridian-research-sample.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-107.3,14.85,-225)
+	quality_camera.look_at(session.world.country.MERIDIAN_TERMINAL)
+	if not session.world.country.activate_meridian(Vector3(-105.75,13.05,-225),true):
+		push_error("Meridian activation capture interaction failed")
+		quit(1)
+		return
+	session.world.country.advance_meridian_activation(3.0)
+	if not await _save_frame(folder.path_join("212-meridian-aligning.png")):
+		quit(1)
+		return
+	session.world.country.advance_meridian_activation(3.0)
+	if not await _save_frame(folder.path_join("213-meridian-return-channel.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-119,23,-195)
+	quality_camera.look_at(Vector3(-96,20,-196))
+	if not await _save_frame(folder.path_join("214-meridian-aligned-array.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

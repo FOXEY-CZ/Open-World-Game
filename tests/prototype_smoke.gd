@@ -2175,6 +2175,34 @@ func _run() -> void:
 	var meridian_furnished_save: Dictionary = slot.capture(session_world)
 	meridian_furnished_save.player.position = [-110.0,13.05,-225.0]
 	_check(slot.validate(meridian_furnished_save,session_world) and slot._safe_positions(meridian_furnished_save,session_world), "Meridian furnished control center accepts safe interior save")
+	var meridian_terminal_near := Vector3(-105.75,13.05,-225)
+	country.emberwatch_transmission_found = false
+	_check(not country.activate_meridian(meridian_terminal_near,true), "Meridian activation requires Emberwatch transmission")
+	country.emberwatch_transmission_found = true
+	_check(not country.activate_meridian(meridian_terminal_near,false) and not country.activate_meridian(Vector3(-112,13.05,-225),true), "Meridian activation requires nearby pedestrian")
+	_check(country.activate_meridian(meridian_terminal_near,true) and country.meridian_activation_running and not country.meridian_activated and not country.activate_meridian(meridian_terminal_near,true), "Meridian activation starts once")
+	_check(not slot.save_world(session_world), "Save waits for Meridian alignment")
+	country.advance_meridian_activation(3.0)
+	_check(is_equal_approx(country.meridian_activation_elapsed,3.0) and is_equal_approx(country.meridian_dish_pivots[0].rotation.x,0.03) and is_equal_approx(country.meridian_dish_pivots[0].rotation.y,0.34), "Meridian dishes smoothly rotate during activation")
+	_check(country.meridian_lab_lights[0].light_energy>0.42 and not country.journal_entries().has(country.MERIDIAN_RETURN_TEXT), "Meridian illumination changes before clue")
+	country.advance_meridian_activation(3.0)
+	_check(country.meridian_activated and not country.meridian_activation_running and country.journal_entries().has(country.MERIDIAN_RETURN_TEXT) and country.meridian_terminal_material.albedo_color==Color("#82d3ad"), "Meridian reveals twenty-first story clue")
+	_check(is_equal_approx(country.meridian_dish_pivots[0].rotation.x,0.48) and is_equal_approx(country.meridian_dish_pivots[1].rotation.x,0.48) and is_equal_approx(country.meridian_dish_pivots[1].rotation.y,0.68), "Meridian dishes finish aligned")
+	_check(country.activate_meridian(meridian_terminal_near,true) and not country.meridian_activation_running and country.meridian_return_remaining==20.0 and is_equal_approx(country.meridian_activation_audio.stream.get_length(),6.0) and is_equal_approx(country.meridian_dish_audio.stream.get_length(),6.0), "Meridian return record rereads without replay")
+	var meridian_return_save: Dictionary = slot.capture(session_world)
+	_check(meridian_return_save.exploration.meridian_activated and slot.validate(meridian_return_save,session_world), "Meridian return progress captured")
+	meridian_return_save.exploration.emberwatch_transmission_found = false
+	_check(not slot.validate(meridian_return_save,session_world), "Meridian save requires Emberwatch transmission")
+	meridian_return_save.exploration.emberwatch_transmission_found = true
+	meridian_return_save.exploration.erase("meridian_activated")
+	_check(slot.validate(meridian_return_save,session_world), "Older saves without Meridian activation remain valid")
+	touch_player.global_position = meridian_terminal_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var meridian_return_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	await _frames(3)
+	_check(meridian_return_saved and slot.load_world(session_world) and country.meridian_activated and not country.meridian_activation_running and country.meridian_return_remaining==0.0 and not country.meridian_activation_audio.playing and not country.meridian_dish_audio.playing and is_equal_approx(country.meridian_dish_pivots[0].rotation.x,0.48), "Meridian completed alignment restores silently")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
