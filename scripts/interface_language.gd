@@ -72,6 +72,7 @@ const CZECH := {
 	"Valley Forest Cabin": "Lesní chata v údolí",
 	"Valley Field Camp": "Terénní tábořiště v údolí",
 	"Old Waterworks": "Stará vodárna",
+	"Northstar Reservoir": "Přehrada Northstar",
 	"Inspect waterworks receiver": "Prozkoumat přijímač vodárny",
 	"E: inspect waterworks receiver": "E: prozkoumat přijímač vodárny",
 	"Waterworks receiver: The last transmission originated at a submerged station. A pipeline survey points to the reservoir.": "Přijímač vodárny: Poslední vysílání pocházelo ze zatopené stanice. Průzkum potrubí ukazuje k přehradě.",

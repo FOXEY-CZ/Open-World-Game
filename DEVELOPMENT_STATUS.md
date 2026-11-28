@@ -809,3 +809,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.77 — Waterworks Interior (2026-11-28)
 
 - 0.0.76 Android run 46152240305 passed; Windows run 46152240277 reached screenshot capture at observation. Opened service doorway, built two static pump assemblies, fixed pipes, electrical cabinets, receiver cabinet with status light, two non-shadowing ceiling lights, preserved clear aisle. Fifteenth localized story clue leads toward future reservoir; gated by camp log, once-only interaction on PC/touch and backward-compatible save flag. Six additional assertions (523 expected), mandatory captures 151–152. No new land, functioning pumps, reservoir or multiplayer. Versions synchronized; exact-head tests and device FPS pending.
+
+## 0.0.78 — Northstar Reservoir (2026-11-28)
+
+- Verified 0.0.76 Windows 46152240277 and Android 46152240305, 0.0.77 Windows 46152576133 and Android 46152576053; merged PR #145 at e7a6fa6692e7067a7df96bdf9dbc0ca8be07d43b. Expanded playable district footprint 60 x 60 m (3,600 m²; total 87,600 m², country 71,600 m²). Added physical reservoir basin, animated 24 x 30 m water plane using existing pond shader, concrete dam, shore barriers, 64 batched reeds, winding gravel access, localized landmark name, save bounds and unsafe basin position rejection. Five new assertions (528 expected), mandatory captures 153–154. Water is fenced scenery, no swimming or underwater station yet; no new clue or multiplayer. Versions synchronized; exact-head tests, appearance and device FPS pending.
