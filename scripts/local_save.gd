@@ -112,6 +112,12 @@ func validate(data: Variant, world) -> bool:
 		return false
 	if int(economy.get("taxi_stage",0))>0 and (economy.get("delivery_active",false) or economy.get("cleanup_active",false) or int(economy.get("farm_step",0))>0 or int(economy.get("taxi_trips",0))>=world.economy.MAX_DELIVERIES):
 		return false
+	var taxi_id: Variant = economy.get("taxi_id","rest_town")
+	if not taxi_id is String or not world.economy.TAXI_JOBS.has(taxi_id) or (int(economy.get("taxi_stage",0))==0 and taxi_id!="rest_town"):
+		return false
+	var trip_count := int(economy.get("taxi_trips",0))
+	if not _integer(economy.get("taxi_earnings",trip_count*55),trip_count*25,trip_count*55) or int(economy.get("taxi_earnings",trip_count*55))%5!=0:
+		return false
 	var delivery_id: Variant = economy.get("delivery_id","meadows")
 	if not delivery_id is String or not world.economy.DELIVERY_JOBS.has(delivery_id) or (not economy.get("delivery_active",false) and delivery_id!="meadows"):
 		return false

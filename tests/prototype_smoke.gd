@@ -2310,6 +2310,8 @@ func _run() -> void:
 	session.pause_game()
 	session.show_inventory()
 	session.show_work_overview()
+	session.show_taxi_jobs()
+	_check(session.menu_state=="taxi_jobs" and session.buttons.get_child_count()==4 and not session.accept_taxi_trip("unknown"), "Taxi menu lists three routes and rejects unknown contract")
 	_check(session.accept_taxi_trip() and session_world.economy.taxi_stage==1 and session_world.taxi_passenger.visible and not session_world.economy.can_start_cleanup(), "Taxi contract spawns waiting passenger and excludes other jobs")
 	session.resume_game()
 	_check(not session_world.interact_taxi(), "Taxi cannot board while player is on foot")
@@ -2332,6 +2334,31 @@ func _run() -> void:
 	session.show_inventory()
 	session.confirm_cancel_taxi()
 	_check(session.cancel_taxi_trip() and session_world.economy.cash==taxi_cash+55 and session_world.economy.taxi_stage==0, "Confirmed taxi cancellation grants no reward")
+	var taxi_old: Dictionary = session_world.economy.snapshot()
+	taxi_old.erase("taxi_earnings")
+	taxi_old.erase("taxi_id")
+	var taxi_fixture = session_world.economy.get_script().new()
+	taxi_fixture.restore(taxi_old)
+	_check(taxi_fixture.taxi_earnings==55 and taxi_fixture.taxi_id=="rest_town", "Legacy fixed fare migrates exactly")
+	session.show_work_overview()
+	session.show_taxi_jobs()
+	_check(session.accept_taxi_trip("town_service") and session_world.taxi_target()==session_world.TAXI_DROPOFF and session_world.economy.taxi_reward()==35, "Alternate route selects distinct pickup and fare")
+	_check(slot.validate(slot.capture(session_world),session_world), "Selected taxi route is save compatible")
+	var bad_taxi: Dictionary = slot.capture(session_world)
+	bad_taxi.economy.taxi_id = "invalid"
+	_check(not slot.validate(bad_taxi,session_world), "Unknown taxi route rejected in save")
+	session.resume_game()
+	session_world.car.set_occupied(true)
+	touch_player.set_driving(true)
+	session_world.car.global_position = session_world.TAXI_DROPOFF
+	session_world.car.speed = 0.0
+	_check(session_world.interact_taxi() and session_world.taxi_target()==session_world.TAXI_SERVICE, "Second route boards and updates destination")
+	session_world.car.global_position = session_world.TAXI_SERVICE
+	_check(session_world.interact_taxi() and session_world.economy.taxi_earnings==90 and session_world.economy.cash==taxi_cash+90, "Variable fare updates exact earnings")
+	session_world.car.set_occupied(false)
+	touch_player.set_driving(false)
+	session_world.car.global_position = taxi_car_origin
+	touch_player.global_position = taxi_origin
 	session_world.economy.restore(taxi_baseline)
 	session.resume_game()
 	var farm_cash: int = session_world.economy.cash
