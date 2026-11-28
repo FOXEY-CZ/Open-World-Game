@@ -1,11 +1,11 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Alpha candidate 0.4.3 (development branch; not release-approved)
+## Alpha candidate 0.4.4 (development branch; not release-approved)
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
-**Build status:** latest verified Android export is [0.3.5](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46137682964); 0.3.6–0.3.9 Actions runs failed before job steps. 0.4.3 is a source candidate, not an available or tested binary. The 0.4.0–0.4.2 workflows also failed. See [ALPHA_READINESS.md](ALPHA_READINESS.md) for gates and current blockers.
+**Build status:** latest verified Android export is [0.3.5](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46137682964); 0.3.6–0.3.9 Actions runs failed before job steps. 0.4.4 is a source candidate, not an available or tested binary. The 0.4.0–0.4.3 workflows also failed. See [BUILD_RECOVERY.md](BUILD_RECOVERY.md) for independent local exports. See [ALPHA_READINESS.md](ALPHA_READINESS.md) for gates and current blockers.
 
 **Start here:** explore, drive, investigate locations on foot using E or the touch interaction button, and open the pause-menu Journal for the latest found clue. Save on solid ground outside active decoding events. Existing schema-1 saves remain compatible; a blocked primary can recover a safe backup. The journal marks the current alpha story milestone without ending free exploration.
 
@@ -342,3 +342,6 @@ Eight existing town vegetation detail batches now use conservative centre-distan
 
 ### 0.4.3 — CPU Optimization
 Ordinary visible HUD text composition runs at up to 10 Hz, commits one complete text value only when changed, and skips hidden HUDs. Explicit refresh, speed display and minimap remain immediate/frame-responsive. Street lamps skip periodic sorting in daylight and refresh at 5 Hz at night, immediately on large camera movement or explicit lighting/graphics updates. Seven regression assertions added; physical performance and exact-revision execution remain unverified.
+
+### 0.4.4 — Build Recovery
+Independent local Python export helper for Godot 4.3 with optional full rendered smoke test, strict import/export logs, APK signature/manifest/ABI or Windows PE verification, isolated outputs and source/checksum records. See BUILD_RECOVERY.md. Hosted CI failure remains unresolved; no new binaries or game mechanics.
