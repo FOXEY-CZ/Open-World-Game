@@ -2576,6 +2576,27 @@ func _run() -> void:
 	_check(session_world.wanted_level==0 and session_world.economy.cash==50 and not patrol.pursuit_active and is_zero_approx(session_world.arrest_progress), "Completed detention applies fine once and ends pursuit")
 	session_world.advance_arrest(10.0)
 	_check(session_world.economy.cash==50 and session_world.wanted_level==0, "Inactive pursuit cannot repeat automatic arrest")
+	var city_patrol = session_world.city_police
+	_check(session_world.police_units.size()==2 and city_patrol!=patrol and city_patrol.route.get_baked_length()>200.0, "Two independent police districts use separate road routes")
+	_check(session_world.active_police_count()==0 and not city_patrol.visible, "Both police units inactive when not wanted")
+	session_world.wanted_level = 1
+	session_world.wanted_remaining = 45.0
+	touch_player.global_position = Vector3(2,0.05,12.0)
+	touch_player.velocity = Vector3.ZERO
+	session_world.update_police(0.0)
+	_check(city_patrol.pursuit_active and not patrol.pursuit_active, "City response dispatches only city unit")
+	session_world.wanted_level = 2
+	session_world.wanted_remaining = 90.0
+	touch_player.global_position = Vector3(2,0.05,55.0)
+	session_world.update_police(0.0)
+	_check(session_world.active_police_count()==2, "Higher wanted level dispatches neighboring district reinforcement")
+	city_patrol.observe_target(touch_player.global_position,true,2,0.0)
+	patrol.observe_target(touch_player.global_position,false,2,0.0)
+	_check(session_world.any_police_contact(), "Contact by either patrol pauses wanted cooldown")
+	session_world.retire_police()
+	_check(session_world.active_police_count()==0 and not city_patrol.siren.playing and not patrol.siren.playing, "Retiring police stops all responding units")
+	session_world.wanted_level = 0
+	session_world.wanted_remaining = 0.0
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
