@@ -2315,14 +2315,28 @@ func _run() -> void:
 	_check(not session_world.interact_taxi(), "Taxi cannot board while player is on foot")
 	session_world.car.set_occupied(true)
 	touch_player.set_driving(true)
+	session_world.clear_place_navigation()
+	session_world.tracked_vehicle_id = ""
+	session_world.car.global_position = Vector3(0,0,80)
+	var taxi_pickup_route: PackedVector2Array = session_world.public_road_route()
+	_check(session_world.taxi_navigation_active() and taxi_pickup_route.size()>=2 and taxi_pickup_route[taxi_pickup_route.size()-1].is_equal_approx(Vector2(0,120)), "Taxi pickup routes to public road approach")
+	_check(session_world.minimap.tracked_point().get("point")==Vector2(12,120) and session_world.navigation_world_target().get("point")==session_world.TAXI_PICKUP, "Taxi maps and world marker use actual pickup point")
+	_check(session_world.track_custom_waypoint(Vector2(0,20)) and not session_world.taxi_navigation_active() and session_world.minimap.tracked_point().get("point")==Vector2(0,20), "Manual waypoint temporarily overrides taxi GPS")
+	session_world.clear_place_navigation()
+	session_world.refresh_navigation_panel()
+	_check(session_world.navigation_panel.visible and session_world.navigation_label.text.contains(session_world.language.label("Pick up passenger")) and not session_world.driving_route_hint().is_empty(), "Taxi driving HUD uses automatic road guidance")
 	session_world.car.global_position = session_world.TAXI_PICKUP
 	session_world.car.speed = 2.0
 	_check(not session_world.interact_taxi(), "Moving taxi cannot board passenger")
 	session_world.car.speed = 0.0
 	_check(session_world.interact_taxi() and session_world.economy.taxi_stage==2 and session_world.taxi_passenger.global_position.is_equal_approx(session_world.car.to_global(Vector3(0.37,0.70,0.88))), "Stopped taxi boards visible passenger")
 	_check(not session_world.interact_taxi() and slot.validate(slot.capture(session_world),session_world), "Taxi cannot finish at pickup and onboard state is save compatible")
+	session_world.car.global_position = Vector3(0,0,120)
+	var taxi_dropoff_route: PackedVector2Array = session_world.public_road_route()
+	_check(taxi_dropoff_route.size()>=2 and taxi_dropoff_route[taxi_dropoff_route.size()-1].is_equal_approx(Vector2(-64,43)) and session_world.navigation_world_target().get("point")==session_world.TAXI_DROPOFF, "Boarding automatically switches taxi GPS to dropoff")
 	session_world.car.global_position = session_world.TAXI_DROPOFF
 	_check(session_world.interact_taxi() and session_world.economy.cash==taxi_cash+55 and session_world.economy.taxi_trips==1 and not session_world.taxi_passenger.visible and not session_world.interact_taxi(), "Taxi pays exactly once at dropoff")
+	_check(not session_world.taxi_navigation_active() and session_world.public_road_route().is_empty() and session_world.minimap.tracked_point().is_empty(), "Completed taxi clears automatic GPS")
 	session_world.car.set_occupied(false)
 	touch_player.set_driving(false)
 	session_world.car.global_position = taxi_car_origin
