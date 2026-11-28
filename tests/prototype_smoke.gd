@@ -269,6 +269,10 @@ func _run() -> void:
 	_check(world.greet_pedestrian() and walker.greeting_active and walker.greeting_count == 1, "Nearby pedestrian responds to greeting")
 	_check(not world.greet_pedestrian() and walker.greeting_count == 1, "Greeting cooldown prevents repeat")
 	_check(not world.greeting_message.contains(" / "), "Greeting displays one language only")
+	world.refresh_hud()
+	_check(world.dialogue_panel.visible and world.dialogue_label.text==world.greeting_message and world.dialogue_label.text.begins_with(walker.display_name+":") and not world.hud.text.contains(world.greeting_message), "Dedicated subtitle displays named speaker without duplicating HUD")
+	world.clear_dialogue()
+	_check(not world.dialogue_panel.visible and world.dialogue_label.text.is_empty() and world.greeting_remaining==0.0, "Clearing transient dialogue hides subtitle")
 	walker.greeting_count = 2
 	_check(walker.conversation_topic(12.0,false)=="A little maintenance goes a long way.", "Mechanic repeat conversation reflects occupation")
 	walker.greeting_count = 3
@@ -2791,6 +2795,15 @@ func _run() -> void:
 	for nav_rect in mobile.button_rects(nav_view,false).values():
 		nav_controls_clear = nav_controls_clear and not nav_mobile.intersects(nav_rect)
 	_check(nav_controls_clear and session_world.navigation_panel.mouse_filter==Control.MOUSE_FILTER_IGNORE and session_world.navigation_label.mouse_filter==Control.MOUSE_FILTER_IGNORE, "Navigation panel does not overlap action buttons or intercept input")
+	var dialogue_layout_clear := true
+	for viewport_size in [Vector2(640,360),Vector2(960,540),Vector2(1280,720),Vector2(1600,720),Vector2(720,1280)]:
+		for is_mobile in [false,true]:
+			var subtitle_rect: Rect2 = session_world.dialogue_panel_rect(viewport_size,is_mobile)
+			dialogue_layout_clear = dialogue_layout_clear and Rect2(Vector2.ZERO,viewport_size).encloses(subtitle_rect) and not subtitle_rect.intersects(session_world.navigation_panel_rect(viewport_size,is_mobile))
+			if is_mobile:
+				for button_rect in mobile.button_rects(viewport_size,false).values():
+					dialogue_layout_clear = dialogue_layout_clear and not subtitle_rect.intersects(button_rect)
+	_check(dialogue_layout_clear and session_world.dialogue_panel.mouse_filter==Control.MOUSE_FILTER_IGNORE and session_world.dialogue_label.mouse_filter==Control.MOUSE_FILTER_IGNORE, "Subtitle avoids navigation and touch buttons across five viewport sizes")
 	session._go_back()
 	_check(session.menu_state=="inventory", "Navigation back returns to inventory")
 	session.resume_game()
