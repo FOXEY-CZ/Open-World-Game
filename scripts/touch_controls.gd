@@ -7,6 +7,10 @@ var last_driving := false
 var move_radius := 85.0
 var button_idle: StyleBoxFlat
 var button_active: StyleBoxFlat
+const CONTEXT_INTERVAL := 0.1
+var context_elapsed := CONTEXT_INTERVAL
+var cached_interaction := "Enter car"
+var visual_state: Array = []
 
 func configure(game_world) -> void:
 	world = game_world
@@ -15,6 +19,7 @@ func configure(game_world) -> void:
 	button_idle = _button_style(Color(0.055,0.10,0.14,0.73),Color(0.57,0.72,0.73,0.65))
 	button_active = _button_style(Color(0.18,0.37,0.39,0.91),Color("#a1cfc7"))
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	refresh_visuals(true)
 
 func _button_style(background: Color, outline: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -112,7 +117,7 @@ func _draw() -> void:
 	for id in rects:
 		var rect: Rect2 = rects[id]
 		draw_style_box(button_active if action_highlighted(id) else button_idle,rect)
-		var label := _label(id)
+		var label: String = world.language.label(cached_interaction) if id=="interact" else _label(id)
 		var fs := font_size
 		while fs>10 and font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>rect.size.x-6.0:
 			fs -= 1
@@ -123,16 +128,33 @@ func _draw() -> void:
 	draw_arc(origin,radius,0.0,TAU,48,Color(0.72,0.82,0.84,0.68),2.0,true)
 	draw_circle(origin+move_axis*radius*0.65,26.0*s,Color(0.68,0.80,0.83,0.64))
 
-func _process(_delta: float) -> void:
-	if not is_instance_valid(world):
+# Compare cheap presentation state every frame, but evaluate story eligibility
+# at most ten times per second while walking. Touch motion remains per-event.
+func _process(delta: float) -> void:
+	if not is_instance_valid(world) or not is_visible_in_tree():
 		return
 	_check_mode()
+	context_elapsed += delta
+	refresh_visuals()
+
+func refresh_visuals(force_context: bool = false) -> bool:
+	if not is_instance_valid(world):
+		return false
+	if force_context or context_elapsed>=CONTEXT_INTERVAL:
+		cached_interaction = interaction_key(world.player.global_position,not world.player.driving)
+		context_elapsed = 0.0
+	var state: Array = [get_viewport_rect().size,world.language.locale,world.player.driving,cached_interaction,world.move_finger,world.move_origin if world.move_finger!=-1 else Vector2.ZERO,move_axis,action_fingers.values(),world.car.headlights_on,world.car.indicator_mode,world.player.flashlight_on]
+	if not force_context and state==visual_state:
+		return false
+	visual_state = state
 	queue_redraw()
+	return true
 
 func _check_mode() -> void:
 	if world.player.driving!=last_driving:
 		reset()
 		last_driving = world.player.driving
+		refresh_visuals(true)
 
 func reset() -> void:
 	action_fingers.clear()
@@ -145,7 +167,7 @@ func reset() -> void:
 	world.car.drive_axis = Vector2.ZERO
 	world.car.brake = false
 	world.car.handbrake = false
-	queue_redraw()
+	refresh_visuals(true)
 
 func _press(id: String) -> void:
 	match id:
@@ -199,6 +221,7 @@ func handle(event: InputEvent) -> bool:
 					if not _held(id):
 						action_fingers[finger] = id
 						_press(id)
+						refresh_visuals()
 					return true
 			if event.position.x<view.x*0.5 and event.position.y>view.y*0.22 and world.move_finger==-1:
 				world.move_finger = finger
@@ -219,6 +242,7 @@ func handle(event: InputEvent) -> bool:
 				world.car.drive_axis = Vector2.ZERO
 			if finger==world.look_finger:
 				world.look_finger = -1
+		refresh_visuals()
 		return true
 	if event is InputEventScreenDrag:
 		if event.index==world.move_finger:
@@ -229,5 +253,6 @@ func handle(event: InputEvent) -> bool:
 				world.player.touch_move = move_axis
 		elif event.index==world.look_finger:
 			world.player.look(event.relative)
+		refresh_visuals()
 		return true
 	return false

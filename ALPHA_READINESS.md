@@ -1,4 +1,4 @@
-# Roads Yet Unknown — 0.4.8 alpha readiness
+# Roads Yet Unknown — 0.4.9 alpha readiness
 Date: 2026-11-28. Development candidate in a public source repository; not a public game release.
 
 ## Scope
@@ -24,12 +24,13 @@ Date: 2026-11-28. Development candidate in a public source repository; not a pub
 | Android and Windows 0.4.7 | Failed before any job steps (46140129716 / 46140129822) |
 | Android and Windows 0.4.8 | Failed before any job steps (46140385794 / 46140385858) |
 | develop Android admission attempt | Failed before any job steps (46143659443, ubuntu-24.04) |
-| develop exact head import, smoke, export, launch and full reference capture | Pending |
+| Android 0.4.8 public runner export | Passed (46145001774; artifact 15263307066; checksum verified) |
+| 0.4.9 exact head import, smoke, export, launch and full reference capture | Pending |
 | Real desktop rendering/input/performance | Pending |
 | Real Android installation, touch, resume and performance | Pending |
 | Audio listening and actual latest map appearance | Pending |
 
-Runner admission is a suspected infrastructure/account issue, not a confirmed diagnosis. Inspect the repository Actions run page and account Actions usage/billing settings. Do not mark the candidate verified on the basis of an older binary. No billing changes made.
+Previous runner admission failure resolved after owner made repository public; standard hosted Android run succeeded. Earlier account included compute was exhausted. Do not mark the candidate verified on the basis of an older binary. No billing changes made.
 
 ## Source and build procedure
 Use this branch, not main or an arbitrary older branch. Godot 4.3 is the pinned baseline. Import project.godot and run F5. The source revision and binary SHA256 must match the expected build metadata. Manual Windows workflow should run with full_visual=true and windows_launch=true for release validation. All 270 expected reference images must exist, with the completion marker and zero smoke failures. Development APK signing is per-run; preserve local saves before uninstalling any previous build.

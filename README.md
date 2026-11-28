@@ -1,13 +1,13 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Public source development repository; not a public game release or a grant of a distribution license.
 
-## Alpha candidate 0.4.8 (development branch; not release-approved)
+## Alpha candidate 0.4.9 (development branch; not release-approved)
 
 **Active development:** use the [develop branch](https://github.com/FOXEY-CZ/Open-World-Game/tree/develop). See [REPOSITORY_WORKFLOW.md](REPOSITORY_WORKFLOW.md) for the single integration PR and on-demand builds. Main remains the previous baseline until verified.
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
-**Build status:** latest verified Android export is [0.3.5](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46137682964); 0.3.6–0.3.9 Actions runs failed before job steps. 0.4.8 is a source candidate, not an available or tested binary. The 0.4.0–0.4.8 workflows also failed. See [BUILD_RECOVERY.md](BUILD_RECOVERY.md) for independent local exports. See [ALPHA_READINESS.md](ALPHA_READINESS.md) for gates and current blockers.
+**Build status:** Android 0.4.8 [verified export](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46145001774), [APK artifact](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46145001774/artifacts/15263307066). Signature, manifest, ABI and checksum passed; actual phone launch remains unverified. Public standard runner admission restored. 0.4.9 is a newer source candidate pending exact-revision validation. See [ALPHA_READINESS.md](ALPHA_READINESS.md) and [BUILD_RECOVERY.md](BUILD_RECOVERY.md).
 
 **Start here:** explore, drive, investigate locations on foot using E or the touch interaction button, and open the pause-menu Journal for the latest found clue. Save on solid ground outside active decoding events. Existing schema-1 saves remain compatible; a blocked primary can recover a safe backup. The journal marks the current alpha story milestone without ending free exploration.
 
@@ -359,3 +359,6 @@ Android focus loss and suspension release held inputs and cancel map gestures; g
 
 ### 0.4.8 — Mobile Interactions
 Touch interaction button now follows the existing interaction priority and eligibility predicates for all 25 story actions, with contextual inspect/read/open/activate labels in English and Czech. No change to actual interaction rules or story progression. Seven additional Godot regression assertions; device testing pending.
+
+### 0.4.9 — Mobile Performance
+Touch overlay redraws on presentation changes rather than every frame; context eligibility refreshed at 10 Hz and immediately after mode/language/reset changes. Input remains event-driven; four regression checks added. No measured FPS claim until phone tests.

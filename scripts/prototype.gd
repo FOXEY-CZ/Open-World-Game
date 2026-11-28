@@ -1135,4 +1135,4 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func refresh_touch_labels() -> void:
 	if touch_mode():
-		touch_controls.queue_redraw()
+		touch_controls.refresh_visuals(true)

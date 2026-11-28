@@ -1060,3 +1060,8 @@ Read this file and relevant source files before each development change. Update 
 - Consolidation result: 67 ancestor PRs closed, 7 open (integration #138 and 6 divergent branches), no branches deleted. New Android admission attempt 46143659443 on ubuntu-24.04 failed before any steps; log unavailable (404 BlobNotFound). No latest APK. Keep further builds on demand until account-side diagnostic is known.
 
 - Owner changed repository visibility to public on 2026-11-28; GitHub metadata verified. Billing screenshot showed $12/$12 included compute exhausted and $0 billable usage. Retry Android on current develop revision through integration PR reopen. Public repository does not mean release approved; no license or billing changes made.
+
+## 0.4.9 — Mobile Performance (2026-11-28)
+
+- Public hosted runner recovered: Android 0.4.8 run 46145001774, artifact 15263307066, source 8ade7c23853ba18790fcd14b47a77dea35b582f5. APK 24744835 bytes, SHA256 d3605030dda42e54606df847dacec0f407af3ed4357aa4bcecc27899f3844a8a matches downloaded artifact. CI signature, manifest and ABI passed. Delivered APK for manual device test; signing per run can require uninstall. No actual device launch or Windows smoke claimed.
+- 0.4.9: touch UI redraw on changed visual state, context eligibility at 10 Hz, immediate input presentation updates and forced refresh for mode/reset/language. Four new direct assertions (888 total), 270 captures unchanged. Version/code 409. Actual performance and new build pending.

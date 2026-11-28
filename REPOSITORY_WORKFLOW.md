@@ -18,3 +18,5 @@ Before cleanup: 140 branches, 73 open pull requests; current main 0981cd5af6dff8
 
 ## Public repository transition
 Owner changed visibility to public after the account billing screen confirmed included compute was exhausted ($12 of $12). Repository metadata now confirms public. Standard hosted runner admission must be verified by a new run; no spending changes. Keep on-demand build policy, read-only workflow permissions and development release gates. Do not add credentials or private assets to public history.
+
+- Public standard runner recovered on Android run 46145001774 (0.4.8 export passed). Continue on-demand CI; no paid runners or billing changes.

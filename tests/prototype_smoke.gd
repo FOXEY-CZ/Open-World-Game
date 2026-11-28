@@ -1414,6 +1414,19 @@ func _run() -> void:
 	_check(foot_buttons.has("talk") and foot_buttons.has("outfit") and not foot_buttons.has("lights"), "Walking layout shows contextual actions")
 	var touch_player = session_world.player
 	var touch_car = session_world.car
+	mobile.refresh_visuals(true)
+	_check(not mobile.refresh_visuals(), "Idle mobile overlay skips redundant redraw")
+	var previous_flashlight: bool = touch_player.flashlight_on
+	touch_player.toggle_flashlight()
+	_check(mobile.refresh_visuals() and not mobile.refresh_visuals(), "External flashlight state invalidates overlay only once")
+	if touch_player.flashlight_on!=previous_flashlight:
+		touch_player.toggle_flashlight()
+	mobile.refresh_visuals(true)
+	var previous_language: String = session_world.language.locale
+	session_world.language.set_locale("cs" if previous_language=="en" else "en",false)
+	_check(mobile.refresh_visuals() and not mobile.refresh_visuals(), "Locale change invalidates mobile overlay")
+	session_world.language.set_locale(previous_language,false)
+	mobile.refresh_visuals(true)
 	var prompt_country = session_world.country
 	_check(mobile.interaction_key(Vector3(0,0.05,16),true)=="Enter car" and mobile.interaction_key(Vector3(0,0.05,16),false)=="Exit car", "Mobile interaction retains vehicle fallback and exit")
 	_check(mobile.interaction_key(prompt_country.RANGER_NOTE_POSITION,true)=="Read log", "Ranger note uses contextual mobile read label")
@@ -1443,6 +1456,7 @@ func _run() -> void:
 	_screen_touch(mobile,10,move_start,true)
 	_screen_drag(mobile,10,move_end,move_end-move_start)
 	_check(touch_player.touch_move.y< -0.95 and session_world.move_finger==10, "Touch drag produces full movement axis")
+	_check(mobile.visual_state.has(mobile.move_axis) and not mobile.refresh_visuals(), "Touch drag immediately updates cached joystick presentation")
 	_screen_touch(mobile,11,foot_buttons.run.get_center(),true)
 	_check(touch_player.touch_sprint and touch_player.touch_move.y< -0.95 and session_world.move_finger==10, "Independent sprint finger preserves movement")
 	_screen_touch(mobile,10,move_end,false)
