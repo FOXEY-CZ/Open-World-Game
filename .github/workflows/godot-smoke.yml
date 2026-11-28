@@ -40,6 +40,22 @@ jobs:
           timeout 420s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 960x540 --script res://tests/prototype_smoke.gd 2>&1 | tee /tmp/smoke.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/smoke.log; then exit 1; fi
           grep -F 'Prototype smoke: 0 failures' /tmp/smoke.log
+      - name: Render Silvercrest checkpoint screenshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 180s xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --script res://tests/visual_capture.gd -- --silvercrest-only 2>&1 | tee /tmp/silvercrest.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/silvercrest.log; then exit 1; fi
+          grep -Fx RYU_SILVERCREST_CAPTURE_COMPLETE /tmp/silvercrest.log
+          test -s visual-capture/271-silvercrest-pass.png
+          test -s visual-capture/272-silvercrest-rest-area.png
+          test -s visual-capture/273-silvercrest-road-and-rocks.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: silvercrest-screenshots
+          path: visual-capture/*.png
+          retention-days: 7
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -47,5 +63,6 @@ jobs:
           path: |
             /tmp/import.log
             /tmp/smoke.log
+            /tmp/silvercrest.log
           if-no-files-found: ignore
           retention-days: 7

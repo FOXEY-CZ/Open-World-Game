@@ -15,6 +15,15 @@ func _capture() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	for i in range(90):
 		await physics_frame
+	if "--silvercrest-only" in OS.get_cmdline_user_args():
+		var preview_camera := Camera3D.new()
+		world.add_child(preview_camera)
+		preview_camera.make_current()
+		var preview_ok: bool = await _capture_silvercrest(world,preview_camera,folder)
+		if preview_ok:
+			print("RYU_SILVERCREST_CAPTURE_COMPLETE")
+		quit(0 if preview_ok else 1)
+		return
 	if not await _save_frame(folder.path_join("01-third-person.png")):
 		quit(1)
 		return
@@ -1661,9 +1670,37 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("270-player-statistics.png")):
 		quit(1)
 		return
+	session.resume_game()
+	paused = true
+	quality_camera.make_current()
+	if not await _capture_silvercrest(session.world,quality_camera,folder):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)
+
+func _capture_silvercrest(world, camera: Camera3D, folder: String) -> bool:
+	world.hud_layer.hide()
+	world.world_clock.running = false
+	world.weather.running = false
+	world.weather.automatic = false
+	world.weather.set_weather("Clear",true)
+	world.weather.wetness = 0.0
+	world.weather.snow_cover = 0.0
+	world.weather._apply()
+	world.world_clock.set_hour(12.0)
+	camera.fov = 70.0
+	for shot in [
+		[Vector3(-119,23,-259),Vector3(-106,14,-286),"271-silvercrest-pass.png"],
+		[Vector3(-113,16.3,-282),Vector3(-100,15.0,-287),"272-silvercrest-rest-area.png"],
+		[Vector3(-112,17.0,-299),Vector3(-126,14.0,-310),"273-silvercrest-road-and-rocks.png"]]:
+		camera.global_position = shot[0]
+		camera.look_at(shot[1])
+		camera.make_current()
+		if not await _save_frame(folder.path_join(shot[2])):
+			return false
+	return true
 
 func _save_frame(path: String) -> bool:
 	for i in range(10):

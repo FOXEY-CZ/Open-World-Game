@@ -2830,6 +2830,14 @@ func _run() -> void:
 	var silver_seam := PhysicsRayQueryParameters3D.create(Vector3(silver_seam_x,14,-238),Vector3(silver_seam_x,14,-242),1)
 	_check(country_space.intersect_ray(silver_seam).is_empty(), "Silvercrest road opens former northern boundary")
 	_check(country.silvercrest_tree_count>0 and is_instance_valid(country.get_node_or_null("SilvercrestCrowns")), "Silvercrest uses bounded tree batches")
+	_check(country.silvercrest_marker_count==8, "Silvercrest has eight roadside guideposts")
+	var silver_rocks := country.get_node_or_null("SilvercrestRocks") as MultiMeshInstance3D
+	_check(silver_rocks!=null and country.silvercrest_rock_count>0 and silver_rocks.multimesh.instance_count==country.silvercrest_rock_count and silver_rocks.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Silvercrest rocks use one shadow-free batch")
+	var silver_table_ray := PhysicsRayQueryParameters3D.create(Vector3(-109,16,-287.5),Vector3(-109,14.4,-287.5),1)
+	_check(not country_space.intersect_ray(silver_table_ray).is_empty(), "Silvercrest picnic table has collision")
+	var silver_clear_x: float = country.silvercrest_road_x(-278)
+	var silver_clear_ray := PhysicsRayQueryParameters3D.create(Vector3(silver_clear_x,15.2,-280),Vector3(silver_clear_x,15.2,-276),1)
+	_check(country_space.intersect_ray(silver_clear_ray).is_empty(), "Silvercrest guideposts leave through road clear")
 	_check(session_world.road_navigation.update_route(Vector2(country.meridian_road_x(-180),-180),Vector2(silver_x,-270)), "Navigation connects Silvercrest to Meridian")
 	var silver_save: Dictionary = slot.capture(session_world)
 	silver_save.player.position = [silver_x,country.silvercrest_height(silver_x,-270)+0.05,-270.0]

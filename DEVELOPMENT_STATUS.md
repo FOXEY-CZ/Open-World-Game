@@ -1120,3 +1120,8 @@ Read this file and relevant source files before each development change. Update 
 
 - 0.5.9 Android run 46148895278: success; artifact 15265050979. Rendered smoke 46148895268: in_progress at inspection.
 - 4800 m² northern terrain expansion, road seam, collision terrain and outer boundary, open roadside shelter and tree batches. Extend navigation, world bounds, camera ground probes and map; append 48 discovery grid IDs without changing legacy IDs. Persist optional Silvercrest discovery flag. Area 115200 m²; 33 landmarks, 17 markers, 21 story clues. Ten direct assertions added (950); 270 existing capture definitions unchanged. Version/code 600. Exact build/smoke, visuals and physical device pending.
+
+## 0.6.1 — Silvercrest Details (2026-11-28)
+
+- 0.6.0 Android export passed run 46149190437, artifact 15264718876; rendered smoke 46149190454 passed with 955 PASS entries, zero failures. Exact source 523db63522020fa25bd0137bfca7c264b9ae4db2.
+- Added picnic furniture, information board, eight guideposts and one rock batch at Silvercrest; road and save schema unchanged. Four new direct assertions (954), 273 capture definitions. Added focused capture mode to smoke for three actual engine screenshots, with full reference workflows updated. Version/code 601. Physical device and new capture results pending.

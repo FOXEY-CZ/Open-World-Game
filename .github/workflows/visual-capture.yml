@@ -302,8 +302,11 @@ jobs:
           test -s visual-capture/268-map-exploration-overview.png
           test -s visual-capture/269-map-exploration-detail.png
           test -s visual-capture/270-player-statistics.png
+          test -s visual-capture/271-silvercrest-pass.png
+          test -s visual-capture/272-silvercrest-rest-area.png
+          test -s visual-capture/273-silvercrest-road-and-rocks.png
           grep -Fx "RYU_CAPTURE_COMPLETE" /tmp/capture.log
-          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 270
+          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 273
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

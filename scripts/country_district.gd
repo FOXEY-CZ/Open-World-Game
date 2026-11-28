@@ -178,6 +178,8 @@ const SILVERCREST_REST := Rect2(-116,-291,25,10)
 const SILVERCREST_LEVEL := 14.0
 var silvercrest_seen := false
 var silvercrest_tree_count := 0
+var silvercrest_rock_count := 0
+var silvercrest_marker_count := 0
 const MERIDIAN_SITE := Rect2(-140,-240,60,80)
 const MERIDIAN_YARD := Rect2(-119,-232,37,62)
 const MERIDIAN_CONTROL_SITE := Rect2(-117,-230,14,10)
@@ -4376,6 +4378,61 @@ func _build_silvercrest() -> void:
 	_sign_text("SILVERCREST PASS",Vector3(-98,y+2.39,-283.65),0.0,0.006)
 	driving_surfaces.append({"rect":Rect2(-132,-291,41,10),"kind":"gravel"})
 	_build_silvercrest_trees()
+	_build_silvercrest_details()
+
+func _build_silvercrest_details() -> void:
+	var y := SILVERCREST_LEVEL
+	# Picnic furniture sits off the through-road, on the level apron.
+	var table := _box(Vector3(-109,y+0.78,-287.5),Vector3(2.4,0.12,0.85),"#655645",true)
+	table.name = "SilvercrestPicnicTable"
+	for x in [-109.85,-108.15]:
+		_box(Vector3(x,y+0.36,-287.5),Vector3(0.13,0.72,0.72),"#676d70",true)
+	for z in [-288.45,-286.55]:
+		_box(Vector3(-109,y+0.44,z),Vector3(2.4,0.12,0.35),"#87715a",true)
+		for x in [-109.85,-108.15]:
+			_box(Vector3(x,y+0.20,z),Vector3(0.13,0.40,0.30),"#676d70",true)
+	# Information board faces the open apron, away from the shelter entrance.
+	for x in [-93.2,-91.8]:
+		_box(Vector3(x,y+0.95,-290),Vector3(0.13,1.9,0.13),"#655645",true)
+	_box(Vector3(-92.5,y+1.50,-290),Vector3(1.7,0.90,0.12),"#655645",true)
+	_box(Vector3(-92.5,y+1.50,-289.92),Vector3(1.55,0.76,0.035),"#a5a29a")
+	_sign_text("SILVERCREST",Vector3(-92.5,y+1.71,-289.89),0.0,0.0035)
+	_sign_text("REST AREA",Vector3(-92.5,y+1.42,-289.89),0.0,0.0035)
+	# Short roadside guideposts are outside the driving strip and non-colliding.
+	for z in [-250.0,-278.0,-300.0,-312.0]:
+		for side in [-1.0,1.0]:
+			var x := silvercrest_road_x(z)+side*4.4
+			var ground := silvercrest_height(x,z)
+			_box(Vector3(x,ground+0.42,z),Vector3(0.13,0.84,0.13),"#a5a29a")
+			_box(Vector3(x,ground+0.67,z),Vector3(0.15,0.12,0.15),"#986b54")
+			silvercrest_marker_count += 1
+	# One shared rock mesh and batch, kept outside the road and picnic area.
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	mesh.radial_segments = 7
+	mesh.rings = 4
+	mesh.material = world._material(Color("#68695f"))
+	var rocks := MultiMesh.new()
+	rocks.transform_format = MultiMesh.TRANSFORM_3D
+	rocks.mesh = mesh
+	var sites: Array[Vector2] = []
+	for z in [-309,-301,-295,-275,-269,-261]:
+		for x in [-137,-112,-89]:
+			if absf(float(x)-silvercrest_road_x(float(z)))>7.0:
+				sites.append(Vector2(x,z))
+	rocks.instance_count = sites.size()
+	for i in range(sites.size()):
+		var point := sites[i]
+		var size := Vector3(1.0+0.6*absf(sin(i*2.7)),0.65+0.4*absf(cos(i*1.7)),0.8+0.5*absf(cos(i*2.1)))
+		var at := Vector3(point.x,silvercrest_height(point.x,point.y)+size.y*0.25,point.y)
+		rocks.set_instance_transform(i,Transform3D(Basis(Vector3.UP,float(i)*1.3).scaled(size),at))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "SilvercrestRocks"
+	batch.multimesh = rocks
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	silvercrest_rock_count = sites.size()
 
 func _build_silvercrest_trees() -> void:
 	var trunks := MultiMesh.new()
