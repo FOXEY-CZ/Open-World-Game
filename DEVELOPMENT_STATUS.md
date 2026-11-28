@@ -823,3 +823,9 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.80 — Reservoir Control Archive (2026-11-28)
 
 - Added illuminated service console, two static switchgear cabinets, two dam-side decorative valve assemblies, low-cost ceiling light, sixteenth localized story clue pointing to a future dry inspection passage. One-time PC/touch interaction gated by waterworks clue, save validation and backward-compatible flag. Six new assertions (540 expected), mandatory captures 157–158. Includes 0.0.79 fence runtime fix. No new land, functioning valves, tunnel or multiplayer. Versions synchronized; exact-head testing and device FPS pending.
+
+- 0.0.80 Android/Windows initial imports failed due to duplicate archive_saved variable in smoke script. Fixed in d5fe3fab53a29a32c2d9012f39dfb6abe38ef8fb; corrected rerun pending. 0.0.79 corrected Android 46156132553 passed, Windows 46156132487 in progress at observation.
+
+## 0.0.81 — Dam Inspection Passage (2026-11-28)
+
+- Added 60 x 40 m dry-side district (2,400 m²; total footprint 90,000 m², country 74,000 m²), gravel access road, 22 m covered inspection gallery recessed between raised banks, six structural bays, fixed conduit, three low-cost lights, sealed continuation and pedestrian bollards. Roof collision on obstacle layer, terrain floor restoration and vehicle save rejection. Five additional checks (545 expected), mandatory captures 159–160. No underwater station yet, new clue or multiplayer; passage physically covered and recessed, not beneath the reservoir itself. Includes corrected 0.0.80 test. Versions synchronized; exact-head testing and device FPS pending.

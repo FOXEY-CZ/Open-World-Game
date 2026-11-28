@@ -224,6 +224,8 @@ jobs:
           test -s visual-capture/156-reservoir-service.png
           test -s visual-capture/157-reservoir-console.png
           test -s visual-capture/158-dam-equipment.png
+          test -s visual-capture/159-dam-inspection-portal.png
+          test -s visual-capture/160-dam-inspection-gallery.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

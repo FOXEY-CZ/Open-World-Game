@@ -78,7 +78,7 @@ func validate(data: Variant, world) -> bool:
 	var player_high := Vector3(78.0,20.0,398.0)
 	if not _vector(p.get("position"),player_low,player_high) or not _vector(c.get("position"),low,high):
 		return false
-	if (float(p.position[0])< -78.0 and float(p.position[2])<142.0) or (float(c.position[0])< -78.0 and float(c.position[2])<142.0):
+	if (float(p.position[0])< -78.0 and float(p.position[2])<102.0) or (float(c.position[0])< -78.0 and float(c.position[2])<102.0):
 		return false
 	if (float(p.position[2])<320.0 and float(p.position[0])>=-80.0 and float(p.position[1])>4.0) or (float(c.position[2])<320.0 and float(c.position[0])>=-80.0 and float(c.position[1])>4.0):
 		return false
@@ -112,7 +112,7 @@ func _read(file_path: String, world) -> Dictionary:
 
 func _player_ground_position(p: Vector3, world) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x,24.0 if p.z>=320.0 or (p.x< -80.0 and p.z>=140.0) else 5.0,p.z),Vector3(p.x,-4.0 if world.country.underground_contains(Vector2(p.x,p.z)) else -1.0,p.z),4)
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x,24.0 if p.z>=320.0 or (p.x< -80.0 and p.z>=100.0) else 5.0,p.z),Vector3(p.x,-4.0 if world.country.underground_contains(Vector2(p.x,p.z)) else -1.0,p.z),4)
 	var hit := space.intersect_ray(ray)
 	p.y = 0.05 if hit.is_empty() else float(hit.position.y)+0.05
 	return p
@@ -123,6 +123,10 @@ func _safe_positions(data: Dictionary, world) -> bool:
 	# The reservoir is not playable until water traversal is implemented.
 	var player_xz := Vector2(p.x,p.z)
 	var car_xz := Vector2(c.x,c.z)
+	if world.country.DAM_PASSAGE.grow(1.0).has_point(car_xz):
+		return false
+	if world.country.DAM_PASSAGE.has_point(player_xz) and absf(p.y-world.country.DAM_PASSAGE_LEVEL)>0.6:
+		return false
 	if world.country.RESERVOIR_FENCE.grow(0.2).has_point(car_xz) or world.country.RESERVOIR_PIER.grow(1.0).has_point(car_xz):
 		return false
 	if world.country.RESERVOIR_FENCE.grow(0.2).has_point(player_xz) and (not world.country.RESERVOIR_PIER.grow(-0.4).has_point(player_xz) or absf(p.y-world.country.RESERVOIR_PIER_LEVEL)>0.6):

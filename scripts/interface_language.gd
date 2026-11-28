@@ -74,6 +74,7 @@ const CZECH := {
 	"Old Waterworks": "Stará vodárna",
 	"Northstar Reservoir": "Přehrada Northstar",
 	"Reservoir Service Station": "Servisní stanice přehrady",
+	"Dam Inspection Passage": "Kontrolní chodba hráze",
 	"Inspect reservoir archive": "Prozkoumat archiv přehrady",
 	"E: inspect reservoir archive": "E: prozkoumat archiv přehrady",
 	"Reservoir archive: The submerged station is sealed. A dry inspection passage connects it to the old dam service platform.": "Archiv přehrady: Zatopená stanice je uzavřená. Se starou servisní plošinou hráze ji spojuje suchá kontrolní chodba.",

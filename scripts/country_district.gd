@@ -2,7 +2,12 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 71600.0
+const AREA := 74000.0
+const DAM_PASSAGE := Rect2(-126,112,4,22)
+const DAM_PASSAGE_LEVEL := 2.3
+const DAM_PASSAGE_PATH := Rect2(-124,136,25,4)
+var dam_passage_segment_count := 0
+var dam_passage_lamp_count := 0
 const RESERVOIR_WATER := Rect2(-136,150,24,30)
 const RESERVOIR_FENCE := Rect2(-138,148,28,34)
 const RESERVOIR_LEVEL := 1.2
@@ -50,7 +55,7 @@ var valley_understory_count := 0
 const VALLEY_LINK_Z := 314.0
 const VALLEY_LINK := Rect2(-110,310,126,8)
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks","Northstar Reservoir","Reservoir Service Station"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks","Northstar Reservoir","Reservoir Service Station","Dam Inspection Passage"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -317,6 +322,7 @@ func build(game_world) -> void:
 	_build_reservoir_pier()
 	_build_reservoir_station()
 	_build_reservoir_understory()
+	_build_dam_district()
 	_build_valley_understory()
 	_build_listening_post()
 	_build_shelter()
@@ -348,6 +354,10 @@ func driving_surface_at(point: Vector2) -> String:
 		return "gravel"
 	if point.y>=260.0 and point.y<=west_ridge_trail_z(-110.0) and absf(point.x-north_valley_road_x(point.y))<=3.0:
 		return "gravel"
+	if DAM_PASSAGE_PATH.has_point(point) or (point.x< -80.0 and point.y>=100.0 and point.y<140.0 and absf(point.x-dam_road_x(point.y))<=3.0):
+		return "gravel"
+	if DAM_PASSAGE.has_point(point):
+		return "concrete"
 	if point.x< -80.0 and point.y>=140.0 and point.y<200.0 and absf(point.x-reservoir_road_x(point.y))<=3.0:
 		return "gravel"
 	if WATERWORKS_SPUR.has_point(point) or (point.x< -80.0 and point.y>=200.0 and point.y<260.0 and absf(point.x-waterworks_road_x(point.y))<=3.0):
@@ -3707,9 +3717,7 @@ func _build_reservoir_district() -> void:
 		for z in range(144,200,8):
 			_box(Vector3(x,reservoir_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
 		_box(Vector3(x,reservoir_height(x,198)+0.2,198),Vector3(0.25,8,4),"#70746a",true)
-	for x in range(-136,-80,8):
-		_box(Vector3(x,reservoir_height(x,140.5)+0.2,140.5),Vector3(8,8,0.25),"#70746a",true)
-	_box(Vector3(-82,reservoir_height(-82,140.5)+0.2,140.5),Vector3(4,8,0.25),"#70746a",true)
+	# Dry side of the dam now joins the inspection district.
 	# Reuse the original animated water material without extra reflection passes.
 	var water_mat := ShaderMaterial.new()
 	water_mat.shader = PondShader
@@ -3923,6 +3931,100 @@ func _build_reservoir_understory() -> void:
 		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(batch)
 		reservoir_understory_count += group.instance_count
+
+
+func dam_road_x(z: float) -> float:
+	return -99.0+3.0*sin((140.0-z)*0.065)
+
+func dam_height(x: float,z: float) -> float:
+	var base := 2.3+0.65*sin(x*0.13+z*0.08)*smoothstep(4.0,12.0,absf(x-dam_road_x(z)))
+	var corridor := Vector2(maxf(absf(x+124.0)-3.0,0.0),maxf(absf(z-124.0)-13.0,0.0)).length()
+	base = lerpf(DAM_PASSAGE_LEVEL,base,smoothstep(0.0,4.0,corridor))
+	# Raised banks flank the recessed inspection passage, leaving its floor clear.
+	var side := smoothstep(2.2,5.5,absf(x+124.0))*(1.0-smoothstep(8.0,11.0,absf(x+124.0)))
+	var length := 1.0-smoothstep(9.0,12.0,absf(z-123.0))
+	base += 2.5*side*length
+	return lerpf(base,reservoir_height(x,140.0),smoothstep(136.0,140.0,z))
+
+func _build_dam_district() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-140,-80,2):
+		for z in range(100,140,2):
+			var a := Vector3(x,dam_height(x,z),z)
+			var b := Vector3(x+2,dam_height(x+2,z),z)
+			var c := Vector3(x,dam_height(x,z+2),z+2)
+			var d := Vector3(x+2,dam_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var grass := Color("#52674b").lerp(Color("#84906a"),0.5+0.5*sin(vertex.x*0.17+vertex.z*0.13))
+				var tint := Color("#9b907d").lerp(grass,smoothstep(2.5,5.0,absf(vertex.x-dam_road_x(vertex.z))))
+				if DAM_PASSAGE_PATH.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#9b907d")
+				if DAM_PASSAGE.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#a5a29a")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "DamInspectionTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.name = "DamInspectionTerrainCollider"
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.5]:
+		for z in range(104,140,8):
+			_box(Vector3(x,dam_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	for x in range(-136,-80,8):
+		_box(Vector3(x,dam_height(x,100.5)+0.2,100.5),Vector3(8,8,0.25),"#70746a",true)
+	_box(Vector3(-82,dam_height(-82,100.5)+0.2,100.5),Vector3(4,8,0.25),"#70746a",true)
+	_build_dam_inspection_passage()
+
+func _build_dam_inspection_passage() -> void:
+	var y := DAM_PASSAGE_LEVEL
+	# Closed-end dry gallery, six structural bays embedded between raised banks.
+	_box(Vector3(-124,y+0.025,123),Vector3(4,0.05,22),"#a5a29a")
+	for i in range(6):
+		var length := 22.0/6.0
+		var z := 112.0+(float(i)+0.5)*length
+		for x in [-126.15,-121.85]:
+			_box(Vector3(x,y+1.5,z),Vector3(0.30,3.0,length+0.02),"#a5a29a",true)
+		# Roof uses obstacle layer, not terrain: ground restoration samples the floor.
+		_box(Vector3(-124,y+3.15,z),Vector3(4.9,0.3,length+0.02),"#676d70",true)
+		_box(Vector3(-124,y+3.44,z),Vector3(5.4,0.28,length+0.02),"#59644b")
+		dam_passage_segment_count += 1
+	# Retaining portal, warning sign and pedestrian-only entry.
+	for x in [-126.65,-121.35]:
+		_box(Vector3(x,y+1.55,134),Vector3(1.0,3.1,0.5),"#a5a29a",true)
+	_box(Vector3(-124,y+3.15,134),Vector3(6.3,0.5,0.5),"#a5a29a",true)
+	_sign_text("DAM INSPECTION",Vector3(-124,y+3.16,134.28),0.0,0.005)
+	for x in [-125.5,-124.75,-123.25,-122.5]:
+		_box(Vector3(x,y+0.48,135),Vector3(0.20,0.96,0.20),"#875c45",true)
+	# Fixed conduit and fixtures along the side, outside the central walking lane.
+	_yard_bar(Vector3(-125.65,y+2.35,113),Vector3(-125.65,y+2.35,133),0.18,"#875c45")
+	for z in [116.0,123.0,130.0]:
+		_box(Vector3(-124,y+2.88,z),Vector3(0.65,0.12,0.30),"#d0c8b7")
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(-124,y+2.65,z)
+		lamp.light_color = Color("#d0dfd9")
+		lamp.light_energy = 0.6
+		lamp.omni_range = 5.2
+		lamp.shadow_enabled = false
+		add_child(lamp)
+		dam_passage_lamp_count += 1
+	# The continuation is intentionally sealed until the underwater station exists.
+	_box(Vector3(-124,y+1.5,112),Vector3(4.3,3.0,0.32),"#676d70",true)
+	_box(Vector3(-124,y+1.3,112.19),Vector3(2.3,2.6,0.12),"#454b4d")
+	_sign_text("SEALED ACCESS",Vector3(-124,y+2.45,112.28),0.0,0.006)
 
 func _update_west_relay_indicator() -> void:
 	if is_instance_valid(west_relay_indicator):
@@ -4327,4 +4429,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=142.0 and p.z<=398.0)
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=102.0 and p.z<=398.0)

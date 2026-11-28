@@ -990,6 +990,16 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("158-dam-equipment.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-117,6.6,138)
+	quality_camera.look_at(Vector3(-124,3.8,133))
+	if not await _save_frame(folder.path_join("159-dam-inspection-portal.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-124,3.9,132)
+	quality_camera.look_at(Vector3(-124,3.4,112))
+	if not await _save_frame(folder.path_join("160-dam-inspection-gallery.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
