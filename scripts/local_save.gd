@@ -171,7 +171,7 @@ func _safe_positions(data: Dictionary, world) -> bool:
 	var saved_dam_open: bool = data.get("exploration",{}).get("dam_access_open",false)
 	if is_instance_valid(world.country.dam_gate_body):
 		excluded.append(world.country.dam_gate_body.get_rid())
-	if not saved_dam_open and (world.country.DAM_ACCESS_ROOM.has_point(player_xz) or (absf(p.x+124.0)<1.55 and absf(p.z-112.0)<0.5)):
+	if not saved_dam_open and (world.country.research_contains(player_xz) or world.country.DAM_ACCESS_ROOM.has_point(player_xz) or (absf(p.x+124.0)<1.55 and absf(p.z-112.0)<0.5)):
 		return false
 	query.exclude = excluded
 	query.collision_mask = 7

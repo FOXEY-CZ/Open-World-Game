@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==24 and country.tree_count==24, "Twenty-four country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==25 and country.tree_count==24, "Twenty-five country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1915,6 +1915,23 @@ func _run() -> void:
 	country.restore_exploration(false,false)
 	await _frames(3)
 	_check(dam_room_saved and slot.load_world(session_world) and country.dam_access_open and country.dam_access_found and absf(touch_player.global_position.z-106.0)<0.5, "Chamber gate clue and interior position restore")
+	var research_floor_ray := PhysicsRayQueryParameters3D.create(Vector3(-104,24,107),Vector3(-104,-4,107),4)
+	var research_floor_hit: Dictionary = country_space.intersect_ray(research_floor_ray)
+	_check(not research_floor_hit.is_empty() and absf(research_floor_hit.position.y-country.RESEARCH_LEVEL)<0.03 and country.research_rack_count==4 and country.research_light_count==5, "Subterranean research station physical floor and equipment")
+	var research_ramp_ray := PhysicsRayQueryParameters3D.create(Vector3(-114,24,107),Vector3(-114,-4,107),4)
+	var research_ramp_hit: Dictionary = country_space.intersect_ray(research_ramp_ray)
+	_check(not research_ramp_hit.is_empty() and absf(research_ramp_hit.position.y-country.research_floor_height(-114))<0.03, "Research ramp graded floor replaces surface terrain")
+	var research_open_ray := PhysicsRayQueryParameters3D.create(Vector3(-121,3.4,107),Vector3(-119,3.4,107),1)
+	_check(country_space.intersect_ray(research_open_ray).is_empty(), "Access chamber opens into research ramp")
+	touch_player.global_position = Vector3(-104,country.RESEARCH_LEVEL+0.05,107)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var research_position_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(14,0.1,290)
+	_check(research_position_saved and slot.load_world(session_world) and absf(touch_player.global_position.y-country.RESEARCH_LEVEL)<0.15 and absf(touch_player.global_position.x+104.0)<0.5, "Research station saves restore below ground")
+	var research_car_bad: Dictionary = slot.capture(session_world)
+	research_car_bad.car.position = [-104.0,0.02,107.0]
+	_check(not slot._safe_positions(research_car_bad,session_world), "Research station rejects vehicle save")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

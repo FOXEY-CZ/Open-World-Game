@@ -76,6 +76,7 @@ const CZECH := {
 	"Reservoir Service Station": "Servisní stanice přehrady",
 	"Dam Inspection Passage": "Kontrolní chodba hráze",
 	"Dam Access Chamber": "Přístupová komora hráze",
+	"Northstar Research Station": "Výzkumná stanice Northstar",
 	"Open inspection gate": "Otevřít kontrolní vrata",
 	"E: open inspection gate": "E: otevřít kontrolní vrata",
 	"Inspect chamber archive": "Prozkoumat archiv komory",
