@@ -57,6 +57,10 @@ var tracked_place_id := ""
 const PublicMapScript = preload("res://scripts/public_map.gd")
 var custom_waypoint_active := false
 var custom_waypoint := Vector2.ZERO
+var destination_dwell := 0.0
+var arrival_notice_remaining := 0.0
+const ARRIVAL_RADIUS := 3.0
+const ARRIVAL_DWELL := 1.0
 const PUBLIC_DESTINATIONS := {
 	"fuel":{"label":"Pineway Service","point":Vector3(10.4,0,80)},
 	"dealer":{"label":"Pineway Auto Sales","point":CountryScript.DEALER_POINT},
@@ -1048,6 +1052,7 @@ func can_track_vehicle(id: String) -> bool:
 func track_vehicle(id: String) -> bool:
 	if not can_track_vehicle(id):
 		return false
+	reset_arrival_notice()
 	tracked_vehicle_id = id
 	tracked_place_id = ""
 	custom_waypoint_active = false
@@ -1065,6 +1070,7 @@ func tracked_vehicle_navigation() -> String:
 func track_place(id: String) -> bool:
 	if not PUBLIC_DESTINATIONS.has(id):
 		return false
+	reset_arrival_notice()
 	tracked_place_id = id
 	tracked_vehicle_id = ""
 	custom_waypoint_active = false
@@ -1073,16 +1079,42 @@ func track_place(id: String) -> bool:
 func track_custom_waypoint(point: Vector2) -> bool:
 	if not point.is_finite() or not PublicMapScript.BOUNDS.has_point(point):
 		return false
+	reset_arrival_notice()
 	custom_waypoint = point
 	custom_waypoint_active = true
 	tracked_place_id = ""
 	tracked_vehicle_id = ""
 	return true
 
+func reset_arrival_notice() -> void:
+	destination_dwell = 0.0
+	arrival_notice_remaining = 0.0
+
 func clear_place_navigation() -> void:
+	reset_arrival_notice()
 	tracked_place_id = ""
 	custom_waypoint_active = false
 	custom_waypoint = Vector2.ZERO
+
+func update_destination_arrival(delta: float) -> void:
+	arrival_notice_remaining = maxf(0.0,arrival_notice_remaining-delta)
+	var target := Vector3.ZERO
+	if custom_waypoint_active:
+		target = Vector3(custom_waypoint.x,0,custom_waypoint.y)
+	elif PUBLIC_DESTINATIONS.has(tracked_place_id):
+		target = PUBLIC_DESTINATIONS[tracked_place_id].point
+	else:
+		destination_dwell = 0.0
+		return
+	var origin: Vector3 = car.global_position if player.driving else player.global_position
+	var horizontal := Vector2(origin.x-target.x,origin.z-target.z).length()
+	if horizontal>ARRIVAL_RADIUS or (not custom_waypoint_active and absf(origin.y-target.y)>2.0) or (player.driving and absf(car.speed)>2.0):
+		destination_dwell = 0.0
+		return
+	destination_dwell += delta
+	if destination_dwell>=ARRIVAL_DWELL:
+		clear_place_navigation()
+		arrival_notice_remaining = 3.0
 
 func tracked_place_navigation() -> String:
 	if custom_waypoint_active:
@@ -1466,6 +1498,8 @@ func refresh_navigation_panel() -> void:
 	var hint := tracked_vehicle_navigation()
 	if hint.is_empty():
 		hint = tracked_place_navigation()
+	if hint.is_empty() and arrival_notice_remaining>0.0:
+		hint = language.label("Destination reached")
 	navigation_panel.visible = not hint.is_empty()
 	if hint.is_empty():
 		return
@@ -1507,6 +1541,7 @@ func _physics_process(_delta: float) -> void:
 	else:
 		save_feedback = maxf(0.0,save_feedback-_delta)
 	economy.advance(_delta)
+	update_destination_arrival(_delta)
 	advance_wanted(_delta)
 	update_police(_delta)
 	apply_supply_bonuses()
