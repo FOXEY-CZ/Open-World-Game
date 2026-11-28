@@ -1320,7 +1320,11 @@ func greet_pedestrian() -> bool:
 	var response := npc.greet(player.global_position)
 	if response.is_empty():
 		return false
-	greeting_message = response
+	if npc.greeting_count==1:
+		var parts := response.split(" / ",false,1)
+		greeting_message = npc.display_name+": "+parts[1] if language.locale=="cs" and parts.size()==2 else parts[0]
+	else:
+		greeting_message = "%s: %s" % [npc.display_name,language.label(npc.conversation_topic(world_clock.hour,weather.rain_intensity()>0.15))]
 	greeting_remaining = 4.0
 	return true
 

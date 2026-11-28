@@ -268,6 +268,14 @@ func _run() -> void:
 	await _frames(3)
 	_check(world.greet_pedestrian() and walker.greeting_active and walker.greeting_count == 1, "Nearby pedestrian responds to greeting")
 	_check(not world.greet_pedestrian() and walker.greeting_count == 1, "Greeting cooldown prevents repeat")
+	_check(not world.greeting_message.contains(" / "), "Greeting displays one language only")
+	walker.greeting_count = 2
+	_check(walker.conversation_topic(12.0,false)=="A little maintenance goes a long way.", "Mechanic repeat conversation reflects occupation")
+	walker.greeting_count = 3
+	_check(walker.conversation_topic(12.0,true)!=walker.conversation_topic(12.0,false), "Conversation responds to current rain")
+	walker.greeting_count = 4
+	_check(walker.conversation_topic(8.0,false)!=walker.conversation_topic(21.0,false), "Conversation responds to time of day")
+	walker.greeting_count = 1
 	# Observe actual resumed walking within a bounded window. A single fixed
 	# frame can fall into the normal waypoint pause after the greeting ends.
 	var resumed_walking := false
@@ -2086,7 +2094,14 @@ func _run() -> void:
 	touch_player.global_position = Vector3(-87.15,2.45,23)
 	touch_player.velocity = Vector3.ZERO
 	await _frames(12)
-	_check(session_world.nearby_pedestrian()==cedar_market_clerk and session_world.greet_pedestrian() and session_world.greeting_message.contains("Welcome to Cedar Market"), "Player can greet clerk across counter")
+	_check(session_world.language.locale=="cs" and session_world.nearby_pedestrian()==cedar_market_clerk and session_world.greet_pedestrian() and session_world.greeting_message==cedar_market_clerk.display_name+": Vítej v Cedar Market!", "Player can greet clerk across counter in Czech")
+	# Reset the greeting fixture to exercise the same first greeting in English.
+	cedar_market_clerk.greeting_count = 0
+	cedar_market_clerk.greeting_active = false
+	cedar_market_clerk.pause_remaining = 0.0
+	session.language.set_locale("en",false)
+	_check(session_world.nearby_pedestrian()==cedar_market_clerk and session_world.greet_pedestrian() and session_world.greeting_message==cedar_market_clerk.display_name+": Welcome to Cedar Market!", "Player can greet clerk across counter in English")
+	session.language.set_locale("cs",false)
 	touch_player.global_position = Vector3(-89,2.45,23)
 	touch_player.velocity = Vector3.ZERO
 	await _frames(12)
