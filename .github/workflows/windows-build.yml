@@ -228,6 +228,8 @@ jobs:
           test -s visual-capture/160-dam-inspection-gallery.png
           test -s visual-capture/161-dam-access-gate.png
           test -s visual-capture/162-dam-access-chamber.png
+          test -s visual-capture/163-research-access-ramp.png
+          test -s visual-capture/164-research-station.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

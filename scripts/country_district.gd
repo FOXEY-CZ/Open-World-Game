@@ -6,6 +6,11 @@ const AREA := 74000.0
 const DAM_PASSAGE := Rect2(-126,112,4,22)
 const DAM_PASSAGE_LEVEL := 2.3
 const DAM_ACCESS_ROOM := Rect2(-128,102,8,10)
+const RESEARCH_RAMP := Rect2(-120,104,12,6)
+const RESEARCH_STATION := Rect2(-108,102,8,10)
+const RESEARCH_LEVEL := -1.5
+var research_rack_count := 0
+var research_light_count := 0
 const DAM_ACCESS_GATE := Vector3(-124,3.5,112)
 const DAM_ACCESS_TERMINAL := Vector3(-124,3.25,104.5)
 const DAM_ACCESS_TEXT := "Inspection chamber: The sealed station is isolated from the reservoir. Its original access shaft is marked on the maintenance plan."
@@ -65,7 +70,7 @@ var valley_understory_count := 0
 const VALLEY_LINK_Z := 314.0
 const VALLEY_LINK := Rect2(-110,310,126,8)
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks","Northstar Reservoir","Reservoir Service Station","Dam Inspection Passage","Dam Access Chamber"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks","Northstar Reservoir","Reservoir Service Station","Dam Inspection Passage","Dam Access Chamber","Northstar Research Station"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -366,7 +371,7 @@ func driving_surface_at(point: Vector2) -> String:
 		return "gravel"
 	if DAM_PASSAGE_PATH.has_point(point) or (point.x< -80.0 and point.y>=100.0 and point.y<140.0 and absf(point.x-dam_road_x(point.y))<=3.0):
 		return "gravel"
-	if DAM_PASSAGE.has_point(point) or DAM_ACCESS_ROOM.has_point(point):
+	if DAM_PASSAGE.has_point(point) or DAM_ACCESS_ROOM.has_point(point) or research_contains(point):
 		return "concrete"
 	if point.x< -80.0 and point.y>=140.0 and point.y<200.0 and absf(point.x-reservoir_road_x(point.y))<=3.0:
 		return "gravel"
@@ -3972,6 +3977,8 @@ func _build_dam_district() -> void:
 	surface.set_material(mat)
 	for x in range(-140,-80,2):
 		for z in range(100,140,2):
+			if research_contains(Vector2(x+1,z+1)):
+				continue
 			var a := Vector3(x,dam_height(x,z),z)
 			var b := Vector3(x+2,dam_height(x+2,z),z)
 			var c := Vector3(x,dam_height(x,z+2),z+2)
@@ -4065,13 +4072,15 @@ func _build_dam_inspection_passage() -> void:
 func _build_dam_access_room() -> void:
 	var y := DAM_PASSAGE_LEVEL
 	_box(Vector3(-124,y+0.025,107),Vector3(8,0.05,10),"#a5a29a")
-	for spec in [[Vector3(-128,y+1.5,107),Vector3(0.28,3.0,10)],[Vector3(-120,y+1.5,107),Vector3(0.28,3.0,10)],[Vector3(-124,y+1.5,102),Vector3(8,3.0,0.28)],[Vector3(-127.1,y+1.5,112),Vector3(1.8,3.0,0.28)],[Vector3(-120.9,y+1.5,112),Vector3(1.8,3.0,0.28)]]:
+	for spec in [[Vector3(-128,y+1.5,107),Vector3(0.28,3.0,10)],[Vector3(-120,y+1.5,103),Vector3(0.28,3.0,2)],[Vector3(-120,y+1.5,111),Vector3(0.28,3.0,2)],[Vector3(-124,y+1.5,102),Vector3(8,3.0,0.28)],[Vector3(-127.1,y+1.5,112),Vector3(1.8,3.0,0.28)],[Vector3(-120.9,y+1.5,112),Vector3(1.8,3.0,0.28)]]:
 		_box(spec[0],spec[1],"#a5a29a",true)
 	_box(Vector3(-124,y+3.15,107),Vector3(8.5,0.3,10.5),"#676d70",true)
 	_box(Vector3(-124,y+3.44,107),Vector3(8.7,0.28,10.7),"#59644b")
 	# Electrical racks on the side walls and a record terminal facing the entry.
 	for x in [-127.1,-120.9]:
 		for z in [105.0,108.5]:
+			if x> -124.0:
+				continue
 			_box(Vector3(x,y+1.05,z),Vector3(1.0,2.1,1.3),"#454b4d",true)
 			var facing := 1.0 if x< -124.0 else -1.0
 			for i in range(3):
@@ -4097,6 +4106,98 @@ func _build_dam_access_room() -> void:
 		add_child(lamp)
 	_sign_text("INSPECTION ARCHIVE",Vector3(-124,y+2.3,102.16),0.0,0.006)
 	_update_dam_terminal()
+	_build_research_station()
+
+
+func research_contains(point: Vector2, margin: float = 0.0) -> bool:
+	return RESEARCH_RAMP.grow(margin).has_point(point) or RESEARCH_STATION.grow(margin).has_point(point)
+
+func research_floor_height(x: float) -> float:
+	return lerpf(DAM_PASSAGE_LEVEL,RESEARCH_LEVEL,clampf((x+120.0)/12.0,0.0,1.0))
+
+func _research_surface(mesh: Mesh, name_value: String, layer: int) -> void:
+	var node := MeshInstance3D.new()
+	node.name = name_value
+	node.mesh = mesh
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = layer
+	var shape := CollisionShape3D.new()
+	shape.shape = mesh.create_trimesh_shape()
+	body.add_child(shape)
+	add_child(body)
+
+func _build_research_station() -> void:
+	# Removed grid cells are replaced by physical ramp and station floor (layer 4).
+	# Roofs are obstacles, allowing saves to sample the floor rather than the roof.
+	for ceiling in [false,true]:
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		surface.set_material(world._material(Color("#676d70" if ceiling else "#a5a29a")))
+		for x in range(-120,-108,2):
+			var ya := research_floor_height(x)+(3.15 if ceiling else 0.0)
+			var yb := research_floor_height(x+2)+(3.15 if ceiling else 0.0)
+			var a := Vector3(x,ya,104)
+			var b := Vector3(x+2,yb,104)
+			var c := Vector3(x,ya,110)
+			var d := Vector3(x+2,yb,110)
+			# Double-sided ceiling triangles also collide from the interior.
+			for vertex in [a,b,c,b,d,c]:
+				surface.add_vertex(vertex)
+			if ceiling:
+				for vertex in [a,c,b,b,c,d]:
+					surface.add_vertex(vertex)
+		surface.generate_normals()
+		_research_surface(surface.commit(),"ResearchRampRoof" if ceiling else "ResearchRampFloor",1 if ceiling else 4)
+	# Walls follow the grade in short overlapping bays, with room for the player.
+	for i in range(6):
+		var x := -119.0+float(i)*2.0
+		var lower := research_floor_height(x+1.0)
+		var upper := research_floor_height(x-1.0)+3.3
+		for z in [103.9,110.1]:
+			_box(Vector3(x,(lower+upper)*0.5,z),Vector3(2.04,upper-lower,0.28),"#a5a29a",true)
+		if i%2==0:
+			_box(Vector3(x,research_floor_height(x)+2.85,107),Vector3(0.5,0.10,0.30),"#d0c8b7")
+			var light := OmniLight3D.new()
+			light.position = Vector3(x,research_floor_height(x)+2.65,107)
+			light.omni_range = 5.2
+			light.light_energy = 0.65
+			light.shadow_enabled = false
+			add_child(light)
+			research_light_count += 1
+	# Level subterranean laboratory, isolated from the reservoir water.
+	var y := RESEARCH_LEVEL
+	var floor := SurfaceTool.new()
+	floor.begin(Mesh.PRIMITIVE_TRIANGLES)
+	floor.set_material(world._material(Color("#89867d")))
+	for vertex in [Vector3(-108,y,102),Vector3(-100,y,102),Vector3(-108,y,112),Vector3(-100,y,102),Vector3(-100,y,112),Vector3(-108,y,112)]:
+		floor.add_vertex(vertex)
+	floor.generate_normals()
+	_research_surface(floor.commit(),"ResearchStationFloor",4)
+	for spec in [[Vector3(-104,y+2.0,102),Vector3(8,4,0.28)],[Vector3(-104,y+2.0,112),Vector3(8,4,0.28)],[Vector3(-100,y+2.0,107),Vector3(0.28,4,10)],[Vector3(-108,y+2.0,103),Vector3(0.28,4,2)],[Vector3(-108,y+2.0,111),Vector3(0.28,4,2)]]:
+		_box(spec[0],spec[1],"#a5a29a",true)
+	_box(Vector3(-104,y+3.85,107),Vector3(8.3,0.3,10.3),"#676d70",true)
+	_box(Vector3(-104,y+4.15,107),Vector3(8.5,0.3,10.5),"#59644b")
+	# Low clearance bulkhead above the passage, leaving a 3.15 m opening.
+	_box(Vector3(-108,y+3.5,107),Vector3(0.28,0.65,6),"#676d70",true)
+	for z in [103.2,110.8]:
+		for x in [-106.3,-102.6]:
+			_box(Vector3(x,y+0.95,z),Vector3(1.7,1.9,0.85),"#454b4d",true)
+			var facing := 1.0 if z<107.0 else -1.0
+			for i in range(3):
+				_box(Vector3(x,y+0.45+float(i)*0.5,z+facing*0.45),Vector3(1.35,0.15,0.06),"#676d70")
+			research_rack_count += 1
+	for z in [105.0,109.0]:
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(-104,y+3.3,z)
+		lamp.light_color = Color("#d0dfd9")
+		lamp.light_energy = 0.7
+		lamp.omni_range = 5.5
+		lamp.shadow_enabled = false
+		add_child(lamp)
+		research_light_count += 1
+	_box(Vector3(-101.1,y+0.55,107),Vector3(1.0,1.1,2.4),"#676d70",true)
+	_sign_text("RESEARCH STATION",Vector3(-100.17,y+2.55,107),-PI/2.0,0.006)
 
 func set_dam_access_open(open: bool) -> void:
 	dam_access_open = open
@@ -4463,7 +4564,7 @@ func journal_entries() -> Array[String]:
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:
-	return CELLAR_CUTOUT.grow(margin).has_point(point) or ARCHIVE_CUTOUT.grow(margin).has_point(point) or QUARRY_TUNNEL_CUTOUT.grow(margin).has_point(point) or MINE_GALLERY_CUTOUT.grow(margin).has_point(point) or MINE_TECH_CUTOUT.grow(margin).has_point(point) or SIGNAL_CHAMBER_CUTOUT.grow(margin).has_point(point)
+	return research_contains(point,margin) or CELLAR_CUTOUT.grow(margin).has_point(point) or ARCHIVE_CUTOUT.grow(margin).has_point(point) or QUARRY_TUNNEL_CUTOUT.grow(margin).has_point(point) or MINE_GALLERY_CUTOUT.grow(margin).has_point(point) or MINE_TECH_CUTOUT.grow(margin).has_point(point) or SIGNAL_CHAMBER_CUTOUT.grow(margin).has_point(point)
 
 func can_read_archive(point: Vector3,on_foot: bool) -> bool:
 	return on_foot and point.y < -2.5 and ARCHIVE_CUTOUT.has_point(Vector2(point.x,point.z)) and point.distance_to(ARCHIVE_DOCUMENT)<1.9
