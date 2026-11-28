@@ -33,6 +33,9 @@ var traffic_signs: TrafficSignsScript
 var road_network: RoadNetworkScript
 var traffic: Array[TrafficScript] = []
 var pedestrians: Array[PedestrianScript] = []
+var valley_pedestrians: Array[PedestrianScript] = []
+var valley_traffic: Array[TrafficScript] = []
+var valley_parked: Array[TrafficScript] = []
 var greeting_message := ""
 var greeting_remaining := 0.0
 var greeting_requested := false
@@ -78,6 +81,7 @@ func _ready() -> void:
 	add_child(car)
 	_spawn_pedestrians()
 	_spawn_traffic()
+	_spawn_valley_population()
 	junction_control = JunctionControlScript.new()
 	junction_control.name = "JunctionControl"
 	junction_control.configure(road_network.junctions)
@@ -412,12 +416,84 @@ func _spawn_pedestrians() -> void:
 		population.add_child(npc)
 		pedestrians.append(npc)
 
+func _valley_route_point(x: float,z: float) -> Vector3:
+	return Vector3(x,country.north_valley_height(x,z)+0.05,z)
+
+func _spawn_valley_population() -> void:
+	var population := Node3D.new()
+	population.name = "ValleyPopulation"
+	add_child(population)
+	# Opposite roadside walks, staying clear of shop entrance, poles and traffic.
+	var profiles := [
+		["p005","Casey Brooks","Resident",Color("#81705a"),-4.7,272.0,281.0],
+		["p006","Drew Carter","Resident",Color("#536d78"),-4.7,286.0,300.0],
+		["p007","Taylor Shaw","Shopkeeper",Color("#64724e"),4.0,273.0,280.0]
+	]
+	for profile in profiles:
+		var npc := PedestrianScript.new()
+		npc.name = profile[0]
+		npc.identity_id = profile[0]
+		npc.display_name = profile[1]
+		npc.occupation = profile[2]
+		npc.jacket_color = profile[3]
+		var side: float = profile[4]
+		var start: float = profile[5]
+		var finish: float = profile[6]
+		npc.walking_speed = 1.15
+		for i in range(5):
+			var z := lerpf(start,finish,float(i)/4.0)
+			npc.route.append(_valley_route_point(country.north_valley_road_x(z)+side,z))
+		for i in range(3,0,-1):
+			npc.route.append(npc.route[i])
+		npc.position = npc.route[0]+Vector3.UP*0.04
+		population.add_child(npc)
+		# Unlike the flat town, the new terrain is on dedicated ground layer 4.
+		npc.collision_mask |= 4
+		npc.floor_snap_length = 0.35
+		valley_pedestrians.append(npc)
+	# Closed low-speed local car loop: two lanes and rounded turnaround ends.
+	var loop := Curve3D.new()
+	loop.bake_interval = 0.20
+	for z in range(272,297,2):
+		loop.add_point(_valley_route_point(country.north_valley_road_x(z)+1.8,z))
+	for i in range(1,9):
+		var angle := PI*float(i)/8.0
+		var z := 296.0+1.8*sin(angle)
+		loop.add_point(_valley_route_point(country.north_valley_road_x(z)+1.8*cos(angle),z))
+	for z in range(294,271,-2):
+		loop.add_point(_valley_route_point(country.north_valley_road_x(z)-1.8,z))
+	for i in range(1,9):
+		var angle := PI*float(i)/8.0
+		var z := 272.0-1.8*sin(angle)
+		loop.add_point(_valley_route_point(country.north_valley_road_x(z)-1.8*cos(angle),z))
+	var vehicle := TrafficScript.new()
+	vehicle.name = "ValleyTraffic"
+	vehicle.traffic_id = "t003"
+	vehicle.body_color = Color("#576c61")
+	vehicle.cruise_speed = 3.2
+	vehicle.route = loop
+	vehicle.position = loop.get_point_position(2)
+	population.add_child(vehicle)
+	valley_traffic.append(vehicle)
+	# Existing lightweight vehicle model, fixed poses and physical body collision.
+	for spec in [[Vector2(-112.7,271.5),Color("#8e7764"),0.0],[Vector2(-125.0,284.5),Color("#566677"),0.0]]:
+		var parked := TrafficScript.new()
+		var spot: Vector2 = spec[0]
+		parked.name = "ValleyParked%d" % valley_parked.size()
+		parked.body_color = spec[1]
+		parked.traffic_active = false
+		parked.position = _valley_route_point(spot.x,spot.y)
+		parked.rotation.y = float(spec[2])
+		population.add_child(parked)
+		parked.set_physics_process(false)
+		valley_parked.append(parked)
+
 func nearby_pedestrian() -> PedestrianScript:
 	if player.driving:
 		return null
 	var closest: PedestrianScript = null
 	var best := 2.4
-	for npc in pedestrians:
+	for npc in pedestrians+valley_pedestrians:
 		var distance := player.global_position.distance_to(npc.global_position)
 		if distance < best:
 			var query := PhysicsRayQueryParameters3D.create(player.global_position+Vector3.UP*1.35,npc.global_position+Vector3.UP*1.35,1,[player.get_rid()])
@@ -529,8 +605,9 @@ func _physics_process(_delta: float) -> void:
 	var car_point := Vector2(car.global_position.x,car.global_position.z)
 	car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,country.driving_surface_at(car_point))
 	car.set_rain_visuals(weather.rain_intensity(),_delta)
-	for npc_car in traffic:
-		npc_car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover)
+	for npc_car in traffic+valley_traffic:
+		var surface := country.driving_surface_at(Vector2(npc_car.global_position.x,npc_car.global_position.z))
+		npc_car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,surface)
 		npc_car.set_rain_visuals(weather.rain_intensity(),_delta)
 		npc_car.update_automatic_lights(maxf(world_clock.street_light_level,maxf(weather.state.y,weather.state.z)),world_clock.observer_position)
 	var npc := nearby_pedestrian()

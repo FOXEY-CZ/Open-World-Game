@@ -185,6 +185,9 @@ var valley_store_wall_count := 0
 var valley_garden_count := 0
 var valley_lamp_count := 0
 var valley_bus_stop: MeshInstance3D
+var valley_street_detail_count := 0
+var valley_bird: AudioStreamPlayer3D
+var valley_bird_timer := 6.0
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -289,6 +292,7 @@ func build(game_world) -> void:
 	_build_western_details()
 	_build_northern_valley()
 	_build_valley_settlement()
+	_build_valley_life_details()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -588,6 +592,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	west_relay_remaining = maxf(0.0,west_relay_remaining-delta)
 	west_archive_remaining = maxf(0.0,west_archive_remaining-delta)
 	_update_west_wind(point,on_foot)
+	_update_valley_bird(delta,point,on_foot)
 	if not north_valley_seen and on_foot and NORTH_VALLEY_SITE.has_point(Vector2(point.x,point.z)) and point.z<316.0:
 		north_valley_seen = true
 		discovery_name = "Northern Valley"
@@ -3536,6 +3541,40 @@ func _build_valley_settlement() -> void:
 		_box(Vector3(x-1.25,ground+3.82,z),Vector3(0.45,0.12,0.40),"#ded7c3")
 		world.world_clock.register_lamp(Vector3(x-1.25,ground+3.74,z))
 		valley_lamp_count += 1
+
+func _build_valley_life_details() -> void:
+	# Two roadside benches and two bins, outside the walking and vehicle routes.
+	for z in [280.0,292.0]:
+		var x := north_valley_road_x(z)+7.3
+		var y := north_valley_height(x,z)
+		_box(Vector3(x,y+0.46,z),Vector3(0.55,0.12,2.1),"#655645")
+		_box(Vector3(x+0.27,y+0.80,z),Vector3(0.10,0.52,2.1),"#655645")
+		for dz in [-0.75,0.75]:
+			_box(Vector3(x,y+0.20,z+dz),Vector3(0.40,0.40,0.12),"#676d70")
+		_box(Vector3(x,y+0.40,z+1.7),Vector3(0.48,0.80,0.48),"#36594e",true)
+		_box(Vector3(x,y+0.85,z+1.7),Vector3(0.52,0.10,0.52),"#454b4d")
+		valley_street_detail_count += 2
+	valley_bird = AudioStreamPlayer3D.new()
+	valley_bird.name = "ValleyBirdAmbience"
+	valley_bird.stream = _make_ridge_bird_sound()
+	valley_bird.max_distance = 23.0
+	valley_bird.unit_size = 3.0
+	valley_bird.volume_db = -25.0
+	add_child(valley_bird)
+
+func _update_valley_bird(delta: float,point: Vector3,on_foot: bool) -> void:
+	if not is_instance_valid(valley_bird):
+		return
+	if not on_foot or not NORTH_VALLEY_SITE.has_point(Vector2(point.x,point.z)) or world.world_clock.daylight<0.25:
+		if valley_bird.playing:
+			valley_bird.stop()
+		valley_bird_timer = 6.0
+		return
+	valley_bird_timer -= maxf(delta,0.0)
+	if valley_bird_timer<=0.0:
+		valley_bird.position = Vector3(clampf(point.x+8.0,-136.0,-84.0),point.y+4.0,clampf(point.z+5.0,244.0,316.0))
+		valley_bird.play()
+		valley_bird_timer = 12.0
 
 func _build_southwood_rocks() -> void:
 	# Hand-authored rock clusters frame an open clearing, never the trail.

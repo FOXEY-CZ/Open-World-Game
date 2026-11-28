@@ -1794,6 +1794,21 @@ func _run() -> void:
 	var valley_shop_save: Dictionary = slot.capture(session_world)
 	valley_shop_save.player.position = [-106.0,4.45,274.0]
 	_check(slot.validate(valley_shop_save,session_world) and slot._safe_positions(valley_shop_save,session_world), "General store interior accepts saved position")
+	_check(session_world.valley_pedestrians.size()==3 and session_world.valley_traffic.size()==1 and session_world.valley_parked.size()==2, "Village population and vehicles spawned separately from town")
+	var valley_routes_ok := true
+	for villager in session_world.valley_pedestrians:
+		for waypoint in villager.route:
+			if not country.NORTH_VALLEY_SITE.has_point(Vector2(waypoint.x,waypoint.z)) or absf(waypoint.x-country.north_valley_road_x(waypoint.z))<3.0:
+				valley_routes_ok = false
+		if (villager.collision_mask&4)==0:
+			valley_routes_ok = false
+	_check(valley_routes_ok, "Village pedestrian routes avoid road and collide with valley terrain")
+	var valley_moving = session_world.valley_traffic[0]
+	_check(valley_moving.route.get_baked_length()>45.0 and valley_moving.route.get_point_position(0).is_equal_approx(valley_moving.route.get_point_position(valley_moving.route.point_count-1)), "Local traffic has closed route")
+	var village_car_start: float = valley_moving.route_distance
+	await _frames(90)
+	_check(absf(valley_moving.route_distance-village_car_start)>0.25, "Village car moves on local route")
+	_check(session_world.valley_parked[0].traffic_active==false and session_world.valley_parked[1].traffic_active==false and country.valley_street_detail_count==4 and country.valley_bird.stream is AudioStreamWAV, "Parked cars, street furniture and daytime ambience constructed")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

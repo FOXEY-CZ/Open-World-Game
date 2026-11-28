@@ -214,6 +214,9 @@ jobs:
           test -s visual-capture/146-valley-general-store.png
           test -s visual-capture/147-valley-houses.png
           test -s visual-capture/148-valley-bus-stop.png
+          test -s visual-capture/149-valley-residents.png
+          test -s visual-capture/150-valley-traffic.png
+          test -s visual-capture/151-valley-parked-car.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
