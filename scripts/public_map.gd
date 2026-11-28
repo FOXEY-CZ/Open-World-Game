@@ -103,6 +103,11 @@ func _draw() -> void:
 		var pin := map_point(world.custom_waypoint)
 		draw_circle(pin,11.0,Color("#24343a"))
 		draw_colored_polygon(PackedVector2Array([pin+Vector2(0,-9),pin+Vector2(9,0),pin+Vector2(0,9),pin+Vector2(-9,0)]),Color("#ffc96c"))
+	if world.taxi_navigation_active():
+		var taxi_point: Vector3 = world.taxi_target()
+		var pin := map_point(Vector2(taxi_point.x,taxi_point.z))
+		draw_circle(pin,11.0,Color("#24343a"))
+		draw_colored_polygon(PackedVector2Array([pin+Vector2(0,-9),pin+Vector2(9,0),pin+Vector2(0,9),pin+Vector2(-9,0)]),Color("#ffc96c"))
 	var origin: Vector3 = world.car.global_position if world.player.driving else world.player.global_position
 	if contains_world(origin):
 		var at := map_point(Vector2(origin.x,origin.z))
