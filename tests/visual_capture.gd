@@ -75,7 +75,7 @@ func _capture() -> void:
 		quit(1)
 		return
 	npc.pause_remaining = 0.0
-	if not world.greet_pedestrian() or not await _save_frame(folder.path_join("247-contextual-dialogue.png")):
+	if not world.greet_pedestrian() or not world.dialogue_panel.visible or not await _save_frame(folder.path_join("247-contextual-dialogue.png")):
 		quit(1)
 		return
 	var traffic_car = world.traffic[1]
