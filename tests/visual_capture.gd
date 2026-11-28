@@ -1583,6 +1583,16 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("238-rest-area-delivery.png")):
 		quit(1)
 		return
+	session.world.economy.cancel_delivery()
+	if not session.world.economy.start_cleanup():
+		quit(1)
+		return
+	session.world.economy.collect_litter(0)
+	session.world.country.refresh_cleanup_props(true,session.world.economy.cleanup_mask)
+	session.show_work_overview()
+	if not await _save_frame(folder.path_join("239-cleanup-job.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
