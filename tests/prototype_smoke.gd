@@ -907,6 +907,23 @@ func _run() -> void:
 	session.confirm_title()
 	_check(paused and session.menu_state=="confirm_title", "Return to title requires confirmation")
 	session.resume_game()
+	# Quality budgets must only change rendering, not physics or progression.
+	var perf_detail: MeshInstance3D = country.small_visual_details[0]
+	var perf_solid := session_world.find_child("MeridianServerRack0",true,false) as MeshInstance3D
+	var perf_batch := country.get_node_or_null("EmberwatchGrass") as MultiMeshInstance3D
+	var perf_material := session_world._material(Color("#626360")) as ShaderMaterial
+	device.set_options(0,2,1,false)
+	device.apply(session_world)
+	_check(country.small_visual_details.size()>0 and perf_detail.visibility_range_end==45.0 and perf_detail.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Performance low limits small decoration range and shadows")
+	_check(perf_batch.visibility_range_end==95.0 and perf_batch.multimesh.visible_instance_count==32, "Performance low limits distant understory")
+	_check(perf_material.get_shader_parameter("surface_quality")==0 and session_world._material(Color("#123abc")).get_shader_parameter("surface_quality")==0, "Performance low applies to existing and newly created surface materials")
+	_check(is_instance_valid(perf_solid) and perf_solid.visibility_range_end==0.0 and not country_space.intersect_ray(meridian_rack_ray).is_empty() and country.meridian_activated, "Performance low preserves solid furniture and story state")
+	device.set_options(1,2,1,false)
+	device.apply(session_world)
+	_check(perf_detail.visibility_range_end==85.0 and perf_batch.visibility_range_end==145.0 and perf_material.get_shader_parameter("surface_quality")==1, "Performance balanced restores intermediate visual budgets")
+	device.set_options(2,2,1,false)
+	device.apply(session_world)
+	_check(perf_detail.visibility_range_end==140.0 and perf_detail.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON and perf_batch.visibility_range_end==230.0 and perf_material.get_shader_parameter("surface_quality")==2, "Performance high restores distant detail and material quality")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

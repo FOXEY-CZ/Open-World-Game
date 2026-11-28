@@ -4,6 +4,8 @@ uniform vec4 base_color : source_color = vec4(0.5, 0.5, 0.5, 1.0);
 uniform float surface_roughness : hint_range(0.0, 1.0) = 0.88;
 uniform float detail_strength : hint_range(0.0, 0.5) = 0.18;
 uniform float detail_frequency = 16.0;
+// 0 low, 1 balanced, 2 high; coarse material/weather response is retained.
+uniform int surface_quality = 2;
 // 0 generic, 1 grass, 2 asphalt, 3 concrete, 4 plaster, 5 roof, 6 painted marking, 7 cultivated soil, 8 gravel track.
 uniform int surface_kind = 0;
 uniform float weather_wetness : hint_range(0.0, 1.0) = 0.0;
@@ -42,7 +44,14 @@ void fragment() {
 	float coarse = value_noise(p * 0.40);
 	float footprint = max(length(dFdx(p)), length(dFdy(p)));
 	float fine_weight = 1.0 - smoothstep(0.3, 1.0, footprint * detail_frequency);
-	float fine = value_noise(p * detail_frequency);
+	float fine = 0.5;
+	// Avoid expensive fine noise on Low and when projected detail is too small to see.
+	if (surface_quality > 0 && fine_weight > 0.001) {
+		fine = value_noise(p * detail_frequency);
+	}
+	if (surface_quality == 1) {
+		fine_weight *= 0.7;
+	}
 	float variation = (coarse - 0.5) * 0.35 + (fine - 0.5) * fine_weight;
 	float shade = 1.0 + detail_strength * variation;
 	float rough = surface_roughness;
@@ -71,7 +80,7 @@ void fragment() {
 		vec2 cell = fract(tile);
 		float edge = min(min(cell.x, 1.0 - cell.x), min(cell.y, 1.0 - cell.y));
 		float seam = 1.0 - smoothstep(0.025, 0.09, edge);
-		float visible_detail = (1.0 - smoothstep(0.035, 0.14, footprint)) * abs(normalize(world_normal).y);
+		float visible_detail = (1.0 - smoothstep(0.035, 0.14, footprint)) * abs(normalize(world_normal).y) * (surface_quality == 0 ? 0.35 : 1.0);
 		float tile_tone = hash31(vec3(row, floor(tile.y), 17.0));
 		shade *= 1.0 + visible_detail * ((tile_tone - 0.5) * 0.14 - seam * 0.24);
 		rough = 0.90;
@@ -110,7 +119,10 @@ void fragment() {
 	if (surface_kind == 1) {
 		float local_strip = smoothstep(59.0,65.0,abs(p.x)) * (1.0-smoothstep(45.0,49.0,abs(p.z)));
 		float woodland = local_strip * smoothstep(0.20,0.65,coarse);
-		float moss = smoothstep(0.35,0.72,value_noise(p*1.6));
+		float moss = smoothstep(0.35,0.72,coarse);
+		if (surface_quality > 0 && woodland > 0.001) {
+			moss = smoothstep(0.35,0.72,value_noise(p*1.6));
+		}
 		vec3 litter = mix(vec3(0.22,0.15,0.095),vec3(0.18,0.26,0.09),moss);
 		litter *= 0.82+0.36*fine* fine_weight;
 		climate_color = mix(climate_color,litter,woodland*0.72);
@@ -126,12 +138,12 @@ void fragment() {
 	}
 	// Shallow puddle appearance on horizontal paved surfaces. No physical water layer.
 	float puddle = 0.0;
-	if (surface_kind == 2 || surface_kind == 3) {
+	if ((surface_kind == 2 || surface_kind == 3) && wet > 0.35 && upward > 0.001 && snow < 0.999) {
 		float low_spot = value_noise(vec3(p.x*0.52,0.0,p.z*0.34));
 		float threshold = mix(0.94,0.64,smoothstep(0.35,0.95,wet));
 		puddle = smoothstep(threshold,threshold+0.07,low_spot)*smoothstep(0.35,0.75,wet)*upward*(1.0-snow);
 		float ring_phase = length(fract(p.xz*1.7)-0.5);
-		float ripple = sin(ring_phase*38.0-TIME*5.0)*fine_weight*0.025;
+		float ripple = surface_quality > 0 ? sin(ring_phase*38.0-TIME*5.0)*fine_weight*0.025 : 0.0;
 		ALBEDO = mix(ALBEDO,ALBEDO*0.64+vec3(0.025,0.035,0.045)+ripple,puddle*0.85);
 	}
 	SPECULAR = mix(mix(mix(0.16, 0.42, wet),0.18,snow),0.72,puddle);

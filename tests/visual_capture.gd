@@ -1305,6 +1305,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("214-meridian-aligned-array.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-115.5,14.85,-225)
+	quality_camera.look_at(Vector3(-104.3,14.5,-225))
+	session.device_settings.set_options(0,2,1,false)
+	session.device_settings.apply(session.world)
+	if not await _save_frame(folder.path_join("215-meridian-performance-low.png")):
+		quit(1)
+		return
+	session.device_settings.set_options(2,2,1,false)
+	session.device_settings.apply(session.world)
+	if not await _save_frame(folder.path_join("216-meridian-performance-high.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

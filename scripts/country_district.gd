@@ -4,6 +4,8 @@ const SOUTH_END := 400.0
 const WIDTH := 160.0
 const AREA := 94400.0
 var world
+var small_visual_details: Array[MeshInstance3D] = []
+var detail_view_distance := 140.0
 var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility","Blackpine Forest","Blackpine Service Station","Ashfall Rail Depot","Cinder Junction","Cinder Transfer Tunnel","Emberwatch Highlands","Emberwatch Relay","Emberwatch Lookout","Meridian Array","Meridian Control Center"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
@@ -488,7 +490,12 @@ func _box(p: Vector3,s: Vector3,c: String,solid: bool=false) -> MeshInstance3D:
 			"#655645", "#87715a": surface = "soil"
 		if not surface.is_empty():
 			driving_surfaces.append({"rect":Rect2(Vector2(p.x-s.x*0.5,p.z-s.z*0.5),Vector2(s.x,s.z)),"kind":surface})
-	return world._box(p,s,Color(c),solid)
+	var instance: MeshInstance3D = world._box(p,s,Color(c),solid)
+	# Only small non-colliding decoration: never terrain, walls, solid furniture or roads.
+	if not solid and maxf(s.x,maxf(s.y,s.z))<=1.5:
+		small_visual_details.append(instance)
+		_apply_small_detail_budget(instance,2)
+	return instance
 
 func driving_surface_at(point: Vector2) -> String:
 	# Latest overlays take precedence; road network remains authoritative.
@@ -1338,6 +1345,24 @@ func _build_nature_details() -> void:
 		add_child(node)
 		nature_detail_count += batch.instance_count
 
+func _apply_small_detail_budget(instance: MeshInstance3D,quality: int) -> void:
+	instance.visibility_range_end = [45.0,85.0,140.0][quality]
+	instance.visibility_range_end_margin = 8.0
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality==2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func set_visual_detail_quality(quality: int) -> void:
+	var q := clampi(quality,0,2)
+	detail_view_distance = [45.0,85.0,140.0][q]
+	for instance in small_visual_details:
+		if is_instance_valid(instance):
+			_apply_small_detail_budget(instance,q)
+	# Batch centres represent local regions, so use a conservative range for understory.
+	for name_key in ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones","RidgeGrass","RidgeShrubs","RidgeFungi","BlackpineGrass","BlackpineShrubs","BlackpineRocks","BlackpineStumps","BlackpineLogs","EmberwatchGrass","EmberwatchShrubs","EmberwatchScree"]:
+		var batch := get_node_or_null(name_key) as MultiMeshInstance3D
+		if batch != null:
+			batch.visibility_range_end = [95.0,145.0,230.0][q]
+			batch.visibility_range_end_margin = 12.0
+
 func set_nature_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
 	drops_per_step = [4,8,12][q]
@@ -1346,7 +1371,7 @@ func set_nature_quality(quality: int) -> void:
 	for i in range(names.size()):
 		var node := get_node_or_null(names[i]) as MultiMeshInstance3D
 		if node != null:
-			node.multimesh.visible_instance_count = limits[i][q]
+			node.multimesh.visible_instance_count = mini(node.multimesh.instance_count,limits[i][q])
 
 func southwood_height(x: float,z: float) -> float:
 	if z<140.0 or z>200.0 or absf(x)>80.0:

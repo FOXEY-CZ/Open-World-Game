@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Alpha candidate 0.1.0 (development branch)
+## Alpha candidate 0.1.1 (development branch)
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
@@ -241,3 +241,6 @@ Six-second terminal activation after Emberwatch transmission, two animated dish 
 
 ### Alpha candidate (0.1.0)
 Fixed safe backup fallback and backup preservation after blocked-save recovery, latest-clue journal navigation and current milestone notice, alpha menu label, explicit complete-capture marker and exact 214 PNG check. Extended smoke/capture timeout without dropping checks. 692 expected smoke assertions. Exact-revision CI and physical-device validation pending.
+
+### Performance & Visual Quality (0.1.1)
+Native visibility ranges for small non-solid decoration (Low 45 m / Balanced 85 m / High 140 m), local understory batches (95/145/230 m), lower small-detail shadow budgets and a quality-aware surface shader that skips fine noise on Low and avoids dry puddle calculations. Collisions and story state unchanged. Paired Low/High captures added. Performance improvement is not yet measured on physical hardware.

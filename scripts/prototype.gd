@@ -94,6 +94,14 @@ func _ready() -> void:
 	if startup_check:
 		print("RYU_STARTUP_READY")
 
+var surface_quality := 2
+
+func set_surface_quality(quality: int) -> void:
+	surface_quality = clampi(quality,0,2)
+	for material in materials.values():
+		if material is ShaderMaterial and material.shader==SurfaceDetail:
+			material.set_shader_parameter("surface_quality",surface_quality)
+
 func _material(color: Color) -> Material:
 	if not materials.has(color):
 		if color == Color("#43555f"):
@@ -143,6 +151,7 @@ func _material(color: Color) -> Material:
 			mat.set_shader_parameter("surface_kind", kind)
 			mat.set_shader_parameter("detail_strength", strength)
 			mat.set_shader_parameter("detail_frequency", frequency)
+			mat.set_shader_parameter("surface_quality",surface_quality)
 			materials[color] = mat
 	return materials[color]
 

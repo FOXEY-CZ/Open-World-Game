@@ -280,8 +280,10 @@ jobs:
           test -s visual-capture/212-meridian-aligning.png
           test -s visual-capture/213-meridian-return-channel.png
           test -s visual-capture/214-meridian-aligned-array.png
+          test -s visual-capture/215-meridian-performance-low.png
+          test -s visual-capture/216-meridian-performance-high.png
           grep -Fx "RYU_CAPTURE_COMPLETE" /tmp/capture.log
-          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 214
+          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 216
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
