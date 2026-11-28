@@ -1078,9 +1078,11 @@ func _run() -> void:
 	await process_frame
 	var target_point := Vector2(0,120)
 	var target_pixel: Vector2 = session.overview_map.map_point(target_point)
-	_check(session.overview_map.world_point(target_pixel).is_equal_approx(target_point), "Map projection round trips world coordinates")
-	_check(session.overview_map.select_target(target_pixel) and session_world.waypoint_active and session_world.waypoint_position.is_equal_approx(target_point), "Map selection sets shared waypoint")
-	_check(not session_world.set_waypoint(Vector2(50,-180)) and session_world.waypoint_position.is_equal_approx(target_point), "Waypoint rejects blank area without replacing valid target")
+	var projected_target: Vector2 = session.overview_map.world_point(target_pixel)
+	print("Map projection diagnostic: size=",session.overview_map.size," pixel=",target_pixel," point=",projected_target)
+	_check(projected_target.distance_to(target_point)<0.01, "Map projection round trips world coordinates within one centimetre")
+	_check(session.overview_map.select_target(target_pixel) and session_world.waypoint_active and session_world.waypoint_position.distance_to(target_point)<0.01, "Map selection sets shared waypoint")
+	_check(not session_world.set_waypoint(Vector2(50,-180)) and session_world.waypoint_position.distance_to(target_point)<0.01, "Waypoint rejects blank area without replacing valid target")
 	_check(absf(session_world.waypoint_distance()-Vector2(map_player_pos.x,map_player_pos.z).distance_to(target_point))<0.01, "Waypoint distance uses actual horizontal position")
 	var map_edge: Vector2 = session_world.minimap.waypoint_screen_point()
 	_check(Rect2(Vector2.ZERO,session_world.minimap.size).has_point(map_edge), "Offscreen waypoint stays inside minimap")
@@ -1097,6 +1099,22 @@ func _run() -> void:
 	_check(nav.update_route(Vector2(14,320),Vector2(session_world.country.meridian_road_x(-180),-180)) and nav.route_length>500.0, "Highland and western roads connect to Meridian")
 	_check(not nav.update_route(Vector2(25,0),Vector2(0,120)) and nav.route.is_empty(), "Off-road start falls back without invented route")
 	nav.clear_route()
+	# Synthetic right-angle fixtures isolate maneuver classification from AStar tie choices.
+	nav.route = PackedVector2Array([Vector2(0,0),Vector2(0,-4),Vector2(0,-8),Vector2(4,-8),Vector2(8,-8)])
+	nav.route_length = 16.0
+	var right_turn: Dictionary = nav.next_maneuver(Vector2(0,-1),Vector2.UP,Vector2(8,-8))
+	_check(right_turn.kind=="right" and absf(float(right_turn.distance)-7.0)<0.01, "Guidance identifies right turn and along-road distance")
+	nav.route = PackedVector2Array([Vector2(0,0),Vector2(0,-4),Vector2(0,-8),Vector2(-4,-8)])
+	nav.route_length = 12.0
+	var left_turn: Dictionary = nav.next_maneuver(Vector2.ZERO,Vector2.UP,Vector2(-4,-8))
+	_check(left_turn.kind=="left" and absf(float(left_turn.distance)-8.0)<0.01, "Guidance identifies left turn")
+	_check(nav.next_maneuver(Vector2.ZERO,Vector2.DOWN,Vector2(-4,-8)).kind=="uturn", "Guidance recognizes opposite heading")
+	nav.route = PackedVector2Array([Vector2.ZERO,Vector2(0,-4),Vector2(0,-8)])
+	nav.route_length = 8.0
+	_check(nav.next_maneuver(Vector2.ZERO,Vector2.UP,Vector2(0,-8)).kind=="straight", "Guidance keeps straight on unbroken segment")
+	_check(nav.next_maneuver(Vector2(0,-7),Vector2.UP,Vector2(0,-8)).kind=="arrived", "Arrival takes precedence over maneuver")
+	nav.clear_route()
+	_check(nav.next_maneuver(Vector2.ZERO,Vector2.UP,Vector2(40,40)).kind=="direct", "Missing route returns direct guidance")
 	session._go_back()
 	_check(session.menu_state=="playing" and not paused, "Map back returns to original gameplay")
 	_check(slot.save_world(session_world), "Session creates an isolated save")

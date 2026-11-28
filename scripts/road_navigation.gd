@@ -90,3 +90,26 @@ func update_route(start: Vector2, destination: Vector2) -> bool:
 	for i in range(1,route.size()):
 		route_length += route[i-1].distance_to(route[i])
 	return not route.is_empty()
+
+func next_maneuver(start: Vector2, heading: Vector2, destination: Vector2) -> Dictionary:
+	# Positive cross product is a right turn in the north-up X/Z map.
+	if start.distance_to(destination)<=3.0:
+		return {"kind":"arrived","distance":0.0}
+	if route.size()<2:
+		return {"kind":"direct","distance":start.distance_to(destination)}
+	var first := (route[1]-route[0]).normalized()
+	var along := clampf((start-route[0]).dot(first),0.0,route[0].distance_to(route[1]))
+	var offset := start.distance_to(route[0]+first*along)
+	if offset<=4.0 and heading.length_squared()>0.5 and heading.normalized().dot(first)< -0.65:
+		return {"kind":"uturn","distance":0.0}
+	var distance := offset-along
+	for i in range(1,route.size()-1):
+		distance += route[i-1].distance_to(route[i])
+		var incoming := (route[i]-route[i-1]).normalized()
+		var outgoing := (route[i+1]-route[i]).normalized()
+		if incoming.is_zero_approx() or outgoing.is_zero_approx():
+			continue
+		var angle := rad_to_deg(atan2(incoming.cross(outgoing),incoming.dot(outgoing)))
+		if absf(angle)>=35.0:
+			return {"kind":"uturn" if absf(angle)>150.0 else ("right" if angle>0.0 else "left"),"distance":maxf(0.0,distance)}
+	return {"kind":"straight","distance":maxf(0.0,offset+route_length-along)}

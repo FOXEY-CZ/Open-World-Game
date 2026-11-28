@@ -1607,6 +1607,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("261-road-route-overview.png")):
 		quit(1)
 		return
+	session.resume_game()
+	paused = true
+	session.world.player.global_position = Vector3(0,0.05,16)
+	session.world.player.rotation.y = 0.0
+	session.world.set_waypoint(Vector2(38,-43))
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("262-navigation-turn-guidance.png")):
+		quit(1)
+		return
+	session.world.clear_waypoint()
+	session.world.set_waypoint(Vector2(25,10))
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("263-navigation-direct-guidance.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

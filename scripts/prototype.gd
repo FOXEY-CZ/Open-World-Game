@@ -755,6 +755,19 @@ func refresh_navigation() -> void:
 	if waypoint_active:
 		road_navigation.update_route(minimap.player_point(),waypoint_position)
 
+func navigation_instruction() -> String:
+	if not waypoint_active:
+		return ""
+	var maneuver := road_navigation.next_maneuver(minimap.player_point(),minimap.player_heading(),waypoint_position)
+	var distance := roundi(float(maneuver.distance))
+	match str(maneuver.kind):
+		"arrived": return language.label("Destination reached")
+		"left": return "←  "+(language.label("Turn left in %d m") % distance)
+		"right": return "→  "+(language.label("Turn right in %d m") % distance)
+		"uturn": return language.label("Turn around")
+		"straight": return "↑  "+(language.label("Continue for %d m") % distance)
+	return language.label("Follow the destination marker")
+
 func waypoint_distance() -> float:
 	return minimap.player_point().distance_to(waypoint_position) if waypoint_active else 0.0
 
@@ -1042,6 +1055,8 @@ func refresh_hud() -> void:
 			hud.text += "\n"+destination_text
 			if distance>3.0 and road_navigation.route.size()>1:
 				hud.text += " | "+(language.label("Road route: %d m") % roundi(road_navigation.route_length))
+			if distance>3.0:
+				hud.text += "\n"+navigation_instruction()
 		hud.size = Vector2(hud_width,0.0)
 
 func _unhandled_input(event: InputEvent) -> void:
