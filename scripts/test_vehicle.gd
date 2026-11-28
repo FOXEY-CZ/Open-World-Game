@@ -10,6 +10,13 @@ const VEHICLE_PROFILES := {"standard":{"label":"Pineway Classic","speed":15.0,"a
 var vehicle_profile := "standard"
 const WHEEL_STYLES := ["factory","sport","trail"]
 var engine_upgrade := false
+var brake_upgrade := false
+
+func set_brake_upgrade(enabled: bool) -> bool:
+	if traffic_visual:
+		return false
+	brake_upgrade = enabled
+	return true
 var wheel_style := "factory"
 var wheel_rims: Array[MeshInstance3D] = []
 var wheel_style_parts: Array[Node3D] = []
@@ -284,7 +291,7 @@ func _build_wheel_spray() -> void:
 		wheel_spray.append(emitter)
 
 func braking_acceleration() -> float:
-	return 15.0*grip
+	return 15.0*grip*(1.20 if brake_upgrade else 1.0)
 
 func steering_grip() -> float:
 	return sqrt(surface_grip)*minf(lerpf(1.0,0.72,road_wetness),lerpf(1.0,0.52,road_snow))
