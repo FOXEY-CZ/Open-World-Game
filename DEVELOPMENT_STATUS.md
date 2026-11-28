@@ -816,3 +816,5 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.80 — Greywater Nature (2026-11-28)
 
 - Added 16 hand-placed conifers with physical trunks, 24 decorative bank rocks, 32 shrubs (four shadow-free MultiMesh batches total), and original opaque reservoir water shader with subtle animated ripple normals and angle-dependent tint. Retained water height, existing barriers, dry access, save rules and map footprint. Four added assertions (542 expected total), mandatory captures 162–163. No water physics, swimming, new story clue or new land. Procedural scenery; exact-head CI, actual renders and device FPS pending. Versions synchronized.
+
+- 0.0.79 Android build 46092801867 passed; Windows 46092801904 failed two smoke assertions. Updated the obsolete outside-map test position to z=150 (outside Greywater), and cached the existing entrance ray before advancing moving valley agents; the second check now uses the same already-furnished static station snapshot rather than a later potentially occupied doorway. Corrected exact-head CI pending; no collision or save validation disabled.

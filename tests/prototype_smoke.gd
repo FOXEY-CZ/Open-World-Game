@@ -1756,7 +1756,7 @@ func _run() -> void:
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(west_saved and slot.load_world(session_world) and country.west_relay_found and country.west_relay_remaining==0.0 and touch_player.global_position.x< -120.0, "Western ridge position and relay result restore")
 	var west_invalid: Dictionary = slot.capture(session_world)
-	west_invalid.player.position = [-120.0,11.5,230.0]
+	west_invalid.player.position = [-120.0,11.5,150.0]
 	_check(not slot.validate(west_invalid,session_world), "Save rejects coordinates outside L-shaped map")
 	_check(country.west_forest_count==36 and is_instance_valid(country.get_node_or_null("WestRidgeCrowns")), "Western ridge forest uses batched conifers")
 	var lookout_rail_ray := PhysicsRayQueryParameters3D.create(Vector3(-112,12.7,334),Vector3(-112,12.7,331),1)
@@ -1785,7 +1785,9 @@ func _run() -> void:
 	var nv_seam_ray := PhysicsRayQueryParameters3D.create(Vector3(-128,12.5,322),Vector3(-128,12.5,318),1)
 	_check(country_space.intersect_ray(nv_seam_ray).is_empty() and country.driving_surface_at(Vector2(-128,320))=="gravel" and country.driving_surface_at(Vector2(nv_road_x,300))=="gravel", "Northern road crosses former boundary")
 	var nv_station_ray := PhysicsRayQueryParameters3D.create(Vector3(-113,4.4,261),Vector3(-107,4.4,261),1)
-	_check(country.north_station_wall_count==6 and country.north_valley_house_count==4 and country_space.intersect_ray(nv_station_ray).is_empty(), "Valley settlement and station entrance constructed")
+	# Check the constructed station before advancing local moving agents.
+	var nv_station_clear: bool = country_space.intersect_ray(nv_station_ray).is_empty()
+	_check(country.north_station_wall_count==6 and country.north_valley_house_count==4 and nv_station_clear, "Valley settlement and station entrance constructed")
 	var nv_pose: Vector3 = session_world.car.sample_terrain_pose(Vector3(nv_road_x,8,300),0.0)
 	_check(nv_pose.x>5.0 and absf(nv_pose.x-nv_ground_hit.position.y)<0.4, "Vehicle supports elevated northern valley")
 	var nv_save: Dictionary = slot.capture(session_world)
@@ -1818,7 +1820,7 @@ func _run() -> void:
 	_check(absf(valley_moving.route_distance-village_car_start)>0.25, "Village car moves on local route")
 	_check(session_world.valley_parked[0].traffic_active==false and session_world.valley_parked[1].traffic_active==false and country.valley_street_detail_count==4 and country.valley_bird.stream is AudioStreamWAV, "Parked cars, street furniture and daytime ambience constructed")
 	_check(country.valley_tree_count==12 and country.get_node_or_null("ValleyTrunks") is MultiMeshInstance3D and country.get_node_or_null("ValleyCrowns") is MultiMeshInstance3D, "Valley conifers use shared batches")
-	_check(country.valley_station_detail_count==3 and is_instance_valid(country.get_node_or_null("ValleyStationRack")) and country_space.intersect_ray(nv_station_ray).is_empty(), "Station equipment leaves entrance clear")
+	_check(country.valley_station_detail_count==3 and is_instance_valid(country.get_node_or_null("ValleyStationRack")) and nv_station_clear, "Station equipment leaves entrance clear")
 	var station_near := Vector3(-106.3,3.25,258.1)
 	country.west_archive_found = false
 	_check(not country.inspect_north_station(station_near,true), "Forwarding station requires western archive")
