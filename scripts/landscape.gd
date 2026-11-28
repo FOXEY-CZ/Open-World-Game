@@ -42,7 +42,7 @@ func _ready() -> void:
 
 func _hill_height(x: float, z: float) -> float:
 	var outside := Vector2(maxf(absf(x)-85.0,0.0),maxf(maxf(-z-55.0,z-405.0),0.0)).length()
-	var west_outside := Vector2(maxf(maxf(-x-145.0,x+75.0),0.0),maxf(maxf(235.0-z,z-405.0),0.0)).length()
+	var west_outside := Vector2(maxf(maxf(-x-145.0,x+75.0),0.0),maxf(maxf(155.0-z,z-405.0),0.0)).length()
 	outside = minf(outside,west_outside)
 	var edge := smoothstep(5.0, 55.0, outside)
 	var distant := smoothstep(25.0,95.0,outside)
@@ -60,7 +60,7 @@ func _make_hills() -> void:
 	for x in range(-340, 340, 10):
 		for z in range(-340, 500, 10):
 			# Leave the shallow pond basin unobstructed by backdrop triangles.
-			if Rect2(x,z,10,10).intersects(Rect2(44,119,14,14)) or Rect2(x,z,10,10).intersects(Rect2(-16,176,10,18)) or Rect2(x,z,10,10).intersects(Rect2(-6,186,16,8)) or Rect2(x,z,10,10).intersects(Rect2(44,294,10,20)) or Rect2(x,z,10,10).intersects(Rect2(54,304,16,10)) or Rect2(x,z,10,10).intersects(Rect2(62,294,8,10)) or Rect2(x,z,10,10).intersects(Rect2(60,282,10,12)):
+			if Rect2(x,z,10,10).intersects(Rect2(-140,160,60,80)) or Rect2(x,z,10,10).intersects(Rect2(44,119,14,14)) or Rect2(x,z,10,10).intersects(Rect2(-16,176,10,18)) or Rect2(x,z,10,10).intersects(Rect2(-6,186,16,8)) or Rect2(x,z,10,10).intersects(Rect2(44,294,10,20)) or Rect2(x,z,10,10).intersects(Rect2(54,304,16,10)) or Rect2(x,z,10,10).intersects(Rect2(62,294,8,10)) or Rect2(x,z,10,10).intersects(Rect2(60,282,10,12)):
 				continue
 			var a := Vector3(x, _hill_height(x, z), z)
 			var b := Vector3(x + 10, _hill_height(x + 10, z), z)

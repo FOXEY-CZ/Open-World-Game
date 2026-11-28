@@ -1049,7 +1049,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==20 and country.tree_count==24, "Twenty country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==21 and country.tree_count==24, "Twenty-one country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1086,7 +1086,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==400.0 and country.AREA==65600.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==400.0 and country.AREA==70400.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1838,6 +1838,21 @@ func _run() -> void:
 	var station_saved: bool = slot.save_world(session_world)
 	country.restore_exploration(false,false)
 	_check(station_saved and slot.load_world(session_world) and country.north_station_found and country.north_station_remaining==0.0 and country.north_station_indicator.albedo_color==Color("#82d3ad"), "Forwarding station progress restores silently")
+	_check(is_equal_approx(country.greywater_height(-125,240),country.north_valley_height(-125,240)) and country.contains_position(Vector3(-126,2.5,200)), "Greywater extends valley with matching terrain seam")
+	var grey_road_x: float = country.greywater_road_x(200.0)
+	var grey_ground_ray := PhysicsRayQueryParameters3D.create(Vector3(grey_road_x,24,200),Vector3(grey_road_x,-1,200),4)
+	var grey_hit: Dictionary = country_space.intersect_ray(grey_ground_ray)
+	_check(not grey_hit.is_empty() and grey_hit.position.y>1.5 and country.driving_surface_at(Vector2(grey_road_x,200))=="gravel", "Greywater has physical gravel approach")
+	var grey_seam_ray := PhysicsRayQueryParameters3D.create(Vector3(-125,3.8,242),Vector3(-125,3.8,238),1)
+	_check(country_space.intersect_ray(grey_seam_ray).is_empty(), "Greywater approach crosses former wall")
+	_check(is_instance_valid(country.greywater_water) and is_instance_valid(country.greywater_dam) and country.greywater_rail_count==24 and country.greywater_height(-101,196)<country.GREYWATER_WATER_LEVEL, "Greywater has water, basin, dam and barriers")
+	var grey_save: Dictionary = slot.capture(session_world)
+	grey_save.player.position = [grey_road_x,2.45,200.0]
+	_check(slot.validate(grey_save,session_world) and slot._safe_positions(grey_save,session_world), "Greywater dry approach accepts save")
+	grey_save.player.position = [-101.0,0.4,196.0]
+	_check(not slot._safe_positions(grey_save,session_world), "Greywater rejects saved positions in water")
+	country.update_discovery(0.0,Vector3(grey_road_x,2.45,200),true)
+	_check(country.greywater_seen and slot.capture(session_world).exploration.greywater_seen, "Greywater discovery is persisted")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

@@ -221,6 +221,9 @@ jobs:
           test -s visual-capture/153-valley-station-equipment.png
           test -s visual-capture/154-forwarding-signal-console.png
           test -s visual-capture/155-forwarding-signal-decoded.png
+          test -s visual-capture/156-greywater-overview.png
+          test -s visual-capture/157-greywater-dam.png
+          test -s visual-capture/158-greywater-approach.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

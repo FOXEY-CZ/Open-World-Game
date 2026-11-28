@@ -2,9 +2,9 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 65600.0
+const AREA := 70400.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -171,6 +171,13 @@ var west_lookout_seen := false
 var west_forest_count := 0
 var west_lookout_rail_count := 0
 var west_wind: AudioStreamPlayer3D
+const GREYWATER_SITE := Rect2(-140,160,60,80)
+const GREYWATER_BASIN := Rect2(-116,172,30,48)
+const GREYWATER_WATER_LEVEL := 1.15
+var greywater_seen := false
+var greywater_water: MeshInstance3D
+var greywater_dam: MeshInstance3D
+var greywater_rail_count := 0
 const NORTH_VALLEY_SITE := Rect2(-140,240,60,80)
 const NORTH_STATION_SITE := Rect2(-114,254,16,14)
 const NORTH_STATION_LEVEL := 3.2
@@ -301,6 +308,7 @@ func build(game_world) -> void:
 	_build_valley_settlement()
 	_build_valley_life_details()
 	_build_valley_landscape_details()
+	_build_greywater_reservoir()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -327,6 +335,8 @@ func driving_surface_at(point: Vector2) -> String:
 	# Latest overlays take precedence; road network remains authoritative.
 	if world.road_network.is_road(point):
 		return "asphalt"
+	if GREYWATER_SITE.has_point(point) and absf(point.x-greywater_road_x(point.y))<=3.0:
+		return "gravel"
 	if VALLEY_STORE_APRON.has_point(point):
 		return "asphalt"
 	if point.x< -80.0 and point.y>=240.0 and point.y<=320.0 and absf(point.x-north_valley_road_x(point.y))<=3.0:
@@ -602,6 +612,10 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	north_station_remaining = maxf(0.0,north_station_remaining-delta)
 	_update_west_wind(point,on_foot)
 	_update_valley_bird(delta,point,on_foot)
+	if not greywater_seen and on_foot and GREYWATER_SITE.has_point(Vector2(point.x,point.z)) and point.z<236.0:
+		greywater_seen = true
+		discovery_name = "Greywater Reservoir"
+		discovery_remaining = 5.0
 	if not north_valley_seen and on_foot and NORTH_VALLEY_SITE.has_point(Vector2(point.x,point.z)) and point.z<316.0:
 		north_valley_seen = true
 		discovery_name = "Northern Valley"
@@ -657,7 +671,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -693,6 +707,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	west_lookout_seen = west_lookout_discovered
 	north_valley_seen = north_valley_discovered
 	north_station_found = north_station_read
+	greywater_seen = greywater_discovered
 	north_station_remaining = 0.0
 	_update_north_station_indicator()
 	west_relay_remaining = 0.0
@@ -3402,10 +3417,7 @@ func _build_northern_valley() -> void:
 		for z in range(244,320,8):
 			var y := north_valley_height(x,z)
 			_box(Vector3(x,y+0.2,z),Vector3(0.25,8,8),"#70746a",true)
-	for x in range(-136,-80,8):
-		var y := north_valley_height(x,240.5)
-		_box(Vector3(x,y+0.2,240.5),Vector3(8,8,0.25),"#70746a",true)
-	_box(Vector3(-82,north_valley_height(-82,240.5)+0.2,240.5),Vector3(4,8,0.25),"#70746a",true)
+	# North edge is open to Greywater Reservoir.
 	# Sparse rock batches along the outer banks, away from road and houses.
 	var random := RandomNumberGenerator.new()
 	random.seed = 73073
@@ -3469,6 +3481,91 @@ func _build_northern_valley() -> void:
 	_box(Vector3(sx,sy+1.0,312),Vector3(0.12,2,0.12),"#676d70")
 	_box(Vector3(sx,sy+1.9,312),Vector3(3.2,0.60,0.12),"#36594e")
 	_sign_text("NORTHERN VALLEY",Vector3(sx,sy+1.9,312.08),0.0,0.007)
+
+func greywater_road_x(z: float) -> float:
+	return north_valley_road_x(240.0)-3.0*sin((240.0-z)*0.024)
+
+func greywater_height(x: float,z: float) -> float:
+	var road_offset := absf(x-greywater_road_x(z))
+	var upland := 2.4+0.7*sin(x*0.17+z*0.07)*smoothstep(3.0,12.0,road_offset)
+	var basin_distance := Vector2(maxf(absf(x+101.0)-11.0,0.0),maxf(absf(z-196.0)-20.0,0.0)).length()
+	var base := lerpf(0.35,upland,smoothstep(0.0,4.0,basin_distance))
+	return lerpf(base,north_valley_height(x,240.0),smoothstep(228.0,240.0,z))
+
+func _build_greywater_reservoir() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color.WHITE
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-140,-80,2):
+		for z in range(160,240,2):
+			var a := Vector3(x,greywater_height(x,z),z)
+			var b := Vector3(x+2,greywater_height(x+2,z),z)
+			var c := Vector3(x,greywater_height(x,z+2),z+2)
+			var e := Vector3(x+2,greywater_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,e,c]:
+				var grass := Color("#596a43").lerp(Color("#84906a"),0.5+0.5*sin(vertex.x*0.19+vertex.z*0.14))
+				var tint := Color("#9b907d").lerp(grass,smoothstep(2.0,4.5,absf(vertex.x-greywater_road_x(vertex.z))))
+				if vertex.y<1.6:
+					tint = Color("#79776a")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var land := MeshInstance3D.new()
+	land.name = "GreywaterTerrain"
+	land.mesh = terrain
+	add_child(land)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	# Water is fenced scenery for now; no swimming or vehicle access.
+	var water_mesh := PlaneMesh.new()
+	water_mesh.size = Vector2(30,48)
+	var water_mat := StandardMaterial3D.new()
+	water_mat.albedo_color = Color("#416b79")
+	water_mat.metallic = 0.15
+	water_mat.roughness = 0.22
+	water_mesh.material = water_mat
+	greywater_water = MeshInstance3D.new()
+	greywater_water.name = "GreywaterWater"
+	greywater_water.mesh = water_mesh
+	greywater_water.position = Vector3(-101,GREYWATER_WATER_LEVEL,196)
+	greywater_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(greywater_water)
+	# Continuous solid safety barriers around the basin, separate from the road.
+	for x in [-116.0,-86.0]:
+		for z in range(174,220,4):
+			var a := Vector3(x,greywater_height(x,z-2)+0.8,z-2)
+			var b := Vector3(x,greywater_height(x,z+2)+0.8,z+2)
+			_yard_bar(a,b,0.20,"#727779",true)
+			_box(Vector3(x,greywater_height(x,z)+0.8,z),Vector3(0.20,1.6,0.20),"#727779",true)
+			# Full-height collision panels avoid access to unsimulated water.
+			_box(Vector3(x,greywater_height(x,z)+0.65,z),Vector3(0.18,1.7,4.0),"#676d70",true)
+			greywater_rail_count += 1
+	_box(Vector3(-101,greywater_height(-101,172)+0.65,172),Vector3(30,2.0,0.35),"#676d70",true)
+	greywater_dam = _box(Vector3(-101,greywater_height(-101,220)+0.45,220),Vector3(30,2.8,2.2),"#a5a29a",true)
+	greywater_dam.name = "GreywaterDam"
+	for x in [-111.0,-101.0,-91.0]:
+		_box(Vector3(x,greywater_height(-101,220)+1.55,221.2),Vector3(0.65,0.7,0.65),"#727779",true)
+	# Scenic dry pull-off next to the dam, open to the approach road.
+	var sign_at := Vector3(-119,greywater_height(-119,228),228)
+	_box(sign_at+Vector3.UP*1.05,Vector3(0.13,2.1,0.13),"#727779",true)
+	_box(sign_at+Vector3.UP*1.85,Vector3(3.6,0.65,0.12),"#36594e")
+	_sign_text("GREYWATER RESERVOIR",sign_at+Vector3(0,1.85,0.08),0.0,0.006)
+	# Retain world-edge protection without closing the new seam.
+	for x in [-139.5,-80.15]:
+		for z in range(164,240,8):
+			_box(Vector3(x,greywater_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	for x in range(-136,-80,8):
+		_box(Vector3(x,greywater_height(x,160.5)+0.2,160.5),Vector3(8,8,0.25),"#70746a",true)
+	_box(Vector3(-82,greywater_height(-82,160.5)+0.2,160.5),Vector3(4,8,0.25),"#70746a",true)
 
 func _build_valley_settlement() -> void:
 	# Two additional residential shells with contrasting siding and roof profiles.
@@ -4049,4 +4146,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=242.0 and p.z<=398.0)
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=162.0 and p.z<=398.0)
