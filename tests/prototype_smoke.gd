@@ -1871,9 +1871,9 @@ func _run() -> void:
 	touch_player.global_position = reservoir_near
 	touch_player.velocity = Vector3.ZERO
 	await _frames(12)
-	var archive_saved: bool = slot.save_world(session_world)
+	var reservoir_archive_saved: bool = slot.save_world(session_world)
 	country.restore_exploration(false,false)
-	_check(archive_saved and slot.load_world(session_world) and country.reservoir_record_found and country.reservoir_record_remaining==0.0, "Reservoir archive persists")
+	_check(reservoir_archive_saved and slot.load_world(session_world) and country.reservoir_record_found and country.reservoir_record_remaining==0.0, "Reservoir archive persists")
 	var reservoir_invalid: Dictionary = slot.capture(session_world)
 	reservoir_invalid.exploration.waterworks_record_found = false
 	_check(not slot.validate(reservoir_invalid,session_world), "Save rejects reservoir archive without waterworks record")
