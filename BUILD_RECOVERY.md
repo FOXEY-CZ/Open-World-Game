@@ -20,3 +20,6 @@ Linux uses the equivalent Godot Linux binary, Java executable and SDK path. Rend
 
 ## Status
 No local Godot binary or Android SDK available in this assistant execution environment. GitHub download fails DNS resolution. Local build script is not yet executed with real dependencies; no new APK or EXE, and no claim that hosted CI is fixed. Keep all existing release gates.
+
+## 0.4.5 structural validator
+Run `python tools/test_build_validation.py -v` without Godot or the Android SDK. Twelve synthetic fixture tests passed locally. The export helper now checks PE32+ headers, section-table bounds and executable flags; APK archive manifest and native library presence, ZIP integrity, duplicate entries and ABI consistency. These are structural checks only; actual signature and aapt manifest verification remain mandatory and actual exported game execution is still required.

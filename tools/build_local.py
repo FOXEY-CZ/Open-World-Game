@@ -6,18 +6,13 @@ import os
 from pathlib import Path
 import re
 import shutil
-import struct
 import subprocess
 import tempfile
-import zipfile
+from build_validation import require, verify_apk_archive, verify_windows
 
 ROOT = Path(__file__).resolve().parents[1]
 ERROR = re.compile(r"SCRIPT ERROR|Parse Error|ERROR:")
 PACKAGE = "com.foxeygames.roadsyetunknown.dev"
-
-def require(condition, message):
-    if not condition:
-        raise RuntimeError(message)
 
 def executable(value):
     resolved = shutil.which(str(value))
@@ -42,28 +37,12 @@ def setting(contents, name):
     require(match is not None, f"Missing setting: {name}")
     return match.group(1)
 
-def verify_windows(path):
-    with path.open("rb") as stream:
-        require(stream.read(2) == b"MZ", "Missing Windows executable header")
-        stream.seek(0x3C)
-        offset, = struct.unpack("<I", stream.read(4))
-        stream.seek(offset)
-        require(stream.read(4) == b"PE\0\0", "Missing PE header")
-        machine, = struct.unpack("<H", stream.read(2))
-        require(machine == 0x8664, "Expected Windows x86-64")
-
 def verify_android(path, sdk, java, version, code, directory):
     tools = sdk / "build-tools" / "34.0.0"
     jar = tools / "lib" / "apksigner.jar"
     aapt = tools / ("aapt.exe" if os.name == "nt" else "aapt")
     require(jar.is_file() and aapt.is_file(), "Install Android build-tools 34.0.0")
-    with zipfile.ZipFile(path) as archive:
-        require(archive.testzip() is None, "Corrupt APK archive")
-        names = archive.namelist()
-        require(any(n.startswith("lib/arm64-v8a/") and n.endswith(".so") for n in names),
-                "Missing ARM64 native code")
-        require(not any(n.startswith(("lib/armeabi-v7a/", "lib/x86/", "lib/x86_64/")) for n in names),
-                "Unexpected ABI")
+    verify_apk_archive(path)
     run([java, "-jar", jar, "verify", "--verbose", "--print-certs", path],
         directory / "SIGNATURE.txt")
     manifest = run([aapt, "dump", "badging", path], directory / "MANIFEST.txt")
