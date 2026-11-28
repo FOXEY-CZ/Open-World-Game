@@ -619,6 +619,19 @@ func _run() -> void:
 		else:
 			nearest_inactive = minf(nearest_inactive,distance)
 	_check(clock.active_lamp_count()==mini(clock.active_lamp_budget,clock.street_lights.size()) and clock.active_lamp_count()>0 and farthest_active<=nearest_inactive+0.001, "Nearest street lamps obey active light budget")
+	var prior_lamp_observer: Vector3 = clock.lamp_last_observer
+	clock.observer_position += Vector3(1,0,0)
+	clock._refresh_lamp_budget_if_needed(0.1)
+	_check(is_equal_approx(clock.lamp_refresh_elapsed,0.1) and clock.lamp_last_observer==prior_lamp_observer, "Small camera movement defers lamp sorting within interval")
+	clock._refresh_lamp_budget_if_needed(0.11)
+	_check(is_zero_approx(clock.lamp_refresh_elapsed) and clock.lamp_last_observer==clock.observer_position, "Lamp interval triggers updated observer selection")
+	clock.observer_position += Vector3(10,0,0)
+	clock._refresh_lamp_budget_if_needed(0.01)
+	_check(is_zero_approx(clock.lamp_refresh_elapsed) and clock.lamp_last_observer==clock.observer_position, "Large camera jump refreshes lamps immediately")
+	clock.set_hour(12.0)
+	clock._refresh_lamp_budget_if_needed(0.4)
+	_check(clock.active_lamp_count()==0 and is_zero_approx(clock.lamp_refresh_elapsed), "Daylight skips periodic lamp sorting")
+	clock.set_hour(0.0)
 	north.update_automatic_lights(1.0,north.global_position)
 	_check(north.headlights_on and north.headlamps.size()==1 and north.headlamps[0].visible and north.headlamp_material.emission_energy_multiplier>1.0, "Nearby NPC automatically illuminates headlights at night")
 	north.update_automatic_lights(1.0,north.global_position+Vector3(100,0,0))
@@ -1274,6 +1287,15 @@ func _run() -> void:
 	await process_frame
 	print("Localized HUD: ",session_world.hud.text)
 	_check(session_world.language==session.language and session_world.hud.text.contains("Léto") and session_world.hud.text.contains("O: oblečení"), "Live HUD reflects Czech localization after rendered frames")
+	session_world.refresh_hud()
+	session_world.hud.text = "HUD schedule sentinel"
+	session_world._update_hud(0.04)
+	_check(session_world.hud.text=="HUD schedule sentinel", "HUD text composition deferred before interval")
+	session_world._update_hud(0.07)
+	_check(session_world.hud.text.contains("Léto") and is_zero_approx(session_world.hud_text_elapsed), "HUD interval updates localized text")
+	session_world.hud.text = "HUD explicit sentinel"
+	session_world.refresh_hud()
+	_check(session_world.hud.text.contains("Léto") and is_zero_approx(session_world.hud_text_elapsed), "Explicit HUD refresh bypasses interval")
 	session.pause_game()
 	session.show_settings("pause")
 	session.change_language("en")

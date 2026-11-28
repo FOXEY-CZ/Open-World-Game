@@ -14,6 +14,9 @@ var street_light_level := 0.0
 var update_timer := 0.0
 const MAX_ACTIVE_LAMPS := 8
 var active_lamp_budget := MAX_ACTIVE_LAMPS
+const LAMP_REFRESH_INTERVAL := 0.2
+var lamp_refresh_elapsed := 0.0
+var lamp_last_observer := Vector3.ZERO
 var window_materials: Array[StandardMaterial3D] = []
 var window_count := 0
 var celestial: Node3D
@@ -220,7 +223,7 @@ func _process(delta: float) -> void:
 		observer_position = camera.global_position
 		celestial.global_position = observer_position
 		cloud_dome.global_position = observer_position
-	_update_lamp_budget()
+	_refresh_lamp_budget_if_needed(delta)
 	if not running:
 		return
 	advance(delta)
@@ -296,7 +299,23 @@ func _apply() -> void:
 	window_materials[2].emission_energy_multiplier = 0.0
 	_update_lamp_budget()
 
+# _apply and settings changes still call the immediate update. Between
+# them, refresh at 5 Hz while illuminated; large camera jumps refresh now.
+func _refresh_lamp_budget_if_needed(delta: float) -> void:
+	if street_light_level<=0.01:
+		return
+	lamp_refresh_elapsed += maxf(delta,0.0)
+	if lamp_refresh_elapsed>=LAMP_REFRESH_INTERVAL or observer_position.distance_squared_to(lamp_last_observer)>=64.0:
+		_update_lamp_budget()
+
 func _update_lamp_budget() -> void:
+	lamp_refresh_elapsed = 0.0
+	lamp_last_observer = observer_position
+	if street_light_level<=0.01:
+		for light in street_lights:
+			light.light_energy = 2.0*street_light_level
+			light.visible = false
+		return
 	var ordered: Array[SpotLight3D] = []
 	ordered.assign(street_lights)
 	ordered.sort_custom(func(a: SpotLight3D,b: SpotLight3D): return a.global_position.distance_squared_to(observer_position)<b.global_position.distance_squared_to(observer_position))
