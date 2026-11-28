@@ -3,6 +3,7 @@ extends RefCounted
 const DEFAULT_PATH := "user://interface.cfg"
 const CZECH := {
 	"Personal world": "Osobní svět",
+	"NPC recommendation": "Tip od obyvatele",
 	"A little maintenance goes a long way.": "Trocha údržby udělá velký rozdíl.",
 	"There are always more packages to deliver.": "Pořád je co rozvážet.",
 	"We keep supplies stocked for travelers.": "Doplňujeme zásoby pro cestovatele.",
