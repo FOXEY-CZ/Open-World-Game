@@ -2491,6 +2491,31 @@ func _run() -> void:
 	sport_car.fuel = 100.0
 	sport_car.condition = 100.0
 	_check(fleet_saved and slot.load_world(session_world) and session_world.car==trail_car and is_equal_approx(sport_car.fuel,42.0) and is_equal_approx(sport_car.condition,73.0), "Independent fleet conditions persist on load")
+	_check(not session_world.track_vehicle("unknown") and not session.select_tracked_vehicle("sport"), "Invalid vehicle and wrong menu rejected")
+	session.pause_game()
+	session.show_inventory()
+	session.show_my_vehicles()
+	_check(session.menu_state=="my_vehicles" and session.detail.text.contains(sport_car.profile_label()) and session.detail.text.contains("42%") and session.detail.text.contains("73%"), "Vehicle overview lists separate fuel and condition")
+	_check(session.select_tracked_vehicle("sport") and session.menu_state=="playing" and session_world.tracked_vehicle_id=="sport", "Selecting owned parked vehicle resumes navigation")
+	session_world.refresh_hud()
+	_check(session_world.hud.text.contains(sport_car.profile_label()) and session_world.tracked_vehicle_navigation().contains(" m"), "HUD tracks parked vehicle with distance")
+	var locator_yaw: float = touch_player.rotation.y
+	touch_player.rotation.y = 0.0
+	_check(session_world.navigation_to(touch_player.global_position+Vector3(0,0,-10))=="↑ 10 m", "Vehicle navigation uses player-relative direction")
+	touch_player.rotation.y = locator_yaw
+	session.pause_game()
+	session.show_inventory()
+	session.show_my_vehicles()
+	session.clear_vehicle_tracking()
+	_check(session_world.tracked_vehicle_id.is_empty() and session.menu_state=="my_vehicles", "Vehicle tracking can be cleared")
+	session._go_back()
+	_check(session.menu_state=="inventory", "Vehicle overview back returns to inventory")
+	session.resume_game()
+	_check(session_world.track_vehicle("sport"), "Parked vehicle can be tracked again")
+	sport_car.set_occupied(true)
+	_check(session_world.tracked_vehicle_navigation().is_empty() and session_world.tracked_vehicle_id.is_empty(), "Tracking ends when vehicle becomes occupied")
+	sport_car.set_occupied(false)
+	_check(session_world.track_vehicle("sport") and slot.load_world(session_world) and session_world.tracked_vehicle_id.is_empty(), "Loading clears transient vehicle tracking")
 	var legacy_fleet: Dictionary = fleet_data.duplicate(true)
 	legacy_fleet.erase("active_vehicle")
 	legacy_fleet.erase("parked_vehicles")

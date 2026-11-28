@@ -310,7 +310,40 @@ func show_inventory(note: String = "") -> void:
 		_button("Abandon delivery",confirm_abandon_delivery)
 	if world.economy.farm_step>0:
 		_button("Abandon farm shift",confirm_abandon_farm)
+	_button("My vehicles",show_my_vehicles)
 	_button("Back",_show_pause)
+
+func show_my_vehicles() -> void:
+	if not menu_state in ["inventory","my_vehicles"]:
+		return
+	var lines: Array[String] = []
+	for key in world.fleet:
+		var id: String = key
+		if not bool(world.owned_vehicles.get(id,false)):
+			continue
+		var owned = world.fleet[id]
+		var status := language.label("Driving" if owned.occupied else ("Tracked vehicle" if world.tracked_vehicle_id==id else "Parked"))
+		lines.append("%s — %s\n%s: %d%% | %s: %d%% | %s" % [owned.profile_label(),status,language.label("Fuel"),ceili(owned.fuel),language.label("Condition"),ceili(owned.condition),world.navigation_to(owned.global_position)])
+	_set_menu("my_vehicles","My vehicles","\n\n".join(lines))
+	for key in world.fleet:
+		var id: String = key
+		if bool(world.owned_vehicles.get(id,false)):
+			_button("%s: %s" % [language.label("Track vehicle"),world.fleet[id].profile_label()],func(): select_tracked_vehicle(id),not world.can_track_vehicle(id))
+	if not world.tracked_vehicle_id.is_empty():
+		_button("Clear vehicle tracking",clear_vehicle_tracking)
+	_button("Back",func(): show_inventory())
+
+func select_tracked_vehicle(id: String) -> bool:
+	if menu_state!="my_vehicles" or not world.track_vehicle(id):
+		return false
+	resume_game()
+	return true
+
+func clear_vehicle_tracking() -> void:
+	if menu_state!="my_vehicles":
+		return
+	world.tracked_vehicle_id = ""
+	show_my_vehicles()
 
 func confirm_abandon_farm() -> void:
 	if menu_state!="inventory" or world.economy.farm_step==0:
@@ -688,7 +721,7 @@ func _go_back() -> void:
 		show_fuel_station()
 	elif menu_state=="delivery_jobs":
 		show_market()
-	elif menu_state in ["confirm_delivery_cancel","confirm_farm_cancel"]:
+	elif menu_state in ["confirm_delivery_cancel","confirm_farm_cancel","my_vehicles"]:
 		show_inventory()
 	elif menu_state in ["save_export","save_import","confirm_import"]:
 		show_save_transfer(transfer_return)

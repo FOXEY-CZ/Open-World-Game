@@ -52,6 +52,7 @@ const FLEET_SPAWNS := {"starter":Vector3(7.25,0.02,18.0),"sport":Vector3(20.0,0.
 const FLEET_PROFILES := {"starter":"standard","sport":"sport","trail":"trail"}
 var fleet: Dictionary = {}
 var active_vehicle_id := "starter"
+var tracked_vehicle_id := ""
 const VEHICLE_PRICES := {"sport":180,"trail":240}
 var owned_vehicles := {"starter":true,"sport":false,"trail":false}
 var stolen_vehicles := {"sport":false,"trail":false}
@@ -888,6 +889,8 @@ func sell_vehicle(id: String) -> bool:
 	offered.set_indicator(0)
 	owned_vehicles[id] = false
 	stolen_vehicles[id] = false
+	if tracked_vehicle_id==id:
+		tracked_vehicle_id = ""
 	economy.cash += quote
 	if active_vehicle_id==id:
 		active_vehicle_id = "starter"
@@ -1001,9 +1004,11 @@ func delivery_target() -> Vector3:
 	return country.delivery_point(economy.delivery_id)
 
 func delivery_navigation() -> String:
+	return navigation_to(delivery_target())
+
+func navigation_to(target: Vector3) -> String:
 	var origin: Vector3 = car.global_position if player.driving else player.global_position
 	var yaw: float = car.rotation.y if player.driving else player.rotation.y
-	var target := delivery_target()
 	var offset := Vector2(target.x-origin.x,target.z-origin.z)
 	var distance := offset.length()
 	var arrow := "●"
@@ -1014,6 +1019,24 @@ func delivery_navigation() -> String:
 		var arrows := ["↑","↗","→","↘","↓","↙","←","↖"]
 		arrow = arrows[posmod(roundi(angle/(PI/4.0)),8)]
 	return "%s %d m" % [arrow,roundi(distance)]
+
+func can_track_vehicle(id: String) -> bool:
+	return fleet.has(id) and bool(owned_vehicles.get(id,false)) and not fleet[id].occupied
+
+func track_vehicle(id: String) -> bool:
+	if not can_track_vehicle(id):
+		return false
+	tracked_vehicle_id = id
+	return true
+
+func tracked_vehicle_navigation() -> String:
+	if tracked_vehicle_id.is_empty():
+		return ""
+	if not can_track_vehicle(tracked_vehicle_id):
+		tracked_vehicle_id = ""
+		return ""
+	var target: VehicleScript = fleet[tracked_vehicle_id]
+	return "%s: %s | %s" % [language.label("Tracked vehicle"),target.profile_label(),navigation_to(target.global_position)]
 
 func can_deliver_market_package() -> bool:
 	if not economy.delivery_active or economy.parcel_in_trunk or player.driving:
@@ -1394,6 +1417,9 @@ func refresh_hud() -> void:
 				hud.text += " | "+language.label("Leave stolen vehicle to cool down")
 		if player.driving and bool(stolen_vehicles.get(active_vehicle_id,false)):
 			hud.text += "\n"+language.label("Stolen vehicle")
+		var vehicle_hint := tracked_vehicle_navigation()
+		if not vehicle_hint.is_empty():
+			hud.text += "\n"+vehicle_hint
 		if economy.delivery_active:
 			hud.text += "\n"+language.label("Delivery")+": "+language.label(economy.delivery_label())+" | "+delivery_navigation()+" | "+language.label("Parcel in trunk" if economy.parcel_in_trunk else "Parcel carried")
 			if can_transfer_parcel():
