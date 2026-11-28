@@ -169,18 +169,31 @@ func _material(color: Color) -> Material:
 			materials[color] = mat
 	return materials[color]
 
-func _box(p: Vector3, s: Vector3, color: Color, solid: bool = false, rotation_y: float = 0.0) -> MeshInstance3D:
+func architecture_material(color: Color, kind: int) -> ShaderMaterial:
+	var key := "architecture|%s|%d" % [color.to_html(),kind]
+	if not materials.has(key):
+		var mat := ShaderMaterial.new()
+		mat.shader = SurfaceDetail
+		mat.set_shader_parameter("base_color",color.darkened(0.10))
+		mat.set_shader_parameter("surface_kind",kind)
+		mat.set_shader_parameter("detail_strength",0.24)
+		mat.set_shader_parameter("detail_frequency",24.0)
+		mat.set_shader_parameter("surface_quality",surface_quality)
+		materials[key] = mat
+	return materials[key] as ShaderMaterial
+
+func _box(p: Vector3, s: Vector3, color: Color, solid: bool = false, rotation_y: float = 0.0, architecture_kind: int = -1) -> MeshInstance3D:
 	var root := Node3D.new()
 	root.position = p
 	root.rotation.y = rotation_y
 	add_child(root)
 	var instance := MeshInstance3D.new()
 	# Reuse identical mesh resources; collision shapes remain per solid object.
-	var key := "%s|%s" % [str(s), color.to_html()]
+	var key := "%s|%s|%d" % [str(s), color.to_html(),architecture_kind]
 	if not box_meshes.has(key):
 		var mesh := BoxMesh.new()
 		mesh.size = s
-		mesh.material = _material(color)
+		mesh.material = architecture_material(color,architecture_kind) if architecture_kind>=0 else _material(color)
 		box_meshes[key] = mesh
 	instance.mesh = box_meshes[key]
 	root.add_child(instance)
@@ -312,7 +325,9 @@ func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
 	var height := 3.4 + extra
 	var roof_color := Color("#3d4247") if style == 2 else Color("#56514e")
 	var trim := Color("#dedad1") if style != 2 else Color("#3c464a")
-	_box(p + Vector3(0, height * 0.5, 0), Vector3(10, height, 12), wall, true)
+	var wall_kind := 10 if style==2 else 4
+	var facade := _box(p + Vector3(0, height * 0.5, 0), Vector3(10, height, 12), wall, true,0.0,wall_kind)
+	facade.name = "ResidentialSidingWall" if style==2 else "ResidentialPlasterWall"
 	_box(p + Vector3(0, 0.18, 0), Vector3(10.2, 0.36, 12.2), Color("#77746d"))
 	_box(p + Vector3(0, height + 0.10, 0), Vector3(10.5, 0.24, 12.5), roof_color)
 	for j in [-1, 1]:
@@ -324,8 +339,8 @@ func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
 		roof.position = p + Vector3(j * 2.64, 4.35 + extra, 0)
 		roof.rotation.z = -j * 0.31
 		add_child(roof)
-	_gable(p + Vector3(0, extra, 0), -6.03, wall)
-	_gable(p + Vector3(0, extra, 0), 6.03, wall)
+	_gable(p + Vector3(0, extra, 0), -6.03, wall,wall_kind)
+	_gable(p + Vector3(0, extra, 0), 6.03, wall,wall_kind)
 	_box(p + Vector3(0, 5.20 + extra, 0), Vector3(0.18, 0.16, 12.65), roof_color)
 	for j in [-1, 1]:
 		_box(p + Vector3(j * 5.36, 3.52 + extra, 0), Vector3(0.14, 0.15, 12.7), roof_color)
@@ -349,7 +364,8 @@ func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
 	# Connected walkway, staying flush with the ground for the current controller.
 	_box(Vector3(front + facing * 1.95, 0.009, p.z), Vector3(3.9, 0.018, 1.65), Color("#a5a29a"))
 	# Chimney on the roof, with contrasting cap.
-	_box(p + Vector3(1.3, 5.05 + extra, -3.1), Vector3(0.65, 1.7, 0.64), Color("#87695b"))
+	var chimney := _box(p + Vector3(1.3, 5.05 + extra, -3.1), Vector3(0.65, 1.7, 0.64), Color("#87695b"),false,0.0,11)
+	chimney.name = "ResidentialBrickChimney"
 	_box(p + Vector3(1.3, 5.94 + extra, -3.1), Vector3(0.82, 0.12, 0.81), roof_color)
 	for offset in [-3.1, 3.1]:
 		_window_z(p + Vector3(offset, 1.85, -6.025), -1, trim)
@@ -373,7 +389,7 @@ func _window_z(at: Vector3, facing: int, trim: Color) -> void:
 	_box(at + Vector3(0, 0.16, facing * 0.14), Vector3(1.59, 0.065, 0.07), trim)
 	_box(at + Vector3(0, -0.75, facing * 0.10), Vector3(1.95, 0.09, 0.30), trim)
 
-func _gable(p: Vector3, z: float, color: Color) -> void:
+func _gable(p: Vector3, z: float, color: Color, kind: int) -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var a := Vector3(-5.0, 3.60, z)
@@ -383,8 +399,9 @@ func _gable(p: Vector3, z: float, color: Color) -> void:
 		surface.add_vertex(vertex)
 	surface.generate_normals()
 	var instance := MeshInstance3D.new()
-	surface.set_material(_material(color))
+	surface.set_material(architecture_material(color,kind))
 	instance.mesh = surface.commit()
+	instance.name = "ResidentialSidingGable" if kind==10 else "ResidentialPlasterGable"
 	instance.position = p
 	add_child(instance)
 

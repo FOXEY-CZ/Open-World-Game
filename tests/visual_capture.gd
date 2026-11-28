@@ -1372,6 +1372,23 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("225-foliage-high.png")):
 		quit(1)
 		return
+	session.world.weather.set_weather("Clear",true)
+	session.world.world_clock.set_hour(14.0)
+	quality_camera.global_position = Vector3(6.8,2.6,-12.0)
+	quality_camera.look_at(Vector3(15,2.8,-8.0))
+	if not await _save_frame(folder.path_join("226-residential-siding.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-6.8,2.2,-28.0)
+	quality_camera.look_at(Vector3(-15,2.8,-31.0))
+	if not await _save_frame(folder.path_join("227-residential-plaster.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-10.2,6.6,-35.0)
+	quality_camera.look_at(Vector3(-13.7,5.4,-34.1))
+	if not await _save_frame(folder.path_join("228-residential-brick-chimney.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

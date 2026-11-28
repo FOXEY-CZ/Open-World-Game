@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Alpha candidate 0.1.5 (development branch)
+## Alpha candidate 0.1.6 (development branch)
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
@@ -256,3 +256,6 @@ Repositions the existing 240 distant tree silhouettes around both arms of the ex
 
 ### Foliage Detail (0.1.5)
 Nearby custom crowns carry deterministic vertex shading for interior depth and tip variation, while the shared foliage shader reduces fine procedural noise on Low and Balanced and skips subpixel detail. Existing crown topology, batches, collision, wind, seasonal response and snow retained. Matched Low/High captures required; device performance and visuals pending.
+
+### Architectural Materials (0.1.6)
+Residential walls and gables use cached semantic plaster or timber-siding materials, independent of paint colour, and chimneys have staggered procedural brick courses. Distance filtering, shared weather response and existing collision/geometry retained. Three required facade captures; actual visual and GPU validation pending.

@@ -6,7 +6,7 @@ uniform float detail_strength : hint_range(0.0, 0.5) = 0.18;
 uniform float detail_frequency = 16.0;
 // 0 low, 1 balanced, 2 high; coarse material/weather response is retained.
 uniform int surface_quality = 2;
-// 0 generic, 1 grass, 2 asphalt, 3 concrete, 4 plaster, 5 roof, 6 painted marking, 7 cultivated soil, 8 gravel track, 9 vertex-coloured terrain.
+// 0 generic, 1 grass, 2 asphalt, 3 concrete, 4 plaster, 5 roof, 6 painted marking, 7 cultivated soil, 8 gravel track, 9 vertex-coloured terrain, 10 timber siding, 11 brick.
 uniform int surface_kind = 0;
 uniform float weather_wetness : hint_range(0.0, 1.0) = 0.0;
 uniform float snow_cover : hint_range(0.0,1.0) = 0.0;
@@ -77,7 +77,8 @@ void fragment() {
 		float lower_wall = 1.0 - smoothstep(0.15, 0.95, p.y);
 		float wall_weight = 1.0 - abs(normalize(world_normal).y);
 		shade *= 1.0 - lower_wall * wall_weight * (0.08 + 0.12 * coarse);
-		shade *= 0.94 + coarse*0.10;
+		shade *= 0.90 + coarse*0.16;
+		shade -= smoothstep(0.65,0.90,fine)*0.065*fine_weight;
 		rough = 0.91;
 	} else if (surface_kind == 5) {
 		// Staggered roof tile courses, world-aligned to the test houses.
@@ -109,6 +110,26 @@ void fragment() {
 		shade *= mix(0.79,1.10,coarse);
 		shade += (fine-0.5)*mix(0.22,0.34,stone)*fine_weight;
 		rough = mix(0.97,0.91,stone);
+	} else if (surface_kind == 10) {
+		// Horizontal lap siding; continuous courses across wall/gable joins.
+		float course = floor(p.y / 0.22);
+		float cell_y = fract(p.y / 0.22);
+		float seam = 1.0-smoothstep(0.025,0.12,cell_y);
+		float visible_detail = (1.0-smoothstep(0.025,0.13,footprint))*(1.0-abs(normalize(world_normal).y));
+		float board_tone = hash31(vec3(course,floor(p.x/10.0),floor(p.z/12.0)));
+		shade *= 1.0+visible_detail*((board_tone-0.5)*0.09-seam*0.30);
+		shade *= 0.94+coarse*0.12;
+		rough = 0.87;
+	} else if (surface_kind == 11) {
+		// Staggered brick courses projected onto the dominant vertical face.
+		float horizontal = abs(world_normal.x)>abs(world_normal.z) ? p.z : p.x;
+		float row = floor(p.y/0.075);
+		vec2 brick = vec2(horizontal/0.24+mod(row,2.0)*0.5,p.y/0.075);
+		vec2 cell = fract(brick);
+		float joint = 1.0-smoothstep(0.025,0.075,min(min(cell.x,1.0-cell.x),min(cell.y,1.0-cell.y)));
+		float visible_detail = (1.0-smoothstep(0.012,0.065,footprint))*(1.0-abs(normalize(world_normal).y));
+		shade *= 1.0+visible_detail*((hash31(vec3(floor(brick.x),row,13.0))-0.5)*0.17+joint*0.24);
+		rough = 0.95;
 	}
 	// Wetness persists through clearing weather. Broad damp patches
 	// reduce roughness without requiring screen-space reflections.
@@ -120,7 +141,7 @@ void fragment() {
 	} else if (surface_kind == 7 || surface_kind == 8 || surface_kind == 9) {
 		shade *= mix(1.0,0.57+coarse*0.12,wet);
 		rough = mix(rough,0.69,wet);
-	} else if (surface_kind == 1 || surface_kind == 5 || surface_kind == 4) {
+	} else if (surface_kind == 1 || surface_kind == 5 || surface_kind == 4 || surface_kind == 10 || surface_kind == 11) {
 		shade *= mix(1.0, 0.82, wet);
 		rough = mix(rough, 0.65, wet);
 	}
@@ -142,7 +163,7 @@ void fragment() {
 		climate_color = mix(climate_color,litter,woodland*0.72);
 	}
 	float upward = smoothstep(0.20,0.70,normalize(world_normal).y);
-	float retention = surface_kind == 2 || surface_kind == 6 ? 0.68 : (surface_kind == 4 ? 0.0 : 1.0);
+	float retention = surface_kind == 2 || surface_kind == 6 ? 0.68 : ((surface_kind == 4 || surface_kind == 10 || surface_kind == 11) ? 0.0 : 1.0);
 	if (surface_kind == 9) { retention = mix(0.80,1.0,vegetation); }
 	float snow = upward * retention * smoothstep(0.0,0.22,snow_cover) * smoothstep(0.0,0.24,snow_cover-coarse*0.72+0.12);
 	ALBEDO = mix(climate_color * clamp(shade, 0.3, 1.15),vec3(0.83,0.88,0.93)*(0.92+fine*0.10),snow);

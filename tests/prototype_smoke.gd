@@ -123,6 +123,19 @@ func _run() -> void:
 	for profile in [[Color("#59644b"), 1], [Color("#414348"), 2], [Color("#a5a29a"), 3], [Color("#b4b2a1"), 4], [Color("#56514e"), 5], [Color("#e5d7a4"), 6]]:
 		var material := world._material(profile[0]) as ShaderMaterial
 		_check(material != null and int(material.get_shader_parameter("surface_kind")) == profile[1], "Surface profile %s assigned" % profile[1])
+	var siding_node := world.find_child("ResidentialSidingWall",true,false) as MeshInstance3D
+	var gable_node := world.find_child("ResidentialSidingGable",true,false) as MeshInstance3D
+	var plaster_node := world.find_child("ResidentialPlasterWall",true,false) as MeshInstance3D
+	var brick_node := world.find_child("ResidentialBrickChimney",true,false) as MeshInstance3D
+	var siding := siding_node.mesh.surface_get_material(0) as ShaderMaterial
+	var brick := brick_node.mesh.surface_get_material(0) as ShaderMaterial
+	_check(int(siding.get_shader_parameter("surface_kind"))==10 and int(brick.get_shader_parameter("surface_kind"))==11, "Siding and chimney use distinct semantic material profiles")
+	_check(int(plaster_node.mesh.surface_get_material(0).get_shader_parameter("surface_kind"))==4 and gable_node.mesh.surface_get_material(0)==siding, "Residential plaster and continuous siding gable materials")
+	_check(world.materials.values().has(siding) and world.materials.values().has(brick), "Architecture materials registered for weather updates")
+	world.set_surface_quality(0)
+	_check(int(siding.get_shader_parameter("surface_quality"))==0 and int(brick.get_shader_parameter("surface_quality"))==0, "Architecture materials follow Low preset")
+	world.set_surface_quality(2)
+	_check(int(siding.get_shader_parameter("surface_quality"))==2 and int(brick.get_shader_parameter("surface_quality"))==2, "Architecture materials restore High preset")
 	var npc_count: int = world.pedestrians.size()
 	_check(npc_count == 4, "Four pedestrians spawned")
 	var identities: Dictionary = {}
