@@ -63,6 +63,8 @@ const TAXI_SERVICE := Vector3(8,0,69)
 const TAXI_POINTS := {"rest_town":[TAXI_PICKUP,TAXI_DROPOFF],"town_service":[TAXI_DROPOFF,TAXI_SERVICE],"service_rest":[TAXI_SERVICE,TAXI_PICKUP]}
 const TAXI_WAIT_POINTS := {"rest_town":Vector3(14.5,0,120),"town_service":Vector3(-64,0,39.5),"service_rest":Vector3(8,0,71.5)}
 var taxi_passenger: Node3D
+var taxi_passenger_style := ""
+const TAXI_COLORS := {"rest_town":["#496e7a","#cba48b"],"town_service":["#875b42","#8a624b"],"service_rest":["#687950","#e0b59b"]}
 var destination_dwell := 0.0
 var arrival_notice_remaining := 0.0
 const ARRIVAL_RADIUS := 3.0
@@ -953,6 +955,12 @@ func refresh_taxi_passenger() -> void:
 	if not is_instance_valid(taxi_passenger):
 		return
 	taxi_passenger.visible = economy.taxi_stage>0
+	if economy.taxi_stage>0 and taxi_passenger_style!=economy.taxi_id:
+		taxi_passenger_style = economy.taxi_id
+		var palette: Array = TAXI_COLORS[taxi_passenger_style]
+		for index in [0,1,4,5]:
+			var part: MeshInstance3D = taxi_passenger.get_child(index)
+			part.material_override = _material(Color(palette[1 if index==1 else 0]))
 	if economy.taxi_stage==1:
 		taxi_passenger.global_position = TAXI_WAIT_POINTS[economy.taxi_id]
 		taxi_passenger.global_rotation = Vector3(0,-PI/2.0,0)
@@ -1555,6 +1563,12 @@ func public_road_route() -> PackedVector2Array:
 	elif can_track_vehicle(tracked_vehicle_id):
 		var target: VehicleScript = fleet[tracked_vehicle_id]
 		goal = Vector2(target.global_position.x,target.global_position.z)
+	elif economy.taxi_stage>0:
+		var target := taxi_target()
+		if target==TAXI_DROPOFF:
+			goal = Vector2(target.x,target.z)
+		else:
+			goal = Vector2(0,target.z)
 	else:
 		return PackedVector2Array()
 	return road_router.route_for(start,goal)
@@ -1568,10 +1582,18 @@ func manual_navigation_target() -> Dictionary:
 		return {"point":destination.point,"label":language.label(destination.label),"height":3.0}
 	return {}
 
+func active_navigation_target() -> Dictionary:
+	if custom_waypoint_active:
+		return {}
+	var target := manual_navigation_target()
+	if not target.is_empty() or economy.taxi_stage==0:
+		return target
+	return {"point":taxi_target(),"label":language.label("Pick up passenger" if economy.taxi_stage==1 else "Drop off passenger"),"height":3.0}
+
 func refresh_navigation_marker() -> void:
 	if not is_instance_valid(navigation_marker):
 		return
-	var target := manual_navigation_target()
+	var target := active_navigation_target()
 	if target.is_empty() or not hud_layer.visible:
 		navigation_marker.hide()
 		return
@@ -1605,6 +1627,8 @@ func refresh_navigation_panel() -> void:
 	var hint := tracked_vehicle_navigation()
 	if hint.is_empty():
 		hint = tracked_place_navigation()
+	if hint.is_empty() and economy.taxi_stage>0:
+		hint = taxi_progress_text()
 	if hint.is_empty() and arrival_notice_remaining>0.0:
 		hint = language.label("Destination reached")
 	navigation_panel.visible = not hint.is_empty()
