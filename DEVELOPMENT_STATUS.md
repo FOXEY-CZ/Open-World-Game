@@ -829,3 +829,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.81 — Dam Inspection Passage (2026-11-28)
 
 - Added 60 x 40 m dry-side district (2,400 m²; total footprint 90,000 m², country 74,000 m²), gravel access road, 22 m covered inspection gallery recessed between raised banks, six structural bays, fixed conduit, three low-cost lights, sealed continuation and pedestrian bollards. Roof collision on obstacle layer, terrain floor restoration and vehicle save rejection. Five additional checks (545 expected), mandatory captures 159–160. No underwater station yet, new clue or multiplayer; passage physically covered and recessed, not beneath the reservoir itself. Includes corrected 0.0.80 test. Versions synchronized; exact-head testing and device FPS pending.
+
+## 0.0.82 — Dam Access Chamber (2026-11-28)
+
+- Corrected 0.0.79 Android and Windows passed, merged PR #147 at 09c05cd30c15172aa06918e4693bb4f40754648f. Corrected 0.0.80 Android and 0.0.81 Android passed; Windows runs 46156352870 and 46156444266 reached capture at observation. Added 8 x 10 m dry access chamber, physical gate with reservoir archive prerequisite, equipment racks, two lights and seventeenth localized archive clue. Separate persistent gate and clue flags; saved gate state validated during restore, locked-room player saves and vehicle saves rejected. Seven additional assertions (552 expected), mandatory captures 161–162. No new land, actual submerged station, shaft, animation or multiplayer. Versions synchronized; exact-head tests and device FPS pending.

@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==23 and country.tree_count==24, "Twenty-three country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==24 and country.tree_count==24, "Twenty-four country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1893,6 +1893,28 @@ func _run() -> void:
 	var dam_gallery_car_bad: Dictionary = slot.capture(session_world)
 	dam_gallery_car_bad.car.position = [-124.0,2.32,124.0]
 	_check(not slot._safe_positions(dam_gallery_car_bad,session_world), "Vehicle saves in pedestrian gallery rejected")
+	var dam_gate_near := Vector3(-124,2.35,113.3)
+	country.reservoir_record_found = false
+	_check(not country.open_dam_access(dam_gate_near,true), "Dam access requires reservoir archive")
+	country.reservoir_record_found = true
+	_check(not country.open_dam_access(dam_gate_near,false) and country.open_dam_access(dam_gate_near,true) and not country.open_dam_access(dam_gate_near,true), "Dam access gate opens once on foot")
+	await _frames(3)
+	_check(country_space.intersect_ray(dam_end_ray).is_empty() and not country.dam_gate_mesh.visible, "Opened gate removes obstruction")
+	var dam_room_ray := PhysicsRayQueryParameters3D.create(Vector3(-124,24,108),Vector3(-124,-1,108),4)
+	var dam_room_hit: Dictionary = country_space.intersect_ray(dam_room_ray)
+	_check(not dam_room_hit.is_empty() and absf(dam_room_hit.position.y-country.DAM_PASSAGE_LEVEL)<0.03, "Access chamber floor is level")
+	var dam_terminal_near := Vector3(-124,2.35,106)
+	_check(not country.inspect_dam_access(dam_terminal_near,false) and country.inspect_dam_access(dam_terminal_near,true) and not country.inspect_dam_access(dam_terminal_near,true) and country.journal_entries().has(country.DAM_ACCESS_TEXT), "Chamber archive adds seventeenth clue")
+	touch_player.global_position = dam_terminal_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var dam_room_saved: bool = slot.save_world(session_world)
+	var dam_room_invalid: Dictionary = slot.capture(session_world)
+	dam_room_invalid.exploration.dam_access_open = false
+	_check(not slot.validate(dam_room_invalid,session_world) and not slot._safe_positions(dam_room_invalid,session_world), "Save rejects locked chamber and inconsistent clue")
+	country.restore_exploration(false,false)
+	await _frames(3)
+	_check(dam_room_saved and slot.load_world(session_world) and country.dam_access_open and country.dam_access_found and absf(touch_player.global_position.z-106.0)<0.5, "Chamber gate clue and interior position restore")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
