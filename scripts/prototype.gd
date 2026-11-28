@@ -928,6 +928,48 @@ func change_vehicle_profile(id: String) -> bool:
 		return false
 	return car.set_vehicle_profile(id)
 
+func cleanup_action() -> int:
+	if player.driving or session==null or session.menu_state!="playing":
+		return -2
+	var p := player.global_position
+	if p.distance_to(country.CLEANUP_BOARD)<1.8 and absf(p.y-country.CLEANUP_BOARD.y)<0.6:
+		if economy.can_start_cleanup() or (economy.cleanup_active and economy.cleanup_mask==economy.CLEANUP_ALL):
+			return -1
+	if economy.cleanup_active:
+		for index in range(country.CLEANUP_POINTS.size()):
+			var target: Vector3 = country.CLEANUP_POINTS[index]
+			if (economy.cleanup_mask & (1<<index))==0 and p.distance_to(target)<1.8 and absf(p.y-target.y)<0.6:
+				return index
+	return -2
+
+func interact_cleanup() -> bool:
+	var action := cleanup_action()
+	if action==-2:
+		return false
+	var success := false
+	if action==-1:
+		if economy.cleanup_active:
+			success = economy.finish_cleanup()
+			if success:
+				interaction_message = "Cleanup complete: $30"
+		else:
+			success = economy.start_cleanup()
+			if success:
+				interaction_message = "Cleanup started"
+	else:
+		success = economy.collect_litter(action)
+		if success:
+			interaction_message = "Litter collected"
+	country.refresh_cleanup_props(economy.cleanup_active,economy.cleanup_mask)
+	return success
+
+func cleanup_progress_text() -> String:
+	if not economy.cleanup_active:
+		return ""
+	if economy.cleanup_mask==economy.CLEANUP_ALL:
+		return language.label("Return to cleanup board")+" | "+navigation_to(country.CLEANUP_BOARD)
+	return "%s %d/3" % [language.label("Collect litter"),economy.cleanup_count()]
+
 func can_work_at_farm() -> bool:
 	if player.driving or session==null or session.menu_state!="playing":
 		return false
@@ -1574,7 +1616,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not open_surrender() and not open_dealership() and not open_fuel_station() and not open_workshop() and not deliver_market_package() and not transfer_parcel() and not open_market() and not open_service_shop() and not interact_farm_work() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
+		if not open_surrender() and not open_dealership() and not open_fuel_station() and not open_workshop() and not deliver_market_package() and not transfer_parcel() and not open_market() and not open_service_shop() and not interact_farm_work() and not interact_cleanup() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
 			if not open_theft_confirmation():
 				interact_vehicle()
 	if not startup_check:
@@ -1672,6 +1714,11 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label("Vehicle service" if touch_mode() else "E: vehicle service")
 		if can_use_workshop():
 			hud.text += "\n"+language.label("Workshop" if touch_mode() else "E: workshop")
+		country.refresh_cleanup_props(economy.cleanup_active,economy.cleanup_mask)
+		if economy.cleanup_active:
+			hud.text += "\n"+cleanup_progress_text()
+		if cleanup_action()!=-2:
+			hud.text += "\n"+language.label("Cleanup work" if touch_mode() else "E: cleanup work")
 		if economy.farm_step>0:
 			hud.text += "\n"+farm_progress_text()
 		if can_work_at_farm():
