@@ -107,14 +107,14 @@ func _run() -> void:
 		var material := world._material(profile[0]) as ShaderMaterial
 		_check(material != null and int(material.get_shader_parameter("surface_kind")) == profile[1], "Surface profile %s assigned" % profile[1])
 	var npc_count: int = world.pedestrians.size()
-	_check(npc_count == 14, "Fourteen civilian NPCs spawned")
+	_check(npc_count == 15, "Fifteen civilian NPCs spawned")
 	var identities: Dictionary = {}
 	var routes_valid := true
 	for npc in world.pedestrians:
 		identities[npc.identity_id] = npc.display_name
 		for point in npc.route:
 			if npc.stationary_clerk:
-				if not world.country.CEDAR_MARKET_SITE.has_point(Vector2(point.x,point.z)) and not world.country.SERVICE_SHOP_SITE.has_point(Vector2(point.x,point.z)):
+				if not world.country.CEDAR_MARKET_SITE.has_point(Vector2(point.x,point.z)) and not world.country.SERVICE_SHOP_SITE.has_point(Vector2(point.x,point.z)) and not world.country.WORKSHOP_SITE.has_point(Vector2(point.x,point.z)):
 					routes_valid = false
 			elif npc.rural_resident:
 				if not world.country.CEDAR_WEST_WALK.has_point(Vector2(point.x,point.z)) and not world.country.CEDAR_EAST_WALK.has_point(Vector2(point.x,point.z)):
@@ -124,7 +124,7 @@ func _run() -> void:
 					routes_valid = false
 			elif absf(absf(point.x) - 5.15) > 0.01 or absf(point.z) > 38.1:
 				routes_valid = false
-	_check(identities.size() == 14, "Pedestrians have unique identities")
+	_check(identities.size() == 15, "Pedestrians have unique identities")
 	_check(routes_valid, "Pedestrian waypoints stay on sidewalks")
 	_check(world.traffic.size() == 3, "Three traffic vehicles spawned")
 	if world.traffic.size() != 3:
@@ -2670,7 +2670,7 @@ func _run() -> void:
 	_check(foot.has_method("navigate_toward"), "Police officer inherits the same navigation logic")
 	var outer_resident = session_world.pedestrians[7]
 	var jogger = session_world.pedestrians[11]
-	_check(session_world.pedestrians.size()==14 and outer_resident.has_daily_schedule and not outer_resident.rural_resident, "Additional urban residents use independent schedules")
+	_check(session_world.pedestrians.size()==15 and outer_resident.has_daily_schedule and not outer_resident.rural_resident, "Additional urban residents use independent schedules")
 	_check(outer_resident.accessory_style==1 and jogger.accessory_style==2 and jogger.walking_speed>outer_resident.walking_speed, "Population varies clothing accessories and pace")
 	outer_resident.global_position = outer_resident.home_point+Vector3(0,0.05,2.0)
 	outer_resident.velocity = Vector3.ZERO
@@ -2801,6 +2801,25 @@ func _run() -> void:
 	_check(not slot.validate(tuned_snapshot,session_world), "Invalid wheel style rejected by save validation")
 	session._go_back()
 	_check(session.menu_state=="workshop", "Tuning submenu returns to workshop")
+	session._go_back()
+	var mechanic = session_world.pedestrians[14]
+	_check(mechanic.identity_id=="p015" and mechanic.stationary_clerk and mechanic.greet(Vector3(46,0.05,89.8)).contains("custom part"), "Workshop mechanic has separate identity and greeting")
+	_check(not session_world.toggle_vehicle_body_part("spoiler"), "Body purchase requires customization menu")
+	_check(session_world.open_workshop(), "Workshop accessible for body upgrades")
+	session.show_workshop_body()
+	session_world.economy.cash = 100
+	var original_top_speed: float = painting_car.profile_max_speed()
+	_check(session.change_body_part("spoiler") and painting_car.body_part_nodes.spoiler.visible and session_world.economy.cash==70, "Spoiler fitted and charged")
+	_check(session.change_body_part("bumper") and session.change_body_part("skirts") and session_world.economy.cash==5, "Bumper and side skirts fitted")
+	_check(not session.change_body_part("invalid") and is_equal_approx(painting_car.profile_max_speed(),original_top_speed), "Invalid part rejected and cosmetic parts preserve speed")
+	_check(session.change_body_part("spoiler") and not painting_car.body_part_nodes.spoiler.visible and session_world.economy.cash==5, "Removing part is free without refund")
+	_check(not session.change_body_part("spoiler"), "Insufficient balance prevents reinstall")
+	var custom_snapshot: Dictionary = slot.capture(session_world)
+	_check(custom_snapshot.car.body_upgrades.bumper and custom_snapshot.car.body_upgrades.skirts and slot.validate(custom_snapshot,session_world), "Body parts persist per car")
+	custom_snapshot.car.body_upgrades.bumper = "invalid"
+	_check(not slot.validate(custom_snapshot,session_world), "Malformed body upgrade rejected")
+	session._go_back()
+	_check(session.menu_state=="workshop", "Body menu returns to workshop")
 	session._go_back()
 	painting_car.set_occupied(false)
 	touch_player.set_driving(false)

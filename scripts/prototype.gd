@@ -686,6 +686,22 @@ func _spawn_pedestrians() -> void:
 	service_clerk.route = [service_clerk.home_point,service_clerk.home_point]
 	population.add_child(service_clerk)
 	pedestrians.append(service_clerk)
+	var mechanic := PedestrianScript.new()
+	mechanic.name = "p015"
+	mechanic.identity_id = "p015"
+	mechanic.display_name = "Logan Miller"
+	mechanic.occupation = "Workshop mechanic"
+	mechanic.jacket_color = Color("#354758")
+	mechanic.trouser_color = Color("#333b41")
+	mechanic.hair_color = Color("#44372e")
+	mechanic.accessory_style = 1
+	mechanic.stationary_clerk = true
+	mechanic.home_point = country.WORKSHOP_MECHANIC
+	mechanic.position = mechanic.home_point
+	mechanic.rotation.y = -PI/2.0
+	mechanic.route = [mechanic.home_point,mechanic.home_point]
+	population.add_child(mechanic)
+	pedestrians.append(mechanic)
 
 func set_npc_detail_quality(value: int) -> void:
 	npc_detail_quality = clampi(value,0,2)
@@ -717,6 +733,17 @@ func nearby_pedestrian() -> PedestrianScript:
 const PAINT_PRICE := 25
 const ENGINE_PRICE := 90
 const WHEEL_PRICES := {"factory":15,"sport":35,"trail":45}
+const BODY_PRICES := {"spoiler":30,"bumper":40,"skirts":25}
+
+func toggle_vehicle_body_part(id: String) -> bool:
+	if session==null or session.menu_state!="workshop_body" or not can_use_workshop() or not BODY_PRICES.has(id):
+		return false
+	var installing: bool = not car.body_upgrades[id]
+	var price := int(BODY_PRICES[id]) if installing else 0
+	if economy.cash<price or not car.set_body_part(id,installing):
+		return false
+	economy.cash -= price
+	return true
 
 func buy_engine_upgrade() -> bool:
 	if session==null or session.menu_state!="workshop_tuning" or not can_use_workshop() or car.engine_upgrade or economy.cash<ENGINE_PRICE:

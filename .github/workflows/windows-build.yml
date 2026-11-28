@@ -279,6 +279,8 @@ jobs:
           test -s visual-capture/211-pineway-service-clerk.png
           test -s visual-capture/212-pineway-workshop.png
           test -s visual-capture/213-sport-wheel-detail.png
+          test -s visual-capture/214-custom-body-kit.png
+          test -s visual-capture/215-workshop-mechanic.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
