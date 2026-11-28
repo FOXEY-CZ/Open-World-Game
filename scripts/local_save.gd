@@ -21,13 +21,46 @@ func _vector(value: Variant, lo: Vector3, hi: Vector3) -> bool:
 func _to_vec(value: Array) -> Vector3:
 	return Vector3(float(value[0]),float(value[1]),float(value[2]))
 
+func _capture_car(car) -> Dictionary:
+	return {"position":_vec(car.global_position),"yaw":wrapf(car.rotation.y,-PI,PI),"lights":car.headlights_on,"fuel":car.fuel,"condition":car.condition,"profile":car.vehicle_profile}
+
+func _parked_snapshot(world) -> Dictionary:
+	var parked := {}
+	for key in world.fleet:
+		if key!=world.active_vehicle_id:
+			parked[key] = _capture_car(world.fleet[key])
+	return parked
+
+func _saved_fleet(data: Dictionary, world) -> Dictionary:
+	var active: String = data.get("active_vehicle","starter")
+	var cars: Dictionary = data.get("parked_vehicles",{}).duplicate(true)
+	# Legacy single-car saves start the two additional vehicles at their home bays.
+	if not data.has("parked_vehicles"):
+		for key in world.FLEET_SPAWNS:
+			if key!=active:
+				cars[key] = {"position":_vec(world.FLEET_SPAWNS[key]),"yaw":0.0,"lights":false,"fuel":100.0,"condition":100.0,"profile":world.FLEET_PROFILES[key]}
+	cars[active] = data.car
+	return cars
+
+func _valid_car(c: Variant, world) -> bool:
+	if not c is Dictionary:
+		return false
+	if not _vector(c.get("position"),Vector3(-138.0,-0.1,-48.0),Vector3(78.0,20.0,398.0)):
+		return false
+	if (float(c.position[0])< -78.0 and float(c.position[2])<2.0) or (float(c.position[2])<320.0 and float(c.position[0])>=-80.0 and float(c.position[1])>4.0):
+		return false
+	var profile: Variant = c.get("profile","standard")
+	return profile is String and world.car.VEHICLE_PROFILES.has(profile) and c.get("lights") is bool and _number(c.get("yaw"),-PI-0.01,PI+0.01) and _number(c.get("fuel",100.0),0.0,100.0) and _number(c.get("condition",100.0),0.0,100.0)
+
 func capture(world) -> Dictionary:
 	return {
 		"version": VERSION,
 		"economy": world.economy.snapshot(),
 		"exploration": {"ranger_discovered":world.country.ranger_discovered,"ranger_note_found":world.country.ranger_note_found,"relay_discovered":world.country.relay_discovered,"relay_note_found":world.country.relay_note_found,"post_discovered":world.country.post_discovered,"post_note_found":world.country.post_note_found,"cellar_note_found":world.country.cellar_note_found,"cellar_door_open":world.country.cellar_door_open,"archive_note_found":world.country.archive_note_found,"archive_panel_open":world.country.archive_panel_open,"lookout_discovered":world.country.lookout_discovered,"cave_note_found":world.country.cave_note_found,"quarry_discovered":world.country.quarry_discovered,"quarry_report_found":world.country.quarry_report_found,"pump_station_seen":world.country.pump_station_seen,"pump_receiver_found":world.country.pump_receiver_found,"mine_report_found":world.country.mine_report_found,"signal_door_open":world.country.signal_door_open,"signal_record_found":world.country.signal_record_found,"signal_event_done":world.country.signal_event_done,"highland_seen":world.country.highland_seen,"observatory_seen":world.country.observatory_seen,"observatory_record_found":world.country.observatory_record_found,"west_relay_found":world.country.west_relay_found,"valley_camp_found":world.country.valley_camp_found,"waterworks_record_found":world.country.waterworks_record_found,"reservoir_record_found":world.country.reservoir_record_found,"dam_access_open":world.country.dam_access_open,"dam_access_found":world.country.dam_access_found,"research_analysis_done":world.country.research_analysis_done},
 		"player": {"position":_vec(world.player.global_position),"yaw":wrapf(world.player.rotation.y,-PI,PI),"pitch":world.player.pitch,"first_person":world.player.first_person,"outfit":world.player.thermal.outfit,"exposure":world.player.thermal.exposure},
-		"car": {"position":_vec(world.car.global_position),"yaw":wrapf(world.car.rotation.y,-PI,PI),"lights":world.car.headlights_on,"fuel":world.car.fuel,"condition":world.car.condition,"profile":world.car.vehicle_profile},
+		"car": _capture_car(world.car),
+		"active_vehicle": world.active_vehicle_id,
+		"parked_vehicles": _parked_snapshot(world),
 		"clock": {"day":world.world_clock.day,"hour":world.world_clock.hour},
 		"weather": {"profile":world.weather.target_name,"state":_vec(world.weather.state),"wetness":world.weather.wetness,"snow":world.weather.snow_cover,"remaining":world.weather.remaining,"wind_time":world.weather.wind_time,"random_state":str(world.weather.random.state)}
 	}
@@ -96,6 +129,20 @@ func validate(data: Variant, world) -> bool:
 		return false
 	if exploration.get("ranger_note_found",false) and not exploration.get("ranger_discovered",false):
 		return false
+	var active: Variant = data.get("active_vehicle","starter")
+	if not active is String or not world.fleet.has(active):
+		return false
+	if data.has("parked_vehicles")!=data.has("active_vehicle"):
+		return false
+	if data.has("parked_vehicles"):
+		var parked: Variant = data.parked_vehicles
+		if not parked is Dictionary or parked.size()!=world.fleet.size()-1 or parked.has(active):
+			return false
+		for key in parked:
+			if not world.fleet.has(key) or not _valid_car(parked[key],world):
+				return false
+	if not _valid_car(data.car,world):
+		return false
 	var p: Dictionary = data.player
 	var c: Dictionary = data.car
 	if not _number(c.get("fuel",100.0),0.0,100.0) or not _number(c.get("condition",100.0),0.0,100.0):
@@ -151,8 +198,38 @@ func _player_ground_position(p: Vector3, world) -> Vector3:
 	return p
 
 func _safe_positions(data: Dictionary, world) -> bool:
+	var cars := _saved_fleet(data,world)
+	var ids := cars.keys()
+	for i in range(ids.size()):
+		var first: Dictionary = cars[ids[i]]
+		if not _safe_single_position(data,world,first):
+			return false
+		for j in range(i+1,ids.size()):
+			if _cars_overlap(first,cars[ids[j]],world):
+				return false
+	return true
+
+func _cars_overlap(a: Dictionary,b: Dictionary,world) -> bool:
+	var pa := _to_vec(a.position)
+	var pb := _to_vec(b.position)
+	if Vector2(pa.x-pb.x,pa.z-pb.z).length()>4.9:
+		return false
+	pa.y = world.car.sample_terrain_pose(pa,float(a.yaw)).x
+	pb.y = world.car.sample_terrain_pose(pb,float(b.yaw)).x
+	if absf(pa.y-pb.y)>1.4:
+		return false
+	var basis_a := Basis(Vector3.UP,float(a.yaw))
+	var basis_b := Basis(Vector3.UP,float(b.yaw))
+	for axis in [basis_a.x,basis_a.z,basis_b.x,basis_b.z]:
+		var radius_a := absf(axis.dot(basis_a.x))*0.92+absf(axis.dot(basis_a.z))*2.18
+		var radius_b := absf(axis.dot(basis_b.x))*0.92+absf(axis.dot(basis_b.z))*2.18
+		if absf(axis.dot(pa-pb))>radius_a+radius_b:
+			return false
+	return true
+
+func _safe_single_position(data: Dictionary, world, vehicle: Dictionary) -> bool:
 	var p := _to_vec(data.player.position)
-	var c := _to_vec(data.car.position)
+	var c := _to_vec(vehicle.position)
 	# The reservoir is not playable until water traversal is implemented.
 	var player_xz := Vector2(p.x,p.z)
 	var car_xz := Vector2(c.x,c.z)
@@ -171,8 +248,8 @@ func _safe_positions(data: Dictionary, world) -> bool:
 	if (world.country.underground_contains(Vector2(p.x,p.z)) or world.country.ROCK_CAVE_SITE.has_point(Vector2(p.x,p.z))) and absf(grounded.y-p.y)>0.6:
 		return false
 	p = grounded
-	c.y = world.car.sample_terrain_pose(c,float(data.car.yaw)).x+0.02
-	var car_basis := Basis(Vector3.UP,float(data.car.yaw))
+	c.y = world.car.sample_terrain_pose(c,float(vehicle.yaw)).x+0.02
+	var car_basis := Basis(Vector3.UP,float(vehicle.yaw))
 	var relative := car_basis.inverse()*(p-c)
 	if absf(relative.x)<1.25 and absf(relative.z)<2.52:
 		return false
@@ -180,7 +257,9 @@ func _safe_positions(data: Dictionary, world) -> bool:
 	var query := PhysicsShapeQueryParameters3D.new()
 	# Validate against the saved door state, not the current scene state.
 	var saved_door_open: bool = data.get("exploration",{}).get("cellar_door_open",false)
-	var excluded: Array[RID] = [world.player.get_rid(),world.car.get_rid()]
+	var excluded: Array[RID] = [world.player.get_rid()]
+	for key in world.fleet:
+		excluded.append(world.fleet[key].get_rid())
 	if is_instance_valid(world.country.cellar_door_body):
 		excluded.append(world.country.cellar_door_body.get_rid())
 	if not saved_door_open and p.y < -2.5 and absf(p.x+11.0)<1.22 and absf(p.z-189.0)<0.42:
@@ -267,7 +346,10 @@ func load_world(world) -> bool:
 	# Validate everything before changing the live world. Never restore motion.
 	world.economy.restore(data.get("economy",{}))
 	world.apply_supply_bonuses()
-	world.car.set_occupied(false)
+	for key in world.fleet:
+		world.fleet[key].set_occupied(false)
+	world.active_vehicle_id = str(data.get("active_vehicle","starter"))
+	world.car = world.fleet[world.active_vehicle_id]
 	world.player.set_driving(false)
 	world.player.global_position = _player_ground_position(_to_vec(data.player.position),world)
 	world.player.rotation.y = float(data.player.yaw)
@@ -280,16 +362,20 @@ func load_world(world) -> bool:
 	world.player._apply_camera()
 	world.player.thermal.set_outfit(int(data.player.outfit))
 	world.player.thermal.exposure = float(data.player.exposure)
-	world.car.global_position = _to_vec(data.car.position)
-	world.car.global_position.y = world.car.sample_terrain_pose(world.car.global_position,float(data.car.yaw)).x+0.02
-	world.car.rotation.y = float(data.car.yaw)
-	world.car.speed = 0.0
-	world.car.velocity = Vector3.ZERO
-	world.car.fuel = float(data.car.get("fuel",100.0))
-	world.car.condition = float(data.car.get("condition",100.0))
-	world.car.set_vehicle_profile(str(data.car.get("profile","standard")))
-	world.car.set_headlights(data.car.lights)
-	world.car.set_indicator(0)
+	var cars := _saved_fleet(data,world)
+	for key in cars:
+		var owned = world.fleet[key]
+		var state: Dictionary = cars[key]
+		owned.global_position = _to_vec(state.position)
+		owned.global_position.y = owned.sample_terrain_pose(owned.global_position,float(state.yaw)).x+0.02
+		owned.rotation.y = float(state.yaw)
+		owned.speed = 0.0
+		owned.velocity = Vector3.ZERO
+		owned.fuel = float(state.get("fuel",100.0))
+		owned.condition = float(state.get("condition",100.0))
+		owned.set_vehicle_profile(str(state.get("profile","standard")))
+		owned.set_headlights(state.lights)
+		owned.set_indicator(0)
 	world.world_clock.day = int(data.clock.day)
 	world.world_clock.hour = float(data.clock.hour)
 	world.weather.target_name = data.weather.profile

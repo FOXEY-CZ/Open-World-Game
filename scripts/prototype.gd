@@ -40,6 +40,10 @@ var greeting_remaining := 0.0
 var greeting_requested := false
 var nearby_name := ""
 var car: VehicleScript
+const FLEET_SPAWNS := {"starter":Vector3(7.25,0.02,18.0),"sport":Vector3(20.0,0.02,70.0),"trail":Vector3(32.4,0.02,70.0)}
+const FLEET_PROFILES := {"starter":"standard","sport":"sport","trail":"trail"}
+var fleet: Dictionary = {}
+var active_vehicle_id := "starter"
 var interaction_message := ""
 var interaction_requested := false
 var player: PlayerScript
@@ -74,10 +78,15 @@ func _ready() -> void:
 	player.name = "Player"
 	player.position = Vector3(0, 1, 16)
 	add_child(player)
-	car = VehicleScript.new()
-	car.name = "TestCar"
-	car.position = Vector3(7.25, 0.02, 18.0)
-	add_child(car)
+	for key in FLEET_SPAWNS:
+		var id: String = key
+		var owned := VehicleScript.new()
+		owned.name = "TestCar" if id=="starter" else "Owned_"+id
+		owned.position = FLEET_SPAWNS[id]
+		owned.vehicle_profile = FLEET_PROFILES[id]
+		add_child(owned)
+		fleet[id] = owned
+	car = fleet[active_vehicle_id]
 	_spawn_pedestrians()
 	_spawn_traffic()
 	junction_control = JunctionControlScript.new()
@@ -649,6 +658,22 @@ func greet_pedestrian() -> bool:
 	greeting_remaining = 4.0
 	return true
 
+func nearby_owned_vehicle() -> VehicleScript:
+	if player.driving:
+		return null
+	var best: VehicleScript = null
+	var distance := INF
+	for key in fleet:
+		var candidate: VehicleScript = fleet[key]
+		var local := candidate.to_local(player.global_position)
+		if absf(local.x)>2.4 or absf(local.z)>3.0 or absf(local.y)>1.0 or absf(candidate.speed)>0.8:
+			continue
+		var candidate_distance := local.length_squared()
+		if candidate_distance<distance:
+			distance = candidate_distance
+			best = candidate
+	return best
+
 func interact_vehicle() -> bool:
 	if not is_instance_valid(car) or not is_instance_valid(player):
 		return false
@@ -675,11 +700,18 @@ func interact_vehicle() -> bool:
 				return true
 		interaction_message = "Exit blocked / Vystup blokovan"
 		return false
-	var local := car.to_local(player.global_position)
-	if absf(local.x) > 2.4 or absf(local.z) > 3.0 or absf(local.y) > 1.0:
+	var candidate := nearby_owned_vehicle()
+	if candidate==null:
 		return false
-	if absf(car.speed) > 0.8:
+	if candidate!=car and economy.parcel_in_trunk:
+		interaction_message = "Retrieve parcel before switching cars"
 		return false
+	if candidate!=car:
+		for key in fleet:
+			if fleet[key]==candidate:
+				active_vehicle_id = str(key)
+				break
+		car = candidate
 	if economy.delivery_active and not economy.parcel_in_trunk:
 		economy.transfer_parcel()
 		refresh_parcel_visual()
@@ -743,9 +775,11 @@ func _physics_process(_delta: float) -> void:
 	country.update_pond_ripples(_delta,player.global_position,not player.driving and player.is_on_floor())
 	country.update_discovery(_delta,player.global_position,not player.driving)
 	player.thermal.advance(_delta,climate.temperature_c,weather.wind.length(),weather.rain_intensity(),player.driving)
-	var car_point := Vector2(car.global_position.x,car.global_position.z)
-	car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,country.driving_surface_at(car_point))
-	car.set_rain_visuals(weather.rain_intensity(),_delta)
+	for key in fleet:
+		var owned: VehicleScript = fleet[key]
+		var car_point := Vector2(owned.global_position.x,owned.global_position.z)
+		owned.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,country.driving_surface_at(car_point))
+		owned.set_rain_visuals(weather.rain_intensity(),_delta)
 	for npc_car in traffic:
 		var npc_point := Vector2(npc_car.global_position.x,npc_car.global_position.z)
 		npc_car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,country.driving_surface_at(npc_point))
@@ -820,6 +854,10 @@ func refresh_hud() -> void:
 				hud.text += " | "+language.label(("Retrieve parcel" if economy.parcel_in_trunk else "Store parcel") if touch_mode() else ("E: retrieve parcel" if economy.parcel_in_trunk else "E: store parcel"))
 			if can_deliver_market_package():
 				hud.text += " | "+language.label("Deliver package" if touch_mode() else "E: deliver package")
+		if not player.driving:
+			var nearby_car := nearby_owned_vehicle()
+			if nearby_car!=null:
+				hud.text += "\n"+language.label("Owned vehicle")+": "+nearby_car.profile_label()
 		if can_refuel():
 			hud.text += "\n"+language.label("Vehicle service" if touch_mode() else "E: vehicle service")
 		if economy.farm_step>0:
