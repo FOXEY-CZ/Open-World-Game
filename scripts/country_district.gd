@@ -6,6 +6,13 @@ const AREA := 71600.0
 const RESERVOIR_WATER := Rect2(-136,150,24,30)
 const RESERVOIR_FENCE := Rect2(-138,148,28,34)
 const RESERVOIR_LEVEL := 1.2
+const RESERVOIR_PIER := Rect2(-120,172,13,4)
+const RESERVOIR_PIER_LEVEL := 2.50
+const RESERVOIR_STATION := Rect2(-94,184,10,10)
+const RESERVOIR_STATION_LEVEL := 2.3
+var reservoir_pier_rail_count := 0
+var reservoir_station_wall_count := 0
+var reservoir_understory_count := 0
 var reservoir_reed_count := 0
 var reservoir_barrier_count := 0
 const WATERWORKS_SITE := Rect2(-136,214,18,16)
@@ -37,7 +44,7 @@ var valley_understory_count := 0
 const VALLEY_LINK_Z := 314.0
 const VALLEY_LINK := Rect2(-110,310,126,8)
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks","Northstar Reservoir"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks","Northstar Reservoir","Reservoir Service Station"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -301,6 +308,9 @@ func build(game_world) -> void:
 	_build_valley_camp()
 	_build_waterworks_district()
 	_build_reservoir_district()
+	_build_reservoir_pier()
+	_build_reservoir_station()
+	_build_reservoir_understory()
 	_build_valley_understory()
 	_build_listening_post()
 	_build_shelter()
@@ -1099,8 +1109,8 @@ func _build_nature_details() -> void:
 func set_nature_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
 	drops_per_step = [4,8,12][q]
-	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36],[80,160,240],[32,64,96],[16,32,48],[48,96,144],[16,32,48]]
-	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones","RidgeGrass","RidgeShrubs","RidgeFungi","ValleyGrass","ValleyShrubs"]
+	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36],[80,160,240],[32,64,96],[16,32,48],[48,96,144],[16,32,48],[32,64,96],[8,16,32]]
+	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones","RidgeGrass","RidgeShrubs","RidgeFungi","ValleyGrass","ValleyShrubs","ReservoirGrass","ReservoirShrubs"]
 	for i in range(names.size()):
 		var node := get_node_or_null(names[i]) as MultiMeshInstance3D
 		if node != null:
@@ -3646,7 +3656,9 @@ func reservoir_height(x: float,z: float) -> float:
 	var base := 2.3+0.55*sin(x*0.14+z*0.1)*smoothstep(4.0,10.0,distance)
 	var basin := maxf(absf(x+124.0)/12.0,absf(z-165.0)/15.0)
 	base = lerpf(0.35,base,smoothstep(0.73,1.14,basin))
-	return lerpf(base,waterworks_height(x,200.0),smoothstep(186.0,200.0,z))
+	base = lerpf(base,waterworks_height(x,200.0),smoothstep(186.0,200.0,z))
+	var pad := Vector2(maxf(absf(x+89.0)-5.0,0.0),maxf(absf(z-189.0)-5.0,0.0)).length()
+	return lerpf(RESERVOIR_STATION_LEVEL,base,smoothstep(0.0,4.0,pad))
 
 func _build_reservoir_district() -> void:
 	var surface := SurfaceTool.new()
@@ -3707,11 +3719,15 @@ func _build_reservoir_district() -> void:
 	_box(Vector3(-124,3.36,148),Vector3(28,0.12,1.3),"#676d70")
 	reservoir_barrier_count += 1
 	for x in [-138.0,-110.0]:
-		_box(Vector3(x,2.4,165),Vector3(0.18,3.4,34),"#676d70",true).visible = false
-		for z in range(148,183,2):
-			_box(Vector3(x,3.0,z),Vector3(0.12,1.6,0.12),"#676d70")
-		for height in [2.65,3.45]:
-			_box(Vector3(x,height,165),Vector3(0.10,0.10,34),"#676d70")
+		var sections: Array[Vector2] = [Vector2(148,182)] if x< -120.0 else [Vector2(148,172),Vector2(176,182)]
+		for section in sections:
+			var midpoint := (section.x+section.y)*0.5
+			var length := section.y-section.x
+			_box(Vector3(x,2.4,midpoint),Vector3(0.18,3.4,length),"#676d70",true).visible = false
+			for z in range(int(section.x),int(section.y)+1,2):
+				_box(Vector3(x,3.0,z),Vector3(0.12,1.6,0.12),"#676d70")
+			for height in [2.65,3.45]:
+				_box(Vector3(x,height,midpoint),Vector3(0.10,0.10,length),"#676d70")
 		reservoir_barrier_count += 1
 	_box(Vector3(-124,2.4,182),Vector3(28,3.4,0.18),"#676d70",true).visible = false
 	for x in range(-138,-109,2):
@@ -3741,6 +3757,108 @@ func _build_reservoir_district() -> void:
 	_box(Vector3(-104,sign_y+1.0,176),Vector3(0.12,2.0,0.12),"#676d70",true)
 	_box(Vector3(-104,sign_y+2.0,176),Vector3(3.0,0.7,0.12),"#36594e")
 	_sign_text("NORTHSTAR RESERVOIR",Vector3(-104,sign_y+2.0,176.08),0.0,0.005)
+
+
+func _build_reservoir_pier() -> void:
+	var y := RESERVOIR_PIER_LEVEL
+	# Physical deck belongs to the terrain layer so save restoration samples it.
+	var body := StaticBody3D.new()
+	body.name = "ReservoirPierDeck"
+	body.collision_layer = 4
+	body.position = Vector3(-113.5,y-0.12,174)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(13,0.24,4)
+	collision.shape = shape
+	body.add_child(collision)
+	add_child(body)
+	for i in range(26):
+		var x := -119.75+float(i)*0.5
+		_box(Vector3(x,y-0.12,174),Vector3(0.48,0.24,4),"#87715a")
+	for x in [-119.0,-115.0,-111.0]:
+		for z in [172.5,175.5]:
+			_box(Vector3(x,1.35,z),Vector3(0.25,2.2,0.25),"#655645")
+	for z in [172.0,176.0]:
+		_box(Vector3(-113.5,y+0.65,z),Vector3(13,1.30,0.15),"#676d70",true).visible = false
+		for h in [0.45,1.05]:
+			_box(Vector3(-113.5,y+h,z),Vector3(13,0.11,0.12),"#676d70")
+		for x in range(-120,-106,2):
+			_box(Vector3(x,y+0.55,z),Vector3(0.13,1.10,0.13),"#676d70")
+		reservoir_pier_rail_count += 1
+	_box(Vector3(-120,y+0.65,174),Vector3(0.15,1.3,4),"#676d70",true).visible = false
+	for h in [0.45,1.05]:
+		_box(Vector3(-120,y+h,174),Vector3(0.12,0.11,4),"#676d70")
+	reservoir_pier_rail_count += 1
+	# Narrow central gap for the player, not the test vehicle.
+	for z in [172.5,173.25,174.75,175.5]:
+		_box(Vector3(-107.2,y+0.48,z),Vector3(0.22,0.96,0.22),"#875c45",true)
+	# Short wedge ramp from existing ground to the deck.
+	var ramp := SurfaceTool.new()
+	ramp.begin(Mesh.PRIMITIVE_TRIANGLES)
+	ramp.set_material(world._material(Color("#8c8370")))
+	var a := Vector3(-107,y,172)
+	var b := Vector3(-105,reservoir_height(-105,172)+0.04,172)
+	var c := Vector3(-107,y,176)
+	var d := Vector3(-105,reservoir_height(-105,176)+0.04,176)
+	for vertex in [a,b,c,b,d,c]:
+		ramp.add_vertex(vertex)
+	ramp.generate_normals()
+	var mesh := ramp.commit()
+	var ramp_node := MeshInstance3D.new()
+	ramp_node.mesh = mesh
+	add_child(ramp_node)
+	var ramp_body := StaticBody3D.new()
+	ramp_body.collision_layer = 4
+	var ramp_collision := CollisionShape3D.new()
+	ramp_collision.shape = mesh.create_trimesh_shape()
+	ramp_body.add_child(ramp_collision)
+	add_child(ramp_body)
+
+func _build_reservoir_station() -> void:
+	var y := RESERVOIR_STATION_LEVEL
+	# Small accessible control shelter with open west-facing entrance.
+	_box(Vector3(-89,y+0.025,189),Vector3(8,0.05,6),"#a5a29a")
+	for spec in [[Vector3(-85,y+1.4,189),Vector3(0.22,2.8,6)],[Vector3(-89,y+1.4,186),Vector3(8,2.8,0.22)],[Vector3(-89,y+1.4,192),Vector3(8,2.8,0.22)],[Vector3(-93,y+1.4,187),Vector3(0.22,2.8,2)],[Vector3(-93,y+1.4,191),Vector3(0.22,2.8,2)],[Vector3(-93,y+2.6,189),Vector3(0.22,0.4,2)]]:
+		_box(spec[0],spec[1],"#a5a29a",true)
+		reservoir_station_wall_count += 1
+	_box(Vector3(-89,y+2.95,189),Vector3(8.5,0.3,6.5),"#454b4d",true)
+	_box(Vector3(-86,y+0.55,189),Vector3(1.0,1.1,2.0),"#676d70",true)
+	_box(Vector3(-86.52,y+0.88,189),Vector3(0.08,0.32,1.25),"#43555f")
+	for z in [188.4,189.0,189.6]:
+		_box(Vector3(-86.56,y+0.65,z),Vector3(0.08,0.10,0.10),"#875c45")
+	_box(Vector3(-89,y+0.85,190.9),Vector3(2.4,0.15,0.75),"#87715a",true)
+	for x in [-89.9,-88.1]:
+		_box(Vector3(x,y+0.36,190.9),Vector3(0.15,0.72,0.65),"#655645")
+	_sign_text("RESERVOIR SERVICE",Vector3(-93.14,y+2.55,189),-PI/2.0,0.005)
+
+func _build_reservoir_understory() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 79079
+	var grass := world.landscape.get_node("VergeGrass") as MultiMeshInstance3D
+	var sources: Array[Mesh] = [grass.multimesh.mesh,world.landscape._mesh("leaf_dark")]
+	var names := ["ReservoirGrass","ReservoirShrubs"]
+	var counts := [96,32]
+	for kind in range(2):
+		var group := MultiMesh.new()
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.mesh = sources[kind]
+		group.instance_count = counts[kind]
+		for i in range(group.instance_count):
+			var z := random.randf_range(143.0,195.0)
+			var x := -86.0 if i%2==0 else -106.0
+			x += random.randf_range(-1.0,1.0)
+			if absf(x-reservoir_road_x(z))<5.0 or RESERVOIR_STATION.grow(2.0).has_point(Vector2(x,z)) or RESERVOIR_PIER.grow(3.0).has_point(Vector2(x,z)):
+				z = 143.0+random.randf_range(0.0,4.0)
+			var scale := random.randf_range(0.65,1.25)
+			var size := Vector3.ONE*scale if kind==0 else Vector3(1.0,0.65,0.85)*scale
+			var offset := 0.02 if kind==0 else size.y*0.38
+			group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),Vector3(x,reservoir_height(x,z)+offset,z)))
+		var batch := MultiMeshInstance3D.new()
+		batch.name = names[kind]
+		batch.multimesh = group
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+		reservoir_understory_count += group.instance_count
 
 func _update_west_relay_indicator() -> void:
 	if is_instance_valid(west_relay_indicator):
