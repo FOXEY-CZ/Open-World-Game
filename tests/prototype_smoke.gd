@@ -2071,6 +2071,40 @@ func _run() -> void:
 	var cedar_market_saved: bool = slot.save_world(session_world)
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(cedar_market_saved and slot.load_world(session_world) and absf(touch_player.global_position.x+89.0)<0.5 and absf(touch_player.global_position.z-23.0)<0.5, "Cedar market indoor player position restores")
+	_check(session_world.economy.cash==100 and session_world.economy.inventory.is_empty(), "New player starts with 100 dollars and empty inventory")
+	_check(not session_world.purchase_market_item("water"), "Purchase rejected outside shop")
+	touch_player.global_position = Vector3(-87.15,2.45,23)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.open_market() and session.menu_state=="market" and paused, "Market opens paused purchase menu at counter")
+	_check(session.buy_market("water") and session.buy_market("snack") and session_world.economy.cash==92 and session_world.economy.inventory.get("water",0)==1 and session_world.economy.inventory.get("snack",0)==1, "Purchases deduct balance and add inventory")
+	_check(not session.buy_market("unknown") and session_world.economy.cash==92, "Unknown item purchase does not mutate cash")
+	session_world.economy.cash = 2
+	_check(not session.buy_market("water") and session_world.economy.inventory.get("water",0)==1, "Insufficient balance prevents purchase")
+	session_world.economy.cash = 92
+	session_world.economy.inventory["water"] = 20
+	_check(not session.buy_market("water") and session_world.economy.cash==92, "Full item stack prevents purchase")
+	session_world.economy.inventory["water"] = 1
+	session.resume_game()
+	touch_player.global_position = Vector3(-89,2.45,23)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var market_economy_saved: bool = slot.save_world(session_world)
+	var market_economy_snapshot: Dictionary = slot.capture(session_world)
+	var market_economy_invalid: Dictionary = market_economy_snapshot.duplicate(true)
+	market_economy_invalid.economy.cash = -1
+	_check(not slot.validate(market_economy_invalid,session_world), "Negative saved cash rejected")
+	market_economy_invalid = market_economy_snapshot.duplicate(true)
+	market_economy_invalid.economy.inventory["unknown"] = 1
+	_check(not slot.validate(market_economy_invalid,session_world), "Unknown saved inventory item rejected")
+	market_economy_invalid = market_economy_snapshot.duplicate(true)
+	market_economy_invalid.economy.inventory["water"] = 21
+	_check(not slot.validate(market_economy_invalid,session_world), "Overfull saved item stack rejected")
+	market_economy_invalid = market_economy_snapshot.duplicate(true)
+	market_economy_invalid.erase("economy")
+	_check(slot.validate(market_economy_invalid,session_world), "Old saves without economy remain valid")
+	session_world.economy.restore({})
+	_check(market_economy_saved and slot.load_world(session_world) and session_world.economy.cash==92 and session_world.economy.inventory.get("water",0)==1 and session_world.economy.inventory.get("snack",0)==1, "Save restores wallet and inventory")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

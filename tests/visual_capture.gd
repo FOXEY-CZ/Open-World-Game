@@ -1095,6 +1095,17 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("178-cedar-market-interior.png")):
 		quit(1)
 		return
+	session.world.player.global_position = Vector3(-87.15,2.45,23)
+	session.resume_game()
+	session.show_market()
+	if not await _save_frame(folder.path_join("179-cedar-market-menu.png")):
+		quit(1)
+		return
+	session.buy_market("water")
+	if not await _save_frame(folder.path_join("180-cedar-market-purchase.png")):
+		quit(1)
+		return
+	session.resume_game()
 	paused = false
 	quit(0)
 

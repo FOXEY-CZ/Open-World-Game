@@ -200,8 +200,45 @@ func _show_pause(note: String = "") -> void:
 		autosave_enabled = not autosave_enabled
 		_show_pause())
 	_button("Journal",show_journal)
+	_button("Inventory",show_inventory)
 	_button("Settings",func(): show_settings("pause"))
 	_button("Return to title",confirm_title)
+
+func _inventory_text() -> String:
+	var lines: Array[String] = ["%s: $%d" % [language.label("Wallet"),world.economy.cash]]
+	for id in world.economy.CATALOG:
+		var amount: int = int(world.economy.inventory.get(id,0))
+		if amount>0:
+			lines.append("%s × %d" % [language.label(world.economy.CATALOG[id].label),amount])
+	if lines.size()==1:
+		lines.append(language.label("Inventory empty"))
+	return "\n".join(lines)
+
+func show_inventory() -> void:
+	_set_menu("inventory","Inventory",_inventory_text())
+	_button("Back",_show_pause)
+
+func show_market(note: String = "") -> void:
+	if not world.can_trade_at_market() or not menu_state in ["playing","market"]:
+		return
+	world.player.touch_move = Vector2.ZERO
+	world.player.touch_sprint = false
+	world.player.jump_requested = false
+	world.move_finger = -1
+	world.look_finger = -1
+	_set_menu("market","Cedar Glen Market",_inventory_text()+("\n"+language.label(note) if not note.is_empty() else ""))
+	for key in world.economy.CATALOG:
+		var id: String = key
+		var product: Dictionary = world.economy.CATALOG[id]
+		_button("%s — $%d" % [language.label(product.label),product.price],func(): buy_market(id),not world.economy.can_buy(id))
+	_button("Close shop",resume_game)
+
+func buy_market(id: String) -> bool:
+	if menu_state!="market":
+		return false
+	var bought: bool = world.purchase_market_item(id)
+	show_market("Purchase complete" if bought else "Purchase unavailable")
+	return bought
 
 func show_journal(index: int = 0) -> void:
 	var entries: Array[String] = world.country.journal_entries()
@@ -246,7 +283,9 @@ func _go_back() -> void:
 		show_settings(settings_return)
 	elif menu_state=="settings":
 		_leave_settings()
-	elif menu_state in ["confirm_save","confirm_title","journal"]:
+	elif menu_state=="market":
+		resume_game()
+	elif menu_state in ["confirm_save","confirm_title","journal","inventory"]:
 		_show_pause()
 
 func _input(event: InputEvent) -> void:

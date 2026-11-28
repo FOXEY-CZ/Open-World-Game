@@ -16,6 +16,8 @@ const WeatherScript = preload("res://scripts/weather.gd")
 const ClimateScript = preload("res://scripts/climate.gd")
 const LocalSaveScript = preload("res://scripts/local_save.gd")
 var local_save := LocalSaveScript.new()
+const EconomyScript = preload("res://scripts/local_economy.gd")
+var economy := EconomyScript.new()
 var session
 const LanguageScript = preload("res://scripts/interface_language.gd")
 var language := LanguageScript.new()
@@ -484,6 +486,21 @@ func nearby_pedestrian() -> PedestrianScript:
 				best = distance
 	return closest
 
+func can_trade_at_market() -> bool:
+	if player.driving or not country.CEDAR_MARKET_SITE.has_point(Vector2(player.global_position.x,player.global_position.z)):
+		return false
+	var p := player.global_position
+	return p.x<=-86.8 and absf(p.y-country.CEDAR_GLEN_LEVEL)<0.6 and p.distance_to(country.CEDAR_MARKET_KEEPER)<2.4
+
+func open_market() -> bool:
+	if session==null or session.menu_state!="playing" or not can_trade_at_market():
+		return false
+	session.show_market()
+	return true
+
+func purchase_market_item(id: String) -> bool:
+	return session!=null and session.menu_state=="market" and can_trade_at_market() and economy.buy(id)
+
 func greet_pedestrian() -> bool:
 	var npc := nearby_pedestrian()
 	if npc == null:
@@ -605,7 +622,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
+		if not open_market() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
 			interact_vehicle()
 	if not startup_check:
 		return
@@ -645,6 +662,9 @@ func refresh_hud() -> void:
 				hint += " | "+language.label("F: greet %s") % nearby_name
 		hud.text = "ROADS YET UNKNOWN  |  %s  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [str(ProjectSettings.get_setting("application/config/version")),world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
+		hud.text += " | $%d" % economy.cash
+		if can_trade_at_market():
+			hud.text += "\n"+language.label("Shop" if touch_mode() else "E: shop")
 		if save_feedback>0.0:
 			hud.text += " | " + language.label(local_save.message)
 		if country.can_read_ranger_note(player.global_position,not player.driving):

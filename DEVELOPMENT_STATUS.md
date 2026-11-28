@@ -868,3 +868,7 @@ Read this file and relevant source files before each development change. Update 
 
 ### 0.0.90 build repair
 - Windows 0.0.88 and 0.0.89 smoke tests completed with zero failures, but visual capture used the original freed world at frame 173. Rebound late traffic/resident captures to session.world. Both initial 0.0.90 imports failed on inferred item_x type; made float explicit. Corrected exact-head builds pending. Do not merge superseded PR #156 or #157 until corrected combined PR #158 passes.
+
+## 0.0.91 — Local Economy (2026-11-28)
+
+- Corrected 0.0.90 Android 46163742338 passed; Windows 46163742340 reached capture at observation. Added local wallet with $100 initial cash, fixed three-item catalog (water $3, snack $5, batteries $12), bounded inventory stacks of 20, guarded purchases at Cedar Market counter, localized paused shop and pause-menu inventory, PC E/touch interaction and HUD balance. Save validates bounds and known items and restores legacy defaults when absent. Twelve additional assertions (608 expected), captures 179–180. No consumption, earning, sale, real-money payment, stock or server authority; exact-head tests pending.
