@@ -1594,6 +1594,10 @@ func _capture() -> void:
 		quit(1)
 		return
 	session.world.economy.cancel_cleanup()
+	session.show_taxi_jobs()
+	if not await _save_frame(folder.path_join("242-taxi-route-selection.png")):
+		quit(1)
+		return
 	if not session.accept_taxi_trip() or not await _save_frame(folder.path_join("240-taxi-contract.png")):
 		quit(1)
 		return
