@@ -295,6 +295,7 @@ jobs:
           test -s visual-capture/227-interactive-map-selected.png
           test -s visual-capture/228-custom-map-waypoint.png
           test -s visual-capture/229-custom-waypoint-hud.png
+          test -s visual-capture/230-minimap-mobile.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
