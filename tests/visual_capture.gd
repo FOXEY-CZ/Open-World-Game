@@ -1503,6 +1503,15 @@ func _capture() -> void:
 	if not session.select_map_destination("market") or not await _save_frame(folder.path_join("227-interactive-map-selected.png")):
 		quit(1)
 		return
+	if not session.select_map_waypoint(Vector2(-60,43)) or not await _save_frame(folder.path_join("228-custom-map-waypoint.png")):
+		quit(1)
+		return
+	session.resume_game()
+	paused = true
+	session.world.refresh_hud()
+	if not session.world.navigation_panel.visible or not await _save_frame(folder.path_join("229-custom-waypoint-hud.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
