@@ -1447,6 +1447,22 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("219-vehicle-resale.png")):
 		quit(1)
 		return
+	session.resume_game()
+	session.pause_game()
+	session.show_inventory()
+	session.show_my_vehicles()
+	if not await _save_frame(folder.path_join("220-my-vehicles-menu.png")):
+		quit(1)
+		return
+	if not session.select_tracked_vehicle("sport"):
+		push_error("Vehicle locator capture could not track parked sport car")
+		quit(1)
+		return
+	paused = true
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("221-vehicle-locator-hud.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
