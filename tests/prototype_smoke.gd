@@ -2344,6 +2344,36 @@ func _run() -> void:
 	_check(slot.validate(repair_invalid,session_world), "Legacy save without condition accepted")
 	touch_car.condition = 100.0
 	_check(repair_saved and slot.load_world(session_world) and is_equal_approx(touch_car.condition,37.0) and session_world.economy.cash==repair_cash-30, "Vehicle condition and repair costs persist")
+	_check(session_world.owned_vehicles.starter and not session_world.owned_vehicles.sport and not session_world.owned_vehicles.trail, "New world owns only starter car")
+	_check(not session_world.purchase_vehicle("sport") and not session_world.owns_vehicle_profile("sport"), "Locked vehicle and its profile require purchase")
+	var sale_sport = session_world.fleet.sport
+	touch_player.global_position = sale_sport.to_global(Vector3(-1.65,0.05,0))
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(not session_world.interact_vehicle() and not touch_player.driving, "Unpurchased parked car rejects entry")
+	var prior_sale_cash: int = session_world.economy.cash
+	session_world.economy.cash = 0
+	touch_player.global_position = country.DEALER_POINT+Vector3.UP*0.05
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.open_dealership() and session.menu_state=="dealership", "On-foot player opens physical dealership")
+	_check(not session.buy_vehicle("sport") and not session_world.owned_vehicles.sport, "Insufficient balance prevents vehicle purchase")
+	session_world.economy.cash = 500
+	_check(session.buy_vehicle("sport") and session_world.owned_vehicles.sport and session_world.economy.cash==320 and session_world.owns_vehicle_profile("sport"), "Sport purchase unlocks vehicle and profile")
+	_check(not session.buy_vehicle("sport") and session_world.economy.cash==320, "Duplicate purchase cannot charge twice")
+	_check(session.buy_vehicle("trail") and session_world.owned_vehicles.trail and session_world.economy.cash==80, "Trail purchase deducts separate price")
+	session._go_back()
+	_check(session.menu_state=="playing", "Dealership back resumes game")
+	session_world.economy.cash = prior_sale_cash
+	touch_player.global_position = Vector3(26.0,0.05,68.0)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var sale_saved: bool = slot.save_world(session_world)
+	var sale_data: Dictionary = slot.capture(session_world)
+	sale_data.owned_vehicles.starter = false
+	_check(not slot.validate(sale_data,session_world), "Save cannot revoke starter ownership")
+	session_world.owned_vehicles.sport = false
+	_check(sale_saved and slot.load_world(session_world) and session_world.owned_vehicles.sport and session_world.owned_vehicles.trail, "Purchased ownership persists through save")
 	_check(touch_car.vehicle_profile=="standard" and is_equal_approx(touch_car.profile_max_speed(),15.0), "Legacy vehicle profile defaults to standard")
 	_check(not session_world.change_vehicle_profile("sport"), "Variant changes require service menu")
 	touch_car.set_occupied(true)
@@ -2421,6 +2451,7 @@ func _run() -> void:
 	var legacy_fleet: Dictionary = fleet_data.duplicate(true)
 	legacy_fleet.erase("active_vehicle")
 	legacy_fleet.erase("parked_vehicles")
+	legacy_fleet.erase("owned_vehicles")
 	_check(slot.validate(legacy_fleet,session_world), "Legacy single-car format accepted")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):

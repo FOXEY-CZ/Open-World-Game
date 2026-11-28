@@ -265,6 +265,28 @@ func use_supply(id: String) -> bool:
 	show_inventory("Item used" if used else "Item unavailable")
 	return used
 
+func show_dealership(note: String = "") -> void:
+	if not menu_state in ["playing","dealership"] or not world.can_trade_at_dealership():
+		return
+	world.player.touch_move = Vector2.ZERO
+	world.player.touch_sprint = false
+	world.player.jump_requested = false
+	world.move_finger = -1
+	world.look_finger = -1
+	_set_menu("dealership","Pineway Auto Sales","%s: $%d\n%s" % [language.label("Wallet"),world.economy.cash,language.label("Buy a parked vehicle to unlock it permanently.")]+("\n"+language.label(note) if not note.is_empty() else ""))
+	for key in world.VEHICLE_PRICES:
+		var id: String = key
+		var label: String = world.fleet[id].profile_label()
+		var price: int = world.VEHICLE_PRICES[id]
+		var owned: bool = world.owned_vehicles[id]
+		_button("%s — %s" % [label,language.label("Owned") if owned else "$%d" % price],func(): buy_vehicle(id),not world.can_purchase_vehicle(id))
+	_button("Close shop",resume_game)
+
+func buy_vehicle(id: String) -> bool:
+	var bought: bool = world.purchase_vehicle(id)
+	show_dealership("Vehicle purchased" if bought else "Purchase unavailable")
+	return bought
+
 func show_fuel_station(note: String = "") -> void:
 	if not menu_state in ["playing","fuel_station","vehicle_profiles"] or not world.can_refuel():
 		return
@@ -292,7 +314,7 @@ func show_vehicle_profiles(note: String = "") -> void:
 	for key in world.car.VEHICLE_PROFILES:
 		var id: String = key
 		var profile: Dictionary = world.car.VEHICLE_PROFILES[id]
-		_button("%s — %d km/h" % [profile.label,roundi(float(profile.speed)*3.6)],func(): select_vehicle_profile(id),id==world.car.vehicle_profile)
+		_button("%s — %d km/h" % [profile.label,roundi(float(profile.speed)*3.6)],func(): select_vehicle_profile(id),id==world.car.vehicle_profile or not world.owns_vehicle_profile(id))
 	_button("Back",func(): show_fuel_station())
 
 func select_vehicle_profile(id: String) -> bool:
@@ -391,7 +413,7 @@ func _go_back() -> void:
 		show_settings(settings_return)
 	elif menu_state=="settings":
 		_leave_settings()
-	elif menu_state in ["market","fuel_station"]:
+	elif menu_state in ["market","fuel_station","dealership"]:
 		resume_game()
 	elif menu_state=="vehicle_profiles":
 		show_fuel_station()

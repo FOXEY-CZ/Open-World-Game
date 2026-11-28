@@ -60,6 +60,7 @@ func capture(world) -> Dictionary:
 		"player": {"position":_vec(world.player.global_position),"yaw":wrapf(world.player.rotation.y,-PI,PI),"pitch":world.player.pitch,"first_person":world.player.first_person,"outfit":world.player.thermal.outfit,"exposure":world.player.thermal.exposure},
 		"car": _capture_car(world.car),
 		"active_vehicle": world.active_vehicle_id,
+		"owned_vehicles": world.owned_vehicles.duplicate(true),
 		"parked_vehicles": _parked_snapshot(world),
 		"clock": {"day":world.world_clock.day,"hour":world.world_clock.hour},
 		"weather": {"profile":world.weather.target_name,"state":_vec(world.weather.state),"wetness":world.weather.wetness,"snow":world.weather.snow_cover,"remaining":world.weather.remaining,"wind_time":world.weather.wind_time,"random_state":str(world.weather.random.state)}
@@ -132,6 +133,15 @@ func validate(data: Variant, world) -> bool:
 	var active: Variant = data.get("active_vehicle","starter")
 	if not active is String or not world.fleet.has(active):
 		return false
+	if data.has("owned_vehicles"):
+		var ownership: Variant = data.owned_vehicles
+		if not ownership is Dictionary or ownership.size()!=world.fleet.size():
+			return false
+		for key in world.fleet:
+			if not ownership.has(key) or not ownership[key] is bool:
+				return false
+		if not ownership.starter or not ownership[active] or not data.has("parked_vehicles"):
+			return false
 	if data.has("parked_vehicles")!=data.has("active_vehicle"):
 		return false
 	if data.has("parked_vehicles"):
@@ -348,6 +358,8 @@ func load_world(world) -> bool:
 	world.apply_supply_bonuses()
 	for key in world.fleet:
 		world.fleet[key].set_occupied(false)
+	# Grandfather existing fleet saves; pre-fleet saves own only the starter.
+	world.owned_vehicles = data.get("owned_vehicles",{"starter":true,"sport":data.has("parked_vehicles"),"trail":data.has("parked_vehicles")}).duplicate(true)
 	world.active_vehicle_id = str(data.get("active_vehicle","starter"))
 	world.car = world.fleet[world.active_vehicle_id]
 	world.player.set_driving(false)
