@@ -1057,6 +1057,10 @@ func _run() -> void:
 	session.show_title()
 	_check(paused and session.menu_state=="title" and session.overlay.visible, "Title menu pauses the world")
 	_check(session.buttons.get_child(0).disabled, "Continue disabled for absent save")
+	_check(session.menu_scroll is ScrollContainer and session.menu_scroll.follow_focus and session.menu_scroll.horizontal_scroll_mode==ScrollContainer.SCROLL_MODE_DISABLED, "Menu uses scrollable keyboard and touch layout")
+	_check(session.menu_shade.color.a<0.5 and not session.loading_progress.visible, "Title keeps the real game backdrop visible")
+	var title_button := session.buttons.get_child(1) as Button
+	_check(title_button.custom_minimum_size.y>=44.0 and title_button.get_theme_stylebox("normal")==session.menu_button_styles["normal"] and title_button.get_theme_stylebox("focus")==session.menu_button_styles["focus"], "Menu buttons share readable styles and focus outline")
 	session.start_new()
 	await _frames(30)
 	_check(not paused and session.menu_state=="playing" and session.save_authorized and not session.overlay.visible, "New game resumes world and authorizes empty slot")
@@ -1081,7 +1085,9 @@ func _run() -> void:
 	_check(paused and session.menu_state=="confirm_save" and not session.save_authorized, "Protected save requires explicit confirmation")
 	session._show_pause()
 	session.request_continue()
+	_check(session.menu_state=="loading" and session.loading_progress.visible and is_zero_approx(session.loading_progress.value) and session.buttons.get_child_count()==0, "Continue shows preparation progress without active buttons")
 	await _frames(8)
+	_check(not session.loading_progress.visible, "Loading indicator is hidden after resuming")
 	_check(session.menu_state=="playing" and session.save_authorized and not paused and absf(session_world.world_clock.hour-saved_hour)<0.05, "Continue loads and authorizes existing world")
 	session_world.world_clock.set_hour(12.0)
 	session.autosave_elapsed = session.AUTOSAVE_SECONDS

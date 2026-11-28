@@ -316,8 +316,11 @@ jobs:
           test -s visual-capture/248-color-grade-golden-hour.png
           test -s visual-capture/249-color-grade-night.png
           test -s visual-capture/250-color-grade-fog.png
+          test -s visual-capture/251-menu-title-polish.png
+          test -s visual-capture/252-menu-loading-polish.png
+          test -s visual-capture/253-menu-settings-polish.png
           grep -Fx "RYU_CAPTURE_COMPLETE" /tmp/capture.log
-          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 250
+          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 253
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

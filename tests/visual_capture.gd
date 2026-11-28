@@ -1539,6 +1539,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("250-color-grade-fog.png")):
 		quit(1)
 		return
+	session.world.weather.set_weather("Clear",true)
+	session.world.weather._apply()
+	grade_clock.set_hour(grade_clock.sunset_hour()-0.5)
+	session.show_title()
+	if not await _save_frame(folder.path_join("251-menu-title-polish.png")):
+		quit(1)
+		return
+	session._show_loading()
+	if not await _save_frame(folder.path_join("252-menu-loading-polish.png")):
+		quit(1)
+		return
+	session.show_settings("title")
+	if not await _save_frame(folder.path_join("253-menu-settings-polish.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)
