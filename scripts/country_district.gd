@@ -4693,13 +4693,21 @@ func delivery_point(id: String) -> Vector3:
 			return Vector3(-118,waterworks_height(-118,222),222)
 		"cabin":
 			return Vector3(-120,north_valley_height(-120,286),286)
+		"farm_supplies":
+			return Vector3(-14,0,68)
+		"rest_supplies":
+			return Vector3(24,0,120)
 	return MARKET_DELIVERY_POINT
 
 func _build_delivery_drop_points() -> void:
-	for id in ["waterworks","cabin"]:
+	for id in ["waterworks","cabin","farm_supplies","rest_supplies"]:
 		var p := delivery_point(id)
 		var z := p.z+2.0
-		var y := waterworks_height(p.x,z) if id=="waterworks" else north_valley_height(p.x,z)
+		var y := p.y
+		if id=="waterworks":
+			y = waterworks_height(p.x,z)
+		elif id=="cabin":
+			y = north_valley_height(p.x,z)
 		_box(Vector3(p.x,y+0.48,z),Vector3(1.0,0.96,0.8),"#54776d",true)
 		_box(Vector3(p.x,y+1.02,z),Vector3(1.12,0.12,0.92),"#676d70")
 		_sign_text("PARCEL DROP",Vector3(p.x,y+0.72,z+0.42),0.0,0.005)
