@@ -21,6 +21,8 @@ var buttons: VBoxContainer
 var menu_shade: ColorRect
 var menu_scroll: ScrollContainer
 var loading_progress: ProgressBar
+var overview_map: Control
+var map_return := "pause"
 var menu_button_styles: Dictionary = {}
 var pending_load := false
 var load_frames := 0
@@ -135,6 +137,11 @@ func _build_menu() -> void:
 	loading_progress.add_theme_stylebox_override("fill",_menu_style(Color("#75b5ac"),Color("#75b5ac")))
 	content.add_child(loading_progress)
 	loading_progress.hide()
+	overview_map = world.WorldMapScript.new()
+	overview_map.name = "WorldMap"
+	overview_map.configure(world,true)
+	content.add_child(overview_map)
+	overview_map.hide()
 	buttons = VBoxContainer.new()
 	buttons.add_theme_constant_override("separation",8)
 	content.add_child(buttons)
@@ -190,6 +197,7 @@ func has_save() -> bool:
 func _set_menu(state: String, title: String, description: String) -> void:
 	menu_state = state
 	loading_progress.hide()
+	overview_map.hide()
 	menu_scroll.scroll_vertical = 0
 	menu_shade.color = Color(0.035,0.055,0.075,0.38 if state=="title" else 0.76)
 	world.hud_layer.hide()
@@ -275,8 +283,22 @@ func _show_pause(note: String = "") -> void:
 		autosave_enabled = not autosave_enabled
 		_show_pause())
 	_button("Journal",func(): show_journal(-1))
+	_button("Map",func(): show_map("pause"))
 	_button("Settings",func(): show_settings("pause"))
 	_button("Return to title",confirm_title)
+
+func show_map(from: String = "pause") -> void:
+	map_return = from
+	_set_menu("map","Map","Roads and discovered locations. Green arrow: your position.")
+	overview_map.show()
+	overview_map.queue_redraw()
+	_button("Back",_leave_map)
+
+func _leave_map() -> void:
+	if map_return=="playing":
+		resume_game()
+	else:
+		_show_pause()
 
 func show_journal(index: int = 0) -> void:
 	var entries: Array[String] = world.country.journal_entries()
@@ -319,6 +341,8 @@ func _go_back() -> void:
 		pause_game()
 	elif menu_state=="pause":
 		resume_game()
+	elif menu_state=="map":
+		_leave_map()
 	elif menu_state=="device_settings":
 		show_settings(settings_return)
 	elif menu_state=="settings":
@@ -327,6 +351,14 @@ func _go_back() -> void:
 		_show_pause()
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_M:
+		if menu_state=="playing":
+			pause_game()
+			show_map("playing")
+		elif menu_state=="map":
+			_leave_map()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_ESCAPE:
 		_go_back()
 		get_viewport().set_input_as_handled()

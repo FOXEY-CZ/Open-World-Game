@@ -51,6 +51,8 @@ var interaction_message := ""
 var interaction_requested := false
 var player: PlayerScript
 var hud: Label
+const WorldMapScript = preload("res://scripts/world_map.gd")
+var minimap: WorldMapScript
 var speed_panel: PanelContainer
 var speed_value: Label
 var speed_meter: ProgressBar
@@ -675,6 +677,11 @@ func _build_hud() -> void:
 	hud.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(hud)
 	_build_speed_panel()
+	minimap = WorldMapScript.new()
+	minimap.name = "Minimap"
+	minimap.configure(self,false)
+	minimap.size = Vector2(160,136)
+	hud_layer.add_child(minimap)
 	if OS.has_feature("android") or DisplayServer.is_touchscreen_available():
 		build_touch_overlay()
 
@@ -720,6 +727,18 @@ func _build_speed_panel() -> void:
 	speed_signals.add_theme_color_override("font_color",Color("#a6cfc2"))
 	content.add_child(speed_signals)
 	speed_panel.hide()
+
+func refresh_minimap() -> void:
+	var view := get_viewport().get_visible_rect().size
+	minimap.visible = view.x>=720.0 and view.y>=500.0
+	var top := 14.0
+	if touch_mode():
+		top = 16.0+72.0*touch_controls.layout_scale(view)
+	if player.driving:
+		top += speed_panel.size.y+10.0
+	minimap.position = Vector2(view.x-minimap.size.x-18.0,top)
+	if minimap.visible:
+		minimap.queue_redraw()
 
 func refresh_speed_panel() -> void:
 	var view := get_viewport().get_visible_rect().size
@@ -837,8 +856,9 @@ func _process(_delta: float) -> void:
 func refresh_hud() -> void:
 	if is_instance_valid(hud):
 		refresh_speed_panel()
+		refresh_minimap()
 		var view_width := get_viewport().get_visible_rect().size.x
-		var reserved := 180.0 if player.driving else 0.0
+		var reserved := 180.0 if player.driving or minimap.visible else 0.0
 		if touch_mode():
 			reserved = maxf(reserved,160.0*touch_controls.layout_scale(get_viewport().get_visible_rect().size))
 		var hud_width := maxf(120.0,minf(840.0,view_width-reserved-36.0))

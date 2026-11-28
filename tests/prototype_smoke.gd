@@ -1057,6 +1057,8 @@ func _run() -> void:
 	session.show_title()
 	_check(paused and session.menu_state=="title" and session.overlay.visible, "Title menu pauses the world")
 	_check(session.buttons.get_child(0).disabled, "Continue disabled for absent save")
+	_check(session.overview_map.road_lines.size()==10 and session.overview_map.discovered_markers().is_empty(), "Map uses ten authored rural road lines and hides undiscovered labels")
+	_check(session.overview_map.markers.size()==16 and session_world.minimap.road_regions.size()>10, "Map contains sixteen discovery-gated markers and authored road regions")
 	_check(session.menu_scroll is ScrollContainer and session.menu_scroll.follow_focus and session.menu_scroll.horizontal_scroll_mode==ScrollContainer.SCROLL_MODE_DISABLED, "Menu uses scrollable keyboard and touch layout")
 	_check(session.menu_shade.color.a<0.5 and not session.loading_progress.visible, "Title keeps the real game backdrop visible")
 	var title_button := session.buttons.get_child(1) as Button
@@ -1064,6 +1066,16 @@ func _run() -> void:
 	session.start_new()
 	await _frames(30)
 	_check(not paused and session.menu_state=="playing" and session.save_authorized and not session.overlay.visible, "New game resumes world and authorizes empty slot")
+	session.pause_game()
+	session.show_map("playing")
+	_check(paused and session.menu_state=="map" and session.overview_map.visible, "World map pauses simulation")
+	session_world.country.ranger_discovered = true
+	_check(session.overview_map.discovered_markers().size()==1 and session.overview_map.discovered_markers()[0].name=="Old Pine Ranger Station", "Discovered locations appear without revealing other markers")
+	session_world.country.ranger_discovered = false
+	var map_player_pos: Vector3 = session_world.player.global_position
+	_check(session_world.minimap.player_point().is_equal_approx(Vector2(map_player_pos.x,map_player_pos.z)), "Minimap tracks actual player coordinates")
+	session._go_back()
+	_check(session.menu_state=="playing" and not paused, "Map back returns to original gameplay")
 	_check(slot.save_world(session_world), "Session creates an isolated save")
 	var saved_hour: float = session_world.world_clock.hour
 	session.pause_game()

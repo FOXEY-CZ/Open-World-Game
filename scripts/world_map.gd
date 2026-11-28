@@ -1,0 +1,107 @@
+extends Control
+## North-up schematic using authored road regions and rural road centerlines.
+const WORLD_BOUNDS := Rect2(-145,-245,230,650)
+const MAP_COLOR := Color("#172a31")
+const ROAD_COLOR := Color("#829c9a")
+const TRAIL_COLOR := Color("#a49b7d")
+var world
+var overview := false
+var road_regions: Array[Rect2] = []
+var road_lines: Array[PackedVector2Array] = []
+var markers: Array[Dictionary] = []
+
+func configure(game_world, full_map: bool) -> void:
+	world = game_world
+	overview = full_map
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_contents = true
+	custom_minimum_size = Vector2(380,420) if overview else Vector2(160,136)
+	for region in world.road_network.asphalt_regions:
+		road_regions.append(region)
+	for surface in world.country.driving_surfaces:
+		if surface.kind in ["asphalt","gravel","concrete"]:
+			road_regions.append(surface.rect)
+	var country = world.country
+	for spec in [["meridian_road_x",-240,-160],["emberwatch_road_x",-160,-80],["cinder_road_x",-80,0],["ashfall_road_x",0,80],["blackpine_road_x",80,160],["greywater_road_x",160,240],["north_valley_road_x",240,320],["north_ridge_access_x",320,372],["highland_road_x",320,400]]:
+		var line := PackedVector2Array()
+		for z in range(int(spec[1]),int(spec[2])+1,4):
+			line.append(Vector2(float(country.call(spec[0],float(z))),float(z)))
+		road_lines.append(line)
+	var ridge := PackedVector2Array()
+	for x in range(-130,15,4):
+		ridge.append(Vector2(x,country.west_ridge_trail_z(float(x))))
+	ridge.append(Vector2(country.highland_road_x(360.0),360.0))
+	road_lines.append(ridge)
+	# Only existing saved discovery flags authorize the location labels.
+	for entry in [
+		["ranger_discovered","Old Pine Ranger Station",country.RANGER_SITE],
+		["relay_discovered","Old Pine Relay",country.RELAY_SITE],
+		["post_discovered","Southwood Listening Post",country.POST_SITE],
+		["lookout_discovered","Southwood Lookout",country.LOOKOUT_SITE],
+		["quarry_discovered","Abandoned Quarry",country.QUARRY_SITE],
+		["pump_station_seen","Old Pumping Station",country.PUMP_STATION_SITE],
+		["highland_seen","Northstar Highlands",Rect2(0,346,10,10)],
+		["observatory_seen","Northstar Observatory",country.OBSERVATORY_SITE],
+		["west_lookout_seen","Westwind Lookout",country.WEST_LOOKOUT],
+		["north_valley_seen","Northern Valley",country.NORTH_VALLEY_SITE],
+		["greywater_seen","Greywater Reservoir",country.GREYWATER_SITE],
+		["blackpine_seen","Blackpine Forest",country.BLACKPINE_SITE],
+		["ashfall_seen","Ashfall Rail Depot",country.ASHFALL_SITE],
+		["cinder_seen","Cinder Junction",country.CINDER_SITE],
+		["emberwatch_seen","Emberwatch Highlands",country.EMBERWATCH_SITE],
+		["meridian_seen","Meridian Array",country.MERIDIAN_SITE]]:
+		var area: Rect2 = entry[2]
+		markers.append({"flag":entry[0],"name":entry[1],"point":area.get_center()})
+
+func player_point() -> Vector2:
+	var actor: Node3D = world.car if world.player.driving else world.player
+	return Vector2(actor.global_position.x,actor.global_position.z)
+
+func player_heading() -> Vector2:
+	var actor: Node3D = world.car if world.player.driving else world.player
+	var forward := -actor.global_transform.basis.z
+	return Vector2(forward.x,forward.z).normalized()
+
+func discovered_markers() -> Array[Dictionary]:
+	var visible_markers: Array[Dictionary] = []
+	for marker in markers:
+		if bool(world.country.get(marker.flag)):
+			visible_markers.append(marker)
+	return visible_markers
+
+func map_scale() -> float:
+	return minf((size.x-28.0)/WORLD_BOUNDS.size.x,(size.y-28.0)/WORLD_BOUNDS.size.y) if overview else 1.45
+
+func map_point(point: Vector2) -> Vector2:
+	var center := WORLD_BOUNDS.get_center() if overview else player_point()
+	return size*0.5+(point-center)*map_scale()
+
+func _draw() -> void:
+	if not is_instance_valid(world) or size.x<30.0 or size.y<30.0:
+		return
+	draw_rect(Rect2(Vector2.ZERO,size),MAP_COLOR)
+	var scale_factor := map_scale()
+	for region in road_regions:
+		var screen_rect := Rect2(map_point(region.position),region.size*scale_factor)
+		if screen_rect.intersects(Rect2(Vector2.ZERO,size)):
+			draw_rect(screen_rect,ROAD_COLOR)
+	for line in road_lines:
+		var points := PackedVector2Array()
+		for point in line:
+			points.append(map_point(point))
+		if points.size()>1:
+			draw_polyline(points,TRAIL_COLOR,maxf(2.0,scale_factor*4.0),true)
+	var font := ThemeDB.fallback_font
+	for marker in discovered_markers():
+		var at := map_point(marker.point)
+		if not Rect2(Vector2.ZERO,size).has_point(at):
+			continue
+		draw_circle(at,3.8,Color("#e0c58d"))
+		if overview:
+			draw_string(font,at+Vector2(7,3),world.language.label(marker.name),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#e8dec9"))
+	var at := map_point(player_point())
+	var forward := player_heading()
+	var side := Vector2(-forward.y,forward.x)
+	draw_colored_polygon(PackedVector2Array([at+forward*9.0,at-forward*6.0+side*5.0,at-forward*6.0-side*5.0]),Color("#81dfc7"))
+	draw_rect(Rect2(Vector2.ZERO,size),Color("#55777c"),false,1.0)
+	draw_string(font,Vector2(8,16),"N ↑",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#dceee7"))

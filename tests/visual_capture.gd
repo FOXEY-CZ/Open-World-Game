@@ -1573,6 +1573,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("255-hud-driving.png")):
 		quit(1)
 		return
+	session.world.car.set_occupied(false)
+	session.world.player.set_driving(false)
+	session.world.player._apply_camera()
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("256-local-minimap.png")):
+		quit(1)
+		return
+	session.pause_game()
+	session.show_map("pause")
+	if not await _save_frame(folder.path_join("257-world-map.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)
