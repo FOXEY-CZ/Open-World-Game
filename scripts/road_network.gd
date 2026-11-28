@@ -14,6 +14,31 @@ var edges: Array = [
 	["north_west","south_west"],["north_main","south_main"],["north_east","south_east"]
 ]
 var asphalt_regions: Array[Rect2] = []
+const STREET_LABELS := [
+	{"name":"Main Street","point":Vector2(0,0)},
+	{"name":"Alder Avenue","point":Vector2(-38,0)},
+	{"name":"Pine Avenue","point":Vector2(38,0)},
+	{"name":"North Street","point":Vector2(18,-43)},
+	{"name":"South Street","point":Vector2(18,43)},
+	{"name":"Cedar Road","point":Vector2(-64,43)}
+]
+
+func street_name(p: Vector2) -> String:
+	if p.x>=-104.0 and p.x< -42.0 and absf(p.y-43.0)<=4.0:
+		return "Cedar Road"
+	if p.y< -50.0 or p.y>50.0 or absf(p.x)>42.0:
+		return ""
+	if absf(p.y+43.0)<=4.0:
+		return "North Street"
+	if absf(p.y-43.0)<=4.0:
+		return "South Street"
+	if absf(p.x)<=4.0:
+		return "Main Street"
+	if absf(p.x+38.0)<=4.0:
+		return "Alder Avenue"
+	if absf(p.x-38.0)<=4.0:
+		return "Pine Avenue"
+	return ""
 
 func build(box: Callable) -> void:
 	for key in junctions:

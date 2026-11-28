@@ -884,3 +884,19 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.94 — Delivery Destinations (2026-11-28)
 
 - 0.0.92 Windows and Android completed successfully. 0.0.93 Android 46165385276 passed; Windows 46165385263 still testing at observation. Added two selectable delivery destinations: Old Waterworks ($45) and Valley Forest Cabin ($60), retaining Northstar Meadows ($25), two drop boxes, localized selection menu, relative eight-direction HUD arrow and straight-line distance from player/car. Destination-specific reward and proximity validation, save compatibility default to meadows, unknown destination rejected. Nine additional assertions (640 expected), captures 185–186. No new land, full road routing, minimap or new job category. Exact-head tests pending.
+
+## 0.0.95 — World Map (2026-11-28)
+
+- 0.0.93 Android 46165385276 passed, Windows 46165385263 reached captures. 0.0.94 Android 46165664624 passed, Windows still testing. Added a 110x225 cached schematic atlas sampled at 2 m from existing road/surface data, north-up HUD minimap centered on player/car, full pause map with local zoom, player heading, vehicle and active delivery markers, PC M and pause-menu access for touch. Six new assertions (646 expected), captures 187–188. Map is a schematic not a rendered aerial view; no free pan, road routing, waypoint placement or detailed building footprints yet. Exact-head tests and device layout pending.
+
+## 0.0.96 — Road GPS (2026-11-28)
+
+- 0.0.93 Windows/Android verified and PR #161 merged at fc132011195d83934738a1c1450e33a562c6eeeb. 0.0.94 and 0.0.95 Android passed; Windows reached capture. Added cached cardinal AStarGrid2D on the 2 m road atlas, nearest-road search within 32 m, route line on both map views, player/car-origin route refresh every 0.6 s when moved 4 m, custom click/tap waypoint with clear and fallback to active delivery. Road-length excludes off-road endpoints. No route shown when roads disconnected. Six added assertions (652 expected), captures 189–190. GPS schematic, not full collision-aware or lane-aware; custom waypoint not persisted, no turn-by-turn instructions yet. Exact-head tests pending.
+
+## 0.0.97 — Map Guidance (2026-11-28)
+
+- 0.0.94 Windows/Android verified and PR #162 merged at 24de29cf377b97b86ae28d4a322ebd9ed495772a. 0.0.95/0.0.96 Android passed and Windows reached capture. Added six fictional city street names and current-road HUD label, ten public POI markers with localized labels and overlap avoidance; hidden story locations intentionally omitted. GPS guidance compares sustained 6 m path segments to indicate left/right/straight/road endpoint with approximate road distance. Six additional assertions (658 expected), captures 191–192. No physical street signs, voice guidance, saved waypoints or lane/collision-aware routing; exact-head tests and small-screen visual fit pending.
+
+## 0.0.98 — Urban Streets (2026-11-28)
+
+- 0.0.97 Android 46166770806 passed; Windows still testing at observation. Added six double-name street posts (12 double-sided green street boards), four pedestrian crossing warning signs, four side-street residential infill homes with shortened walkways. Existing road graph, pedestrians, traffic and map area unchanged. Sign posts decorative/noncolliding, new houses solid, closed interiors. Four additional assertions (662 expected), captures 193–194. Exact-head tests, sign readability and visual fit pending.
