@@ -2453,6 +2453,42 @@ func _run() -> void:
 	legacy_fleet.erase("parked_vehicles")
 	legacy_fleet.erase("owned_vehicles")
 	_check(slot.validate(legacy_fleet,session_world), "Legacy single-car format accepted")
+	# Fresh sale fixture, retaining the already validated fleet positions.
+	session_world.owned_vehicles.sport = false
+	touch_player.global_position = sport_car.to_global(Vector3(-1.65,0.05,0))
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.wanted_level==0 and session_world.nearby_sale_vehicle_id()=="sport", "Unowned car offers crime choice")
+	_check(not session_world.take_unowned_vehicle("sport"), "Unauthorized theft call requires confirmation menu")
+	_check(session_world.open_theft_confirmation() and session.menu_state=="confirm_theft", "Theft confirmation opens near sale car")
+	session._go_back()
+	_check(session.menu_state=="playing" and session_world.wanted_level==0 and not touch_player.driving, "Cancel theft has no consequence")
+	var crime_cash: int = session_world.economy.cash
+	_check(session_world.open_theft_confirmation() and session.confirm_theft("sport") and touch_player.driving and session_world.car==sport_car and not session_world.owned_vehicles.sport and session_world.stolen_vehicles.sport and session_world.wanted_level==1 and session_world.economy.cash==crime_cash, "Confirmed theft permits driving but does not confer ownership")
+	var wanted_before: float = session_world.wanted_remaining
+	session_world.advance_wanted(10.0)
+	_check(is_equal_approx(session_world.wanted_remaining,wanted_before) and not session_world.can_refuel(), "Stolen driving retains wanted level and blocks service")
+	sport_car.speed = 0.0
+	_check(session_world.interact_vehicle(), "Exit stolen vehicle")
+	session_world.advance_wanted(10.0)
+	_check(is_equal_approx(session_world.wanted_remaining,wanted_before-10.0), "Wanted cooldown starts outside stolen car")
+	touch_player.global_position = Vector3(26.0,0.05,68.0)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var crime_saved: bool = slot.save_world(session_world)
+	var crime_data: Dictionary = slot.capture(session_world)
+	var crime_invalid: Dictionary = crime_data.duplicate(true)
+	crime_invalid.crime.stolen.sport = false
+	_check(not slot.validate(crime_invalid,session_world), "Unowned active car requires stolen flag")
+	crime_invalid = crime_data.duplicate(true)
+	crime_invalid.crime.wanted_level = 4
+	_check(not slot.validate(crime_invalid,session_world), "Invalid wanted level rejected")
+	session_world.stolen_vehicles.sport = false
+	session_world.wanted_level = 0
+	session_world.wanted_remaining = 0.0
+	_check(crime_saved and slot.load_world(session_world) and session_world.stolen_vehicles.sport and not session_world.owned_vehicles.sport and session_world.wanted_level==1, "Wanted and stolen state persist")
+	session_world.advance_wanted(200.0)
+	_check(session_world.wanted_level==0 and is_zero_approx(session_world.wanted_remaining) and session_world.stolen_vehicles.sport, "Cooldown clears wanted status without granting ownership")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
