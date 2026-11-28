@@ -132,6 +132,7 @@ const CZECH := {
 	"Navigation": "Navigace",
 	"Public map": "Mapa veřejných míst",
 	"Minimap": "Minimapa",
+	"Destination reached": "Cíl dosažen",
 	"Turn right": "Odboč vpravo",
 	"Turn left": "Odboč vlevo",
 	"Turn around": "Otoč se",
