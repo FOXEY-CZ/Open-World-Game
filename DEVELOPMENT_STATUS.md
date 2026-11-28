@@ -924,3 +924,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.1.4 — Police Surrender (2026-11-28)
 
 - Added explicit voluntary surrender near a stopped police unit (10 m, line of sight, player car stopped). Confirmation quotes $50 per wanted level capped at wallet; safe vehicle exit required; accepted surrender clears wanted, retires unit, revokes stolen access and returns stolen cars to original sales bays only when clear, otherwise locks them in place. Owned cars and active legitimate cargo preserved; no imprisonment, debt, automatic arrest or officer animation. Localized UI, 12 additional assertions (757 expected), mandatory capture 199. Transient police state reset on load. Exact-head tests pending; depends on 0.1.3. Physical device behavior not verified.
+
+## 0.1.5 — Police Pursuit and Search (2026-11-28)
+
+- Police differentiates pursuit and search using 32 m range and world geometry ray, retains last seen position, searches it then slow road sweep, reacquires visible target; wanted cooldown suspended during contact. A stopped suspect within 8 m of stopped visible police has four-second automatic detention countdown; movement/lost contact interrupts; automatic resolution reuses safe exit and bounded fine/confiscation, resets transient progress on load. Localized HUD, nine added assertions (766 expected), mandatory captures 200–201. Still single patrol constrained to Pineway road; no global pathfinding, multiple officers, animated arrest or device performance verification. Exact-head tests pending; depends on 0.1.4.

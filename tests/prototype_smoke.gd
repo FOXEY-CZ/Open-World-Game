@@ -2543,6 +2543,39 @@ func _run() -> void:
 	touch_player.velocity = Vector3.ZERO
 	await _frames(12)
 	_check(slot.save_world(session_world) and slot.load_world(session_world) and session_world.wanted_level==0 and not session_world.stolen_vehicles.sport and session_world.economy.cash==0, "Arrest aftermath persists")
+	# New pursuit fixture: no actual crime needed to exercise state transitions.
+	session_world.wanted_level = 1
+	session_world.wanted_remaining = 45.0
+	touch_player.global_position = Vector3(20,0.05,70)
+	touch_player.velocity = Vector3.ZERO
+	session_world.update_police(0.0)
+	_check(patrol.pursuit_active and patrol.response_state=="search" and not patrol.has_contact, "Dispatched police searches reported position outside sight")
+	var known: Vector3 = patrol.last_seen
+	patrol.observe_target(Vector3(70,0.05,130),false,1,1.0)
+	_check(patrol.last_seen==known and patrol.response_state=="search" and patrol.cruise_speed<=8.0, "Hidden target does not update last known position")
+	var observed: Vector3 = patrol.global_position+Vector3(0,0.05,16.0)
+	patrol.observe_target(observed,true,1,0.1)
+	_check(patrol.has_contact and patrol.response_state=="pursuit" and patrol.last_seen==observed, "Visible target reacquires pursuit")
+	session_world.advance_wanted(10.0)
+	_check(is_equal_approx(session_world.wanted_remaining,45.0), "Police contact prevents wanted cooldown")
+	patrol.observe_target(Vector3(70,0.05,130),false,1,0.1)
+	session_world.advance_wanted(5.0)
+	_check(is_equal_approx(session_world.wanted_remaining,40.0) and patrol.last_seen==observed, "Lost contact resumes cooldown and retains last known point")
+	touch_player.global_position = patrol.global_position+Vector3(0,0.05,7.0)
+	touch_player.velocity = Vector3.ZERO
+	patrol.speed = 0.0
+	patrol.observe_target(touch_player.global_position,true,1,0.0)
+	session_world.economy.cash = 100
+	session_world.advance_arrest(2.0)
+	_check(is_equal_approx(session_world.arrest_progress,2.0) and session_world.wanted_level==1, "Stationary suspect receives arrest countdown")
+	touch_player.velocity = Vector3(3.0,0.0,0.0)
+	session_world.advance_arrest(1.0)
+	_check(is_zero_approx(session_world.arrest_progress) and session_world.economy.cash==100, "Movement interrupts automatic arrest")
+	touch_player.velocity = Vector3.ZERO
+	session_world.advance_arrest(4.0)
+	_check(session_world.wanted_level==0 and session_world.economy.cash==50 and not patrol.pursuit_active and is_zero_approx(session_world.arrest_progress), "Completed detention applies fine once and ends pursuit")
+	session_world.advance_arrest(10.0)
+	_check(session_world.economy.cash==50 and session_world.wanted_level==0, "Inactive pursuit cannot repeat automatic arrest")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

@@ -51,6 +51,8 @@ var owned_vehicles := {"starter":true,"sport":false,"trail":false}
 var stolen_vehicles := {"sport":false,"trail":false}
 var wanted_level := 0
 var wanted_remaining := 0.0
+const ARREST_SECONDS := 4.0
+var arrest_progress := 0.0
 var interaction_message := ""
 var interaction_requested := false
 var player: PlayerScript
@@ -437,6 +439,7 @@ func _spawn_police() -> void:
 
 func update_police(delta: float) -> void:
 	if wanted_level==0:
+		arrest_progress = 0.0
 		if police.pursuit_active:
 			police.deactivate()
 		return
@@ -447,7 +450,8 @@ func update_police(delta: float) -> void:
 	police.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,"asphalt")
 	police.set_rain_visuals(weather.rain_intensity(),delta)
 	police.update_automatic_lights(maxf(world_clock.street_light_level,maxf(weather.state.y,weather.state.z)),world_clock.observer_position)
-	police.follow_target(target,wanted_level)
+	police.observe_target(target,police_can_see(target),wanted_level,delta)
+	advance_arrest(delta)
 
 func _spawn_pedestrians() -> void:
 	var population := Node3D.new()
@@ -762,6 +766,16 @@ func take_unowned_vehicle(id: String) -> bool:
 func surrender_fine() -> int:
 	return mini(economy.cash,wanted_level*50)
 
+func police_can_see(p: Vector3) -> bool:
+	if not police.pursuit_active or p.distance_to(police.global_position)>32.0:
+		return false
+	var ray := PhysicsRayQueryParameters3D.create(p+Vector3.UP,police.global_position+Vector3.UP,1)
+	var excluded: Array[RID] = [player.get_rid(),police.get_rid()]
+	for key in fleet:
+		excluded.append(fleet[key].get_rid())
+	ray.exclude = excluded
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
 func can_surrender() -> bool:
 	if wanted_level<=0 or not police.pursuit_active or absf(police.speed)>0.8:
 		return false
@@ -770,12 +784,7 @@ func can_surrender() -> bool:
 	var p: Vector3 = car.global_position if player.driving else player.global_position
 	if p.distance_to(police.global_position)>10.0 or absf(p.y-police.global_position.y)>1.2:
 		return false
-	var ray := PhysicsRayQueryParameters3D.create(p+Vector3.UP,police.global_position+Vector3.UP,1)
-	var excluded: Array[RID] = [player.get_rid(),police.get_rid()]
-	for key in fleet:
-		excluded.append(fleet[key].get_rid())
-	ray.exclude = excluded
-	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+	return police_can_see(p)
 
 func open_surrender() -> bool:
 	if session==null or session.menu_state!="playing" or not can_surrender():
@@ -811,8 +820,23 @@ func _impound_stolen() -> void:
 func surrender_to_police() -> bool:
 	if session==null or session.menu_state!="confirm_surrender" or not can_surrender():
 		return false
+	return _resolve_arrest(false)
+
+func advance_arrest(delta: float) -> void:
+	if session==null or session.menu_state!="playing" or not police.has_contact or not can_surrender():
+		arrest_progress = 0.0
+		return
+	var p: Vector3 = car.global_position if player.driving else player.global_position
+	if p.distance_to(police.global_position)>8.0 or (not player.driving and Vector2(player.velocity.x,player.velocity.z).length()>0.8):
+		arrest_progress = 0.0
+		return
+	arrest_progress = minf(ARREST_SECONDS,arrest_progress+maxf(delta,0.0))
+	if arrest_progress>=ARREST_SECONDS:
+		_resolve_arrest(true)
+
+func _resolve_arrest(automatic: bool) -> bool:
 	# Keep the existing safe-exit check; no charges if exit is blocked.
-	if player.driving and not interact_vehicle():
+	if not can_surrender() or (player.driving and not interact_vehicle()):
 		return false
 	var fine := surrender_fine()
 	economy.cash -= fine
@@ -822,12 +846,13 @@ func surrender_to_police() -> bool:
 		car = fleet.starter
 	wanted_level = 0
 	wanted_remaining = 0.0
+	arrest_progress = 0.0
 	police.deactivate()
-	interaction_message = language.label("Fine paid")+": $%d" % fine
+	interaction_message = language.label("Arrested" if automatic else "Fine paid")+": $%d" % fine
 	return true
 
 func advance_wanted(delta: float) -> void:
-	if wanted_level==0 or (player.driving and bool(stolen_vehicles.get(active_vehicle_id,false))):
+	if wanted_level==0 or (player.driving and bool(stolen_vehicles.get(active_vehicle_id,false))) or (police.pursuit_active and police.has_contact):
 		return
 	wanted_remaining = maxf(0.0,wanted_remaining-maxf(0.0,delta))
 	if wanted_remaining<=0.0:
@@ -1038,7 +1063,9 @@ func refresh_hud() -> void:
 		if wanted_level>0:
 			hud.text += "\n"+language.label("Wanted")+" "+("★".repeat(wanted_level))+" | "+str(ceili(wanted_remaining))+"s"
 			if police.pursuit_active:
-				hud.text += " | "+language.label("Police responding")
+				hud.text += " | "+language.label("Police pursuit" if police.has_contact else "Police searching")
+				if arrest_progress>0.0:
+					hud.text += " | "+language.label("Arrest imminent")+" "+str(ceili(ARREST_SECONDS-arrest_progress))+"s"
 			if can_surrender():
 				hud.text += "\n"+language.label("Surrender" if touch_mode() else "E: surrender")
 			if player.driving and bool(stolen_vehicles.get(active_vehicle_id,false)):
