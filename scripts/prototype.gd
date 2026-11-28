@@ -22,6 +22,12 @@ var session
 const LanguageScript = preload("res://scripts/interface_language.gd")
 var language := LanguageScript.new()
 const TouchControlsScript = preload("res://scripts/touch_controls.gd")
+const WorldMapScript = preload("res://scripts/world_map.gd")
+var map_atlas: Texture2D
+const GPSScript = preload("res://scripts/road_gps.gd")
+var gps := GPSScript.new()
+var gps_elapsed := 0.0
+var minimap: WorldMapScript
 var touch_controls: TouchControlsScript
 var save_request := 0
 var save_feedback := 0.0
@@ -514,8 +520,8 @@ func apply_supply_bonuses() -> void:
 func refresh_parcel_visual() -> void:
 	player.set_parcel_carried(economy.delivery_active and not economy.parcel_in_trunk)
 
-func accept_market_delivery() -> bool:
-	if session==null or session.menu_state!="market" or not can_trade_at_market() or not economy.accept_delivery():
+func accept_market_delivery(id: String = "meadows") -> bool:
+	if session==null or not session.menu_state in ["market","delivery_jobs"] or not can_trade_at_market() or not economy.accept_delivery(id):
 		return false
 	refresh_parcel_visual()
 	return true
@@ -533,14 +539,36 @@ func transfer_parcel() -> bool:
 	interaction_message = "Parcel stored in trunk" if economy.parcel_in_trunk else "Parcel retrieved"
 	return true
 
+func delivery_target() -> Vector3:
+	return country.delivery_point(economy.delivery_id)
+
+func delivery_navigation() -> String:
+	var origin: Vector3 = car.global_position if player.driving else player.global_position
+	var yaw: float = car.rotation.y if player.driving else player.rotation.y
+	var target := delivery_target()
+	var offset := Vector2(target.x-origin.x,target.z-origin.z)
+	var distance := offset.length()
+	var arrow := "●"
+	if distance>2.0:
+		var forward := Vector2(-sin(yaw),-cos(yaw))
+		var right := Vector2(cos(yaw),-sin(yaw))
+		var angle := atan2(right.dot(offset),forward.dot(offset))
+		var arrows := ["↑","↗","→","↘","↓","↙","←","↖"]
+		arrow = arrows[posmod(roundi(angle/(PI/4.0)),8)]
+	return "%s %d m" % [arrow,roundi(distance)]
+
 func can_deliver_market_package() -> bool:
-	return economy.delivery_active and not economy.parcel_in_trunk and not player.driving and player.global_position.distance_to(country.MARKET_DELIVERY_POINT)<2.0 and absf(player.global_position.y-country.NORTH_MEADOW_LEVEL)<0.6
+	if not economy.delivery_active or economy.parcel_in_trunk or player.driving:
+		return false
+	var target := delivery_target()
+	return player.global_position.distance_to(target)<2.0 and absf(player.global_position.y-target.y)<0.6
 
 func deliver_market_package() -> bool:
+	var reward := economy.delivery_reward()
 	if not can_deliver_market_package() or not economy.complete_delivery():
 		return false
 	refresh_parcel_visual()
-	interaction_message = "Delivery complete: $25"
+	interaction_message = "Delivery complete: $%d" % reward
 	return true
 
 func greet_pedestrian() -> bool:
@@ -603,6 +631,13 @@ func _build_hud() -> void:
 	hud.add_theme_constant_override("shadow_offset_x", 2)
 	hud.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(hud)
+	map_atlas = WorldMapScript.build_atlas(self)
+	gps.build(map_atlas)
+	minimap = WorldMapScript.new()
+	minimap.name = "Minimap"
+	layer.add_child(minimap)
+	minimap.configure(self,map_atlas,true)
+	_layout_minimap()
 	if OS.has_feature("android") or DisplayServer.is_touchscreen_available():
 		build_touch_overlay()
 
@@ -614,6 +649,15 @@ func build_touch_overlay() -> void:
 	hud_layer.add_child(touch_controls)
 	touch_controls.configure(self)
 	hud.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_layout_minimap()
+
+func _layout_minimap() -> void:
+	if not is_instance_valid(minimap):
+		return
+	var view := get_viewport().get_visible_rect().size
+	var side := clampf(view.y*0.22,90.0,150.0)
+	minimap.size = Vector2(side,side)
+	minimap.position = Vector2(view.x-side-12.0,72.0) if touch_mode() else Vector2(16.0,view.y-side-16.0)
 
 func touch_mode() -> bool:
 	return is_instance_valid(touch_controls)
@@ -682,7 +726,21 @@ func _physics_process(_delta: float) -> void:
 		print("RYU_STARTUP_PHYSICS_OK")
 		get_tree().quit(0)
 
+func update_gps(force: bool = false) -> void:
+	if not gps.waypoint_active and not economy.delivery_active:
+		if not gps.route.is_empty():
+			gps.clear_route()
+		return
+	var at: Vector3 = car.global_position if player.driving else player.global_position
+	var target: Vector3 = delivery_target() if economy.delivery_active else Vector3.ZERO
+	var target_2d := gps.waypoint if gps.waypoint_active else Vector2(target.x,target.z)
+	gps.update_route(Vector2(at.x,at.z),target_2d,force)
+
 func _process(_delta: float) -> void:
+	gps_elapsed += _delta
+	if gps_elapsed>=0.6:
+		gps_elapsed = 0.0
+		update_gps()
 	if is_instance_valid(landscape) and is_instance_valid(weather):
 		landscape.update_foliage(weather.wind,weather.wind_time)
 		landscape.set_snow_cover(weather.snow_cover)
@@ -691,6 +749,7 @@ func _process(_delta: float) -> void:
 
 func refresh_hud() -> void:
 	if is_instance_valid(hud):
+		_layout_minimap()
 		if touch_mode():
 			hud.size.x = maxf(120.0,get_viewport().get_visible_rect().size.x-160.0*touch_controls.layout_scale(get_viewport().get_visible_rect().size)-18.0)
 		var hint := language.label("Left drag: move | Right drag: look") if touch_mode() else language.label("WASD | Shift | Space | V: FPS/TPS | Esc: menu")
@@ -710,8 +769,13 @@ func refresh_hud() -> void:
 		hud.text = "ROADS YET UNKNOWN  |  %s  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [str(ProjectSettings.get_setting("application/config/version")),world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		hud.text += " | $%d" % economy.cash
+		if gps.waypoint_active or economy.delivery_active:
+			if gps.route.size()>1:
+				hud.text += "\n"+language.label("GPS road distance")+": %d m" % roundi(gps.route_length)
+			else:
+				hud.text += "\n"+language.label("No connected road route")
 		if economy.delivery_active:
-			hud.text += "\n"+language.label("Delivery: Northstar Meadows")+" | "+language.label("Parcel in trunk" if economy.parcel_in_trunk else "Parcel carried")
+			hud.text += "\n"+language.label("Delivery")+": "+language.label(economy.delivery_label())+" | "+delivery_navigation()+" | "+language.label("Parcel in trunk" if economy.parcel_in_trunk else "Parcel carried")
 			if can_transfer_parcel():
 				hud.text += " | "+language.label(("Retrieve parcel" if economy.parcel_in_trunk else "Store parcel") if touch_mode() else ("E: retrieve parcel" if economy.parcel_in_trunk else "E: store parcel"))
 			if can_deliver_market_package():

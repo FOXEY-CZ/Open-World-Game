@@ -5,6 +5,8 @@ const MAX_CASH := 1000000
 const MAX_STACK := 20
 const CATALOG := {"water": {"label":"Bottled water","price":3}, "snack":{"label":"Snack bar","price":5}, "flashlight_batteries":{"label":"Spare batteries","price":12}}
 const DELIVERY_REWARD := 25
+const DELIVERY_JOBS := {"meadows":{"label":"Northstar Meadows","reward":25},"waterworks":{"label":"Old Waterworks","reward":45},"cabin":{"label":"Valley Forest Cabin","reward":60}}
+var delivery_id := "meadows"
 const MAX_DELIVERIES := 100000
 const ITEM_DURATION := {"water":20.0,"snack":40.0,"flashlight_batteries":90.0}
 var delivery_active := false
@@ -46,13 +48,20 @@ func advance(delta: float) -> void:
 	sprint_bonus_remaining = maxf(0.0,sprint_bonus_remaining-maxf(delta,0.0))
 	light_bonus_remaining = maxf(0.0,light_bonus_remaining-maxf(delta,0.0))
 
-func can_accept_delivery() -> bool:
-	return not delivery_active and deliveries_completed<MAX_DELIVERIES
+func delivery_reward() -> int:
+	return int(DELIVERY_JOBS[delivery_id].reward)
 
-func accept_delivery() -> bool:
-	if not can_accept_delivery():
+func delivery_label() -> String:
+	return str(DELIVERY_JOBS[delivery_id].label)
+
+func can_accept_delivery(id: String = "meadows") -> bool:
+	return DELIVERY_JOBS.has(id) and not delivery_active and deliveries_completed<MAX_DELIVERIES and cash<=MAX_CASH-int(DELIVERY_JOBS[id].reward)
+
+func accept_delivery(id: String = "meadows") -> bool:
+	if not can_accept_delivery(id):
 		return false
 	delivery_active = true
+	delivery_id = id
 	parcel_in_trunk = false
 	return true
 
@@ -63,20 +72,22 @@ func transfer_parcel() -> bool:
 	return true
 
 func complete_delivery() -> bool:
-	if not delivery_active or parcel_in_trunk or deliveries_completed>=MAX_DELIVERIES or cash>MAX_CASH-DELIVERY_REWARD:
+	if not delivery_active or parcel_in_trunk or deliveries_completed>=MAX_DELIVERIES or cash>MAX_CASH-delivery_reward():
 		return false
 	delivery_active = false
 	parcel_in_trunk = false
 	deliveries_completed += 1
-	cash += DELIVERY_REWARD
+	cash += delivery_reward()
+	delivery_id = "meadows"
 	return true
 
 func snapshot() -> Dictionary:
-	return {"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
+	return {"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
 
 func restore(data: Dictionary) -> void:
 	cash = int(data.get("cash",START_CASH))
 	delivery_active = bool(data.get("delivery_active",false))
+	delivery_id = str(data.get("delivery_id","meadows")) if delivery_active else "meadows"
 	parcel_in_trunk = delivery_active and bool(data.get("parcel_in_trunk",false))
 	deliveries_completed = int(data.get("deliveries_completed",0))
 	sprint_bonus_remaining = float(data.get("sprint_bonus_remaining",0.0))

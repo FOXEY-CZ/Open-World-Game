@@ -43,6 +43,9 @@ func validate(data: Variant, world) -> bool:
 		return false
 	if not economy.get("delivery_active",false) is bool or not _integer(economy.get("deliveries_completed",0),0,world.economy.MAX_DELIVERIES):
 		return false
+	var delivery_id: Variant = economy.get("delivery_id","meadows")
+	if not delivery_id is String or not world.economy.DELIVERY_JOBS.has(delivery_id) or (not economy.get("delivery_active",false) and delivery_id!="meadows"):
+		return false
 	if not economy.get("parcel_in_trunk",false) is bool or (economy.get("parcel_in_trunk",false) and not economy.get("delivery_active",false)):
 		return false
 	if economy.get("delivery_active",false) and int(economy.get("deliveries_completed",0))>=world.economy.MAX_DELIVERIES:

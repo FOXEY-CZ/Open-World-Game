@@ -880,3 +880,15 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.93 — Parcel Cargo (2026-11-28)
 
 - Verified corrected 0.0.90 and 0.0.91 Windows/Android, merged PR #159 at ebadff7b90e80baa115c952eef301e40a5335049. 0.0.92 Android 46164432822 passed, Windows 46164432870 reached captures. Added visible cardboard parcel in TPS/FPS, carrying arm pose, stopped-car rear interaction, automatic stow on entering player vehicle, explicit retrieval and delivery rejection while stored. Persisted trunk flag with legacy active contracts defaulting to carried, invalid orphan cargo rejected; localized HUD, inventory and touch prompt. Eleven additional assertions (631 expected), captures 183–184. No separate rigid body, opening trunk animation, multiple parcels or other vehicles. Exact-head tests and visual fit pending.
+
+## 0.0.94 — Delivery Destinations (2026-11-28)
+
+- 0.0.92 Windows and Android completed successfully. 0.0.93 Android 46165385276 passed; Windows 46165385263 still testing at observation. Added two selectable delivery destinations: Old Waterworks ($45) and Valley Forest Cabin ($60), retaining Northstar Meadows ($25), two drop boxes, localized selection menu, relative eight-direction HUD arrow and straight-line distance from player/car. Destination-specific reward and proximity validation, save compatibility default to meadows, unknown destination rejected. Nine additional assertions (640 expected), captures 185–186. No new land, full road routing, minimap or new job category. Exact-head tests pending.
+
+## 0.0.95 — World Map (2026-11-28)
+
+- 0.0.93 Android 46165385276 passed, Windows 46165385263 reached captures. 0.0.94 Android 46165664624 passed, Windows still testing. Added a 110x225 cached schematic atlas sampled at 2 m from existing road/surface data, north-up HUD minimap centered on player/car, full pause map with local zoom, player heading, vehicle and active delivery markers, PC M and pause-menu access for touch. Six new assertions (646 expected), captures 187–188. Map is a schematic not a rendered aerial view; no free pan, road routing, waypoint placement or detailed building footprints yet. Exact-head tests and device layout pending.
+
+## 0.0.96 — Road GPS (2026-11-28)
+
+- 0.0.93 Windows/Android verified and PR #161 merged at fc132011195d83934738a1c1450e33a562c6eeeb. 0.0.94 and 0.0.95 Android passed; Windows reached capture. Added cached cardinal AStarGrid2D on the 2 m road atlas, nearest-road search within 32 m, route line on both map views, player/car-origin route refresh every 0.6 s when moved 4 m, custom click/tap waypoint with clear and fallback to active delivery. Road-length excludes off-road endpoints. No route shown when roads disconnected. Six added assertions (652 expected), captures 189–190. GPS schematic, not full collision-aware or lane-aware; custom waypoint not persisted, no turn-by-turn instructions yet. Exact-head tests pending.
