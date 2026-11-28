@@ -837,3 +837,15 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.83 — Northstar Research Station (2026-11-28)
 
 - Verified corrected 0.0.80 Windows/Android, 0.0.81 Windows/Android, 0.0.82 Windows 46157170912 and Android 46157170918; merged PR #150 at 99a18acb1a6b16b1ff7f422347ab2755bc5442d4. Added 12 m descending covered ramp, 80 m² subterranean dry research room at y=-1.5 (3.8 m below access chamber), terrain grid cutout and physical floor/roof layers, four equipment racks, five low-cost lights, old chamber side opening. Save positions allow underground floor, reject vehicles and closed dam gate. Five new assertions (557 expected), mandatory captures 163–164. No additional land, interactive research clue, water traversal or literal underwater geometry: room is on dry side of dam. Versions synchronized; exact-head engine, actual traversal, appearance and FPS pending.
+
+## 0.0.84 — Research Beacon Analysis (2026-11-28)
+
+- 0.0.83 Android 46158204072 passed; Windows 46158204115 reached capture at observation. Added two original low-poly laboratory instruments, status display, keyboard and fixed cable runs. Five-second analysis requires chamber archive, on-foot proximity; leaving cancels and allows retry. Orange/blue/green display, localized PC/touch prompt and countdown, eighteenth journal clue and backward-compatible completion-only save. Nine additional assertions (566 expected), mandatory captures 165–166. No additional land, audio, actual second array or multiplayer. Exact-head tests, appearance and FPS pending; versions synchronized.
+
+## 0.0.85 — Northstar Meadows (2026-11-28)
+
+- Verified 0.0.83 Windows/Android, merged PR #151 at 42daf07e349c950999f66a3673c3bf4cf80fa22a. 0.0.84 Android 46158837684 passed; Windows 46158837620 reached capture at observation. Expanded north by 60 x 50 m (3,000 m²; total footprint 93,000 m², country 77,000 m²); continuous rolling physical terrain, winding gravel road and picnic viewpoint with table, benches, timber fence and sign. Three quality-scaled MultiMesh batches (160 grass, 48 shrubs, 24 decorative stones), save bounds and backdrop updated. Six new assertions (572 expected), mandatory captures 167–168. No new clue, NPC road, tree forest or multiplayer. Versions synchronized; exact-head tests, appearance and device FPS pending.
+
+## 0.0.86 — Cedar Glen (2026-11-28)
+
+- 0.0.85 Android 46159190823 passed, Windows 46159190779 still in progress at observation. Expanded west strip toward town by 60 x 50 m (3,000 m²; total footprint 96,000 m², country 80,000 m²). Added four original residential exteriors with roof variants, windows/doors, four mailboxes, parking pads, low fences, village sign, six-meter asphalt route and gravel driveways linked to Northstar Meadows. Corrected shared elevated house facade placement and excluded random backdrop trees from western playable strip. Updated save bounds/vehicle terrain ray. Five additional checks (577 expected), mandatory captures 169–170. Houses are closed exteriors, no town shortcut, NPC traffic, new clue or multiplayer. Exact-head tests and device FPS pending; versions synchronized.

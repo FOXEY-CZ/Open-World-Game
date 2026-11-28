@@ -312,15 +312,15 @@ func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
 		if j != facing:
 			_window_x(p + Vector3(j * 5.025, 1.85, 0), j, trim)
 	var front: float = p.x + facing * 5.025
-	_box(Vector3(front, 1.12, p.z), Vector3(0.12, 2.24, 1.16), trim)
-	_box(Vector3(front + facing * 0.075, 1.08, p.z), Vector3(0.09, 2.08, 0.96), Color("#493c32"))
-	_box(Vector3(front + facing * 0.14, 1.05, p.z + 0.33), Vector3(0.045, 0.055, 0.16), Color("#b1a695"))
+	_box(Vector3(front, p.y + 1.12, p.z), Vector3(0.12, 2.24, 1.16), trim)
+	_box(Vector3(front + facing * 0.075, p.y + 1.08, p.z), Vector3(0.09, 2.08, 0.96), Color("#493c32"))
+	_box(Vector3(front + facing * 0.14, p.y + 1.05, p.z + 0.33), Vector3(0.045, 0.055, 0.16), Color("#b1a695"))
 	# Small canopy over the front entrance.
-	_box(Vector3(front + facing * 0.53, 2.42, p.z), Vector3(1.25, 0.16, 1.75), roof_color)
-	_box(Vector3(front + facing * 0.38, 2.27, p.z - 0.67), Vector3(0.83, 0.11, 0.09), trim)
-	_box(Vector3(front + facing * 0.38, 2.27, p.z + 0.67), Vector3(0.83, 0.11, 0.09), trim)
+	_box(Vector3(front + facing * 0.53, p.y + 2.42, p.z), Vector3(1.25, 0.16, 1.75), roof_color)
+	_box(Vector3(front + facing * 0.38, p.y + 2.27, p.z - 0.67), Vector3(0.83, 0.11, 0.09), trim)
+	_box(Vector3(front + facing * 0.38, p.y + 2.27, p.z + 0.67), Vector3(0.83, 0.11, 0.09), trim)
 	# Connected walkway, staying flush with the ground for the current controller.
-	_box(Vector3(front + facing * 1.95, 0.009, p.z), Vector3(3.9, 0.018, 1.65), Color("#a5a29a"))
+	_box(Vector3(front + facing * 1.95, p.y + 0.009, p.z), Vector3(3.9, 0.018, 1.65), Color("#a5a29a"))
 	# Chimney on the roof, with contrasting cap.
 	_box(p + Vector3(1.3, 5.05 + extra, -3.1), Vector3(0.65, 1.7, 0.64), Color("#87695b"))
 	_box(p + Vector3(1.3, 5.94 + extra, -3.1), Vector3(0.82, 0.12, 0.81), roof_color)
@@ -330,7 +330,7 @@ func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
 	if style == 2:
 		# Timber-style trim on the Scandinavian-inspired variant.
 		for offset in [-5.7, -1.5, 1.5, 5.7]:
-			_box(Vector3(front + facing * 0.035, 1.89, p.z + offset), Vector3(0.045, 2.93, 0.12), trim)
+			_box(Vector3(front + facing * 0.035, p.y + 1.89, p.z + offset), Vector3(0.045, 2.93, 0.12), trim)
 
 func _window_x(at: Vector3, facing: int, trim: Color) -> void:
 	_box(at, Vector3(0.12, 1.44, 1.8), trim)
@@ -543,7 +543,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
+		if not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
 			interact_vehicle()
 	if not startup_check:
 		return
@@ -609,6 +609,12 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label("Open signal chamber" if touch_mode() else "E: open signal chamber")
 		elif not country.signal_door_open and not country.mine_report_found and not player.driving and player.global_position.distance_to(Vector3(66,-1.95,294.15))<1.8:
 			hud.text += "\n"+language.label("Read the inspection log first")
+		if country.can_start_research_analysis(player.global_position,not player.driving):
+			hud.text += "\n"+language.label("Start research analysis" if touch_mode() else "E: start research analysis")
+		if country.research_analysis_time>0.0:
+			hud.text += "\n"+language.label("Analyzing beacon...")+" "+str(ceili(country.research_analysis_time))+" s"
+		if country.research_record_remaining>0.0:
+			hud.text += "\n"+language.label(country.RESEARCH_RECORD_TEXT)
 		if country.can_open_dam_access(player.global_position,not player.driving):
 			hud.text += "\n"+language.label("Open inspection gate" if touch_mode() else "E: open inspection gate")
 		if country.can_inspect_dam_access(player.global_position,not player.driving):

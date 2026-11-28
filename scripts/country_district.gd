@@ -2,13 +2,31 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 74000.0
+const AREA := 80000.0
+const CEDAR_GLEN_LEVEL := 2.4
+const CEDAR_GLEN_SITE := Rect2(-140,0,60,50)
+const CEDAR_GLEN_DRIVEWAYS := [Rect2(-120,10,13,4),Rect2(-101,10,8,4),Rect2(-120,32,13,4),Rect2(-101,32,8,4)]
+var cedar_glen_house_count := 0
+var cedar_glen_mailbox_count := 0
+const NORTH_MEADOW_SITE := Rect2(-133,64,14,12)
+const NORTH_MEADOW_LEVEL := 3.8
+const NORTH_MEADOW_PATH := Rect2(-119,68,22,4)
+var north_meadow_vegetation_count := 0
+var north_meadow_rock_count := 0
 const DAM_PASSAGE := Rect2(-126,112,4,22)
 const DAM_PASSAGE_LEVEL := 2.3
 const DAM_ACCESS_ROOM := Rect2(-128,102,8,10)
 const RESEARCH_RAMP := Rect2(-120,104,12,6)
 const RESEARCH_STATION := Rect2(-108,102,8,10)
 const RESEARCH_LEVEL := -1.5
+const RESEARCH_CONSOLE := Vector3(-101.65,-0.38,107)
+const RESEARCH_ANALYSIS_SECONDS := 5.0
+const RESEARCH_RECORD_TEXT := "Research analysis: The signal is a synchronized location beacon. A second array is active somewhere beyond the Northstar district."
+var research_analysis_done := false
+var research_analysis_time := 0.0
+var research_record_remaining := 0.0
+var research_display_material: StandardMaterial3D
+var research_equipment_count := 0
 var research_rack_count := 0
 var research_light_count := 0
 const DAM_ACCESS_GATE := Vector3(-124,3.5,112)
@@ -70,7 +88,7 @@ var valley_understory_count := 0
 const VALLEY_LINK_Z := 314.0
 const VALLEY_LINK := Rect2(-110,310,126,8)
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks","Northstar Reservoir","Reservoir Service Station","Dam Inspection Passage","Dam Access Chamber","Northstar Research Station"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks","Northstar Reservoir","Reservoir Service Station","Dam Inspection Passage","Dam Access Chamber","Northstar Research Station","Northstar Meadows","Cedar Glen"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -338,6 +356,8 @@ func build(game_world) -> void:
 	_build_reservoir_station()
 	_build_reservoir_understory()
 	_build_dam_district()
+	_build_north_meadows()
+	_build_cedar_glen()
 	_build_valley_understory()
 	_build_listening_post()
 	_build_shelter()
@@ -368,6 +388,14 @@ func driving_surface_at(point: Vector2) -> String:
 	if point.x>=-130.0 and point.x<=highland_road_x(360.0)+2.0 and absf(point.y-west_ridge_trail_z(point.x))<=3.0:
 		return "gravel"
 	if point.y>=260.0 and point.y<=west_ridge_trail_z(-110.0) and absf(point.x-north_valley_road_x(point.y))<=3.0:
+		return "gravel"
+	if CEDAR_GLEN_SITE.has_point(point):
+		if absf(point.x-cedar_glen_road_x(point.y))<=3.0:
+			return "asphalt"
+		for driveway in CEDAR_GLEN_DRIVEWAYS:
+			if driveway.has_point(point):
+				return "gravel"
+	if NORTH_MEADOW_PATH.has_point(point) or (point.x< -80.0 and point.y>=50.0 and point.y<100.0 and absf(point.x-north_meadow_road_x(point.y))<=3.0):
 		return "gravel"
 	if DAM_PASSAGE_PATH.has_point(point) or (point.x< -80.0 and point.y>=100.0 and point.y<140.0 and absf(point.x-dam_road_x(point.y))<=3.0):
 		return "gravel"
@@ -650,6 +678,8 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	waterworks_record_remaining = maxf(0.0,waterworks_record_remaining-delta)
 	reservoir_record_remaining = maxf(0.0,reservoir_record_remaining-delta)
 	dam_access_remaining = maxf(0.0,dam_access_remaining-delta)
+	research_record_remaining = maxf(0.0,research_record_remaining-delta)
+	advance_research_analysis(delta,point,on_foot)
 	if not highland_seen and on_foot and point.z>=326.0 and point.z<=398.0 and absf(point.x)<78.0:
 		highland_seen = true
 		discovery_name = "Northstar Highlands"
@@ -697,7 +727,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, valley_camp_read: bool = false, waterworks_record_read: bool = false, reservoir_record_read: bool = false, dam_gate_open: bool = false, dam_access_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, valley_camp_read: bool = false, waterworks_record_read: bool = false, reservoir_record_read: bool = false, dam_gate_open: bool = false, dam_access_read: bool = false, research_analysis_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -728,6 +758,10 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	observatory_seen = observatory_discovered
 	observatory_record_found = observatory_record_read
 	set_dam_access_open(dam_gate_open)
+	research_analysis_done = research_analysis_read
+	research_analysis_time = 0.0
+	research_record_remaining = 0.0
+	_update_research_display()
 	dam_access_found = dam_access_read
 	dam_access_remaining = 0.0
 	_update_dam_terminal()
@@ -1149,8 +1183,8 @@ func _build_nature_details() -> void:
 func set_nature_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
 	drops_per_step = [4,8,12][q]
-	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36],[80,160,240],[32,64,96],[16,32,48],[48,96,144],[16,32,48],[32,64,96],[8,16,32]]
-	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones","RidgeGrass","RidgeShrubs","RidgeFungi","ValleyGrass","ValleyShrubs","ReservoirGrass","ReservoirShrubs"]
+	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36],[80,160,240],[32,64,96],[16,32,48],[48,96,144],[16,32,48],[32,64,96],[8,16,32],[50,100,160],[12,24,48],[8,16,24]]
+	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones","RidgeGrass","RidgeShrubs","RidgeFungi","ValleyGrass","ValleyShrubs","ReservoirGrass","ReservoirShrubs","NorthMeadowGrass","NorthMeadowShrubs","NorthMeadowRocks"]
 	for i in range(names.size()):
 		var node := get_node_or_null(names[i]) as MultiMeshInstance3D
 		if node != null:
@@ -4008,9 +4042,7 @@ func _build_dam_district() -> void:
 	for x in [-139.5,-80.5]:
 		for z in range(104,140,8):
 			_box(Vector3(x,dam_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
-	for x in range(-136,-80,8):
-		_box(Vector3(x,dam_height(x,100.5)+0.2,100.5),Vector3(8,8,0.25),"#70746a",true)
-	_box(Vector3(-82,dam_height(-82,100.5)+0.2,100.5),Vector3(4,8,0.25),"#70746a",true)
+	# Northern edge now connects to the open meadows.
 	_build_dam_inspection_passage()
 
 func _build_dam_inspection_passage() -> void:
@@ -4198,6 +4230,72 @@ func _build_research_station() -> void:
 		research_light_count += 1
 	_box(Vector3(-101.1,y+0.55,107),Vector3(1.0,1.1,2.4),"#676d70",true)
 	_sign_text("RESEARCH STATION",Vector3(-100.17,y+2.55,107),-PI/2.0,0.006)
+	_build_research_equipment()
+
+func _build_research_equipment() -> void:
+	var y := RESEARCH_LEVEL
+	# Original low-poly laboratory instruments, all outside the main aisle.
+	for z in [104.9,109.1]:
+		_box(Vector3(-101.0,y+0.48,z),Vector3(1.2,0.96,1.3),"#676d70",true)
+		_box(Vector3(-101.0,y+1.12,z),Vector3(0.9,0.32,0.9),"#454b4d")
+		for i in range(3):
+			_box(Vector3(-101.47,y+1.13,z-0.28+float(i)*0.28),Vector3(0.04,0.12,0.12),"#82a094")
+		research_equipment_count += 1
+	# Receiver display, keyboard and fixed cable runs.
+	research_display_material = StandardMaterial3D.new()
+	research_display_material.emission_enabled = true
+	var panel := BoxMesh.new()
+	panel.size = Vector3(0.10,0.50,1.6)
+	panel.material = research_display_material
+	var display := MeshInstance3D.new()
+	display.mesh = panel
+	display.position = Vector3(-101.28,y+1.45,107)
+	add_child(display)
+	_box(Vector3(-101.40,y+1.45,107),Vector3(0.12,0.60,1.75),"#454b4d")
+	display.position.x = -101.49
+	_box(Vector3(-101.46,y+1.13,107),Vector3(0.25,0.06,1.15),"#292e31")
+	_yard_bar(Vector3(-100.35,y+2.45,104),Vector3(-100.35,y+2.45,110),0.14,"#875c45")
+	_yard_bar(Vector3(-100.35,y+1.15,107),Vector3(-100.35,y+2.45,107),0.14,"#875c45")
+	for z in [105.0,109.0]:
+		_yard_bar(Vector3(-100.35,y+1.15,z),Vector3(-100.35,y+2.45,z),0.14,"#875c45")
+	research_equipment_count += 1
+	_update_research_display()
+
+func _update_research_display() -> void:
+	if not is_instance_valid(research_display_material):
+		return
+	var color := Color("#b36d39")
+	if research_analysis_done:
+		color = Color("#82d3ad")
+	elif research_analysis_time>0.0:
+		color = Color("#80b6ed")
+	research_display_material.albedo_color = color
+	research_display_material.emission = color
+	research_display_material.emission_energy_multiplier = 0.65
+
+func can_start_research_analysis(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and dam_access_found and not research_analysis_done and research_analysis_time<=0.0 and RESEARCH_STATION.has_point(Vector2(point.x,point.z)) and absf(point.y-RESEARCH_LEVEL)<0.6 and point.distance_to(RESEARCH_CONSOLE)<1.9
+
+func start_research_analysis(point: Vector3,on_foot: bool) -> bool:
+	if not can_start_research_analysis(point,on_foot):
+		return false
+	research_analysis_time = RESEARCH_ANALYSIS_SECONDS
+	_update_research_display()
+	return true
+
+func advance_research_analysis(delta: float,point: Vector3,on_foot: bool) -> void:
+	if research_analysis_time<=0.0:
+		return
+	if not on_foot or not RESEARCH_STATION.has_point(Vector2(point.x,point.z)) or absf(point.y-RESEARCH_LEVEL)>0.6 or point.distance_to(RESEARCH_CONSOLE)>3.0:
+		research_analysis_time = 0.0
+		_update_research_display()
+		return
+	research_analysis_time = maxf(0.0,research_analysis_time-maxf(delta,0.0))
+	if research_analysis_time<=0.0:
+		research_analysis_done = true
+		research_record_remaining = 15.0
+		_update_research_display()
+
 
 func set_dam_access_open(open: bool) -> void:
 	dam_access_open = open
@@ -4233,6 +4331,190 @@ func inspect_dam_access(point: Vector3,on_foot: bool) -> bool:
 	dam_access_remaining = 15.0
 	_update_dam_terminal()
 	return true
+
+
+func north_meadow_road_x(z: float) -> float:
+	return lerpf(-97.0+4.0*sin((100.0-z)*0.065),dam_road_x(100.0),smoothstep(90.0,100.0,z))
+
+func north_meadow_height(x: float,z: float) -> float:
+	var distance := absf(x-north_meadow_road_x(z))
+	var base := 2.4+(1.2+0.9*sin(x*0.12+z*0.10)+0.45*cos(z*0.17))*smoothstep(4.0,16.0,distance)
+	var pad := Vector2(maxf(absf(x+126.0)-7.0,0.0),maxf(absf(z-70.0)-6.0,0.0)).length()
+	base = lerpf(NORTH_MEADOW_LEVEL,base,smoothstep(0.0,5.0,pad))
+	return lerpf(base,dam_height(x,100.0),smoothstep(90.0,100.0,z))
+
+func _build_north_meadows() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-140,-80,2):
+		for z in range(50,100,2):
+			var a := Vector3(x,north_meadow_height(x,z),z)
+			var b := Vector3(x+2,north_meadow_height(x+2,z),z)
+			var c := Vector3(x,north_meadow_height(x,z+2),z+2)
+			var d := Vector3(x+2,north_meadow_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var grass := Color("#607749").lerp(Color("#9ba66b"),0.5+0.5*sin(vertex.x*0.17+vertex.z*0.13))
+				var tint := Color("#a49a85").lerp(grass,smoothstep(2.5,5.0,absf(vertex.x-north_meadow_road_x(vertex.z))))
+				if NORTH_MEADOW_PATH.has_point(Vector2(vertex.x,vertex.z)) or NORTH_MEADOW_SITE.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#a49a85")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	_research_surface(surface.commit(),"NorthMeadowTerrain",4)
+	for x in [-139.5,-80.5]:
+		for z in range(54,99,8):
+			_box(Vector3(x,north_meadow_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	_box(Vector3(-139.5,north_meadow_height(-139.5,99)+0.2,99),Vector3(0.25,8,2),"#70746a",true)
+	_box(Vector3(-80.5,north_meadow_height(-80.5,99)+0.2,99),Vector3(0.25,8,2),"#70746a",true)
+	# Connect the meadow road to Cedar Glen.
+	# Open scenic picnic clearing, benches and a low timber fence.
+	var y := NORTH_MEADOW_LEVEL
+	for z in [66.5,73.5]:
+		_box(Vector3(-126,y+0.48,z),Vector3(2.4,0.16,0.55),"#87715a",true)
+		for x in [-126.8,-125.2]:
+			_box(Vector3(x,y+0.2,z),Vector3(0.18,0.40,0.48),"#655645")
+	_box(Vector3(-126,y+0.82,70),Vector3(2.1,0.15,1.1),"#87715a",true)
+	for x in [-126.75,-125.25]:
+		_box(Vector3(x,y+0.37,70),Vector3(0.15,0.74,0.85),"#655645")
+	for z in range(64,77,2):
+		_box(Vector3(-132,y+0.5,z),Vector3(0.15,1.0,0.15),"#655645",true)
+	for height in [0.35,0.8]:
+		_box(Vector3(-132,y+height,70),Vector3(0.12,0.14,12),"#87715a")
+	_box(Vector3(-119,y+0.9,66),Vector3(0.12,1.8,0.12),"#676d70",true)
+	_box(Vector3(-119,y+1.8,66),Vector3(2.7,0.65,0.12),"#36594e")
+	_sign_text("NORTHSTAR MEADOWS",Vector3(-119,y+1.8,66.08),0.0,0.005)
+	_build_north_meadow_details()
+
+func _build_north_meadow_details() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 85085
+	var grass := world.landscape.get_node("VergeGrass") as MultiMeshInstance3D
+	var stone := SphereMesh.new()
+	stone.radius = 0.5
+	stone.height = 1.0
+	stone.radial_segments = 7
+	stone.rings = 4
+	stone.material = world._material(Color("#77766d"))
+	var sources: Array[Mesh] = [grass.multimesh.mesh,world.landscape._mesh("leaf_dark"),stone]
+	var names := ["NorthMeadowGrass","NorthMeadowShrubs","NorthMeadowRocks"]
+	var counts := [160,48,24]
+	for kind in range(3):
+		var group := MultiMesh.new()
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.mesh = sources[kind]
+		group.instance_count = counts[kind]
+		for i in range(group.instance_count):
+			var x := random.randf_range(-136.0,-84.0)
+			var z := random.randf_range(54.0,96.0)
+			if absf(x-north_meadow_road_x(z))<5.0 or NORTH_MEADOW_PATH.grow(2.0).has_point(Vector2(x,z)) or NORTH_MEADOW_SITE.grow(2.0).has_point(Vector2(x,z)):
+				x = random.randf_range(-136.0,-130.0)
+				z = random.randf_range(83.0,95.0)
+			var scale := random.randf_range(0.65,1.35)
+			var size := Vector3.ONE*scale if kind==0 else Vector3(1.0,0.65,0.85)*scale
+			var offset := 0.02 if kind==0 else size.y*0.32
+			group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),Vector3(x,north_meadow_height(x,z)+offset,z)))
+		var batch := MultiMeshInstance3D.new()
+		batch.name = names[kind]
+		batch.multimesh = group
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+		if kind==2:
+			north_meadow_rock_count = group.instance_count
+		else:
+			north_meadow_vegetation_count += group.instance_count
+
+
+func cedar_glen_road_x(z: float) -> float:
+	return lerpf(-104.0,north_meadow_road_x(50.0),smoothstep(38.0,50.0,z))
+
+func cedar_glen_height(x: float,z: float) -> float:
+	var base := CEDAR_GLEN_LEVEL
+	var margin := smoothstep(25.0,30.0,absf(x+110.0))
+	base += margin*0.4*sin(z*0.2)
+	return lerpf(base,north_meadow_height(x,50.0),smoothstep(41.0,50.0,z))
+
+func _build_cedar_glen() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-140,-80,2):
+		for z in range(0,50,2):
+			var a := Vector3(x,cedar_glen_height(x,z),z)
+			var b := Vector3(x+2,cedar_glen_height(x+2,z),z)
+			var c := Vector3(x,cedar_glen_height(x,z+2),z+2)
+			var d := Vector3(x+2,cedar_glen_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var tint := Color("#6a8050").lerp(Color("#8d985f"),0.5+0.5*sin(vertex.x*0.19+vertex.z*0.16))
+				if absf(vertex.x-cedar_glen_road_x(vertex.z))<=3.0:
+					tint = Color("#626360")
+				for driveway in CEDAR_GLEN_DRIVEWAYS:
+					if driveway.has_point(Vector2(vertex.x,vertex.z)):
+						tint = Color("#a49a85")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	_research_surface(surface.commit(),"CedarGlenTerrain",4)
+	# Exact six-meter asphalt ribbon sampled from the underlying terrain.
+	var road := SurfaceTool.new()
+	road.begin(Mesh.PRIMITIVE_TRIANGLES)
+	road.set_material(world._material(Color("#626360")))
+	for z in range(0,50,2):
+		var xa := cedar_glen_road_x(z)
+		var xb := cedar_glen_road_x(z+2)
+		var a := Vector3(xa-3,cedar_glen_height(xa-3,z)+0.035,z)
+		var b := Vector3(xa+3,cedar_glen_height(xa+3,z)+0.035,z)
+		var c := Vector3(xb-3,cedar_glen_height(xb-3,z+2)+0.035,z+2)
+		var d := Vector3(xb+3,cedar_glen_height(xb+3,z+2)+0.035,z+2)
+		for vertex in [a,b,c,b,d,c]:
+			road.add_vertex(vertex)
+	road.generate_normals()
+	var road_node := MeshInstance3D.new()
+	road_node.name = "CedarGlenRoad"
+	road_node.mesh = road.commit()
+	add_child(road_node)
+	for x in [-139.5,-80.5]:
+		for z in range(4,49,8):
+			_box(Vector3(x,cedar_glen_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+		_box(Vector3(x,cedar_glen_height(x,49)+0.2,49),Vector3(0.25,8,2),"#70746a",true)
+	for x in range(-136,-80,8):
+		_box(Vector3(x,cedar_glen_height(x,0.5)+0.2,0.5),Vector3(8,8,0.25),"#70746a",true)
+	_box(Vector3(-82,cedar_glen_height(-82,0.5)+0.2,0.5),Vector3(4,8,0.25),"#70746a",true)
+	# Four elevated residential exteriors use the established original house kit.
+	var colors := [Color("#b4b2a1"),Color("#779090"),Color("#a18b78"),Color("#d0c8b7")]
+	var y := CEDAR_GLEN_LEVEL
+	for row in range(2):
+		var z := 12.0+float(row)*22.0
+		for side in [-1,1]:
+			var x := -125.0 if side==-1 else -88.0
+			var index := row*2+(0 if side==-1 else 1)
+			world._house(Vector3(x,y,z),colors[index],-side,index%3)
+			cedar_glen_house_count += 1
+			var mailbox_x := -109.0 if side==-1 else -99.0
+			_box(Vector3(mailbox_x,y+0.53,z+2.7),Vector3(0.12,1.06,0.12),"#655645",true)
+			_box(Vector3(mailbox_x,y+1.12,z+2.7),Vector3(0.42,0.25,0.36),"#676d70")
+			_box(Vector3(mailbox_x+float(side)*0.22,y+1.12,z+2.7),Vector3(0.045,0.16,0.09),"#a05a43")
+			cedar_glen_mailbox_count += 1
+	# Parking pads are separated from the through road.
+	for z in [12.0,34.0]:
+		_box(Vector3(-114,y+0.025,z),Vector3(5,0.05,4),"#a49a85")
+		_box(Vector3(-96,y+0.025,z),Vector3(4,0.05,4),"#a49a85")
+	for z in [2.8,23.0,43.0]:
+		for x in [-135.0,-117.0]:
+			_box(Vector3(x,y+0.55,z),Vector3(0.15,1.1,0.15),"#655645",true)
+		for height in [0.35,0.85]:
+			_box(Vector3(-126,y+height,z),Vector3(18,0.13,0.12),"#87715a")
+	# Village sign is placed away from the driving lane.
+	var sign_y := cedar_glen_height(-112,45)
+	_box(Vector3(-112,sign_y+1.0,45),Vector3(0.12,2.0,0.12),"#676d70",true)
+	_box(Vector3(-112,sign_y+2.0,45),Vector3(3.0,0.7,0.12),"#36594e")
+	_sign_text("CEDAR GLEN",Vector3(-112,sign_y+2.0,45.08),0.0,0.007)
 
 func _update_west_relay_indicator() -> void:
 	if is_instance_valid(west_relay_indicator):
@@ -4561,6 +4843,8 @@ func journal_entries() -> Array[String]:
 		entries.append(RESERVOIR_RECORD_TEXT)
 	if dam_access_found:
 		entries.append(DAM_ACCESS_TEXT)
+	if research_analysis_done:
+		entries.append(RESEARCH_RECORD_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:
@@ -4639,4 +4923,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=102.0 and p.z<=398.0)
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=2.0 and p.z<=398.0)

@@ -1020,6 +1020,36 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("164-research-station.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-104.5,0.1,107)
+	quality_camera.look_at(Vector3(-101.2,-0.2,107))
+	if not await _save_frame(folder.path_join("165-research-console.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-104.2,0.3,106)
+	quality_camera.look_at(Vector3(-101,-0.45,104.9))
+	if not await _save_frame(folder.path_join("166-research-equipment.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-104,9,90)
+	quality_camera.look_at(Vector3(-124,3.8,70))
+	if not await _save_frame(folder.path_join("167-northstar-meadows.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-119,5.5,76)
+	quality_camera.look_at(Vector3(-126,4.2,70))
+	if not await _save_frame(folder.path_join("168-meadow-picnic.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-104,10,42)
+	quality_camera.look_at(Vector3(-108,4,16))
+	if not await _save_frame(folder.path_join("169-cedar-glen.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-111,4.7,17)
+	quality_camera.look_at(Vector3(-125,4.4,12))
+	if not await _save_frame(folder.path_join("170-cedar-residence.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
