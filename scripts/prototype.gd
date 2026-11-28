@@ -778,7 +778,7 @@ func open_workshop() -> bool:
 	return true
 
 func buy_vehicle_paint(id: String) -> bool:
-	if session==null or session.menu_state!="workshop" or not can_use_workshop() or not car.PAINT_COLORS.has(id) or id==car.paint_id or economy.cash<PAINT_PRICE:
+	if session==null or session.menu_state!="workshop_paint" or not can_use_workshop() or not car.PAINT_COLORS.has(id) or id==car.paint_id or economy.cash<PAINT_PRICE:
 		return false
 	if not car.set_paint(id):
 		return false
@@ -814,7 +814,11 @@ func repair_quote() -> int:
 	return ceili(maxf(0.0,100.0-car.condition)*0.6) if car.condition<99.999 else 0
 
 func buy_vehicle_repair() -> bool:
-	if session==null or session.menu_state!="fuel_station" or not can_refuel():
+	if session==null:
+		return false
+	var at_service: bool = session.menu_state=="fuel_station" and can_refuel()
+	var at_workshop: bool = session.menu_state=="workshop" and can_use_workshop()
+	if not at_service and not at_workshop:
 		return false
 	var cost := repair_quote()
 	if cost<=0 or economy.cash<cost:
