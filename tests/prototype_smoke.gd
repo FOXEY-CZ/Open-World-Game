@@ -107,7 +107,7 @@ func _run() -> void:
 		var material := world._material(profile[0]) as ShaderMaterial
 		_check(material != null and int(material.get_shader_parameter("surface_kind")) == profile[1], "Surface profile %s assigned" % profile[1])
 	var npc_count: int = world.pedestrians.size()
-	_check(npc_count == 7, "Seven NPC pedestrians and clerk spawned")
+	_check(npc_count == 13, "Thirteen NPC pedestrians and clerk spawned")
 	var identities: Dictionary = {}
 	var routes_valid := true
 	for npc in world.pedestrians:
@@ -119,9 +119,12 @@ func _run() -> void:
 			elif npc.rural_resident:
 				if not world.country.CEDAR_WEST_WALK.has_point(Vector2(point.x,point.z)) and not world.country.CEDAR_EAST_WALK.has_point(Vector2(point.x,point.z)):
 					routes_valid = false
+			elif npc.has_daily_schedule:
+				if (absf(absf(point.x)-43.05)>0.01 and absf(absf(point.x)-32.95)>0.01) or absf(point.z)>34.1:
+					routes_valid = false
 			elif absf(absf(point.x) - 5.15) > 0.01 or absf(point.z) > 38.1:
 				routes_valid = false
-	_check(identities.size() == 7, "Pedestrians have unique identities")
+	_check(identities.size() == 13, "Pedestrians have unique identities")
 	_check(routes_valid, "Pedestrian waypoints stay on sidewalks")
 	_check(world.traffic.size() == 3, "Three traffic vehicles spawned")
 	if world.traffic.size() != 3:
@@ -2665,6 +2668,21 @@ func _run() -> void:
 	_check(not nav_npc.navigation_avoiding and straight.z>1.9, "NPC resumes direct movement when path clears")
 	nav_npc.queue_free()
 	_check(foot.has_method("navigate_toward"), "Police officer inherits the same navigation logic")
+	var outer_resident = session_world.pedestrians[7]
+	var jogger = session_world.pedestrians[11]
+	_check(session_world.pedestrians.size()==13 and outer_resident.has_daily_schedule and not outer_resident.rural_resident, "Additional urban residents use independent schedules")
+	_check(outer_resident.accessory_style==1 and jogger.accessory_style==2 and jogger.walking_speed>outer_resident.walking_speed, "Population varies clothing accessories and pace")
+	outer_resident.global_position = outer_resident.home_point+Vector3(0,0.05,2.0)
+	outer_resident.velocity = Vector3.ZERO
+	outer_resident.update_daily_routine(23.0)
+	_check(outer_resident.routine_state=="return", "Urban resident returns to home area at night")
+	outer_resident.global_position = outer_resident.home_point+Vector3.UP*0.05
+	outer_resident.update_daily_routine(23.0)
+	_check(outer_resident.routine_state=="home", "Urban resident rests near home")
+	outer_resident.update_daily_routine(10.0)
+	_check(outer_resident.routine_state=="walk", "Urban resident resumes daytime schedule")
+	outer_resident.pause_remaining = 0.0
+	_check(outer_resident.greet(outer_resident.global_position+Vector3.RIGHT).contains("Lovely day"), "New civilian role has distinct greeting")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

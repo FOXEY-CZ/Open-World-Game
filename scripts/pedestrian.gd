@@ -19,6 +19,8 @@ var greeting_active := false
 var blocked_time := 0.0
 var rural_resident := false
 var stationary_clerk := false
+var has_daily_schedule := false
+var accessory_style := 0
 var day_start_hour := 7.0
 var day_end_hour := 19.0
 var home_point := Vector3.ZERO
@@ -53,6 +55,13 @@ func _ready() -> void:
 	avatar.walk_reference = walking_speed
 	avatar.lightweight = true
 	add_child(avatar)
+	if accessory_style==1:
+		avatar._ellipsoid(avatar.head,Vector3(0,0.133,0.008),Vector3(0.218,0.105,0.212),jacket_color.darkened(0.22))
+		avatar._box(avatar.head,Vector3(0,0.095,-0.09),Vector3(0.20,0.025,0.13),jacket_color.darkened(0.35))
+	elif accessory_style==2:
+		avatar._box(avatar.torso,Vector3(0,0.23,0.175),Vector3(0.29,0.37,0.16),trouser_color.darkened(0.22))
+		for side in [-1.0,1.0]:
+			avatar._box(avatar.torso,Vector3(side*0.12,0.30,-0.143),Vector3(0.045,0.30,0.023),trouser_color.darkened(0.22))
 
 func reset_navigation() -> void:
 	navigation_direction = Vector3.ZERO
@@ -68,7 +77,7 @@ func _navigation_clear(direction: Vector3, distance: float) -> bool:
 		return false
 	# Probe the actual ground layer before stepping off a ledge or onto a roof.
 	var ahead := global_position+direction*distance
-	var ray := PhysicsRayQueryParameters3D.create(ahead+Vector3.UP*0.65,ahead-Vector3.UP*0.85,4,[get_rid()])
+	var ray := PhysicsRayQueryParameters3D.create(ahead+Vector3.UP*0.65,ahead-Vector3.UP*0.85,5,[get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	return not hit.is_empty() and float(hit.normal.y)>0.55
 
@@ -129,10 +138,15 @@ func greet(from_position: Vector3) -> String:
 	pause_remaining = 3.0
 	if stationary_clerk:
 		return "%s: Welcome to Cedar Market! / Vítej v Cedar Market!" % display_name
+	if has_daily_schedule:
+		match occupation:
+			"Gardener": return "%s: Lovely day for a walk! / Pěkný den na procházku!" % display_name
+			"Postal worker": return "%s: Busy day today. / Dnes mám napilno." % display_name
+			"Jogger": return "%s: See you around! / Tak zase někdy!" % display_name
 	return "%s: Hey, good to see you! / Ahoj, rád tě vidím!" % display_name
 
 func update_daily_routine(hour: float) -> void:
-	if not rural_resident or stationary_clerk:
+	if (not rural_resident and not has_daily_schedule) or stationary_clerk:
 		return
 	var daytime := hour>=day_start_hour and hour<day_end_hour
 	if daytime:
@@ -156,11 +170,11 @@ func _physics_process(delta: float) -> void:
 				rotation.y = lerp_angle(rotation.y, atan2(-toward.x,-toward.z), minf(delta*8.0,1.0))
 	else:
 		greeting_active = false
-		var target := home_point if stationary_clerk or (rural_resident and routine_state!="walk") else route[waypoint_index]
+		var target := home_point if stationary_clerk or ((rural_resident or has_daily_schedule) and routine_state!="walk") else route[waypoint_index]
 		var offset := target - global_position
 		offset.y = 0.0
 		if offset.length() < 0.35:
-			if not rural_resident or routine_state=="walk":
+			if (not rural_resident and not has_daily_schedule) or routine_state=="walk":
 				waypoint_index = (waypoint_index + 1) % route.size()
 				pause_remaining = 0.65
 			else:
@@ -180,7 +194,7 @@ func _physics_process(delta: float) -> void:
 	if navigation_avoiding and Vector2(actual.x,actual.z).length()<0.15:
 		blocked_time += delta
 		if blocked_time > 2.0:
-			if not rural_resident or routine_state=="walk":
+			if (not rural_resident and not has_daily_schedule) or routine_state=="walk":
 				waypoint_index = (waypoint_index + 1) % route.size()
 			pause_remaining = 0.5
 			blocked_time = 0.0

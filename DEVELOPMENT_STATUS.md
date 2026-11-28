@@ -940,3 +940,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.1.8 — Shared NPC Local Navigation (2026-11-28)
 
 - 0.1.4 and 0.1.5 Windows/Android verified and merged. Shared local pedestrian/officer navigation: shape motion check, walkable ground ray, alternate headings, 0.16 s cached steering, short side commitment, stuck-side retry, reset on pauses/deploy/return. Eight new assertions (788 expected) including physical obstacle traversal; capture 205 is a temporary QA obstacle fixture, not a new map object. Existing routes and greetings retained; no global navmesh, no guarantee of navigating mazes or large buildings, mobile performance unmeasured. Exact-head tests pending; depends on 0.1.7.
+
+## 0.1.9 — Living Population (2026-11-28)
+
+- Six additional named urban civilians on outer street sidewalks: gardener, student, postal worker, resident, jogger and technician. Individual clothing, skin/hair colors, pace, caps/backpacks, role greetings and daytime/home-area schedules. Existing seven NPC identities and order retained, total 13 civilian plus 2 police. Ground probe includes ordinary static terrain mask alongside terrain layer (5 rather than 4). Six additional assertions (794 expected), required captures 206–207. Home means outdoor waypoint, no interior schedule or full daily simulation. Device performance and collision avoidance still need physical testing. Exact-head tests pending; depends on 0.1.8.

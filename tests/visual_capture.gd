@@ -1328,6 +1328,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("205-npc-obstacle-navigation.png")):
 		quit(1)
 		return
+	paused = true
+	session.world.retire_police()
+	var resident_at: Vector3 = session.world.pedestrians[7].global_position
+	quality_camera.global_position = resident_at+Vector3(4,2.8,5)
+	quality_camera.look_at(resident_at+Vector3.UP)
+	if not await _save_frame(folder.path_join("206-outer-street-resident.png")):
+		quit(1)
+		return
+	var jogger_at: Vector3 = session.world.pedestrians[11].global_position
+	quality_camera.global_position = jogger_at+Vector3(3,2.2,-4)
+	quality_camera.look_at(jogger_at+Vector3.UP)
+	if not await _save_frame(folder.path_join("207-urban-jogger.png")):
+		quit(1)
+		return
+	paused = false
 	quit(0)
 
 func _save_frame(path: String) -> bool:

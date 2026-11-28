@@ -271,6 +271,8 @@ jobs:
           test -s visual-capture/203-city-police-response.png
           test -s visual-capture/204-uniformed-police-officer.png
           test -s visual-capture/205-npc-obstacle-navigation.png
+          test -s visual-capture/206-outer-street-resident.png
+          test -s visual-capture/207-urban-jogger.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
