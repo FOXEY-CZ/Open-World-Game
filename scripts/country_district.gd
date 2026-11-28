@@ -2,7 +2,22 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 71600.0
+const AREA := 74000.0
+const DAM_PASSAGE := Rect2(-126,112,4,22)
+const DAM_PASSAGE_LEVEL := 2.3
+const DAM_ACCESS_ROOM := Rect2(-128,102,8,10)
+const DAM_ACCESS_GATE := Vector3(-124,3.5,112)
+const DAM_ACCESS_TERMINAL := Vector3(-124,3.25,104.5)
+const DAM_ACCESS_TEXT := "Inspection chamber: The sealed station is isolated from the reservoir. Its original access shaft is marked on the maintenance plan."
+var dam_access_open := false
+var dam_access_found := false
+var dam_access_remaining := 0.0
+var dam_gate_body: StaticBody3D
+var dam_gate_mesh: MeshInstance3D
+var dam_terminal_material: StandardMaterial3D
+const DAM_PASSAGE_PATH := Rect2(-124,136,25,4)
+var dam_passage_segment_count := 0
+var dam_passage_lamp_count := 0
 const RESERVOIR_WATER := Rect2(-136,150,24,30)
 const RESERVOIR_FENCE := Rect2(-138,148,28,34)
 const RESERVOIR_LEVEL := 1.2
@@ -10,6 +25,12 @@ const RESERVOIR_PIER := Rect2(-120,172,13,4)
 const RESERVOIR_PIER_LEVEL := 2.50
 const RESERVOIR_STATION := Rect2(-94,184,10,10)
 const RESERVOIR_STATION_LEVEL := 2.3
+const RESERVOIR_CONSOLE := Vector3(-86.6,3.2,189)
+const RESERVOIR_RECORD_TEXT := "Reservoir archive: The submerged station is sealed. A dry inspection passage connects it to the old dam service platform."
+var reservoir_record_found := false
+var reservoir_record_remaining := 0.0
+var reservoir_console_material: StandardMaterial3D
+var reservoir_equipment_count := 0
 var reservoir_pier_rail_count := 0
 var reservoir_station_wall_count := 0
 var reservoir_understory_count := 0
@@ -44,7 +65,7 @@ var valley_understory_count := 0
 const VALLEY_LINK_Z := 314.0
 const VALLEY_LINK := Rect2(-110,310,126,8)
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks","Northstar Reservoir","Reservoir Service Station"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks","Northstar Reservoir","Reservoir Service Station","Dam Inspection Passage","Dam Access Chamber"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -311,6 +332,7 @@ func build(game_world) -> void:
 	_build_reservoir_pier()
 	_build_reservoir_station()
 	_build_reservoir_understory()
+	_build_dam_district()
 	_build_valley_understory()
 	_build_listening_post()
 	_build_shelter()
@@ -342,6 +364,10 @@ func driving_surface_at(point: Vector2) -> String:
 		return "gravel"
 	if point.y>=260.0 and point.y<=west_ridge_trail_z(-110.0) and absf(point.x-north_valley_road_x(point.y))<=3.0:
 		return "gravel"
+	if DAM_PASSAGE_PATH.has_point(point) or (point.x< -80.0 and point.y>=100.0 and point.y<140.0 and absf(point.x-dam_road_x(point.y))<=3.0):
+		return "gravel"
+	if DAM_PASSAGE.has_point(point) or DAM_ACCESS_ROOM.has_point(point):
+		return "concrete"
 	if point.x< -80.0 and point.y>=140.0 and point.y<200.0 and absf(point.x-reservoir_road_x(point.y))<=3.0:
 		return "gravel"
 	if WATERWORKS_SPUR.has_point(point) or (point.x< -80.0 and point.y>=200.0 and point.y<260.0 and absf(point.x-waterworks_road_x(point.y))<=3.0):
@@ -617,6 +643,8 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	west_relay_remaining = maxf(0.0,west_relay_remaining-delta)
 	valley_camp_remaining = maxf(0.0,valley_camp_remaining-delta)
 	waterworks_record_remaining = maxf(0.0,waterworks_record_remaining-delta)
+	reservoir_record_remaining = maxf(0.0,reservoir_record_remaining-delta)
+	dam_access_remaining = maxf(0.0,dam_access_remaining-delta)
 	if not highland_seen and on_foot and point.z>=326.0 and point.z<=398.0 and absf(point.x)<78.0:
 		highland_seen = true
 		discovery_name = "Northstar Highlands"
@@ -664,7 +692,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, valley_camp_read: bool = false, waterworks_record_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, valley_camp_read: bool = false, waterworks_record_read: bool = false, reservoir_record_read: bool = false, dam_gate_open: bool = false, dam_access_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -694,6 +722,13 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	highland_seen = highland_discovered
 	observatory_seen = observatory_discovered
 	observatory_record_found = observatory_record_read
+	set_dam_access_open(dam_gate_open)
+	dam_access_found = dam_access_read
+	dam_access_remaining = 0.0
+	_update_dam_terminal()
+	reservoir_record_found = reservoir_record_read
+	reservoir_record_remaining = 0.0
+	_update_reservoir_console()
 	waterworks_record_found = waterworks_record_read
 	waterworks_record_remaining = 0.0
 	_update_waterworks_receiver()
@@ -3697,9 +3732,7 @@ func _build_reservoir_district() -> void:
 		for z in range(144,200,8):
 			_box(Vector3(x,reservoir_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
 		_box(Vector3(x,reservoir_height(x,198)+0.2,198),Vector3(0.25,8,4),"#70746a",true)
-	for x in range(-136,-80,8):
-		_box(Vector3(x,reservoir_height(x,140.5)+0.2,140.5),Vector3(8,8,0.25),"#70746a",true)
-	_box(Vector3(-82,reservoir_height(-82,140.5)+0.2,140.5),Vector3(4,8,0.25),"#70746a",true)
+	# Dry side of the dam now joins the inspection district.
 	# Reuse the original animated water material without extra reflection passes.
 	var water_mat := ShaderMaterial.new()
 	water_mat.shader = PondShader
@@ -3828,13 +3861,62 @@ func _build_reservoir_station() -> void:
 		reservoir_station_wall_count += 1
 	_box(Vector3(-89,y+2.95,189),Vector3(8.5,0.3,6.5),"#454b4d",true)
 	_box(Vector3(-86,y+0.55,189),Vector3(1.0,1.1,2.0),"#676d70",true)
-	_box(Vector3(-86.52,y+0.88,189),Vector3(0.08,0.32,1.25),"#43555f")
+	reservoir_console_material = StandardMaterial3D.new()
+	reservoir_console_material.emission_enabled = true
+	var panel := BoxMesh.new()
+	panel.size = Vector3(0.08,0.32,1.25)
+	panel.material = reservoir_console_material
+	var display := MeshInstance3D.new()
+	display.mesh = panel
+	display.position = Vector3(-86.55,y+0.88,189)
+	add_child(display)
+	_update_reservoir_console()
 	for z in [188.4,189.0,189.6]:
 		_box(Vector3(-86.56,y+0.65,z),Vector3(0.08,0.10,0.10),"#875c45")
 	_box(Vector3(-89,y+0.85,190.9),Vector3(2.4,0.15,0.75),"#87715a",true)
 	for x in [-89.9,-88.1]:
 		_box(Vector3(x,y+0.36,190.9),Vector3(0.15,0.72,0.65),"#655645")
 	_sign_text("RESERVOIR SERVICE",Vector3(-93.14,y+2.55,189),-PI/2.0,0.005)
+	# Static switchgear and monitoring equipment; keep the central aisle clear.
+	for z in [187.0,191.0]:
+		_box(Vector3(-85.6,y+1.25,z),Vector3(0.7,2.5,1.0),"#454b4d",true)
+		_box(Vector3(-85.21,y+1.4,z),Vector3(0.04,0.45,0.65),"#676d70")
+		reservoir_equipment_count += 1
+	_box(Vector3(-89,y+2.65,189),Vector3(1.6,0.12,0.30),"#d0c8b7")
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(-89,y+2.5,189)
+	lamp.light_color = Color("#d0dfd9")
+	lamp.light_energy = 0.65
+	lamp.omni_range = 5.0
+	lamp.shadow_enabled = false
+	add_child(lamp)
+	# Dam-side inspection valves on dry land outside the pedestrian route.
+	for x in [-132.0,-116.0]:
+		var ground := reservoir_height(x,144.0)
+		_box(Vector3(x,ground+0.15,144),Vector3(1.5,0.3,1.4),"#a5a29a",true)
+		_yard_bar(Vector3(x,ground+0.3,144),Vector3(x,ground+1.15,144),0.38,"#875c45")
+		_yard_bar(Vector3(x-0.65,ground+1.15,144),Vector3(x+0.65,ground+1.15,144),0.36,"#676d70")
+		_yard_bar(Vector3(x,ground+1.15,144),Vector3(x,ground+1.6,144),0.12,"#676d70")
+		_yard_bar(Vector3(x-0.30,ground+1.6,144),Vector3(x+0.30,ground+1.6,144),0.12,"#875c45")
+		reservoir_equipment_count += 1
+
+func _update_reservoir_console() -> void:
+	if is_instance_valid(reservoir_console_material):
+		var color := Color("#82d3ad") if reservoir_record_found else Color("#b36d39")
+		reservoir_console_material.albedo_color = color
+		reservoir_console_material.emission = color
+		reservoir_console_material.emission_energy_multiplier = 0.65
+
+func can_inspect_reservoir(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and waterworks_record_found and not reservoir_record_found and Rect2(-93,186,8,6).has_point(Vector2(point.x,point.z)) and absf(point.y-RESERVOIR_STATION_LEVEL)<0.6 and point.distance_to(RESERVOIR_CONSOLE)<1.9
+
+func inspect_reservoir(point: Vector3,on_foot: bool) -> bool:
+	if not can_inspect_reservoir(point,on_foot):
+		return false
+	reservoir_record_found = true
+	reservoir_record_remaining = 15.0
+	_update_reservoir_console()
+	return true
 
 func _build_reservoir_understory() -> void:
 	var random := RandomNumberGenerator.new()
@@ -3864,6 +3946,192 @@ func _build_reservoir_understory() -> void:
 		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(batch)
 		reservoir_understory_count += group.instance_count
+
+
+func dam_road_x(z: float) -> float:
+	return -99.0+3.0*sin((140.0-z)*0.065)
+
+func dam_height(x: float,z: float) -> float:
+	var base := 2.3+0.65*sin(x*0.13+z*0.08)*smoothstep(4.0,12.0,absf(x-dam_road_x(z)))
+	var corridor := Vector2(maxf(absf(x+124.0)-3.0,0.0),maxf(absf(z-124.0)-13.0,0.0)).length()
+	base = lerpf(DAM_PASSAGE_LEVEL,base,smoothstep(0.0,4.0,corridor))
+	# Raised banks flank the recessed inspection passage, leaving its floor clear.
+	var side := smoothstep(2.2,5.5,absf(x+124.0))*(1.0-smoothstep(8.0,11.0,absf(x+124.0)))
+	var length := 1.0-smoothstep(9.0,12.0,absf(z-123.0))
+	base += 2.5*side*length
+	var room_distance := Vector2(maxf(absf(x+124.0)-4.5,0.0),maxf(absf(z-107.0)-5.5,0.0)).length()
+	base = lerpf(DAM_PASSAGE_LEVEL,base,smoothstep(0.0,3.0,room_distance))
+	return lerpf(base,reservoir_height(x,140.0),smoothstep(136.0,140.0,z))
+
+func _build_dam_district() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-140,-80,2):
+		for z in range(100,140,2):
+			var a := Vector3(x,dam_height(x,z),z)
+			var b := Vector3(x+2,dam_height(x+2,z),z)
+			var c := Vector3(x,dam_height(x,z+2),z+2)
+			var d := Vector3(x+2,dam_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var grass := Color("#52674b").lerp(Color("#84906a"),0.5+0.5*sin(vertex.x*0.17+vertex.z*0.13))
+				var tint := Color("#9b907d").lerp(grass,smoothstep(2.5,5.0,absf(vertex.x-dam_road_x(vertex.z))))
+				if DAM_PASSAGE_PATH.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#9b907d")
+				if DAM_PASSAGE.has_point(Vector2(vertex.x,vertex.z)) or DAM_ACCESS_ROOM.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#a5a29a")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "DamInspectionTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.name = "DamInspectionTerrainCollider"
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.5]:
+		for z in range(104,140,8):
+			_box(Vector3(x,dam_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	for x in range(-136,-80,8):
+		_box(Vector3(x,dam_height(x,100.5)+0.2,100.5),Vector3(8,8,0.25),"#70746a",true)
+	_box(Vector3(-82,dam_height(-82,100.5)+0.2,100.5),Vector3(4,8,0.25),"#70746a",true)
+	_build_dam_inspection_passage()
+
+func _build_dam_inspection_passage() -> void:
+	var y := DAM_PASSAGE_LEVEL
+	# Closed-end dry gallery, six structural bays embedded between raised banks.
+	_box(Vector3(-124,y+0.025,123),Vector3(4,0.05,22),"#a5a29a")
+	for i in range(6):
+		var length := 22.0/6.0
+		var z := 112.0+(float(i)+0.5)*length
+		for x in [-126.15,-121.85]:
+			_box(Vector3(x,y+1.5,z),Vector3(0.30,3.0,length+0.02),"#a5a29a",true)
+		# Roof uses obstacle layer, not terrain: ground restoration samples the floor.
+		_box(Vector3(-124,y+3.15,z),Vector3(4.9,0.3,length+0.02),"#676d70",true)
+		_box(Vector3(-124,y+3.44,z),Vector3(5.4,0.28,length+0.02),"#59644b")
+		dam_passage_segment_count += 1
+	# Retaining portal, warning sign and pedestrian-only entry.
+	for x in [-126.65,-121.35]:
+		_box(Vector3(x,y+1.55,134),Vector3(1.0,3.1,0.5),"#a5a29a",true)
+	_box(Vector3(-124,y+3.15,134),Vector3(6.3,0.5,0.5),"#a5a29a",true)
+	_sign_text("DAM INSPECTION",Vector3(-124,y+3.16,134.28),0.0,0.005)
+	for x in [-125.5,-124.75,-123.25,-122.5]:
+		_box(Vector3(x,y+0.48,135),Vector3(0.20,0.96,0.20),"#875c45",true)
+	# Fixed conduit and fixtures along the side, outside the central walking lane.
+	_yard_bar(Vector3(-125.65,y+2.35,113),Vector3(-125.65,y+2.35,133),0.18,"#875c45")
+	for z in [116.0,123.0,130.0]:
+		_box(Vector3(-124,y+2.88,z),Vector3(0.65,0.12,0.30),"#d0c8b7")
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(-124,y+2.65,z)
+		lamp.light_color = Color("#d0dfd9")
+		lamp.light_energy = 0.6
+		lamp.omni_range = 5.2
+		lamp.shadow_enabled = false
+		add_child(lamp)
+		dam_passage_lamp_count += 1
+	# Fixed frame around the independently controlled access gate.
+	for x in [-125.65,-122.35]:
+		_box(Vector3(x,y+1.5,112),Vector3(0.95,3.0,0.32),"#676d70",true)
+	_box(Vector3(-124,y+2.85,112),Vector3(2.35,0.30,0.32),"#676d70",true)
+	dam_gate_body = StaticBody3D.new()
+	dam_gate_body.name = "DamAccessGate"
+	dam_gate_body.position = Vector3(-124,y+1.35,112)
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.4,2.7,0.32)
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	dam_gate_body.add_child(collider)
+	var gate := BoxMesh.new()
+	gate.size = shape.size
+	gate.material = world._material(Color("#454b4d"))
+	dam_gate_mesh = MeshInstance3D.new()
+	dam_gate_mesh.mesh = gate
+	dam_gate_body.add_child(dam_gate_mesh)
+	add_child(dam_gate_body)
+	_sign_text("RESTRICTED ACCESS",Vector3(-124,y+2.85,112.18),0.0,0.005)
+	set_dam_access_open(dam_access_open)
+	_build_dam_access_room()
+
+
+func _build_dam_access_room() -> void:
+	var y := DAM_PASSAGE_LEVEL
+	_box(Vector3(-124,y+0.025,107),Vector3(8,0.05,10),"#a5a29a")
+	for spec in [[Vector3(-128,y+1.5,107),Vector3(0.28,3.0,10)],[Vector3(-120,y+1.5,107),Vector3(0.28,3.0,10)],[Vector3(-124,y+1.5,102),Vector3(8,3.0,0.28)],[Vector3(-127.1,y+1.5,112),Vector3(1.8,3.0,0.28)],[Vector3(-120.9,y+1.5,112),Vector3(1.8,3.0,0.28)]]:
+		_box(spec[0],spec[1],"#a5a29a",true)
+	_box(Vector3(-124,y+3.15,107),Vector3(8.5,0.3,10.5),"#676d70",true)
+	_box(Vector3(-124,y+3.44,107),Vector3(8.7,0.28,10.7),"#59644b")
+	# Electrical racks on the side walls and a record terminal facing the entry.
+	for x in [-127.1,-120.9]:
+		for z in [105.0,108.5]:
+			_box(Vector3(x,y+1.05,z),Vector3(1.0,2.1,1.3),"#454b4d",true)
+			var facing := 1.0 if x< -124.0 else -1.0
+			for i in range(3):
+				_box(Vector3(x+facing*0.52,y+0.55+float(i)*0.45,z),Vector3(0.06,0.18,0.90),"#676d70")
+	_box(Vector3(-124,y+0.55,104.5),Vector3(1.8,1.1,0.9),"#676d70",true)
+	dam_terminal_material = StandardMaterial3D.new()
+	dam_terminal_material.emission_enabled = true
+	var panel := BoxMesh.new()
+	panel.size = Vector3(1.3,0.36,0.08)
+	panel.material = dam_terminal_material
+	var display := MeshInstance3D.new()
+	display.mesh = panel
+	display.position = Vector3(-124,y+1.23,104.96)
+	add_child(display)
+	for z in [105.0,110.0]:
+		_box(Vector3(-124,y+2.88,z),Vector3(1.0,0.12,0.30),"#d0c8b7")
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(-124,y+2.65,z)
+		lamp.light_color = Color("#d0dfd9")
+		lamp.light_energy = 0.7
+		lamp.omni_range = 5.2
+		lamp.shadow_enabled = false
+		add_child(lamp)
+	_sign_text("INSPECTION ARCHIVE",Vector3(-124,y+2.3,102.16),0.0,0.006)
+	_update_dam_terminal()
+
+func set_dam_access_open(open: bool) -> void:
+	dam_access_open = open
+	if is_instance_valid(dam_gate_body):
+		dam_gate_body.collision_layer = 0 if open else 1
+		dam_gate_body.collision_mask = 0 if open else 1
+	if is_instance_valid(dam_gate_mesh):
+		dam_gate_mesh.visible = not open
+
+func can_open_dam_access(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and reservoir_record_found and not dam_access_open and DAM_PASSAGE.has_point(Vector2(point.x,point.z)) and absf(point.y-DAM_PASSAGE_LEVEL)<0.6 and point.distance_to(DAM_ACCESS_GATE)<2.0
+
+func open_dam_access(point: Vector3,on_foot: bool) -> bool:
+	if not can_open_dam_access(point,on_foot):
+		return false
+	set_dam_access_open(true)
+	return true
+
+func _update_dam_terminal() -> void:
+	if is_instance_valid(dam_terminal_material):
+		var color := Color("#82d3ad") if dam_access_found else Color("#b36d39")
+		dam_terminal_material.albedo_color = color
+		dam_terminal_material.emission = color
+		dam_terminal_material.emission_energy_multiplier = 0.65
+
+func can_inspect_dam_access(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and dam_access_open and not dam_access_found and DAM_ACCESS_ROOM.has_point(Vector2(point.x,point.z)) and absf(point.y-DAM_PASSAGE_LEVEL)<0.6 and point.distance_to(DAM_ACCESS_TERMINAL)<1.9
+
+func inspect_dam_access(point: Vector3,on_foot: bool) -> bool:
+	if not can_inspect_dam_access(point,on_foot):
+		return false
+	dam_access_found = true
+	dam_access_remaining = 15.0
+	_update_dam_terminal()
+	return true
 
 func _update_west_relay_indicator() -> void:
 	if is_instance_valid(west_relay_indicator):
@@ -4188,6 +4456,10 @@ func journal_entries() -> Array[String]:
 		entries.append(VALLEY_CAMP_TEXT)
 	if waterworks_record_found:
 		entries.append(WATERWORKS_TEXT)
+	if reservoir_record_found:
+		entries.append(RESERVOIR_RECORD_TEXT)
+	if dam_access_found:
+		entries.append(DAM_ACCESS_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:
@@ -4266,4 +4538,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=142.0 and p.z<=398.0)
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=102.0 and p.z<=398.0)

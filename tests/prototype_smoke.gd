@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==22 and country.tree_count==24, "Twenty-two country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==24 and country.tree_count==24, "Twenty-four country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1078,7 +1078,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==400.0 and country.AREA==71600.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==400.0 and country.AREA==74000.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1748,7 +1748,7 @@ func _run() -> void:
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(west_saved and slot.load_world(session_world) and country.west_relay_found and country.west_relay_remaining==0.0 and touch_player.global_position.x< -120.0, "Western ridge position and relay result restore")
 	var west_invalid: Dictionary = slot.capture(session_world)
-	west_invalid.player.position = [-120.0,11.5,120.0]
+	west_invalid.player.position = [-120.0,11.5,80.0]
 	_check(not slot.validate(west_invalid,session_world), "Save rejects coordinates outside L-shaped map")
 	_check(is_equal_approx(country.north_valley_height(-110,320),country.west_ridge_height(-110,320)) and country.contains_position(Vector3(-110,6,290)), "Northern valley joins western ridge")
 	var valley_ground_ray := PhysicsRayQueryParameters3D.create(Vector3(-110,24,290),Vector3(-110,-1,290),4)
@@ -1861,6 +1861,60 @@ func _run() -> void:
 	var pier_car_bad: Dictionary = slot.capture(session_world)
 	pier_car_bad.car.position = [-116.0,2.52,174.0]
 	_check(not slot._safe_positions(pier_car_bad,session_world), "Vehicle saves on pier rejected")
+	_check(country.reservoir_equipment_count==4 and is_instance_valid(country.reservoir_console_material), "Reservoir monitoring equipment constructed")
+	var reservoir_near := Vector3(-88,2.35,189)
+	country.waterworks_record_found = false
+	_check(not country.inspect_reservoir(reservoir_near,true), "Reservoir archive requires waterworks record")
+	country.waterworks_record_found = true
+	_check(not country.inspect_reservoir(reservoir_near,false) and country.inspect_reservoir(reservoir_near,true) and not country.inspect_reservoir(reservoir_near,true), "Reservoir archive collectible once on foot")
+	_check(country.journal_entries().has(country.RESERVOIR_RECORD_TEXT), "Reservoir archive adds sixteenth clue")
+	touch_player.global_position = reservoir_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var reservoir_archive_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	_check(reservoir_archive_saved and slot.load_world(session_world) and country.reservoir_record_found and country.reservoir_record_remaining==0.0, "Reservoir archive persists")
+	var reservoir_invalid: Dictionary = slot.capture(session_world)
+	reservoir_invalid.exploration.waterworks_record_found = false
+	_check(not slot.validate(reservoir_invalid,session_world), "Save rejects reservoir archive without waterworks record")
+	_check(is_equal_approx(country.dam_height(-99,140),country.reservoir_height(-99,140)) and country.contains_position(Vector3(-99,2.3,120)), "Dam district joins reservoir seam")
+	var dam_floor_ray := PhysicsRayQueryParameters3D.create(Vector3(-124,24,124),Vector3(-124,-1,124),4)
+	var dam_floor_hit: Dictionary = country_space.intersect_ray(dam_floor_ray)
+	_check(not dam_floor_hit.is_empty() and absf(dam_floor_hit.position.y-country.DAM_PASSAGE_LEVEL)<0.03 and country.dam_passage_segment_count==6 and country.dam_passage_lamp_count==3, "Dry inspection gallery physical floor and structure")
+	var dam_entry_ray := PhysicsRayQueryParameters3D.create(Vector3(-124,3.5,136),Vector3(-124,3.5,124),1)
+	var dam_end_ray := PhysicsRayQueryParameters3D.create(Vector3(-124,3.5,114),Vector3(-124,3.5,110),1)
+	_check(country_space.intersect_ray(dam_entry_ray).is_empty() and not country_space.intersect_ray(dam_end_ray).is_empty(), "Inspection gallery entrance open and continuation sealed")
+	touch_player.global_position = Vector3(-124,country.DAM_PASSAGE_LEVEL+0.05,124)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var dam_gallery_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(14,0.1,290)
+	_check(dam_gallery_saved and slot.load_world(session_world) and absf(touch_player.global_position.y-country.DAM_PASSAGE_LEVEL)<0.15 and absf(touch_player.global_position.x+124.0)<0.5, "Dry gallery player position restores below roof")
+	var dam_gallery_car_bad: Dictionary = slot.capture(session_world)
+	dam_gallery_car_bad.car.position = [-124.0,2.32,124.0]
+	_check(not slot._safe_positions(dam_gallery_car_bad,session_world), "Vehicle saves in pedestrian gallery rejected")
+	var dam_gate_near := Vector3(-124,2.35,113.3)
+	country.reservoir_record_found = false
+	_check(not country.open_dam_access(dam_gate_near,true), "Dam access requires reservoir archive")
+	country.reservoir_record_found = true
+	_check(not country.open_dam_access(dam_gate_near,false) and country.open_dam_access(dam_gate_near,true) and not country.open_dam_access(dam_gate_near,true), "Dam access gate opens once on foot")
+	await _frames(3)
+	_check(country_space.intersect_ray(dam_end_ray).is_empty() and not country.dam_gate_mesh.visible, "Opened gate removes obstruction")
+	var dam_room_ray := PhysicsRayQueryParameters3D.create(Vector3(-124,24,108),Vector3(-124,-1,108),4)
+	var dam_room_hit: Dictionary = country_space.intersect_ray(dam_room_ray)
+	_check(not dam_room_hit.is_empty() and absf(dam_room_hit.position.y-country.DAM_PASSAGE_LEVEL)<0.03, "Access chamber floor is level")
+	var dam_terminal_near := Vector3(-124,2.35,106)
+	_check(not country.inspect_dam_access(dam_terminal_near,false) and country.inspect_dam_access(dam_terminal_near,true) and not country.inspect_dam_access(dam_terminal_near,true) and country.journal_entries().has(country.DAM_ACCESS_TEXT), "Chamber archive adds seventeenth clue")
+	touch_player.global_position = dam_terminal_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var dam_room_saved: bool = slot.save_world(session_world)
+	var dam_room_invalid: Dictionary = slot.capture(session_world)
+	dam_room_invalid.exploration.dam_access_open = false
+	_check(not slot.validate(dam_room_invalid,session_world) and not slot._safe_positions(dam_room_invalid,session_world), "Save rejects locked chamber and inconsistent clue")
+	country.restore_exploration(false,false)
+	await _frames(3)
+	_check(dam_room_saved and slot.load_world(session_world) and country.dam_access_open and country.dam_access_found and absf(touch_player.global_position.z-106.0)<0.5, "Chamber gate clue and interior position restore")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

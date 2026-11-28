@@ -980,6 +980,36 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("156-reservoir-service.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-91,3.9,189)
+	quality_camera.look_at(Vector3(-86.4,3.4,189))
+	if not await _save_frame(folder.path_join("157-reservoir-console.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-108,6.2,142)
+	quality_camera.look_at(Vector3(-124,3.1,145))
+	if not await _save_frame(folder.path_join("158-dam-equipment.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-117,6.6,138)
+	quality_camera.look_at(Vector3(-124,3.8,133))
+	if not await _save_frame(folder.path_join("159-dam-inspection-portal.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-124,3.9,132)
+	quality_camera.look_at(Vector3(-124,3.4,112))
+	if not await _save_frame(folder.path_join("160-dam-inspection-gallery.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-124,3.95,115)
+	quality_camera.look_at(Vector3(-124,3.65,112))
+	if not await _save_frame(folder.path_join("161-dam-access-gate.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-124,3.95,110)
+	quality_camera.look_at(Vector3(-124,3.5,104.5))
+	if not await _save_frame(folder.path_join("162-dam-access-chamber.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

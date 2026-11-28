@@ -817,3 +817,19 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.79 — Reservoir Pier and Service Station (2026-11-28)
 
 - Verified 0.0.78 Android 46153799996 and Windows 46153799991; merged PR #146 at d9a70a4a67df0e32cc0ebfa12784fba78943c99e. Added 13 x 4 m pedestrian viewing pier, terrain-layer physical deck, shore ramp, three rail sides, vehicle-blocking bollards, safe player save exception on deck and vehicle save rejection. Opened only the pier-facing shore fence section. Added accessible 8 x 6 m service shelter with cabinet and workbench, localized landmark name, 128 batched grass/shrub details and quality limits. Six new assertions (534 expected), mandatory captures 155–156. No new land, water traversal, new clue or multiplayer. Versions synchronized; exact-head tests, graphics and device FPS pending.
+
+- 0.0.79 Android export succeeded (46154549040) but Windows smoke 46154549043 failed: typed Array[Vector2] assigned untyped conditional array in fence generation, aborting shore construction and reed generation. Corrected with typed append operations in bf45e31f31efd295e41e0f70e5162ec841c62021. Exact-head rerun not yet verified.
+
+## 0.0.80 — Reservoir Control Archive (2026-11-28)
+
+- Added illuminated service console, two static switchgear cabinets, two dam-side decorative valve assemblies, low-cost ceiling light, sixteenth localized story clue pointing to a future dry inspection passage. One-time PC/touch interaction gated by waterworks clue, save validation and backward-compatible flag. Six new assertions (540 expected), mandatory captures 157–158. Includes 0.0.79 fence runtime fix. No new land, functioning valves, tunnel or multiplayer. Versions synchronized; exact-head testing and device FPS pending.
+
+- 0.0.80 Android/Windows initial imports failed due to duplicate archive_saved variable in smoke script. Fixed in d5fe3fab53a29a32c2d9012f39dfb6abe38ef8fb; corrected rerun pending. 0.0.79 corrected Android 46156132553 passed, Windows 46156132487 in progress at observation.
+
+## 0.0.81 — Dam Inspection Passage (2026-11-28)
+
+- Added 60 x 40 m dry-side district (2,400 m²; total footprint 90,000 m², country 74,000 m²), gravel access road, 22 m covered inspection gallery recessed between raised banks, six structural bays, fixed conduit, three low-cost lights, sealed continuation and pedestrian bollards. Roof collision on obstacle layer, terrain floor restoration and vehicle save rejection. Five additional checks (545 expected), mandatory captures 159–160. No underwater station yet, new clue or multiplayer; passage physically covered and recessed, not beneath the reservoir itself. Includes corrected 0.0.80 test. Versions synchronized; exact-head testing and device FPS pending.
+
+## 0.0.82 — Dam Access Chamber (2026-11-28)
+
+- Corrected 0.0.79 Android and Windows passed, merged PR #147 at 09c05cd30c15172aa06918e4693bb4f40754648f. Corrected 0.0.80 Android and 0.0.81 Android passed; Windows runs 46156352870 and 46156444266 reached capture at observation. Added 8 x 10 m dry access chamber, physical gate with reservoir archive prerequisite, equipment racks, two lights and seventeenth localized archive clue. Separate persistent gate and clue flags; saved gate state validated during restore, locked-room player saves and vehicle saves rejected. Seven additional assertions (552 expected), mandatory captures 161–162. No new land, actual submerged station, shaft, animation or multiplayer. Versions synchronized; exact-head tests and device FPS pending.
