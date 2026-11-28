@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.99 (development branch)
+## Prototype 0.1.0 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -232,3 +232,6 @@ Seven perimeter equipment assemblies including three server racks, inactive main
 
 ### Meridian Activation (0.0.99)
 Six-second terminal activation after Emberwatch transmission, two animated dish pivots, original spatial motor and electronic sound, smooth local lighting and twenty-first localized clue. Persistent final alignment and return record. No new land or completed full story. Verification pending.
+
+### Journal Navigation (0.1.0)
+The pause-menu journal opens on the latest discovered clue, retains previous/next navigation, and offers a contextual jump to the first or latest discovered clue. English and Czech labels; no undiscovered entries or save-schema changes. This is a prototype version checkpoint, not a public alpha release. Verification pending.

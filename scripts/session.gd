@@ -203,15 +203,20 @@ func _show_pause(note: String = "") -> void:
 	_button("Settings",func(): show_settings("pause"))
 	_button("Return to title",confirm_title)
 
-func show_journal(index: int = 0) -> void:
+func show_journal(index: int = -1) -> void:
 	var entries: Array[String] = world.country.journal_entries()
 	if entries.is_empty():
 		_set_menu("journal","Journal","No clues discovered yet.")
 	else:
-		var page := clampi(index,0,entries.size()-1)
+		var page := entries.size()-1 if index==-1 else clampi(index,0,entries.size()-1)
 		_set_menu("journal","Journal","%s %d / %d\n\n%s" % [language.label("Clue"),page+1,entries.size(),language.label(entries[page])])
 		_button("Previous clue",func(): show_journal(page-1),page==0)
 		_button("Next clue",func(): show_journal(page+1),page==entries.size()-1)
+		if entries.size()>1:
+			if page==entries.size()-1:
+				_button("First clue",func(): show_journal(0))
+			else:
+				_button("Latest clue",func(): show_journal())
 	_button("Back",_show_pause)
 
 func request_manual_save() -> void:

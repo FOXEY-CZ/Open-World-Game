@@ -54,6 +54,8 @@ const CZECH := {
 	"Clue": "Stopa",
 	"Previous clue": "Předchozí stopa",
 	"Next clue": "Další stopa",
+	"First clue": "První stopa",
+	"Latest clue": "Nejnovější stopa",
 	"Inspect wall mechanism": "Prozkoumat mechanismus ve zdi",
 	"E: inspect wall mechanism": "E: prozkoumat mechanismus ve zdi",
 	"Southwood Lookout": "Pozorovatelna Southwood",
