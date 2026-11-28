@@ -5,6 +5,14 @@ const WIDTH := 160.0
 const AREA := 64400.0
 const NORTH_VALLEY_SITE := Rect2(-140,260,60,60)
 var north_valley_tree_count := 0
+const VALLEY_CAMP_SITE := Rect2(-100,268,12,12)
+const VALLEY_CAMP_LEVEL := 3.2
+const VALLEY_CAMP_PATH := Rect2(-110,272,12,4)
+const VALLEY_CAMP_NOTE := Vector3(-94,4.0,276)
+const VALLEY_CAMP_TEXT := "Camp log: The receiver was moved to the old waterworks. Follow the service road beyond the valley."
+var valley_camp_found := false
+var valley_camp_remaining := 0.0
+var valley_camp_note_mesh: MeshInstance3D
 const VALLEY_CABIN_SITE := Rect2(-131,281,10,10)
 const VALLEY_CABIN_LEVEL := 4.0
 const VALLEY_CABIN_PATH := Rect2(-122,284,22,4)
@@ -13,7 +21,7 @@ var valley_understory_count := 0
 const VALLEY_LINK_Z := 314.0
 const VALLEY_LINK := Rect2(-110,310,126,8)
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -274,6 +282,7 @@ func build(game_world) -> void:
 	_build_northern_valley()
 	_build_valley_link()
 	_build_valley_cabin()
+	_build_valley_camp()
 	_build_valley_understory()
 	_build_listening_post()
 	_build_shelter()
@@ -304,6 +313,8 @@ func driving_surface_at(point: Vector2) -> String:
 	if point.x>=-130.0 and point.x<=highland_road_x(360.0)+2.0 and absf(point.y-west_ridge_trail_z(point.x))<=3.0:
 		return "gravel"
 	if point.y>=260.0 and point.y<=west_ridge_trail_z(-110.0) and absf(point.x-north_valley_road_x(point.y))<=3.0:
+		return "gravel"
+	if VALLEY_CAMP_PATH.has_point(point):
 		return "gravel"
 	if VALLEY_CABIN_PATH.has_point(point):
 		return "gravel"
@@ -572,6 +583,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	advance_signal_event(delta)
 	observatory_record_remaining = maxf(0.0,observatory_record_remaining-delta)
 	west_relay_remaining = maxf(0.0,west_relay_remaining-delta)
+	valley_camp_remaining = maxf(0.0,valley_camp_remaining-delta)
 	if not highland_seen and on_foot and point.z>=326.0 and point.z<=398.0 and absf(point.x)<78.0:
 		highland_seen = true
 		discovery_name = "Northstar Highlands"
@@ -619,7 +631,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, valley_camp_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -649,6 +661,9 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	highland_seen = highland_discovered
 	observatory_seen = observatory_discovered
 	observatory_record_found = observatory_record_read
+	valley_camp_found = valley_camp_read
+	valley_camp_remaining = 0.0
+	_update_valley_camp_note()
 	west_relay_found = west_relay_read
 	west_relay_remaining = 0.0
 	_update_west_relay_indicator()
@@ -1032,6 +1047,9 @@ func _build_nature_details() -> void:
 		for i in range(batch.instance_count):
 			var x := random.randf_range(42.0,56.0) if i%2==0 else random.randf_range(-60.0,-56.0)
 			var p := Vector3(x,0.015,random.randf_range(56.0,133.0))
+			if VALLEY_CAMP_SITE.grow(2.0).has_point(Vector2(x,z)) or VALLEY_CAMP_PATH.grow(2.0).has_point(Vector2(x,z)):
+				x = -116.0
+				z = 265.0+random.randf_range(0.0,6.0)
 			var scale := random.randf_range(0.65,1.25)
 			var size := Vector3.ONE*scale
 			if kind==1:
@@ -3151,7 +3169,8 @@ func north_valley_height(x: float,z: float) -> float:
 	base = lerpf(base,quarry_height(-80.0,z),smoothstep(-92.0,-80.0,x))
 	var pad_distance := Vector2(maxf(absf(x+126.0)-5.0,0.0),maxf(absf(z-286.0)-5.0,0.0)).length()
 	base = lerpf(VALLEY_CABIN_LEVEL,base,smoothstep(0.0,4.0,pad_distance))
-	return base
+	var camp_distance := Vector2(maxf(absf(x+94.0)-6.0,0.0),maxf(absf(z-274.0)-6.0,0.0)).length()
+	return lerpf(VALLEY_CAMP_LEVEL,base,smoothstep(0.0,3.0,camp_distance))
 
 func _build_northern_valley() -> void:
 	var surface := SurfaceTool.new()
@@ -3213,6 +3232,9 @@ func _build_northern_valley() -> void:
 		if VALLEY_CABIN_SITE.grow(3.0).has_point(Vector2(x,z)) or VALLEY_CABIN_PATH.grow(2.0).has_point(Vector2(x,z)):
 			x = -135.0+random.randf_range(-1.0,1.0)
 			z = 267.0+float(i%10)*3.2
+		if VALLEY_CAMP_SITE.grow(2.0).has_point(Vector2(x,z)) or VALLEY_CAMP_PATH.grow(2.0).has_point(Vector2(x,z)):
+			x = -86.0
+			z = 284.0+float(i%10)*2.1
 		var at := Vector3(x,north_valley_height(x,z),z)
 		var h := random.randf_range(5.5,8.5)
 		var width := h*0.07
@@ -3359,6 +3381,79 @@ func _build_valley_understory() -> void:
 		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(batch)
 		valley_understory_count += group.instance_count
+
+
+func _build_valley_camp() -> void:
+	var y := VALLEY_CAMP_LEVEL
+	# Two static A-frame canvas tents, open ends and simple raised bedding.
+	for center in [-97.0,-91.0]:
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		surface.set_material(world._material(Color("#887b55")))
+		var a := Vector3(center-1.6,y+0.12,269)
+		var b := Vector3(center+1.6,y+0.12,269)
+		var c := Vector3(center,y+2.2,269)
+		var d := a+Vector3(0,0,3.0)
+		var e := b+Vector3(0,0,3.0)
+		var f := c+Vector3(0,0,3.0)
+		for vertex in [a,c,d,c,f,d,c,b,f,b,e,f,d,f,e]:
+			surface.add_vertex(vertex)
+		surface.generate_normals()
+		var tent := MeshInstance3D.new()
+		tent.name = "ValleyCanvasTent"
+		tent.mesh = surface.commit()
+		add_child(tent)
+		for z in [269.0,272.0]:
+			_yard_bar(Vector3(center-1.6,y+0.12,z),Vector3(center,y+2.2,z),0.07,"#676d70")
+			_yard_bar(Vector3(center+1.6,y+0.12,z),Vector3(center,y+2.2,z),0.07,"#676d70")
+		_box(Vector3(center,y+0.15,270.5),Vector3(1.0,0.24,2.1),"#84906a")
+	# Cold fire ring, logs and field table. No fire, cooking or sleep simulation.
+	for i in range(12):
+		var angle := float(i)*TAU/12.0
+		_box(Vector3(-97+cos(angle)*0.75,y+0.16,277+sin(angle)*0.75),Vector3(0.38,0.32,0.38),"#77766d")
+	for i in range(3):
+		_yard_bar(Vector3(-97.45,y+0.12+float(i)*0.05,276.6+float(i)*0.24),Vector3(-96.55,y+0.20,277.3-float(i)*0.20),0.14,"#454b4d")
+	_box(Vector3(-94,y+0.72,276),Vector3(1.8,0.16,0.95),"#87715a",true)
+	for x in [-94.65,-93.35]:
+		_box(Vector3(x,y+0.32,276),Vector3(0.12,0.64,0.78),"#655645")
+	valley_camp_note_mesh = _box(VALLEY_CAMP_NOTE,Vector3(0.38,0.035,0.26),"#d0c8b7")
+	_box(Vector3(-93.5,y+0.42,278.6),Vector3(1.0,0.84,0.8),"#655645",true)
+	_box(Vector3(-91.0,y+0.45,276.5),Vector3(2.0,0.16,0.6),"#87715a",true)
+	for x in [-91.7,-90.3]:
+		_box(Vector3(x,y+0.18,276.5),Vector3(0.15,0.36,0.5),"#655645")
+	# Short approach, following the physical terrain grid.
+	var path := SurfaceTool.new()
+	path.begin(Mesh.PRIMITIVE_TRIANGLES)
+	path.set_material(world._material(Color("#8c8370")))
+	for x in range(-110,-98,2):
+		for z in range(272,276,2):
+			var a := Vector3(x,north_valley_height(x,z)+0.04,z)
+			var b := Vector3(x+2,north_valley_height(x+2,z)+0.04,z)
+			var c := Vector3(x,north_valley_height(x,z+2)+0.04,z+2)
+			var d := Vector3(x+2,north_valley_height(x+2,z+2)+0.04,z+2)
+			for vertex in [a,b,c,b,d,c]:
+				path.add_vertex(vertex)
+	path.generate_normals()
+	var node := MeshInstance3D.new()
+	node.name = "ValleyCampPath"
+	node.mesh = path.commit()
+	add_child(node)
+	_update_valley_camp_note()
+
+func _update_valley_camp_note() -> void:
+	if is_instance_valid(valley_camp_note_mesh):
+		valley_camp_note_mesh.visible = not valley_camp_found
+
+func can_read_valley_camp(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and west_relay_found and not valley_camp_found and VALLEY_CAMP_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-VALLEY_CAMP_LEVEL)<0.6 and point.distance_to(VALLEY_CAMP_NOTE)<1.9
+
+func read_valley_camp(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_valley_camp(point,on_foot):
+		return false
+	valley_camp_found = true
+	valley_camp_remaining = 15.0
+	_update_valley_camp_note()
+	return true
 
 func _update_west_relay_indicator() -> void:
 	if is_instance_valid(west_relay_indicator):
@@ -3679,6 +3774,8 @@ func journal_entries() -> Array[String]:
 		entries.append(OBSERVATORY_RECORD_TEXT)
 	if west_relay_found:
 		entries.append(WEST_RELAY_TEXT)
+	if valley_camp_found:
+		entries.append(VALLEY_CAMP_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:

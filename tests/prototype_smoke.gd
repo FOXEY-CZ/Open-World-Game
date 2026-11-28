@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==18 and country.tree_count==24, "Eighteen country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==19 and country.tree_count==24, "Nineteen country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1784,6 +1784,22 @@ func _run() -> void:
 	_check(country.valley_understory_count==192 and valley_grass.multimesh.visible_instance_count==48 and valley_shrubs.multimesh.visible_instance_count==16, "Valley foliage respects low quality budget")
 	country.set_nature_quality(2)
 	_check(valley_grass.multimesh.visible_instance_count==144 and valley_shrubs.multimesh.visible_instance_count==48, "Valley foliage restores high quality budget")
+	_check(is_equal_approx(country.north_valley_height(-94,274),country.VALLEY_CAMP_LEVEL) and country.driving_surface_at(Vector2(-106,274))=="gravel", "Valley camp level site and access")
+	var camp_near := Vector3(-94,3.25,274.7)
+	country.west_relay_found = false
+	_check(not country.read_valley_camp(camp_near,true), "Camp log requires western relay")
+	country.west_relay_found = true
+	_check(not country.read_valley_camp(camp_near,false) and country.read_valley_camp(camp_near,true) and not country.read_valley_camp(camp_near,true), "Camp clue is on-foot and collectible once")
+	_check(country.journal_entries().has(country.VALLEY_CAMP_TEXT) and not country.valley_camp_note_mesh.visible, "Camp log adds fourteenth clue and hides collected note")
+	touch_player.global_position = camp_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var camp_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	_check(camp_saved and slot.load_world(session_world) and country.valley_camp_found and country.valley_camp_remaining==0.0 and not country.valley_camp_note_mesh.visible, "Camp log persists across save and restore")
+	var camp_invalid: Dictionary = slot.capture(session_world)
+	camp_invalid.exploration.west_relay_found = false
+	_check(not slot.validate(camp_invalid,session_world), "Save rejects camp log without western relay")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
