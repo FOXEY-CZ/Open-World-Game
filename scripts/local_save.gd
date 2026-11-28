@@ -384,6 +384,8 @@ func load_world(world) -> bool:
 	world.stolen_vehicles = crime.get("stolen",{"sport":false,"trail":false}).duplicate(true)
 	world.wanted_level = int(crime.get("wanted_level",0))
 	world.wanted_remaining = float(crime.get("remaining",0.0))
+	# Recreate transient police response from the loaded wanted state.
+	world.police.deactivate()
 	world.active_vehicle_id = str(data.get("active_vehicle","starter"))
 	world.car = world.fleet[world.active_vehicle_id]
 	world.player.set_driving(false)

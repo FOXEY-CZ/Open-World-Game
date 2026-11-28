@@ -759,6 +759,73 @@ func take_unowned_vehicle(id: String) -> bool:
 	interaction_message = "Vehicle stolen"
 	return true
 
+func surrender_fine() -> int:
+	return mini(economy.cash,wanted_level*50)
+
+func can_surrender() -> bool:
+	if wanted_level<=0 or not police.pursuit_active or absf(police.speed)>0.8:
+		return false
+	if player.driving and absf(car.speed)>0.2:
+		return false
+	var p: Vector3 = car.global_position if player.driving else player.global_position
+	if p.distance_to(police.global_position)>10.0 or absf(p.y-police.global_position.y)>1.2:
+		return false
+	var ray := PhysicsRayQueryParameters3D.create(p+Vector3.UP,police.global_position+Vector3.UP,1)
+	var excluded: Array[RID] = [player.get_rid(),police.get_rid()]
+	for key in fleet:
+		excluded.append(fleet[key].get_rid())
+	ray.exclude = excluded
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+func open_surrender() -> bool:
+	if session==null or session.menu_state!="playing" or not can_surrender():
+		return false
+	session.show_surrender()
+	return true
+
+func _impound_stolen() -> void:
+	for key in stolen_vehicles:
+		if not stolen_vehicles[key]:
+			continue
+		var confiscated: VehicleScript = fleet[key]
+		var home: Vector3 = FLEET_SPAWNS[key]
+		var query := PhysicsShapeQueryParameters3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(1.86,1.4,4.40)
+		query.shape = shape
+		query.collision_mask = 11
+		query.exclude = [confiscated.get_rid()]
+		query.transform = Transform3D(Basis.IDENTITY,home+Vector3(0,0.70,0))
+		var player_offset := player.global_position-home
+		var player_clear := absf(player_offset.x)>1.35 or absf(player_offset.z)>2.6 or absf(player_offset.y)>2.0
+		# Never teleport into a blocked sales bay or onto the player.
+		if player_clear and get_world_3d().direct_space_state.intersect_shape(query,1).is_empty():
+			confiscated.global_position = home
+			confiscated.rotation.y = 0.0
+		confiscated.speed = 0.0
+		confiscated.velocity = Vector3.ZERO
+		confiscated.set_headlights(false)
+		confiscated.set_indicator(0)
+		stolen_vehicles[key] = false
+
+func surrender_to_police() -> bool:
+	if session==null or session.menu_state!="confirm_surrender" or not can_surrender():
+		return false
+	# Keep the existing safe-exit check; no charges if exit is blocked.
+	if player.driving and not interact_vehicle():
+		return false
+	var fine := surrender_fine()
+	economy.cash -= fine
+	_impound_stolen()
+	if not bool(owned_vehicles.get(active_vehicle_id,false)):
+		active_vehicle_id = "starter"
+		car = fleet.starter
+	wanted_level = 0
+	wanted_remaining = 0.0
+	police.deactivate()
+	interaction_message = language.label("Fine paid")+": $%d" % fine
+	return true
+
 func advance_wanted(delta: float) -> void:
 	if wanted_level==0 or (player.driving and bool(stolen_vehicles.get(active_vehicle_id,false))):
 		return
@@ -917,7 +984,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not open_dealership() and not open_fuel_station() and not deliver_market_package() and not transfer_parcel() and not open_market() and not interact_farm_work() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
+		if not open_surrender() and not open_dealership() and not open_fuel_station() and not deliver_market_package() and not transfer_parcel() and not open_market() and not interact_farm_work() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
 			if not open_theft_confirmation():
 				interact_vehicle()
 	if not startup_check:
@@ -972,6 +1039,8 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label("Wanted")+" "+("★".repeat(wanted_level))+" | "+str(ceili(wanted_remaining))+"s"
 			if police.pursuit_active:
 				hud.text += " | "+language.label("Police responding")
+			if can_surrender():
+				hud.text += "\n"+language.label("Surrender" if touch_mode() else "E: surrender")
 			if player.driving and bool(stolen_vehicles.get(active_vehicle_id,false)):
 				hud.text += " | "+language.label("Leave stolen vehicle to cool down")
 		if player.driving and bool(stolen_vehicles.get(active_vehicle_id,false)):

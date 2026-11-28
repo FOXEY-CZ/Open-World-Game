@@ -265,6 +265,26 @@ func use_supply(id: String) -> bool:
 	show_inventory("Item used" if used else "Item unavailable")
 	return used
 
+func show_surrender() -> void:
+	if menu_state!="playing" or not world.can_surrender():
+		return
+	world.player.touch_move = Vector2.ZERO
+	world.player.touch_sprint = false
+	world.player.jump_requested = false
+	world.car.drive_axis = Vector2.ZERO
+	world.move_finger = -1
+	world.look_finger = -1
+	_set_menu("confirm_surrender","Surrender to police?","%s: $%d\n%s" % [language.label("Fine"),world.surrender_fine(),language.label("Pay the fine and lose access to stolen vehicles. Owned vehicles remain yours.")])
+	_button("Surrender",confirm_surrender)
+	_button("Cancel",resume_game)
+
+func confirm_surrender() -> bool:
+	if menu_state!="confirm_surrender":
+		return false
+	var accepted: bool = world.surrender_to_police()
+	resume_game()
+	return accepted
+
 func show_theft_confirmation(id: String) -> void:
 	if menu_state!="playing" or id.is_empty() or world.nearby_sale_vehicle_id()!=id:
 		return
@@ -432,7 +452,7 @@ func _go_back() -> void:
 		show_settings(settings_return)
 	elif menu_state=="settings":
 		_leave_settings()
-	elif menu_state in ["market","fuel_station","dealership","confirm_theft"]:
+	elif menu_state in ["market","fuel_station","dealership","confirm_theft","confirm_surrender"]:
 		resume_game()
 	elif menu_state=="vehicle_profiles":
 		show_fuel_station()
