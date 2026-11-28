@@ -781,3 +781,13 @@ Read this file and relevant source files before each development change. Update 
 
 - Exact 0.0.71 feature commit a2579395ed2a429f425d8b4c5237bce61c2dcfae passed Android run 46090418006 and Windows run 46090418040; merged into main at 0981cd5af6dff8879b08f429799eee6b64c3be03. Android artifact 15240648721 available at verification time. No physical device FPS test.
 - Standalone smoke workflow now uses Mesa software OpenGL under Xvfb with Dummy audio for startup and gameplay regression, matching the successful Windows export test environment instead of the headless dummy renderer. Increased test timeout to 240 seconds, strict error/exit checks retained, failure logs uploaded for seven days. PR trigger limited to smoke-workflow changes; no gameplay/version change. Exact-head standalone check pending; do not claim the old failure fixed until it passes.
+
+- Standalone smoke run 46150314929 passed; merged PR #139 at 97590a857ff213ae15bb4bc5180afa9aaafbdade.
+
+## 0.0.72 — Northern Valley (2026-11-28)
+
+- Expanded the western extension northward (z=260..320, x=-140..-80), adding 3,600 m² for total authored surface 80,400 m² and country area 64,400 m². Continuous physical terrain joins western ridge, gravel maintenance track, 40 batched conifers with physical trunks, original direction sign, updated save bounds and elevated raycasts. Kept quarry-side barrier and northern dead end until future connections. Five new assertions (498 expected), mandatory captures 140–141. No new clue, NPC route or multiplayer. Version and Android export synchronized. 0.0.71 Windows and Android verified; standalone smoke repair #139 was still running when inspected. New driving, traversal, saved positions, rendering and device FPS pending CI.
+
+## 0.0.73 — Valley Quarry Link (2026-11-28)
+
+- Added 126 m gravel connector from the valley maintenance track to quarry haul road, with terrain grade blending, matching seam, removed former perimeter wall section, relocated one aggregate pile and roadside forest details, two directional signs. No new land; authored area remains 80,400 m². Four added assertions (502 expected) and mandatory captures 142–143. Existing 0.0.72 Android run 46150526407 passed; Windows run 46150526573 reached capture at observation. Reconciled verified smoke repair main ancestry. New traversal, driving, appearance and FPS are not yet verified; no NPC routes or multiplayer. Windows/Android versions synchronized.
