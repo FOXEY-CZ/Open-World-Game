@@ -339,8 +339,12 @@ func work_overview_text() -> String:
 		lines.insert(5,"%s: %d / %d" % [language.label("Deliveries with recorded earnings"),economy.recorded_delivery_count,economy.deliveries_completed])
 	lines.insert(5,"%s: %d | $%d" % [language.label("Completed cleanup shifts"),economy.cleanup_shifts,economy.cleanup_shifts*economy.CLEANUP_REWARD])
 	lines.insert(6,"%s: %d | $%d" % [language.label("Completed taxi trips"),economy.taxi_trips,economy.taxi_earnings])
+	if economy.taxi_rated_trips>0:
+		lines.insert(7,"%s: %.1f/5 ★" % [language.label("Taxi rating"),float(economy.taxi_stars_total)/economy.taxi_rated_trips])
 	if economy.taxi_stage>0:
 		lines.append(world.taxi_progress_text())
+		if economy.taxi_stars()>0:
+			lines.append("%s: %d/5 ★ | %s: $%d" % [language.label("Taxi rating"),economy.taxi_stars(),language.label("Clean ride bonus"),economy.taxi_bonus()])
 		lines.append("%s: $%d" % [language.label("Expected reward"),economy.taxi_reward()])
 	elif economy.cleanup_active:
 		lines.append(world.cleanup_progress_text())
