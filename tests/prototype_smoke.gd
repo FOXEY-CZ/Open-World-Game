@@ -1486,7 +1486,7 @@ func _run() -> void:
 	_check(not slot.validate(archive_invalid,session_world), "Malformed archive clue flag rejected")
 	_check(country.archive_panel_open and slot.capture(session_world).exploration.archive_panel_open, "Secret panel state persists")
 	var journal_entries: Array[String] = country.journal_entries()
-	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=11, "Journal includes found clues without duplicates")
+	_check(journal_entries.has(country.ARCHIVE_TEXT) and journal_entries.has(country.CELLAR_TEXT) and journal_entries.size()<=12, "Journal includes found clues without duplicates")
 	country.restore_exploration(false,false)
 	_check(country.journal_entries().is_empty() and not country.archive_panel_open, "Fresh exploration hides all undiscovered clues")
 	_check(country.open_archive_panel(Vector3(-4.8,-2.95,191),true), "Concealed panel can open from archive side")
@@ -1698,7 +1698,7 @@ func _run() -> void:
 	_check(country.highland_seen and slot.capture(session_world).exploration.highland_seen, "Highland discovery is saved")
 	var obs_entry := PhysicsRayQueryParameters3D.create(Vector3(28,9.7,382),Vector3(28,9.7,388),1)
 	var obs_wall := PhysicsRayQueryParameters3D.create(Vector3(21,9.7,389),Vector3(23,9.7,389),1)
-	_check(country.observatory_wall_count==6 and country_space.intersect_ray(obs_entry).is_empty() and not country_space.intersect_ray(obs_wall).is_empty(), "Observatory has clear entrance and solid walls")
+	_check(country.observatory_wall_count==8 and country_space.intersect_ray(obs_entry).is_empty() and not country_space.intersect_ray(obs_wall).is_empty(), "Observatory has clear entrance and solid walls")
 	_check(is_instance_valid(country.observatory_dome) and country.observatory_dome.mesh.get_surface_count()==1 and is_instance_valid(country.observatory_dish), "Astronomical dome and radio dish constructed")
 	_check(country.driving_surface_at(Vector2(15,377))=="asphalt" and country.driving_surface_at(Vector2(6,380))=="gravel", "Observatory parking and access route surfaces")
 	_check(country.highland_tree_count==30 and is_instance_valid(country.get_node_or_null("HighlandCrowns")), "Highland conifer batches constructed")
@@ -1707,6 +1707,28 @@ func _run() -> void:
 	var obs_save: Dictionary = slot.capture(session_world)
 	obs_save.player.position = [28.0,8.45,387.0]
 	_check(slot.validate(obs_save,session_world) and slot._safe_positions(obs_save,session_world), "Elevated observatory interior accepts save position")
+	var lab_entry := PhysicsRayQueryParameters3D.create(Vector3(28,9.7,388),Vector3(28,9.7,390),1)
+	var lab_wall := PhysicsRayQueryParameters3D.create(Vector3(25,9.7,388),Vector3(25,9.7,390),1)
+	_check(country.observatory_partition_count==3 and country_space.intersect_ray(lab_entry).is_empty() and not country_space.intersect_ray(lab_wall).is_empty(), "Observatory laboratory has clear central door and partitions")
+	var terrace_entry := PhysicsRayQueryParameters3D.create(Vector3(33,9.7,390),Vector3(38,9.7,390),1)
+	var terrace_edge := PhysicsRayQueryParameters3D.create(Vector3(42,9.1,390),Vector3(45,9.1,390),1)
+	_check(country_space.intersect_ray(terrace_entry).is_empty() and not country_space.intersect_ray(terrace_edge).is_empty() and country.observatory_terrace_rail_count==3, "Terrace is accessible and protected by solid rails")
+	_check(country.observatory_monitor_count==3 and absf(country.highland_height(40,390)-country.OBSERVATORY_LEVEL)<0.01, "Control monitors and level terrace constructed")
+	var terminal_near := Vector3(31.3,8.45,387.2)
+	country.signal_event_done = false
+	_check(not country.analyze_observatory(terminal_near,true), "Observatory analysis needs decoded quarry signal")
+	country.signal_event_done = true
+	_check(not country.analyze_observatory(terminal_near,false) and country.analyze_observatory(terminal_near,true) and country.journal_entries().has(country.OBSERVATORY_RECORD_TEXT), "Observatory analysis adds twelfth story entry")
+	touch_player.global_position = terminal_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var observatory_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	touch_player.global_position = Vector3(14,0.1,290)
+	_check(observatory_saved and slot.load_world(session_world) and country.observatory_record_found and country.observatory_record_remaining==0.0 and touch_player.global_position.y>8.0, "Observatory analysis and elevated interior position restore")
+	var invalid_observatory: Dictionary = slot.capture(session_world)
+	invalid_observatory.exploration.signal_event_done = false
+	_check(not slot.validate(invalid_observatory,session_world), "Impossible observatory analysis without decoded signal rejected")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

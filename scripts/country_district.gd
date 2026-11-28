@@ -141,6 +141,15 @@ var observatory_wall_count := 0
 var observatory_dome: MeshInstance3D
 var observatory_dish: MeshInstance3D
 var highland_tree_count := 0
+const OBSERVATORY_TERRACE := Rect2(36,386,8,8)
+const OBSERVATORY_TERMINAL := Vector3(32.4,9.52,387.2)
+const OBSERVATORY_RECORD_TEXT := "Northstar analysis: The quarry pattern matches an unregistered relay on the western ridge. The signal is being redirected, not generated here."
+var observatory_record_found := false
+var observatory_record_remaining := 0.0
+var observatory_monitor_count := 0
+var observatory_partition_count := 0
+var observatory_terrace_rail_count := 0
+var observatory_screen_material: StandardMaterial3D
 const POST_SITE := Rect2(25,175,10,10)
 const POST_PANEL := Vector3(30,0.95,182.1)
 const POST_TEXT := "Receiver log: The signal was a recorded distress call. The original transmitter is still missing."
@@ -239,6 +248,7 @@ func build(game_world) -> void:
 	_build_signal_chamber()
 	_build_highlands()
 	_build_observatory()
+	_build_observatory_interior()
 	_build_highland_trees()
 	_build_listening_post()
 	_build_shelter()
@@ -527,6 +537,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	signal_record_remaining = maxf(0.0,signal_record_remaining-delta)
 	advance_signal_door(delta)
 	advance_signal_event(delta)
+	observatory_record_remaining = maxf(0.0,observatory_record_remaining-delta)
 	if not highland_seen and on_foot and point.z>=326.0 and point.z<=398.0 and absf(point.x)<78.0:
 		highland_seen = true
 		discovery_name = "Northstar Highlands"
@@ -574,7 +585,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -603,6 +614,9 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	_restore_signal_event(event_done)
 	highland_seen = highland_discovered
 	observatory_seen = observatory_discovered
+	observatory_record_found = observatory_record_read
+	observatory_record_remaining = 0.0
+	_update_observatory_screen()
 	signal_record_remaining = 0.0
 	mine_report_remaining = 0.0
 	pump_receiver_remaining = 0.0
@@ -2625,6 +2639,8 @@ func highland_height(x: float,z: float) -> float:
 	base = lerpf(OBSERVATORY_LEVEL,base,smoothstep(0.0,7.0,parking_distance))
 	var dish_distance := Vector2(maxf(absf(x-44.0)-6.0,0.0),maxf(absf(z-376.0)-6.0,0.0)).length()
 	base = lerpf(OBSERVATORY_LEVEL,base,smoothstep(0.0,6.0,dish_distance))
+	var terrace_distance := Vector2(maxf(absf(x-39.0)-5.0,0.0),maxf(absf(z-390.0)-4.0,0.0)).length()
+	base = lerpf(OBSERVATORY_LEVEL,base,smoothstep(0.0,5.0,terrace_distance))
 	return lerpf(quarry_height(x,320.0),base,smoothstep(320.0,334.0,z))
 
 func _build_highlands() -> void:
@@ -2692,7 +2708,7 @@ func _build_highlands() -> void:
 	for i in range(96):
 		var z := random.randf_range(334.0,395.0)
 		var x := highland_road_x(z)+(-1.0 if i%2==0 else 1.0)*random.randf_range(13.0,38.0)
-		if OBSERVATORY_SITE.grow(5.0).has_point(Vector2(x,z)) or OBSERVATORY_ACCESS.grow(4.0).has_point(Vector2(x,z)) or OBSERVATORY_PARKING.grow(4.0).has_point(Vector2(x,z)) or DISH_SITE.grow(4.0).has_point(Vector2(x,z)):
+		if OBSERVATORY_SITE.grow(5.0).has_point(Vector2(x,z)) or OBSERVATORY_ACCESS.grow(4.0).has_point(Vector2(x,z)) or OBSERVATORY_PARKING.grow(4.0).has_point(Vector2(x,z)) or DISH_SITE.grow(4.0).has_point(Vector2(x,z)) or OBSERVATORY_TERRACE.grow(4.0).has_point(Vector2(x,z)):
 			x = -45.0-random.randf_range(0.0,12.0)
 		var size := Vector3(random.randf_range(1.0,4.8),random.randf_range(0.8,3.0),random.randf_range(1.0,3.8))
 		var at := Vector3(x,highland_height(x,z)+size.y*0.22,z)
@@ -2719,7 +2735,7 @@ func _observatory_shell_point(radius: float,theta: float,phi: float) -> Vector3:
 func _build_observatory() -> void:
 	var y := OBSERVATORY_LEVEL
 	# Walkable main building; wide north entry and glazed-looking panels.
-	for spec in [[Vector3(22,y+1.6,389),Vector3(0.24,3.2,10)],[Vector3(34,y+1.6,389),Vector3(0.24,3.2,10)],[Vector3(28,y+1.6,394),Vector3(12,3.2,0.24)],[Vector3(24.4,y+1.6,384),Vector3(4.8,3.2,0.24)],[Vector3(31.6,y+1.6,384),Vector3(4.8,3.2,0.24)],[Vector3(28,y+2.85,384),Vector3(2.4,0.70,0.24)]]:
+	for spec in [[Vector3(22,y+1.6,389),Vector3(0.24,3.2,10)],[Vector3(34,y+1.6,386.25),Vector3(0.24,3.2,4.5)],[Vector3(34,y+1.6,392.75),Vector3(0.24,3.2,2.5)],[Vector3(34,y+2.85,390),Vector3(0.24,0.7,3)],[Vector3(28,y+1.6,394),Vector3(12,3.2,0.24)],[Vector3(24.4,y+1.6,384),Vector3(4.8,3.2,0.24)],[Vector3(31.6,y+1.6,384),Vector3(4.8,3.2,0.24)],[Vector3(28,y+2.85,384),Vector3(2.4,0.70,0.24)]]:
 		_box(spec[0],spec[1],"#d0cdc1",true)
 		observatory_wall_count += 1
 	_box(Vector3(28,y+3.34,389),Vector3(12.5,0.28,10.5),"#454b4d",true)
@@ -2811,6 +2827,101 @@ func _build_observatory() -> void:
 	lamp.omni_range = 6.0
 	lamp.shadow_enabled = false
 	add_child(lamp)
+
+func _build_observatory_interior() -> void:
+	var y := OBSERVATORY_LEVEL
+	# Split reception/control room from rear laboratory, with a central aisle.
+	for spec in [[Vector3(24.4,y+1.6,389),Vector3(4.8,3.2,0.18)],[Vector3(31.6,y+1.6,389),Vector3(4.8,3.2,0.18)],[Vector3(28,y+2.85,389),Vector3(2.4,0.70,0.18)]]:
+		_box(spec[0],spec[1],"#b0a99a",true)
+		observatory_partition_count += 1
+	_sign_text("RESEARCH LAB",Vector3(28,y+2.82,388.88),PI,0.005)
+	# Consoles with fixed original graphical displays; no simulated operating system.
+	observatory_screen_material = StandardMaterial3D.new()
+	observatory_screen_material.albedo_color = Color("#264450")
+	observatory_screen_material.emission_enabled = true
+	observatory_screen_material.emission = Color("#5b9eb6")
+	observatory_screen_material.emission_energy_multiplier = 0.35
+	for z in [385.8,387.2,388.3]:
+		_box(Vector3(33.05,y+0.52,z),Vector3(1.35,1.04,0.95),"#676d70",true)
+		_box(Vector3(33.0,y+1.12,z),Vector3(0.22,0.58,0.80),"#292e31")
+		var screen := MeshInstance3D.new()
+		var panel := BoxMesh.new()
+		panel.size = Vector3(0.035,0.43,0.66)
+		panel.material = observatory_screen_material if z==387.2 else world._material(Color("#43555f"))
+		screen.mesh = panel
+		screen.position = Vector3(32.87,y+1.12,z)
+		add_child(screen)
+		for j in range(3):
+			_box(Vector3(32.52,y+1.055,z-0.22+float(j)*0.22),Vector3(0.12,0.04,0.13),"#b0a99a")
+		observatory_monitor_count += 1
+	# Equipment in rear laboratory; safe clear routes between benches.
+	_box(Vector3(23.1,y+0.48,392.2),Vector3(1.3,0.96,2.3),"#676d70",true)
+	_box(Vector3(23.1,y+1.02,392.2),Vector3(1.45,0.12,2.4),"#d0cdc1")
+	_yard_cylinder(Vector3(23.1,y+1.20,392.2),0.18,0.30,"#454b4d")
+	_yard_bar(Vector3(23.1,y+1.35,392.2),Vector3(23.3,y+1.66,392.2),0.11,"#676d70")
+	_box(Vector3(23.3,y+1.68,392.2),Vector3(0.35,0.12,0.20),"#292e31")
+	_box(Vector3(24.5,y+0.95,393.3),Vector3(1.4,1.9,0.65),"#676d70",true)
+	for i in range(4):
+		_box(Vector3(24.5,y+0.35+float(i)*0.40,392.95),Vector3(0.42,0.06,0.04),"#292e31")
+	# Tabletop optical instrument with tripod, and sample notebooks.
+	for at in [Vector3(24.7,y+0.08,386.0),Vector3(23.9,y+0.08,387.5),Vector3(25.5,y+0.08,387.5)]:
+		_yard_bar(at,Vector3(24.7,y+1.05,387),0.09,"#676d70")
+	_yard_bar(Vector3(24.7,y+1.0,387.2),Vector3(24.7,y+1.65,386.15),0.32,"#454b4d")
+	_box(Vector3(24.7,y+0.55,387),Vector3(0.48,1.10,0.48),"#676d70",true)
+	_box(Vector3(31.8,y+1.12,391.7),Vector3(0.48,0.035,0.34),"#e0d6b7")
+	# One additional bounded lab light, no shadow or power-management cost.
+	var lamp := OmniLight3D.new()
+	lamp.name = "ObservatoryLabFill"
+	lamp.position = Vector3(26,y+2.8,392)
+	lamp.light_color = Color("#d4e0e5")
+	lamp.light_energy = 0.25
+	lamp.omni_range = 5.0
+	lamp.shadow_enabled = false
+	add_child(lamp)
+	# Ground-level terrace, reached through the new east opening.
+	_box(Vector3(35,y+0.025,390),Vector3(2,0.05,3),"#a5a29a")
+	_box(Vector3(40,y+0.025,390),Vector3(8,0.05,8),"#a5a29a")
+	for spec in [[Vector3(40,y+0.55,386.1),Vector3(8,1.1,0.12)],[Vector3(40,y+0.55,393.9),Vector3(8,1.1,0.12)],[Vector3(43.9,y+0.55,390),Vector3(0.12,1.1,8)]]:
+		var rail_center: Vector3 = spec[0]
+		var rail_size: Vector3 = spec[1]
+		var along_x := rail_size.x>rail_size.z
+		var length := rail_size.x if along_x else rail_size.z
+		for i in range(9):
+			var offset := -length*0.5+float(i)*length/8.0
+			var shift := Vector3(offset,0,0) if along_x else Vector3(0,0,offset)
+			_box(rail_center+shift,Vector3(0.08,1.1,0.08),"#676d70")
+		_box(rail_center+Vector3.UP*0.50,Vector3(rail_size.x,0.10,rail_size.z),"#676d70",true)
+		var barrier := StaticBody3D.new()
+		barrier.position = rail_center
+		var collider := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = rail_size
+		collider.shape = shape
+		barrier.add_child(collider)
+		add_child(barrier)
+		observatory_terrace_rail_count += 1
+	_box(Vector3(39,y+0.46,393.0),Vector3(2.6,0.16,0.55),"#655645")
+	for x in [38.0,40.0]:
+		_box(Vector3(x,y+0.20,393),Vector3(0.12,0.40,0.48),"#676d70")
+	driving_surfaces.append({"rect":OBSERVATORY_TERRACE,"kind":"concrete"})
+	_update_observatory_screen()
+
+func _update_observatory_screen() -> void:
+	if is_instance_valid(observatory_screen_material):
+		observatory_screen_material.albedo_color = Color("#497f74") if observatory_record_found else Color("#264450")
+		observatory_screen_material.emission = Color("#82d3ad") if observatory_record_found else Color("#5b9eb6")
+
+func can_analyze_observatory(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and signal_event_done and OBSERVATORY_BUILDING.has_point(Vector2(point.x,point.z)) and absf(point.y-OBSERVATORY_LEVEL)<0.6 and point.distance_to(OBSERVATORY_TERMINAL)<1.9
+
+func analyze_observatory(point: Vector3,on_foot: bool) -> bool:
+	if not can_analyze_observatory(point,on_foot):
+		return false
+	observatory_seen = true
+	observatory_record_found = true
+	observatory_record_remaining = 15.0
+	_update_observatory_screen()
+	return true
 
 func _build_highland_trees() -> void:
 	var random := RandomNumberGenerator.new()
@@ -3145,6 +3256,8 @@ func journal_entries() -> Array[String]:
 		entries.append(SIGNAL_RECORD_TEXT)
 	if signal_event_done:
 		entries.append(SIGNAL_EVENT_TEXT)
+	if observatory_record_found:
+		entries.append(OBSERVATORY_RECORD_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:
