@@ -279,6 +279,18 @@ func _run() -> void:
 	_check(walker.conversation_topic(12.0,true)!=walker.conversation_topic(12.0,false), "Conversation responds to current rain")
 	walker.greeting_count = 4
 	_check(walker.conversation_topic(8.0,false)!=walker.conversation_topic(21.0,false), "Conversation responds to time of day")
+	walker.greeting_count = 5
+	_check(walker.conversation_topic(12.0,false)=="Pineway Workshop can upgrade your car.", "Fourth repeat topic gives a useful local service tip")
+	var tip_keys: Array[String] = []
+	var tips_localized := true
+	for tip_npc in world.pedestrians:
+		var tip: String = tip_npc.local_tip()
+		if not tip_keys.has(tip):
+			tip_keys.append(tip)
+		tips_localized = tips_localized and world.language.CZECH.has(tip)
+	_check(tips_localized and tip_keys.size()==6, "All civilian roles have localized tips about six real activities")
+	walker.greeting_count = 6
+	_check(walker.conversation_topic(12.0,false)=="A little maintenance goes a long way.", "Conversation cycle returns to occupation after local tip")
 	walker.greeting_count = 1
 	# Observe actual resumed walking within a bounded window. A single fixed
 	# frame can fall into the normal waypoint pause after the greeting ends.
