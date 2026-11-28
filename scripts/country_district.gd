@@ -4,6 +4,9 @@ const SOUTH_END := 400.0
 const WIDTH := 160.0
 const AREA := 80000.0
 const CEDAR_GLEN_LEVEL := 2.4
+const CEDAR_WEST_WALK := Rect2(-114.5,6,2,32)
+const CEDAR_EAST_WALK := Rect2(-97.5,6,2,30)
+var cedar_walk_count := 0
 const CEDAR_TOWN_LINK := Rect2(-104,40,66,6)
 const CEDAR_LINK_Z := 43.0
 const CEDAR_TURN_PAD := Rect2(-111,2,14,12)
@@ -4498,6 +4501,7 @@ func _build_cedar_glen() -> void:
 	_box(Vector3(-80.5,cedar_glen_height(-80.5,48.5)+0.2,48.5),Vector3(0.25,8,3),"#70746a",true)
 	_build_cedar_town_link()
 	_build_cedar_traffic_pads()
+	_build_cedar_walkways()
 	for x in range(-136,-80,8):
 		_box(Vector3(x,cedar_glen_height(x,0.5)+0.2,0.5),Vector3(8,8,0.25),"#70746a",true)
 	_box(Vector3(-82,cedar_glen_height(-82,0.5)+0.2,0.5),Vector3(4,8,0.25),"#70746a",true)
@@ -4558,6 +4562,34 @@ func _build_cedar_town_link() -> void:
 		_box(Vector3(point.x,y+1.85,point.y),Vector3(2.6,0.65,0.12),"#36594e")
 		_sign_text(spec[1],Vector3(point.x,y+1.85,point.y+0.08),0.0,0.007)
 
+
+func _build_cedar_walkways() -> void:
+	# Two pedestrian strips remain outside the through road and turning pads.
+	for area in [CEDAR_WEST_WALK,CEDAR_EAST_WALK]:
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		surface.set_material(world._material(Color("#a5a29a")))
+		for z in range(int(area.position.y),int(area.end.y),2):
+			var x0: float = area.position.x
+			var x1: float = area.end.x
+			var a := Vector3(x0,cedar_glen_height(x0,z)+0.06,z)
+			var b := Vector3(x1,cedar_glen_height(x1,z)+0.06,z)
+			var c := Vector3(x0,cedar_glen_height(x0,z+2)+0.06,z+2)
+			var d := Vector3(x1,cedar_glen_height(x1,z+2)+0.06,z+2)
+			for vertex in [a,b,c,b,d,c]:
+				surface.add_vertex(vertex)
+		surface.generate_normals()
+		var node := MeshInstance3D.new()
+		node.name = "CedarWestWalk" if cedar_walk_count==0 else "CedarEastWalk"
+		node.mesh = surface.commit()
+		add_child(node)
+		cedar_walk_count += 1
+	# Bench seats outside the strips; keep the walking centerlines clear.
+	for x in [-116.0,-95.0]:
+		var y := cedar_glen_height(x,22)
+		_box(Vector3(x,y+0.46,22),Vector3(0.52,0.14,1.8),"#87715a",true)
+		for z in [21.4,22.6]:
+			_box(Vector3(x,y+0.19,z),Vector3(0.45,0.38,0.14),"#655645")
 
 func _build_cedar_traffic_pads() -> void:
 	for area in [CEDAR_TURN_PAD,CEDAR_JUNCTION_PAD]:

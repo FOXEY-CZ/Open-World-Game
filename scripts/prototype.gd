@@ -423,6 +423,35 @@ func _spawn_pedestrians() -> void:
 		npc.position = Vector3(x,0.05,lerpf(low,high,0.25))
 		population.add_child(npc)
 		pedestrians.append(npc)
+	# Residents share the lightweight avatar kit, but have local terrain and routines.
+	var residents := [
+		["p005","Casey Brooks","Resident",Color("#587568"),Color("#3c4651"),Color("#c59b7e"),Color("#493b32"),1.25,-113.5,8.0,36.0,10.0,7.0,19.0],
+		["p006","Taylor Bennett","Resident",Color("#8b644e"),Color("#414449"),Color("#a77f65"),Color("#302c29"),1.35,-96.5,8.0,34.0,32.0,8.0,20.0]
+	]
+	for profile in residents:
+		var npc := PedestrianScript.new()
+		npc.name = profile[0]
+		npc.identity_id = profile[0]
+		npc.display_name = profile[1]
+		npc.occupation = profile[2]
+		npc.jacket_color = profile[3]
+		npc.trouser_color = profile[4]
+		npc.skin_color = profile[5]
+		npc.hair_color = profile[6]
+		npc.walking_speed = profile[7]
+		npc.rural_resident = true
+		npc.day_start_hour = profile[12]
+		npc.day_end_hour = profile[13]
+		var x: float = profile[8]
+		var low: float = profile[9]
+		var high: float = profile[10]
+		var home_z: float = profile[11]
+		npc.route = [Vector3(x,country.cedar_glen_height(x,low),low),Vector3(x,country.cedar_glen_height(x,high),high)]
+		npc.home_point = Vector3(x,country.cedar_glen_height(x,home_z),home_z)
+		var spawn_z := lerpf(low,high,0.25)
+		npc.position = Vector3(x,country.cedar_glen_height(x,spawn_z)+0.05,spawn_z)
+		population.add_child(npc)
+		pedestrians.append(npc)
 
 func nearby_pedestrian() -> PedestrianScript:
 	if player.driving:
@@ -546,6 +575,9 @@ func _physics_process(_delta: float) -> void:
 		npc_car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,country.driving_surface_at(npc_point))
 		npc_car.set_rain_visuals(weather.rain_intensity(),_delta)
 		npc_car.update_automatic_lights(maxf(world_clock.street_light_level,maxf(weather.state.y,weather.state.z)),world_clock.observer_position)
+	for resident in pedestrians:
+		if resident.rural_resident:
+			resident.update_daily_routine(world_clock.hour)
 	var npc := nearby_pedestrian()
 	nearby_name = npc.display_name if npc != null else ""
 	if greeting_requested:

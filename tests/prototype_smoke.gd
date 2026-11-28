@@ -107,15 +107,18 @@ func _run() -> void:
 		var material := world._material(profile[0]) as ShaderMaterial
 		_check(material != null and int(material.get_shader_parameter("surface_kind")) == profile[1], "Surface profile %s assigned" % profile[1])
 	var npc_count: int = world.pedestrians.size()
-	_check(npc_count == 4, "Four pedestrians spawned")
+	_check(npc_count == 6, "Six pedestrians spawned")
 	var identities: Dictionary = {}
 	var routes_valid := true
 	for npc in world.pedestrians:
 		identities[npc.identity_id] = npc.display_name
 		for point in npc.route:
-			if absf(absf(point.x) - 5.15) > 0.01 or absf(point.z) > 38.1:
+			if npc.rural_resident:
+				if not world.country.CEDAR_WEST_WALK.has_point(Vector2(point.x,point.z)) and not world.country.CEDAR_EAST_WALK.has_point(Vector2(point.x,point.z)):
+					routes_valid = false
+			elif absf(absf(point.x) - 5.15) > 0.01 or absf(point.z) > 38.1:
 				routes_valid = false
-	_check(identities.size() == 4, "Pedestrians have unique identities")
+	_check(identities.size() == 6, "Pedestrians have unique identities")
 	_check(routes_valid, "Pedestrian waypoints stay on sidewalks")
 	_check(world.traffic.size() == 3, "Three traffic vehicles spawned")
 	if world.traffic.size() != 3:
@@ -2027,6 +2030,29 @@ func _run() -> void:
 	cedar_npc.collision_layer = 0
 	cedar_npc.collision_mask = 0
 	cedar_npc.hide()
+	var cedar_resident = session_world.pedestrians[4]
+	var cedar_resident_east = session_world.pedestrians[5]
+	_check(country.cedar_walk_count==2 and cedar_resident.rural_resident and cedar_resident_east.rural_resident and cedar_resident.collision_mask==7, "Cedar resident paths and terrain collision")
+	session_world.world_clock.set_hour(10.0)
+	cedar_resident.global_position = Vector3(-113.5,2.45,18)
+	cedar_resident.velocity = Vector3.ZERO
+	cedar_resident.pause_remaining = 0.0
+	cedar_resident.update_daily_routine(10.0)
+	cedar_resident.waypoint_index = 1
+	await _frames(90)
+	_check(cedar_resident.is_on_floor() and cedar_resident.global_position.z>18.6 and cedar_resident.routine_state=="walk", "Cedar resident walks on elevated terrain in daytime")
+	session_world.world_clock.set_hour(22.0)
+	cedar_resident.global_position = cedar_resident.home_point+Vector3(0,0.05,1.4)
+	cedar_resident.velocity = Vector3.ZERO
+	cedar_resident.pause_remaining = 0.0
+	await _frames(150)
+	_check(cedar_resident.routine_state=="home" and cedar_resident.global_position.distance_to(cedar_resident.home_point)<0.45, "Cedar resident returns home area at night")
+	var cedar_home_position: Vector3 = cedar_resident.global_position
+	await _frames(60)
+	_check(cedar_resident.global_position.distance_to(cedar_home_position)<0.15, "Cedar resident rests without teleporting")
+	session_world.world_clock.set_hour(10.0)
+	await _frames(90)
+	_check(cedar_resident.routine_state=="walk" and cedar_resident.global_position.distance_to(cedar_home_position)>0.6, "Cedar resident resumes daytime routine")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

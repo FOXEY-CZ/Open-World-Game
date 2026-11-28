@@ -857,3 +857,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.88 — Cedar Glen Traffic (2026-11-28)
 
 - Verified 0.0.87 Windows 46160504174 and Android 46160504175; merged PR #155 at 6f7a0b131992f48754a495a83609395d815ec8bd. Added third ambient vehicle (t003), independent paved Cedar-to-town shuttle loop with graded route samples, rounded corners and broad turnarounds, slope-aligned vehicle visuals, original obstacle braking, weather grip and lights. Kept shared city junction reservation limited to the two original cars and city graph unchanged. Updated existing route sample test, three new assertions (586 expected), mandatory captures 173–174. No extra land or story, no full western circuit or NPC pedestrian expansion; exact-head tests and full loop traversal pending.
+
+## 0.0.89 — Cedar Glen Residents (2026-11-28)
+
+- 0.0.88 Android 46161234306 passed; Windows 46161234318 reached capture at observation. Added two Cedar Glen residents (p005 Casey Brooks, p006 Taylor Bennett), two separate pedestrian strips, two benches, terrain-layer collision and floor snapping. Daytime walks and nighttime return to outdoor home-side anchor, no teleports or interior simulation; existing greeting/animation and city walkers preserved. Five new assertions (591 expected), updated identity and waypoint checks, mandatory captures 175–176. No new land, clue, indoor AI, NPC persistence or multiplayer. Exact-head tests and device FPS pending; versions synchronized.
