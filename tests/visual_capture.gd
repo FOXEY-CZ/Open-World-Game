@@ -1060,6 +1060,52 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("172-town-west-approach.png")):
 		quit(1)
 		return
+	session.world.traffic[2].reset_route_position(Vector3(-102.5,2.47,24))
+	session.world.traffic[2].show()
+	quality_camera.global_position = Vector3(-96,6,27)
+	quality_camera.look_at(Vector3(-103,3.3,23))
+	if not await _save_frame(folder.path_join("173-cedar-traffic.png")):
+		quit(1)
+		return
+	session.world.traffic[2].reset_route_position(Vector3(-87,0.8,44.5))
+	quality_camera.global_position = Vector3(-78,5,39)
+	quality_camera.look_at(Vector3(-88,1.8,44.5))
+	if not await _save_frame(folder.path_join("174-cedar-traffic-slope.png")):
+		quit(1)
+		return
+	session.world.pedestrians[4].global_position = Vector3(-113.5,2.45,18)
+	session.world.pedestrians[5].global_position = Vector3(-96.5,2.45,22)
+	quality_camera.global_position = Vector3(-109,4.4,21)
+	quality_camera.look_at(Vector3(-113.5,3.3,18))
+	if not await _save_frame(folder.path_join("175-cedar-resident-west.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-101,4.4,25)
+	quality_camera.look_at(Vector3(-96.5,3.3,22))
+	if not await _save_frame(folder.path_join("176-cedar-resident-east.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-96,5.3,25.6)
+	quality_camera.look_at(Vector3(-92,4.0,23))
+	if not await _save_frame(folder.path_join("177-cedar-market-exterior.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-91,4.1,23)
+	quality_camera.look_at(Vector3(-85.5,3.7,23))
+	if not await _save_frame(folder.path_join("178-cedar-market-interior.png")):
+		quit(1)
+		return
+	session.world.player.global_position = Vector3(-87.15,2.45,23)
+	session.resume_game()
+	session.show_market()
+	if not await _save_frame(folder.path_join("179-cedar-market-menu.png")):
+		quit(1)
+		return
+	session.buy_market("water")
+	if not await _save_frame(folder.path_join("180-cedar-market-purchase.png")):
+		quit(1)
+		return
+	session.resume_game()
 	paused = false
 	quit(0)
 

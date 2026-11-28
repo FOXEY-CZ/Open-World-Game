@@ -107,18 +107,24 @@ func _run() -> void:
 		var material := world._material(profile[0]) as ShaderMaterial
 		_check(material != null and int(material.get_shader_parameter("surface_kind")) == profile[1], "Surface profile %s assigned" % profile[1])
 	var npc_count: int = world.pedestrians.size()
-	_check(npc_count == 4, "Four pedestrians spawned")
+	_check(npc_count == 7, "Seven NPC pedestrians and clerk spawned")
 	var identities: Dictionary = {}
 	var routes_valid := true
 	for npc in world.pedestrians:
 		identities[npc.identity_id] = npc.display_name
 		for point in npc.route:
-			if absf(absf(point.x) - 5.15) > 0.01 or absf(point.z) > 38.1:
+			if npc.stationary_clerk:
+				if not world.country.CEDAR_MARKET_SITE.has_point(Vector2(point.x,point.z)):
+					routes_valid = false
+			elif npc.rural_resident:
+				if not world.country.CEDAR_WEST_WALK.has_point(Vector2(point.x,point.z)) and not world.country.CEDAR_EAST_WALK.has_point(Vector2(point.x,point.z)):
+					routes_valid = false
+			elif absf(absf(point.x) - 5.15) > 0.01 or absf(point.z) > 38.1:
 				routes_valid = false
-	_check(identities.size() == 4, "Pedestrians have unique identities")
+	_check(identities.size() == 7, "Pedestrians have unique identities")
 	_check(routes_valid, "Pedestrian waypoints stay on sidewalks")
-	_check(world.traffic.size() == 2, "Two traffic vehicles spawned")
-	if world.traffic.size() != 2:
+	_check(world.traffic.size() == 3, "Three traffic vehicles spawned")
+	if world.traffic.size() != 3:
 		quit(1)
 		return
 	var north = world.traffic[0]
@@ -127,7 +133,7 @@ func _run() -> void:
 	var all_on_road := true
 	for npc_car in world.traffic:
 		for point in npc_car.route.get_baked_points():
-			if not roads.is_road(Vector2(point.x,point.z)):
+			if world.country.driving_surface_at(Vector2(point.x,point.z))!="asphalt":
 				all_on_road = false
 	_check(all_on_road, "All baked lane route samples stay on asphalt")
 	_check(not roads.is_road(Vector2(world.car.global_position.x,world.car.global_position.z)), "Player vehicle starts outside travel lanes")
@@ -1041,7 +1047,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==27 and country.tree_count==24, "Twenty-seven country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==28 and country.tree_count==24, "Twenty-eight country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -2005,6 +2011,100 @@ func _run() -> void:
 	var cedar_link_saved: bool = slot.save_world(session_world)
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(cedar_link_saved and slot.load_world(session_world) and absf(touch_player.global_position.z-43.0)<0.5, "Cedar connector player position restores")
+	var cedar_npc = session_world.traffic[2]
+	_check(cedar_npc.traffic_id=="t003" and not cedar_npc.uses_city_junctions and cedar_npc.route.get_baked_length()>120.0 and cedar_npc.route.get_point_position(0).is_equal_approx(cedar_npc.route.get_point_position(cedar_npc.route.point_count-1)), "Cedar NPC has separate closed shuttle route")
+	var cedar_npc_min := 100.0
+	var cedar_npc_max := -100.0
+	var cedar_npc_on_asphalt := true
+	for point in cedar_npc.route.get_baked_points():
+		cedar_npc_min = minf(cedar_npc_min,point.y)
+		cedar_npc_max = maxf(cedar_npc_max,point.y)
+		if country.driving_surface_at(Vector2(point.x,point.z))!="asphalt":
+			cedar_npc_on_asphalt = false
+	_check(cedar_npc_on_asphalt and cedar_npc_min<0.15 and cedar_npc_max>2.3, "Cedar NPC route stays on paved lanes and follows slope")
+	cedar_npc.collision_layer = 1
+	cedar_npc.collision_mask = 3
+	cedar_npc.traffic_active = true
+	cedar_npc.show()
+	cedar_npc.reset_route_position(Vector3(-83,country.cedar_glen_height(-83,44.5)+0.07,44.5))
+	await _frames(150)
+	_check(cedar_npc.global_position.x> -79.0 and absf(cedar_npc.global_position.y)<0.2 and not cedar_npc.yielding, "Cedar NPC drives across sloped town seam")
+	cedar_npc.traffic_active = false
+	cedar_npc.collision_layer = 0
+	cedar_npc.collision_mask = 0
+	cedar_npc.hide()
+	var cedar_resident = session_world.pedestrians[4]
+	var cedar_resident_east = session_world.pedestrians[5]
+	_check(country.cedar_walk_count==2 and cedar_resident.rural_resident and cedar_resident_east.rural_resident and cedar_resident.collision_mask==7, "Cedar resident paths and terrain collision")
+	session_world.world_clock.set_hour(10.0)
+	cedar_resident.global_position = Vector3(-113.5,2.45,18)
+	cedar_resident.velocity = Vector3.ZERO
+	cedar_resident.pause_remaining = 0.0
+	cedar_resident.update_daily_routine(10.0)
+	cedar_resident.waypoint_index = 1
+	await _frames(90)
+	_check(cedar_resident.is_on_floor() and cedar_resident.global_position.z>18.6 and cedar_resident.routine_state=="walk", "Cedar resident walks on elevated terrain in daytime")
+	session_world.world_clock.set_hour(22.0)
+	cedar_resident.global_position = cedar_resident.home_point+Vector3(0,0.05,1.4)
+	cedar_resident.velocity = Vector3.ZERO
+	cedar_resident.pause_remaining = 0.0
+	await _frames(150)
+	_check(cedar_resident.routine_state=="home" and cedar_resident.global_position.distance_to(cedar_resident.home_point)<0.45, "Cedar resident returns home area at night")
+	var cedar_home_position: Vector3 = cedar_resident.global_position
+	await _frames(60)
+	_check(cedar_resident.global_position.distance_to(cedar_home_position)<0.15, "Cedar resident rests without teleporting")
+	session_world.world_clock.set_hour(10.0)
+	await _frames(90)
+	_check(cedar_resident.routine_state=="walk" and cedar_resident.global_position.distance_to(cedar_home_position)>0.6, "Cedar resident resumes daytime routine")
+	_check(country.cedar_market_wall_count==6 and country.cedar_market_shelf_count==4 and country.cedar_market_product_count==48, "Cedar market shell and stocked shelves")
+	var cedar_market_entry_ray := PhysicsRayQueryParameters3D.create(Vector3(-94,3.6,23),Vector3(-89,3.6,23),1)
+	_check(country_space.intersect_ray(cedar_market_entry_ray).is_empty() and country.driving_surface_at(Vector2(-99,26))=="asphalt", "Cedar market open entrance and paved parking bay")
+	var cedar_market_clerk = session_world.pedestrians[6]
+	_check(cedar_market_clerk.stationary_clerk and cedar_market_clerk.identity_id=="p007" and cedar_market_clerk.is_on_floor(), "Market clerk stands on physical floor")
+	touch_player.global_position = Vector3(-87.15,2.45,23)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.nearby_pedestrian()==cedar_market_clerk and session_world.greet_pedestrian() and session_world.greeting_message.contains("Welcome to Cedar Market"), "Player can greet clerk across counter")
+	touch_player.global_position = Vector3(-89,2.45,23)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var cedar_market_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(14,0.1,290)
+	_check(cedar_market_saved and slot.load_world(session_world) and absf(touch_player.global_position.x+89.0)<0.5 and absf(touch_player.global_position.z-23.0)<0.5, "Cedar market indoor player position restores")
+	_check(session_world.economy.cash==100 and session_world.economy.inventory.is_empty(), "New player starts with 100 dollars and empty inventory")
+	_check(not session_world.purchase_market_item("water"), "Purchase rejected outside shop")
+	touch_player.global_position = Vector3(-87.15,2.45,23)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.open_market() and session.menu_state=="market" and paused, "Market opens paused purchase menu at counter")
+	_check(session.buy_market("water") and session.buy_market("snack") and session_world.economy.cash==92 and session_world.economy.inventory.get("water",0)==1 and session_world.economy.inventory.get("snack",0)==1, "Purchases deduct balance and add inventory")
+	_check(not session.buy_market("unknown") and session_world.economy.cash==92, "Unknown item purchase does not mutate cash")
+	session_world.economy.cash = 2
+	_check(not session.buy_market("water") and session_world.economy.inventory.get("water",0)==1, "Insufficient balance prevents purchase")
+	session_world.economy.cash = 92
+	session_world.economy.inventory["water"] = 20
+	_check(not session.buy_market("water") and session_world.economy.cash==92, "Full item stack prevents purchase")
+	session_world.economy.inventory["water"] = 1
+	session.resume_game()
+	touch_player.global_position = Vector3(-89,2.45,23)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var market_economy_saved: bool = slot.save_world(session_world)
+	var market_economy_snapshot: Dictionary = slot.capture(session_world)
+	var market_economy_invalid: Dictionary = market_economy_snapshot.duplicate(true)
+	market_economy_invalid.economy.cash = -1
+	_check(not slot.validate(market_economy_invalid,session_world), "Negative saved cash rejected")
+	market_economy_invalid = market_economy_snapshot.duplicate(true)
+	market_economy_invalid.economy.inventory["unknown"] = 1
+	_check(not slot.validate(market_economy_invalid,session_world), "Unknown saved inventory item rejected")
+	market_economy_invalid = market_economy_snapshot.duplicate(true)
+	market_economy_invalid.economy.inventory["water"] = 21
+	_check(not slot.validate(market_economy_invalid,session_world), "Overfull saved item stack rejected")
+	market_economy_invalid = market_economy_snapshot.duplicate(true)
+	market_economy_invalid.erase("economy")
+	_check(slot.validate(market_economy_invalid,session_world), "Old saves without economy remain valid")
+	session_world.economy.restore({})
+	_check(market_economy_saved and slot.load_world(session_world) and session_world.economy.cash==92 and session_world.economy.inventory.get("water",0)==1 and session_world.economy.inventory.get("snack",0)==1, "Save restores wallet and inventory")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

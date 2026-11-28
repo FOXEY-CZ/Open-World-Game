@@ -24,6 +24,7 @@ func _to_vec(value: Array) -> Vector3:
 func capture(world) -> Dictionary:
 	return {
 		"version": VERSION,
+		"economy": world.economy.snapshot(),
 		"exploration": {"ranger_discovered":world.country.ranger_discovered,"ranger_note_found":world.country.ranger_note_found,"relay_discovered":world.country.relay_discovered,"relay_note_found":world.country.relay_note_found,"post_discovered":world.country.post_discovered,"post_note_found":world.country.post_note_found,"cellar_note_found":world.country.cellar_note_found,"cellar_door_open":world.country.cellar_door_open,"archive_note_found":world.country.archive_note_found,"archive_panel_open":world.country.archive_panel_open,"lookout_discovered":world.country.lookout_discovered,"cave_note_found":world.country.cave_note_found,"quarry_discovered":world.country.quarry_discovered,"quarry_report_found":world.country.quarry_report_found,"pump_station_seen":world.country.pump_station_seen,"pump_receiver_found":world.country.pump_receiver_found,"mine_report_found":world.country.mine_report_found,"signal_door_open":world.country.signal_door_open,"signal_record_found":world.country.signal_record_found,"signal_event_done":world.country.signal_event_done,"highland_seen":world.country.highland_seen,"observatory_seen":world.country.observatory_seen,"observatory_record_found":world.country.observatory_record_found,"west_relay_found":world.country.west_relay_found,"valley_camp_found":world.country.valley_camp_found,"waterworks_record_found":world.country.waterworks_record_found,"reservoir_record_found":world.country.reservoir_record_found,"dam_access_open":world.country.dam_access_open,"dam_access_found":world.country.dam_access_found,"research_analysis_done":world.country.research_analysis_done},
 		"player": {"position":_vec(world.player.global_position),"yaw":wrapf(world.player.rotation.y,-PI,PI),"pitch":world.player.pitch,"first_person":world.player.first_person,"outfit":world.player.thermal.outfit,"exposure":world.player.thermal.exposure},
 		"car": {"position":_vec(world.car.global_position),"yaw":wrapf(world.car.rotation.y,-PI,PI),"lights":world.car.headlights_on},
@@ -36,6 +37,12 @@ func validate(data: Variant, world) -> bool:
 		return false
 	for key in ["player","car","clock","weather"]:
 		if not data.get(key) is Dictionary:
+			return false
+	var economy: Variant = data.get("economy",{"cash":world.economy.START_CASH,"inventory":{}})
+	if not economy is Dictionary or not _integer(economy.get("cash"),0,world.economy.MAX_CASH) or not economy.get("inventory") is Dictionary:
+		return false
+	for id in economy.inventory:
+		if not id is String or not world.economy.CATALOG.has(id) or not _integer(economy.inventory[id],0,world.economy.MAX_STACK):
 			return false
 	var exploration: Variant = data.get("exploration",{})
 	if not exploration is Dictionary or not exploration.get("ranger_discovered",false) is bool or not exploration.get("ranger_note_found",false) is bool:
@@ -238,6 +245,7 @@ func load_world(world) -> bool:
 		message = "Saved position is blocked; load not applied"
 		return false
 	# Validate everything before changing the live world. Never restore motion.
+	world.economy.restore(data.get("economy",{}))
 	world.car.set_occupied(false)
 	world.player.set_driving(false)
 	world.player.global_position = _player_ground_position(_to_vec(data.player.position),world)

@@ -17,11 +17,19 @@ var greeting_count := 0
 var greeting_target := Vector3.ZERO
 var greeting_active := false
 var blocked_time := 0.0
+var rural_resident := false
+var stationary_clerk := false
+var day_start_hour := 7.0
+var day_end_hour := 19.0
+var home_point := Vector3.ZERO
+var routine_state := "walk"
 
 func _ready() -> void:
 	# NPCs yield to world/player/car; on-foot and car collision masks are unchanged.
 	collision_layer = 2
-	collision_mask = 3
+	collision_mask = 7 if rural_resident else 3
+	if rural_resident:
+		floor_snap_length = 0.4
 	var collider := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.25
@@ -46,7 +54,21 @@ func greet(from_position: Vector3) -> String:
 	greeting_target = from_position
 	greeting_active = true
 	pause_remaining = 3.0
+	if stationary_clerk:
+		return "%s: Welcome to Cedar Market! / Vítej v Cedar Market!" % display_name
 	return "%s: Hey, good to see you! / Ahoj, rád tě vidím!" % display_name
+
+func update_daily_routine(hour: float) -> void:
+	if not rural_resident or stationary_clerk:
+		return
+	var daytime := hour>=day_start_hour and hour<day_end_hour
+	if daytime:
+		if routine_state!="walk":
+			routine_state = "walk"
+			waypoint_index = 1 if global_position.distance_squared_to(route[0])<global_position.distance_squared_to(route[1]) else 0
+	else:
+		var distance := Vector2(global_position.x-home_point.x,global_position.z-home_point.z).length()
+		routine_state = "home" if distance<0.35 else "return"
 
 func _physics_process(delta: float) -> void:
 	if route.size() < 2:
@@ -60,11 +82,15 @@ func _physics_process(delta: float) -> void:
 				rotation.y = lerp_angle(rotation.y, atan2(-toward.x,-toward.z), minf(delta*8.0,1.0))
 	else:
 		greeting_active = false
-		var offset := route[waypoint_index] - global_position
+		var target := home_point if stationary_clerk or (rural_resident and routine_state!="walk") else route[waypoint_index]
+		var offset := target - global_position
 		offset.y = 0.0
 		if offset.length() < 0.35:
-			waypoint_index = (waypoint_index + 1) % route.size()
-			pause_remaining = 0.65
+			if not rural_resident or routine_state=="walk":
+				waypoint_index = (waypoint_index + 1) % route.size()
+				pause_remaining = 0.65
+			else:
+				routine_state = "home"
 		else:
 			desired = offset.normalized() * walking_speed
 			rotation.y = lerp_angle(rotation.y, atan2(-desired.x,-desired.z), minf(delta*7.0,1.0))
@@ -77,7 +103,8 @@ func _physics_process(delta: float) -> void:
 	if desired.length() > 0.5 and Vector2(actual.x,actual.z).length() < 0.15:
 		blocked_time += delta
 		if blocked_time > 2.0:
-			waypoint_index = (waypoint_index + 1) % route.size()
+			if not rural_resident or routine_state=="walk":
+				waypoint_index = (waypoint_index + 1) % route.size()
 			pause_remaining = 0.5
 			blocked_time = 0.0
 	else:

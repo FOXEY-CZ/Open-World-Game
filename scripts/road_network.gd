@@ -29,6 +29,9 @@ func build(box: Callable) -> void:
 	_segment(box,junctions["south_main"],Vector2(0,49.0),4.0,0.0)
 	# Player-driven western approach to Cedar Glen; keep the six-node NPC graph unchanged.
 	_segment(box,Vector2(-80.0,43.0),junctions["south_west"],0.0,4.0)
+	# Broad paved turnaround before the active city junction.
+	asphalt_regions.append(Rect2(-71,37,14,12))
+	box.call(Vector3(-64,0.04,43),Vector3(14,0.018,12),Color("#414348"))
 
 func _asphalt(box: Callable,center: Vector2,size: Vector2) -> void:
 	asphalt_regions.append(Rect2(center-size*0.5,size))

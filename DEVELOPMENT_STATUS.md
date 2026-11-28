@@ -853,3 +853,22 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.87 — Cedar Town Link (2026-11-28)
 
 - Verified 0.0.84, 0.0.85 and 0.0.86 Windows/Android, merged PR #154 at fc433fe4da00297d9ff8d75ee1785ca89308ed24. Added 66 m west-to-town asphalt connection at z=43: 24 m graded Cedar Glen overlay plus city road approach to southwest junction. Opened matching west/east boundary sections, retained meadow seam, added signs, moved western roadside tree positions and horizon tree batch outside playable land. Player-driven loop connection; six-node/seven-edge NPC graph unchanged. Six additional assertions (583 expected), mandatory captures 171–172. No added map area, NPC route, or story clue; end-to-end loop traversal and exact-head tests pending.
+
+## 0.0.88 — Cedar Glen Traffic (2026-11-28)
+
+- Verified 0.0.87 Windows 46160504174 and Android 46160504175; merged PR #155 at 6f7a0b131992f48754a495a83609395d815ec8bd. Added third ambient vehicle (t003), independent paved Cedar-to-town shuttle loop with graded route samples, rounded corners and broad turnarounds, slope-aligned vehicle visuals, original obstacle braking, weather grip and lights. Kept shared city junction reservation limited to the two original cars and city graph unchanged. Updated existing route sample test, three new assertions (586 expected), mandatory captures 173–174. No extra land or story, no full western circuit or NPC pedestrian expansion; exact-head tests and full loop traversal pending.
+
+## 0.0.89 — Cedar Glen Residents (2026-11-28)
+
+- 0.0.88 Android 46161234306 passed; Windows 46161234318 reached capture at observation. Added two Cedar Glen residents (p005 Casey Brooks, p006 Taylor Bennett), two separate pedestrian strips, two benches, terrain-layer collision and floor snapping. Daytime walks and nighttime return to outdoor home-side anchor, no teleports or interior simulation; existing greeting/animation and city walkers preserved. Five new assertions (591 expected), updated identity and waypoint checks, mandatory captures 175–176. No new land, clue, indoor AI, NPC persistence or multiplayer. Exact-head tests and device FPS pending; versions synchronized.
+
+## 0.0.90 — Cedar Glen Market (2026-11-28)
+
+- 0.0.89 Android 46161937862 passed; Windows 46161937870 reached capture at observation. 0.0.88 Windows 46161234318 still capturing. Added original 8 x 8 m walk-in corner store, six wall segments, four shelf units and 48 decorative products, counter, two lights, sign, one paved parking bay and pedestrian entrance. Added seventh NPC Jordan Ellis, stationary clerk with bilingual greeting using existing interaction; no economy, purchases, opening hours, product inventory or persistence yet. Five additional checks (596 expected), mandatory captures 177–178. Existing map area, story and city routes unchanged. Exact-head tests and device FPS pending; versions synchronized.
+
+### 0.0.90 build repair
+- Windows 0.0.88 and 0.0.89 smoke tests completed with zero failures, but visual capture used the original freed world at frame 173. Rebound late traffic/resident captures to session.world. Both initial 0.0.90 imports failed on inferred item_x type; made float explicit. Corrected exact-head builds pending. Do not merge superseded PR #156 or #157 until corrected combined PR #158 passes.
+
+## 0.0.91 — Local Economy (2026-11-28)
+
+- Corrected 0.0.90 Android 46163742338 passed; Windows 46163742340 reached capture at observation. Added local wallet with $100 initial cash, fixed three-item catalog (water $3, snack $5, batteries $12), bounded inventory stacks of 20, guarded purchases at Cedar Market counter, localized paused shop and pause-menu inventory, PC E/touch interaction and HUD balance. Save validates bounds and known items and restores legacy defaults when absent. Twelve additional assertions (608 expected), captures 179–180. No consumption, earning, sale, real-money payment, stock or server authority; exact-head tests pending.

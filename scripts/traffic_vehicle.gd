@@ -12,6 +12,8 @@ var traffic_active := true
 var turning := false
 var yielding := false
 var junction_owner := ""
+var uses_city_junctions := true
+var follow_terrain_visual := false
 
 func _ready() -> void:
 	traffic_visual = true
@@ -86,6 +88,9 @@ func _physics_process(delta: float) -> void:
 				completed_trips += 1
 			route_distance = fposmod(next_distance,length)
 	velocity = _tangent(route_distance)*speed
+	if follow_terrain_visual and is_instance_valid(terrain_visual):
+		terrain_pose = sample_terrain_pose(global_position,rotation.y)
+		terrain_visual.rotation = Vector3(terrain_pose.y,0.0,terrain_pose.z)
 	wheel_spin = fposmod(wheel_spin-speed*delta/0.34,TAU)
 	for rotor in wheel_rotors:
 		rotor.rotation.x = wheel_spin
