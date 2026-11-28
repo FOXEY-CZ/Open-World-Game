@@ -311,6 +311,7 @@ jobs:
           test -s visual-capture/243-taxi-gps.png
           test -s visual-capture/244-taxi-boarding.png
           test -s visual-capture/245-taxi-exiting.png
+          test -s visual-capture/246-taxi-rating.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
