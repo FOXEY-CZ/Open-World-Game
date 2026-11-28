@@ -72,6 +72,8 @@ var interaction_message := ""
 var interaction_requested := false
 var player: PlayerScript
 var hud: Label
+var navigation_panel: Panel
+var navigation_label: Label
 var hud_layer: CanvasLayer
 var move_finger := -1
 var look_finger := -1
@@ -1303,6 +1305,24 @@ func _build_hud() -> void:
 	hud.add_theme_constant_override("shadow_offset_x", 2)
 	hud.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(hud)
+	navigation_panel = Panel.new()
+	navigation_panel.name = "NavigationPanel"
+	navigation_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var nav_style := StyleBoxFlat.new()
+	nav_style.bg_color = Color(0.035,0.07,0.095,0.90)
+	nav_style.border_color = Color("#82c8bc")
+	nav_style.set_border_width_all(1)
+	nav_style.set_corner_radius_all(8)
+	navigation_panel.add_theme_stylebox_override("panel",nav_style)
+	layer.add_child(navigation_panel)
+	navigation_label = Label.new()
+	navigation_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	navigation_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	navigation_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	navigation_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	navigation_label.add_theme_color_override("font_color",Color("#d9fff6"))
+	navigation_panel.add_child(navigation_label)
+	navigation_panel.hide()
 	if OS.has_feature("android") or DisplayServer.is_touchscreen_available():
 		build_touch_overlay()
 
@@ -1314,6 +1334,32 @@ func build_touch_overlay() -> void:
 	hud_layer.add_child(touch_controls)
 	touch_controls.configure(self)
 	hud.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+func navigation_panel_rect(view: Vector2, mobile: bool) -> Rect2:
+	var scale := clampf(minf(view.x/960.0,view.y/540.0),0.35,1.35)
+	var width := minf(440.0*scale,view.x-24.0*scale)
+	var height := 56.0*scale
+	var bottom := 158.0*scale if mobile else 22.0*scale
+	return Rect2(Vector2((view.x-width)*0.5,view.y-bottom-height),Vector2(width,height))
+
+func refresh_navigation_panel() -> void:
+	if not is_instance_valid(navigation_panel):
+		return
+	var hint := tracked_vehicle_navigation()
+	if hint.is_empty():
+		hint = tracked_place_navigation()
+	navigation_panel.visible = not hint.is_empty()
+	if hint.is_empty():
+		return
+	var view := get_viewport().get_visible_rect().size
+	var scale := clampf(minf(view.x/960.0,view.y/540.0),0.35,1.35)
+	var rect := navigation_panel_rect(view,touch_mode())
+	navigation_panel.position = rect.position
+	navigation_panel.size = rect.size
+	navigation_label.position = Vector2(8,3)*scale
+	navigation_label.size = rect.size-Vector2(16,6)*scale
+	navigation_label.add_theme_font_size_override("font_size",maxi(12,roundi(19.0*scale)))
+	navigation_label.text = hint
 
 func touch_mode() -> bool:
 	return is_instance_valid(touch_controls)
@@ -1439,12 +1485,7 @@ func refresh_hud() -> void:
 				hud.text += " | "+language.label("Leave stolen vehicle to cool down")
 		if player.driving and bool(stolen_vehicles.get(active_vehicle_id,false)):
 			hud.text += "\n"+language.label("Stolen vehicle")
-		var vehicle_hint := tracked_vehicle_navigation()
-		if not vehicle_hint.is_empty():
-			hud.text += "\n"+vehicle_hint
-		var place_hint := tracked_place_navigation()
-		if not place_hint.is_empty():
-			hud.text += "\n"+place_hint
+		refresh_navigation_panel()
 		if economy.delivery_active:
 			hud.text += "\n"+language.label("Delivery")+": "+language.label(economy.delivery_label())+" | "+delivery_navigation()+" | "+language.label("Parcel in trunk" if economy.parcel_in_trunk else "Parcel carried")
 			if can_transfer_parcel():
