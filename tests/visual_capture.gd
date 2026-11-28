@@ -1512,6 +1512,13 @@ func _capture() -> void:
 	if not session.world.navigation_panel.visible or not await _save_frame(folder.path_join("229-custom-waypoint-hud.png")):
 		quit(1)
 		return
+	session.world.player.global_position = Vector3(0,0.05,43)
+	session.world.refresh_hud()
+	session.world.minimap.queue_redraw()
+	if not session.world.minimap.visible or not await _save_frame(folder.path_join("230-minimap-mobile.png")):
+		push_error("Minimap capture unavailable in public district")
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

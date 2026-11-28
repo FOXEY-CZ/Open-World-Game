@@ -336,9 +336,17 @@ func show_navigation() -> void:
 		var suffix: String = language.label("Selected") if world.tracked_place_id==id else world.navigation_to(destination.point)
 		_button("%s — %s" % [label,suffix],func(): select_destination(id),world.tracked_place_id==id)
 	_button("Public map",show_public_map)
+	_button(language.label("Minimap")+": "+language.label("On" if world.minimap_enabled else "Off"),toggle_minimap)
 	if not world.tracked_place_id.is_empty() or world.custom_waypoint_active:
 		_button("Clear destination",clear_destination)
 	_button("Back",func(): show_inventory())
+
+func toggle_minimap() -> void:
+	if menu_state!="navigation":
+		return
+	world.minimap_enabled = not world.minimap_enabled
+	world.refresh_minimap()
+	show_navigation()
 
 func show_public_map() -> void:
 	if not menu_state in ["navigation","public_map"]:

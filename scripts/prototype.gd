@@ -77,6 +77,9 @@ var player: PlayerScript
 var hud: Label
 var navigation_panel: Panel
 var navigation_label: Label
+const MinimapScript = preload("res://scripts/minimap.gd")
+var minimap: MinimapScript
+var minimap_enabled := true
 var navigation_marker: Label3D
 const MARKER_RANGE := 65.0
 var hud_layer: CanvasLayer
@@ -1357,6 +1360,11 @@ func _build_hud() -> void:
 	navigation_marker.no_depth_test = false
 	add_child(navigation_marker)
 	navigation_marker.hide()
+	minimap = MinimapScript.new()
+	minimap.name = "Minimap"
+	layer.add_child(minimap)
+	minimap.configure(self)
+	minimap.hide()
 	if OS.has_feature("android") or DisplayServer.is_touchscreen_available():
 		build_touch_overlay()
 
@@ -1368,6 +1376,21 @@ func build_touch_overlay() -> void:
 	hud_layer.add_child(touch_controls)
 	touch_controls.configure(self)
 	hud.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+func minimap_rect(view: Vector2, mobile: bool) -> Rect2:
+	var ui_scale := clampf(minf(view.x/960.0,view.y/540.0),0.35,1.35)
+	var extent := 144.0*ui_scale
+	return Rect2(Vector2(view.x-16.0*ui_scale-extent,(76.0 if mobile else 14.0)*ui_scale),Vector2.ONE*extent)
+
+func refresh_minimap() -> void:
+	if not is_instance_valid(minimap):
+		return
+	minimap.visible = minimap_enabled and PublicMapScript.BOUNDS.has_point(minimap.origin())
+	if not minimap.visible:
+		return
+	var rect := minimap_rect(get_viewport().get_visible_rect().size,touch_mode())
+	minimap.position = rect.position
+	minimap.size = rect.size
 
 func navigation_panel_rect(view: Vector2, mobile: bool) -> Rect2:
 	var scale := clampf(minf(view.x/960.0,view.y/540.0),0.35,1.35)
@@ -1501,8 +1524,16 @@ func _process(_delta: float) -> void:
 
 func refresh_hud() -> void:
 	if is_instance_valid(hud):
-		if touch_mode():
-			hud.size.x = maxf(120.0,get_viewport().get_visible_rect().size.x-160.0*touch_controls.layout_scale(get_viewport().get_visible_rect().size)-18.0)
+		refresh_minimap()
+		var view := get_viewport().get_visible_rect().size
+		if touch_mode() or minimap.visible:
+			hud.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var reserved := minimap_rect(view,touch_mode()).size.x+32.0
+			if touch_mode():
+				reserved = maxf(reserved,160.0*touch_controls.layout_scale(view))
+			hud.size.x = maxf(120.0,view.x-reserved-18.0)
+		else:
+			hud.autowrap_mode = TextServer.AUTOWRAP_OFF
 		var hint := language.label("Left drag: move | Right drag: look") if touch_mode() else language.label("WASD | Shift | Space | V: FPS/TPS | Esc: menu")
 		var mode := "FPS" if player.first_person else "TPS"
 		if player.driving:
