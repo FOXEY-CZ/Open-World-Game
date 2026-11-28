@@ -2344,6 +2344,40 @@ func _run() -> void:
 	_check(slot.validate(repair_invalid,session_world), "Legacy save without condition accepted")
 	touch_car.condition = 100.0
 	_check(repair_saved and slot.load_world(session_world) and is_equal_approx(touch_car.condition,37.0) and session_world.economy.cash==repair_cash-30, "Vehicle condition and repair costs persist")
+	_check(touch_car.vehicle_profile=="standard" and is_equal_approx(touch_car.profile_max_speed(),15.0), "Legacy vehicle profile defaults to standard")
+	_check(not session_world.change_vehicle_profile("sport"), "Variant changes require service menu")
+	touch_car.set_occupied(true)
+	touch_player.set_driving(true)
+	touch_car.global_position = Vector3(10.4,0.02,80)
+	touch_car.rotation.y = 0.0
+	touch_car.speed = 0.0
+	touch_car.velocity = Vector3.ZERO
+	_check(session_world.open_fuel_station(), "Service menu available for variant selection")
+	session.show_vehicle_profiles()
+	_check(session.menu_state=="vehicle_profiles" and not session.select_vehicle_profile("unknown"), "Variant menu rejects unknown profile")
+	var profile_cash: int = session_world.economy.cash
+	var profile_fuel: float = touch_car.fuel
+	var profile_condition: float = touch_car.condition
+	_check(session.select_vehicle_profile("sport") and touch_car.sport_trim.visible and not touch_car.trail_trim.visible and touch_car.profile_max_speed()>15.0 and touch_car.profile_acceleration()>5.0, "Sport variant has visible trim and faster profile")
+	_check(is_equal_approx(touch_car.profile_fuel_rate(),0.017) and touch_car.profile_surface_grip("gravel")<0.78, "Sport variant uses more fuel and has lower gravel grip")
+	_check(session.select_vehicle_profile("trail") and not touch_car.sport_trim.visible and touch_car.trail_trim.visible and touch_car.profile_max_speed()<15.0 and touch_car.profile_surface_grip("gravel")>0.78, "Trail variant has visible rack and improved gravel grip")
+	_check(is_equal_approx(touch_car.fuel,profile_fuel) and is_equal_approx(touch_car.condition,profile_condition) and session_world.economy.cash==profile_cash, "Changing variant cannot replenish fuel or repair damage")
+	session._go_back()
+	_check(session.menu_state=="fuel_station", "Variant back returns to service")
+	session.resume_game()
+	touch_car.set_occupied(false)
+	touch_player.set_driving(false)
+	touch_player.global_position = Vector3(6.5,0.05,80)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var profile_saved: bool = slot.save_world(session_world)
+	var profile_invalid: Dictionary = slot.capture(session_world)
+	profile_invalid.car.profile = "unknown"
+	_check(not slot.validate(profile_invalid,session_world), "Unknown saved profile rejected")
+	profile_invalid.car.erase("profile")
+	_check(slot.validate(profile_invalid,session_world), "Old saves without profile remain valid")
+	touch_car.set_vehicle_profile("standard")
+	_check(profile_saved and slot.load_world(session_world) and touch_car.vehicle_profile=="trail" and touch_car.trail_trim.visible and is_equal_approx(touch_car.condition,profile_condition), "Selected vehicle profile persists")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

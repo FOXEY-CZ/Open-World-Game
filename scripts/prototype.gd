@@ -524,6 +524,11 @@ func buy_vehicle_repair() -> bool:
 	car.condition = 100.0
 	return true
 
+func change_vehicle_profile(id: String) -> bool:
+	if session==null or session.menu_state!="vehicle_profiles" or not can_refuel():
+		return false
+	return car.set_vehicle_profile(id)
+
 func can_work_at_farm() -> bool:
 	if player.driving or session==null or session.menu_state!="playing":
 		return false
@@ -787,6 +792,7 @@ func refresh_hud() -> void:
 		var mode := "FPS" if player.first_person else "TPS"
 		if player.driving:
 			mode = "%s  |  %d km/h" % [language.label("COCKPIT" if car.cockpit_view else "DRIVE"), roundi(absf(car.speed) * 3.6)]
+			mode += " | "+car.profile_label()
 			mode += " | "+language.label("Fuel")+" %d%%" % ceili(car.fuel)
 			mode += " | "+language.label("Condition")+" %d%%" % ceili(car.condition)
 			if car.condition<50.0:
