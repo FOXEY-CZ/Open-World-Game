@@ -776,3 +776,8 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.71 — Western Ridge (2026-11-28)
 
 - Expanded west from x=-80 to -140 over z=320..400 (+4,800 m², authored surface 76,800 m², country 60,800 m²). Physical terrain and matching seam, graded winding gravel route and rock exclusion, 48 decorative rock instances, stationary 14.2 m lattice relay tower, open service cabin, interactive console gated by observatory analysis, persistent localized thirteenth journal entry and indicator color. Updated L-shaped save bounds and backdrop, seven added assertions (493 expected total), mandatory captures 137–139. Includes 0.0.70 save parse/restore fix, corrected CI pending. 0.0.69 passed both platforms and merged; new traversal, rendering, performance and saves pending exact-head CI. No northern valley built, separate cutscene, climbable tower or actual radio simulation. Versions synchronized.
+
+### 0.0.71 — Build verification and standalone smoke repair
+
+- Exact 0.0.71 feature commit a2579395ed2a429f425d8b4c5237bce61c2dcfae passed Android run 46090418006 and Windows run 46090418040; merged into main at 0981cd5af6dff8879b08f429799eee6b64c3be03. Android artifact 15240648721 available at verification time. No physical device FPS test.
+- Standalone smoke workflow now uses Mesa software OpenGL under Xvfb with Dummy audio for startup and gameplay regression, matching the successful Windows export test environment instead of the headless dummy renderer. Increased test timeout to 240 seconds, strict error/exit checks retained, failure logs uploaded for seven days. PR trigger limited to smoke-workflow changes; no gameplay/version change. Exact-head standalone check pending; do not claim the old failure fixed until it passes.
