@@ -1140,7 +1140,31 @@ func _run() -> void:
 	_check(nav.next_maneuver(Vector2.ZERO,Vector2.UP,Vector2(40,40)).kind=="direct", "Missing route returns direct guidance")
 	session._go_back()
 	_check(session.menu_state=="playing" and not paused, "Map back returns to original gameplay")
+	var exploration_grid = session_world.map_exploration
+	_check(exploration_grid.valid_cells.size()==1104 and exploration_grid.TOTAL==1104, "Exploration grid covers exactly authored land")
+	exploration_grid.restore([])
+	exploration_grid.reveal(Vector2(0,16))
+	var explored_before: int = exploration_grid.visited.size()
+	_check(explored_before>0 and exploration_grid.percent()>0.0 and exploration_grid.percent()<2.0, "Exploration reveals nearby cells")
+	exploration_grid.reveal(Vector2(0,16))
+	_check(exploration_grid.visited.size()==explored_before, "Revisiting does not inflate exploration")
+	exploration_grid.reveal(Vector2(50,-180))
+	_check(exploration_grid.visited.size()==explored_before, "Blank northeast cannot be explored")
+	exploration_grid.reveal(Vector2(-125,-180))
+	_check(exploration_grid.visited.size()>explored_before, "Western region adds distinct cells")
+	var grid_snapshot: Dictionary = slot.capture(session_world)
+	var expected_grid: Array = exploration_grid.snapshot()
+	_check(grid_snapshot.map_exploration==expected_grid and slot.validate(grid_snapshot,session_world), "Exploration grid captured in valid save")
+	var invalid_grid: Dictionary = grid_snapshot.duplicate(true)
+	invalid_grid.map_exploration = [0,0]
+	_check(not slot.validate(invalid_grid,session_world), "Duplicate exploration cell IDs rejected")
+	invalid_grid.map_exploration = [10]
+	_check(not slot.validate(invalid_grid,session_world), "Out-of-world exploration cell IDs rejected")
+	grid_snapshot.erase("map_exploration")
+	_check(slot.validate(grid_snapshot,session_world), "Legacy save without map grid remains valid")
 	_check(slot.save_world(session_world), "Session creates an isolated save")
+	exploration_grid.restore([])
+	_check(slot.load_world(session_world) and exploration_grid.snapshot()==expected_grid, "Saved map exploration restores from disk")
 	var saved_hour: float = session_world.world_clock.hour
 	session.pause_game()
 	var pause_hour: float = session_world.world_clock.hour

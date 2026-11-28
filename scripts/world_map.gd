@@ -257,6 +257,18 @@ func _draw() -> void:
 		if points.size()>1:
 			draw_polyline(points,TRAIL_COLOR,maxf(2.0,scale_factor*4.0),true)
 	_draw_regions(building_regions,BUILDING_COLOR)
+	# Dim unvisited land without hiding the roads completely. Labels and route
+	# remain legible above the discovery overlay.
+	if overview:
+		var exploration = world.map_exploration
+		var view_rect := Rect2(Vector2.ZERO,size)
+		for id in exploration.valid_cells:
+			if exploration.visited.has(id):
+				continue
+			var tile: Rect2 = exploration.cell_rect(id)
+			var screen_tile := Rect2(map_point(tile.position),tile.size*scale_factor)
+			if screen_tile.intersects(view_rect):
+				draw_rect(screen_tile,Color(0.035,0.065,0.08,0.62))
 	var font := ThemeDB.fallback_font
 	if overview and is_equal_approx(overview_zoom,1.0) and overview_center.distance_to(WORLD_BOUNDS.get_center())<1.0:
 		_draw_legend(font)

@@ -326,6 +326,7 @@ func show_map(from: String = "pause") -> void:
 
 func _refresh_map_description() -> void:
 	detail.text = language.label("Select a location on the map to set a destination.")
+	detail.text += "\n"+(language.label("Explored: %.1f%% (%d / %d)") % [world.map_exploration.percent(),world.map_exploration.visited.size(),world.map_exploration.TOTAL])
 	if world.waypoint_active:
 		detail.text += "\n"+(language.label("Destination: %d m") % roundi(world.waypoint_distance()))
 		if world.road_navigation.route.size()>1:

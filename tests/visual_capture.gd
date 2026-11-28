@@ -1643,6 +1643,19 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("267-map-pan.png")):
 		quit(1)
 		return
+	session.world.map_exploration.restore([])
+	for z in range(-40,125,8):
+		session.world.map_exploration.reveal(Vector2(0,z))
+	session.world.map_exploration.reveal(Vector2(-38,0))
+	session.overview_map.reset_view()
+	session.show_map("playing")
+	if not await _save_frame(folder.path_join("268-map-exploration-overview.png")):
+		quit(1)
+		return
+	session.overview_map.center_on_player()
+	if not await _save_frame(folder.path_join("269-map-exploration-detail.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)
