@@ -48,7 +48,7 @@ func build(world) -> void:
 		_segment(roads.junctions[edge[0]],roads.junctions[edge[1]])
 	for pair in [[Vector2(0,-43),Vector2(0,-49)],[Vector2(0,43),Vector2(0,49)],[Vector2(0,49),Vector2(0,164)],[Vector2(0,164),Vector2(14,164)],[Vector2(14,164),Vector2(14,260)],[Vector2(14,260),Vector2(14,320)]]:
 		_segment(pair[0],pair[1])
-	for spec in [["meridian_road_x",-240,-160],["emberwatch_road_x",-160,-80],["cinder_road_x",-80,0],["ashfall_road_x",0,80],["blackpine_road_x",80,160],["greywater_road_x",160,240],["north_valley_road_x",240,320],["north_ridge_access_x",320,368],["highland_road_x",320,400]]:
+	for spec in [["silvercrest_road_x",-320,-240],["meridian_road_x",-240,-160],["emberwatch_road_x",-160,-80],["cinder_road_x",-80,0],["ashfall_road_x",0,80],["blackpine_road_x",80,160],["greywater_road_x",160,240],["north_valley_road_x",240,320],["north_ridge_access_x",320,368],["highland_road_x",320,400]]:
 		_curve(country,str(spec[0]),int(spec[1]),int(spec[2]))
 	# Existing west-ridge route connects the mountain road to the valley access.
 	var junction := Vector2(float(country.call("highland_road_x",360.0)),360.0)

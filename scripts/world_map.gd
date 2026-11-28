@@ -1,6 +1,6 @@
 extends Control
 ## North-up schematic using authored road regions and rural road centerlines.
-const WORLD_BOUNDS := Rect2(-145,-245,230,650)
+const WORLD_BOUNDS := Rect2(-145,-325,230,730)
 signal target_changed
 const TARGET_COLOR := Color("#efbd6b")
 const MAP_COLOR := Color("#14262d")
@@ -10,7 +10,7 @@ const ROCK_COLOR := Color("#656961")
 const BUILDING_COLOR := Color("#b2ad9b")
 const WATER_COLOR := Color("#437e91")
 const YARD_COLOR := Color("#777b6e")
-const LAND_AREAS: Array[Rect2] = [Rect2(-80,-50,160,450),Rect2(-140,-240,60,640)]
+const LAND_AREAS: Array[Rect2] = [Rect2(-80,-50,160,450),Rect2(-140,-320,60,720)]
 var forest_regions: Array[Rect2] = []
 var rocky_regions: Array[Rect2] = []
 var building_regions: Array[Rect2] = []
@@ -49,14 +49,14 @@ func configure(game_world, full_map: bool) -> void:
 	var country = world.country
 	# Broad vegetation/rock zones are schematic; building and water footprints
 	# are derived from the actual authored geometry, not an external map.
-	forest_regions.assign([Rect2(-80,140,68,120),Rect2(18,140,62,120),country.BLACKPINE_SITE])
+	forest_regions.assign([Rect2(-80,140,68,120),Rect2(18,140,62,120),country.BLACKPINE_SITE,country.SILVERCREST_SITE])
 	rocky_regions.assign([country.QUARRY_SITE,country.WEST_RIDGE_SITE,Rect2(-80,320,160,80),country.EMBERWATCH_SITE])
 	building_regions.assign(world.residential_footprints)
 	for footprint in [country.PROCESSING_HALL_SITE,country.QUARRY_OFFICE_SITE,country.OBSERVATORY_BUILDING,country.WEST_RELAY_SITE,country.MERIDIAN_CONTROL_SITE,country.EMBERWATCH_RELAY_SITE,country.ASHFALL_DEPOT_SITE,country.BLACKPINE_STATION_SITE,country.GREYWATER_FACILITY_SITE,country.NORTH_STATION_SITE,country.VALLEY_STORE_SITE,country.SHELTER_SITE]:
 		building_regions.append(footprint)
 	yard_regions.assign([country.ASHFALL_YARD,country.MERIDIAN_YARD,country.OBSERVATORY_PARKING,country.VALLEY_STORE_APRON])
 	water_regions.assign([country.POND_CUTOUT,country.GREYWATER_BASIN])
-	for spec in [["meridian_road_x",-240,-160],["emberwatch_road_x",-160,-80],["cinder_road_x",-80,0],["ashfall_road_x",0,80],["blackpine_road_x",80,160],["greywater_road_x",160,240],["north_valley_road_x",240,320],["north_ridge_access_x",320,372],["highland_road_x",320,400]]:
+	for spec in [["silvercrest_road_x",-320,-240],["meridian_road_x",-240,-160],["emberwatch_road_x",-160,-80],["cinder_road_x",-80,0],["ashfall_road_x",0,80],["blackpine_road_x",80,160],["greywater_road_x",160,240],["north_valley_road_x",240,320],["north_ridge_access_x",320,372],["highland_road_x",320,400]]:
 		var line := PackedVector2Array()
 		for z in range(int(spec[1]),int(spec[2])+1,4):
 			line.append(Vector2(float(country.call(spec[0],float(z))),float(z)))
@@ -83,7 +83,8 @@ func configure(game_world, full_map: bool) -> void:
 		["ashfall_seen","Ashfall Rail Depot",country.ASHFALL_SITE],
 		["cinder_seen","Cinder Junction",country.CINDER_SITE],
 		["emberwatch_seen","Emberwatch Highlands",country.EMBERWATCH_SITE],
-		["meridian_seen","Meridian Array",country.MERIDIAN_SITE]]:
+		["meridian_seen","Meridian Array",country.MERIDIAN_SITE],
+		["silvercrest_seen","Silvercrest Pass",country.SILVERCREST_SITE]]:
 		var area: Rect2 = entry[2]
 		markers.append({"flag":entry[0],"name":entry[1],"point":area.get_center()})
 

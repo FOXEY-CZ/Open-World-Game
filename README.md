@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Public source development repository; not a public game release or a grant of a distribution license.
 
-## Alpha candidate 0.5.9 (development branch; not release-approved)
+## Alpha candidate 0.6.0 (development branch; not release-approved)
 
 **Active development:** use the [develop branch](https://github.com/FOXEY-CZ/Open-World-Game/tree/develop). See [REPOSITORY_WORKFLOW.md](REPOSITORY_WORKFLOW.md) for the single integration PR and on-demand builds. Main remains the previous baseline until verified.
 
@@ -392,3 +392,6 @@ Vehicle reach and speed restrictions shared by desktop and mobile hints. Generic
 
 ### 0.5.9 — Camera Polish
 Mouse and independent right-side touch look now work in occupied vehicles. Chase camera orbits on the existing collision-aware spring arm; cockpit look is bounded more tightly. Exponential smoothing and existing sensitivity setting apply; switching views or occupancy recenters immediately. No steering or movement changes. Five new assertions. Exact rendered validation and physical device comfort pending.
+
+### 0.6.0 — World Expansion: Silvercrest Pass
+60 x 80 m fictional mountain extension beyond Meridian, continuous gravel road, physical terrain, roadside shelter, bench and batched conifers. World area 115200 m², 33 landmarks and 17 discovery markers; 1152 map cells (48 appended IDs preserve existing saves), navigation and save bounds extended. Existing story remains 21 clues. Ten added direct assertions; new capture and exact runtime validation pending.

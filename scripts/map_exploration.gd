@@ -1,27 +1,40 @@
 extends RefCounted
-## Stable ten-metre grid for the current 110400 square metre authored world.
+## Legacy IDs stay fixed; the new north strip is appended after the old grid.
 const ORIGIN := Vector2(-140,-240)
 const CELL := 10.0
 const WIDTH := 22
 const HEIGHT := 64
-const TOTAL := 1104
+const NORTH_ROWS := 8
+const LEGACY_LIMIT := WIDTH*HEIGHT
+const ID_LIMIT := LEGACY_LIMIT+NORTH_ROWS*6
+const TOTAL := 1152
 const REVEAL_RADIUS := 20.0
 var visited: Dictionary = {}
 var valid_cells: Array[int] = []
 
 func _init() -> void:
-	for id in range(WIDTH*HEIGHT):
+	for id in range(ID_LIMIT):
 		if valid_id(id):
 			valid_cells.append(id)
 
+func _cell_id(x: int,z: int) -> int:
+	if z<0:
+		return LEGACY_LIMIT+(z+NORTH_ROWS)*6+x if z>=-NORTH_ROWS and x>=0 and x<6 else -1
+	if x<0 or x>=WIDTH or z>=HEIGHT:
+		return -1
+	return z*WIDTH+x if x<6 or z>=19 else -1
+
 func valid_id(id: int) -> bool:
-	if id<0 or id>=WIDTH*HEIGHT:
+	if id<0 or id>=ID_LIMIT:
 		return false
-	var x := id%WIDTH
-	var z := floori(float(id)/WIDTH)
-	return x<6 or z>=19
+	if id>=LEGACY_LIMIT:
+		return true
+	return id%WIDTH<6 or floori(float(id)/WIDTH)>=19
 
 func cell_rect(id: int) -> Rect2:
+	if id>=LEGACY_LIMIT:
+		var offset := id-LEGACY_LIMIT
+		return Rect2(ORIGIN+Vector2(offset%6,floori(float(offset)/6.0)-NORTH_ROWS)*CELL,Vector2.ONE*CELL)
 	return Rect2(ORIGIN+Vector2(id%WIDTH,floori(float(id)/WIDTH))*CELL,Vector2.ONE*CELL)
 
 func reveal(point: Vector2) -> void:
@@ -30,14 +43,15 @@ func reveal(point: Vector2) -> void:
 	var grid := (point-ORIGIN)/CELL
 	var x := floori(grid.x)
 	var z := floori(grid.y)
-	if x<0 or x>=WIDTH or z<0 or z>=HEIGHT or not valid_id(z*WIDTH+x):
+	var current := _cell_id(x,z)
+	if current<0:
 		return
-	for row in range(maxi(0,z-2),mini(HEIGHT,z+3)):
+	for row in range(maxi(-NORTH_ROWS,z-2),mini(HEIGHT,z+3)):
 		for column in range(maxi(0,x-2),mini(WIDTH,x+3)):
-			var id := row*WIDTH+column
-			if valid_id(id) and cell_rect(id).get_center().distance_squared_to(point)<=REVEAL_RADIUS*REVEAL_RADIUS:
+			var id := _cell_id(column,row)
+			if id>=0 and cell_rect(id).get_center().distance_squared_to(point)<=REVEAL_RADIUS*REVEAL_RADIUS:
 				visited[id] = true
-	visited[z*WIDTH+x] = true
+	visited[current] = true
 
 func percent() -> float:
 	return 100.0*float(visited.size())/TOTAL
@@ -54,7 +68,7 @@ func valid_snapshot(value: Variant) -> bool:
 	for item in value:
 		if not (item is int or item is float):
 			return false
-		if not is_finite(float(item)) or float(item)<0.0 or float(item)>=WIDTH*HEIGHT or float(item)!=floor(float(item)):
+		if not is_finite(float(item)) or float(item)<0.0 or float(item)>=ID_LIMIT or float(item)!=floor(float(item)):
 			return false
 		var id := int(item)
 		if not valid_id(id) or unique.has(id):
@@ -69,15 +83,13 @@ func restore(value: Array) -> void:
 	for item in value:
 		visited[int(item)] = true
 
-# Merge contiguous unvisited cells in each row. Rectangles never overlap,
-# cross a visited cell, or extend beyond the authored L-shaped world.
 func unvisited_rects() -> Array[Rect2]:
 	var result: Array[Rect2] = []
-	for row in range(HEIGHT):
+	for row in range(-NORTH_ROWS,HEIGHT):
 		var run_start := -1
 		var columns := 6 if row<19 else WIDTH
 		for column in range(columns+1):
-			var hidden := column<columns and not visited.has(row*WIDTH+column)
+			var hidden := column<columns and not visited.has(_cell_id(column,row))
 			if hidden:
 				if run_start<0:
 					run_start = column

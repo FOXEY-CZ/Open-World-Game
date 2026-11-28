@@ -1,8 +1,8 @@
-# Roads Yet Unknown — 0.5.9 alpha readiness
+# Roads Yet Unknown — 0.6.0 alpha readiness
 Date: 2026-11-28. Development candidate in a public source repository; not a public game release.
 
 ## Scope
-- 110400 m² authored world, 32 named landmarks, 21 story clues, 16 discovery-gated map markers.
+- 115200 m² authored world, 33 named landmarks, 21 story clues, 17 discovery-gated map markers.
 - Single-player only; Windows x64 and Android arm64 intended exports.
 - Navigation, exploration and statistics included at source level, with optional schema-1 save fields.
 
@@ -37,7 +37,9 @@ Date: 2026-11-28. Development candidate in a public source repository; not a pub
 | 0.5.7 Android export | Passed (46148450039; artifact 15264852089) |
 | 0.5.7 rendered smoke | Passed: 935 PASS entries, 0 failures (46148450025) |
 | 0.5.8 intermediate revision | Not built separately; included in 0.5.9 |
-| 0.5.9 exact head import, smoke, export, launch and full reference capture | Pending |
+| 0.5.9 Android export | success (46148895278) |
+| 0.5.9 rendered smoke | in_progress (46148895268) |
+| 0.6.0 exact head import, smoke, export, launch and full reference capture | Pending |
 | Real desktop rendering/input/performance | Pending |
 | Real Android installation, touch, resume and performance | Pending |
 | Audio listening and actual latest map appearance | Pending |

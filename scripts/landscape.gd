@@ -43,7 +43,7 @@ func _ready() -> void:
 
 func _hill_height(x: float, z: float) -> float:
 	var outside := Vector2(maxf(absf(x)-85.0,0.0),maxf(maxf(-z-55.0,z-405.0),0.0)).length()
-	var west_outside := Vector2(maxf(maxf(-x-145.0,x+75.0),0.0),maxf(maxf(-245.0-z,z-405.0),0.0)).length()
+	var west_outside := Vector2(maxf(maxf(-x-145.0,x+75.0),0.0),maxf(maxf(-325.0-z,z-405.0),0.0)).length()
 	outside = minf(outside,west_outside)
 	var edge := smoothstep(5.0, 55.0, outside)
 	var distant := smoothstep(25.0,95.0,outside)
@@ -61,7 +61,7 @@ func _make_hills() -> void:
 	for x in range(-340, 340, 10):
 		for z in range(-340, 500, 10):
 			# Leave the shallow pond basin unobstructed by backdrop triangles.
-			if Rect2(x,z,10,10).intersects(Rect2(-140,-240,60,480)) or Rect2(x,z,10,10).intersects(Rect2(44,119,14,14)) or Rect2(x,z,10,10).intersects(Rect2(-16,176,10,18)) or Rect2(x,z,10,10).intersects(Rect2(-6,186,16,8)) or Rect2(x,z,10,10).intersects(Rect2(44,294,10,20)) or Rect2(x,z,10,10).intersects(Rect2(54,304,16,10)) or Rect2(x,z,10,10).intersects(Rect2(62,294,8,10)) or Rect2(x,z,10,10).intersects(Rect2(60,282,10,12)):
+			if Rect2(x,z,10,10).intersects(Rect2(-140,-320,60,560)) or Rect2(x,z,10,10).intersects(Rect2(44,119,14,14)) or Rect2(x,z,10,10).intersects(Rect2(-16,176,10,18)) or Rect2(x,z,10,10).intersects(Rect2(-6,186,16,8)) or Rect2(x,z,10,10).intersects(Rect2(44,294,10,20)) or Rect2(x,z,10,10).intersects(Rect2(54,304,16,10)) or Rect2(x,z,10,10).intersects(Rect2(62,294,8,10)) or Rect2(x,z,10,10).intersects(Rect2(60,282,10,12)):
 				continue
 			var a := Vector3(x, _hill_height(x, z), z)
 			var b := Vector3(x + 10, _hill_height(x + 10, z), z)
@@ -111,10 +111,10 @@ func _build_horizon_forest() -> void:
 			# The world is now L-shaped, with a much longer western arm.
 			match side:
 				0: p = Vector3(85.0+distance,0,-50.0+column*49.0+jitter)
-				1: p = Vector3(-145.0-distance,0,-240.0+column*70.0+jitter)
+				1: p = Vector3(-145.0-distance,0,-320.0+column*78.0+jitter)
 				2: p = Vector3(across,0,405.0+distance)
 				3:
-					var edge := -245.0 if across< -66.0 else -55.0
+					var edge := -325.0 if across< -66.0 else -55.0
 					p = Vector3(across,0,edge-distance)
 			p.y = _backdrop_ground_height(p.x,p.z)-0.06
 			var h := random.randf_range(7.0,12.0)*(0.86+0.20*sin(float(column)*1.8+row))

@@ -1177,8 +1177,8 @@ func _run() -> void:
 	session.show_title()
 	_check(paused and session.menu_state=="title" and session.overlay.visible, "Title menu pauses the world")
 	_check(session.buttons.get_child(0).disabled, "Continue disabled for absent save")
-	_check(session.overview_map.road_lines.size()==10 and session.overview_map.discovered_markers().is_empty(), "Map uses ten authored rural road lines and hides undiscovered labels")
-	_check(session.overview_map.markers.size()==16 and session_world.minimap.road_regions.size()>10, "Map contains sixteen discovery-gated markers and authored road regions")
+	_check(session.overview_map.road_lines.size()==11 and session.overview_map.discovered_markers().is_empty(), "Map uses eleven authored rural road lines and hides undiscovered labels")
+	_check(session.overview_map.markers.size()==17 and session_world.minimap.road_regions.size()>10, "Map contains seventeen discovery-gated markers and authored road regions")
 	_check(session_world.residential_footprints.size()==14 and session.overview_map.building_regions.size()==26, "Cartography includes fourteen actual residential footprints and twelve rural building sites")
 	_check(session.overview_map.water_regions.has(session_world.country.GREYWATER_BASIN) and session.overview_map.water_regions.has(session_world.country.POND_CUTOUT), "Cartography uses authored reservoir and pond bounds")
 	_check(session.overview_map.forest_regions.has(session_world.country.BLACKPINE_SITE) and session.overview_map.rocky_regions.has(session_world.country.QUARRY_SITE), "Cartography depicts forest and quarry regions")
@@ -1283,10 +1283,11 @@ func _run() -> void:
 	_check(session.menu_state=="pause" and paused, "Statistics back returns to pause")
 	session.resume_game()
 	var exploration_grid = session_world.map_exploration
-	_check(exploration_grid.valid_cells.size()==1104 and exploration_grid.TOTAL==1104, "Exploration grid covers exactly authored land")
+	_check(exploration_grid.valid_cells.size()==1152 and exploration_grid.TOTAL==1152, "Exploration grid covers exactly authored land")
 	exploration_grid.restore([])
 	var empty_rects: Array[Rect2] = exploration_grid.unvisited_rects()
-	_check(empty_rects.size()==64, "Unexplored map batches 1104 cells into 64 row rectangles")
+	_check(empty_rects.size()==72, "Unexplored map batches 1152 cells into 72 row rectangles")
+	_check(exploration_grid.cell_rect(0).position==Vector2(-140,-240) and exploration_grid.cell_rect(418).position==Vector2(-140,-50), "Legacy exploration IDs retain their positions")
 	exploration_grid.restore([0,2,418])
 	var partial_rects: Array[Rect2] = exploration_grid.unvisited_rects()
 	var exact_hidden := true
@@ -1301,7 +1302,7 @@ func _run() -> void:
 				covers += 1
 		if covers!=(0 if exploration_grid.visited.has(cell_id) else 1):
 			exact_hidden = false
-	_check(exact_hidden and is_equal_approx(hidden_area,110100.0), "Map overlay batches preserve exact unvisited coverage")
+	_check(exact_hidden and is_equal_approx(hidden_area,114900.0), "Map overlay batches preserve exact unvisited coverage")
 	exploration_grid.restore(exploration_grid.valid_cells)
 	_check(exploration_grid.unvisited_rects().is_empty(), "Fully explored map needs no dimming rectangles")
 	exploration_grid.restore([])
@@ -1314,6 +1315,8 @@ func _run() -> void:
 	_check(exploration_grid.visited.size()==explored_before, "Blank northeast cannot be explored")
 	exploration_grid.reveal(Vector2(-125,-180))
 	_check(exploration_grid.visited.size()>explored_before, "Western region adds distinct cells")
+	exploration_grid.reveal(Vector2(-125,-280))
+	_check(exploration_grid.visited.has(exploration_grid._cell_id(1,-4)), "Silvercrest reveals appended cells without shifting legacy IDs")
 	var grid_snapshot: Dictionary = slot.capture(session_world)
 	var expected_grid: Array = exploration_grid.snapshot()
 	_check(grid_snapshot.map_exploration==expected_grid and slot.validate(grid_snapshot,session_world), "Exploration grid captured in valid save")
@@ -1655,7 +1658,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==32 and country.tree_count==24, "Thirty-two country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==33 and country.tree_count==24, "Thirty-three country landmarks and batched trees constructed")
 	var shoulder_sample := Vector3(12,0,350)
 	var shoulder_road := Color("#9b907d")
 	var shoulder_grass := Color("#596a43")
@@ -1701,7 +1704,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==400.0 and country.AREA==94400.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==400.0 and country.AREA==99200.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -2371,7 +2374,7 @@ func _run() -> void:
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(west_saved and slot.load_world(session_world) and country.west_relay_found and country.west_relay_remaining==0.0 and touch_player.global_position.x< -120.0, "Western ridge position and relay result restore")
 	var west_invalid: Dictionary = slot.capture(session_world)
-	west_invalid.player.position = [-120.0,11.5,-250.0]
+	west_invalid.player.position = [-120.0,11.5,-330.0]
 	_check(not slot.validate(west_invalid,session_world), "Save rejects coordinates outside L-shaped map")
 	_check(country.west_forest_count==36 and is_instance_valid(country.get_node_or_null("WestRidgeCrowns")), "Western ridge forest uses batched conifers")
 	var lookout_rail_ray := PhysicsRayQueryParameters3D.create(Vector3(-112,12.7,334),Vector3(-112,12.7,331),1)
@@ -2818,6 +2821,23 @@ func _run() -> void:
 	country.restore_exploration(false,false)
 	await _frames(3)
 	_check(meridian_return_saved and slot.load_world(session_world) and country.meridian_activated and not country.meridian_activation_running and country.meridian_return_remaining==0.0 and not country.meridian_activation_audio.playing and not country.meridian_dish_audio.playing and is_equal_approx(country.meridian_dish_pivots[0].rotation.x,0.48), "Meridian completed alignment restores silently")
+	var silver_x: float = country.silvercrest_road_x(-270.0)
+	_check(is_equal_approx(country.silvercrest_height(-125,-240),country.meridian_height(-125,-240)) and is_equal_approx(country.silvercrest_road_x(-240),country.meridian_road_x(-240)), "Silvercrest joins Meridian terrain and road")
+	var silver_ground := PhysicsRayQueryParameters3D.create(Vector3(silver_x,24,-270),Vector3(silver_x,-1,-270),4)
+	var silver_hit: Dictionary = country_space.intersect_ray(silver_ground)
+	_check(not silver_hit.is_empty() and silver_hit.position.y>10.0 and country.driving_surface_at(Vector2(silver_x,-270))=="gravel", "Silvercrest has physical gravel terrain")
+	var silver_seam_x: float = country.silvercrest_road_x(-240)
+	var silver_seam := PhysicsRayQueryParameters3D.create(Vector3(silver_seam_x,14,-238),Vector3(silver_seam_x,14,-242),1)
+	_check(country_space.intersect_ray(silver_seam).is_empty(), "Silvercrest road opens former northern boundary")
+	_check(country.silvercrest_tree_count>0 and is_instance_valid(country.get_node_or_null("SilvercrestCrowns")), "Silvercrest uses bounded tree batches")
+	_check(session_world.road_navigation.update_route(Vector2(country.meridian_road_x(-180),-180),Vector2(silver_x,-270)), "Navigation connects Silvercrest to Meridian")
+	var silver_save: Dictionary = slot.capture(session_world)
+	silver_save.player.position = [silver_x,country.silvercrest_height(silver_x,-270)+0.05,-270.0]
+	_check(slot.validate(silver_save,session_world) and slot._safe_positions(silver_save,session_world) and country.contains_position(Vector3(silver_x,14,-270)), "Silvercrest accepts safe player saves")
+	_check(session_world.set_waypoint(Vector2(silver_x,-270)), "Silvercrest accepts map destination")
+	session_world.clear_waypoint()
+	country.update_discovery(0.0,Vector3(silver_x,14,-270),true)
+	_check(country.silvercrest_seen and slot.capture(session_world).exploration.silvercrest_seen, "Silvercrest discovery is captured")
 	# Alpha regression: a structurally valid but blocked primary must not strand the player.
 	var alpha_safe: Dictionary = slot.capture(session_world)
 	var alpha_blocked: Dictionary = alpha_safe.duplicate(true)

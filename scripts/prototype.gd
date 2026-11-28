@@ -771,7 +771,7 @@ func set_waypoint(point: Vector2) -> bool:
 	if not point.is_finite():
 		return false
 	# Reject the blank northeastern portion of the L-shaped playable world.
-	if not Rect2(-80,-49,160,449).has_point(point) and not Rect2(-140,-240,60,640).has_point(point):
+	if not Rect2(-80,-49,160,449).has_point(point) and not Rect2(-140,-320,60,720).has_point(point):
 		return false
 	waypoint_position = point
 	waypoint_active = true

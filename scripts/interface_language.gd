@@ -139,6 +139,7 @@ const CZECH := {
 	"Aligning Meridian array...": "Zaměřování antén Meridian...",
 	"Meridian return channel: The signal is not a warning from another person. It is a recording of a journey you have not made yet. The return coordinates point to a place beyond the mapped roads.": "Zpětný kanál Meridian: Signál není varováním od někoho jiného. Je to záznam cesty, kterou jsi ještě nepodnikl. Zpětné souřadnice ukazují na místo za hranicí zmapovaných cest.",
 	"Meridian Array": "Anténní komplex Meridian",
+	"Silvercrest Pass": "Průsmyk Silvercrest",
 	"Meridian Control Center": "Řídicí středisko Meridian",
 	"Emberwatch Highlands": "Vysočina Emberwatch",
 	"Emberwatch Relay": "Retranslační stanice Emberwatch",

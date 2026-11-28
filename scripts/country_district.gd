@@ -2,11 +2,11 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 94400.0
+const AREA := 99200.0
 var world
 var small_visual_details: Array[MeshInstance3D] = []
 var detail_view_distance := 140.0
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility","Blackpine Forest","Blackpine Service Station","Ashfall Rail Depot","Cinder Junction","Cinder Transfer Tunnel","Emberwatch Highlands","Emberwatch Relay","Emberwatch Lookout","Meridian Array","Meridian Control Center"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility","Blackpine Forest","Blackpine Service Station","Ashfall Rail Depot","Cinder Junction","Cinder Transfer Tunnel","Emberwatch Highlands","Emberwatch Relay","Emberwatch Lookout","Meridian Array","Meridian Control Center","Silvercrest Pass"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -173,6 +173,11 @@ var west_lookout_seen := false
 var west_forest_count := 0
 var west_lookout_rail_count := 0
 var west_wind: AudioStreamPlayer3D
+const SILVERCREST_SITE := Rect2(-140,-320,60,80)
+const SILVERCREST_REST := Rect2(-116,-291,25,10)
+const SILVERCREST_LEVEL := 14.0
+var silvercrest_seen := false
+var silvercrest_tree_count := 0
 const MERIDIAN_SITE := Rect2(-140,-240,60,80)
 const MERIDIAN_YARD := Rect2(-119,-232,37,62)
 const MERIDIAN_CONTROL_SITE := Rect2(-117,-230,14,10)
@@ -470,6 +475,7 @@ func build(game_world) -> void:
 	_build_meridian()
 	_build_meridian_research_center()
 	_build_meridian_activation()
+	_build_silvercrest()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -501,6 +507,8 @@ func driving_surface_at(point: Vector2) -> String:
 	# Latest overlays take precedence; road network remains authoritative.
 	if world.road_network.is_road(point):
 		return "asphalt"
+	if SILVERCREST_SITE.has_point(point):
+		return "gravel" if absf(point.x-silvercrest_road_x(point.y))<=3.0 or Rect2(-132,-291,41,10).has_point(point) else "grass"
 	if MERIDIAN_SITE.has_point(point) and (absf(point.x-meridian_road_x(point.y))<=3.0 or MERIDIAN_YARD.has_point(point) or Rect2(-134,-227,17,4).has_point(point)):
 		return "gravel"
 	if EMBERWATCH_SITE.has_point(point) and (absf(point.x-emberwatch_road_x(point.y))<=3.0 or Rect2(-132,-140,21,4).has_point(point) or EMBERWATCH_LOOKOUT.has_point(point)):
@@ -800,6 +808,10 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	_update_blackpine_audio(delta,point,on_foot)
 	_update_emberwatch_audio(point,on_foot)
 	_update_ashfall_nightfall(delta,point,on_foot,world.world_clock.daylight,world.world_clock.hour)
+	if not silvercrest_seen and on_foot and SILVERCREST_SITE.has_point(Vector2(point.x,point.z)) and point.z< -244.0:
+		silvercrest_seen = true
+		discovery_name = "Silvercrest Pass"
+		discovery_remaining = 5.0
 	if not meridian_seen and on_foot and MERIDIAN_SITE.has_point(Vector2(point.x,point.z)) and point.z< -164.0:
 		meridian_seen = true
 		discovery_name = "Meridian Array"
@@ -879,7 +891,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false, cinder_discovered: bool = false, cinder_gate_unlocked: bool = false, cinder_cargo_read: bool = false, emberwatch_discovered: bool = false, emberwatch_transmission_read: bool = false, meridian_discovered: bool = false, meridian_return_received: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false, cinder_discovered: bool = false, cinder_gate_unlocked: bool = false, cinder_cargo_read: bool = false, emberwatch_discovered: bool = false, emberwatch_transmission_read: bool = false, meridian_discovered: bool = false, meridian_return_received: bool = false, silvercrest_discovered: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -922,6 +934,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	cinder_seen = cinder_discovered
 	emberwatch_seen = emberwatch_discovered
 	meridian_seen = meridian_discovered
+	silvercrest_seen = silvercrest_discovered
 	_restore_meridian_activation(meridian_return_received)
 	_restore_emberwatch_sequence(emberwatch_transmission_read)
 	set_cinder_gate_open(cinder_gate_unlocked)
@@ -4276,9 +4289,6 @@ func _build_meridian() -> void:
 	for x in [-139.5,-80.15]:
 		for z in range(-236,-160,8):
 			_box(Vector3(x,meridian_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
-	for x in range(-136,-80,8):
-		_box(Vector3(x,meridian_height(x,-239.5)+0.2,-239.5),Vector3(8,8,0.25),"#70746a",true)
-	_box(Vector3(-82,meridian_height(-82,-239.5)+0.2,-239.5),Vector3(4,8,0.25),"#70746a",true)
 	# Two static parabolic dishes on physical supports; their bowls are decorative.
 	_build_meridian_dish(Vector3(-96,MERIDIAN_LEVEL,-185),-0.42)
 	_build_meridian_dish(Vector3(-96,MERIDIAN_LEVEL,-207),0.38)
@@ -4310,6 +4320,101 @@ func _build_meridian() -> void:
 	_box(Vector3(-111,y+2.73,-191),Vector3(5.4,0.26,4.4),"#454b4d",true)
 	_box(Vector3(-113.54,y+1.02,-191),Vector3(0.06,2.04,1.15),"#454b4d")
 	_sign_text("POWER",Vector3(-113.59,y+2.13,-191),-PI*0.5,0.004)
+
+# Northward extension. Existing Meridian edge is sampled exactly at the seam.
+func silvercrest_road_x(z: float) -> float:
+	return meridian_road_x(-240.0)+3.0*sin((-240.0-z)*0.043)
+
+func silvercrest_height(x: float,z: float) -> float:
+	var distance := absf(x-silvercrest_road_x(z))
+	var h := 13.0+1.6*(1.0-smoothstep(-315.0,-240.0,z))+1.4*sin(x*0.17+z*0.11)*smoothstep(4.0,12.0,distance)
+	var pad := Vector2(maxf(absf(x+110.5)-19.5,0.0),maxf(absf(z+286.0)-5.0,0.0)).length()
+	h = lerpf(SILVERCREST_LEVEL,h,smoothstep(0.0,6.0,pad))
+	return lerpf(h,meridian_height(x,-240.0),smoothstep(-252.0,-240.0,z))
+
+func _build_silvercrest() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(world.terrain_surface_material())
+	for x in range(-140,-80,2):
+		for z in range(-320,-240,2):
+			for point in [Vector2(x,z),Vector2(x+2,z),Vector2(x,z+2),Vector2(x+2,z),Vector2(x+2,z+2),Vector2(x,z+2)]:
+				var vertex := Vector3(point.x,silvercrest_height(point.x,point.y),point.y)
+				var grass := Color("#526047").lerp(Color("#827d70"),0.5+0.5*sin(point.x*0.19+point.y*0.13))
+				var tint := terrain_shoulder_tint(vertex,point.x-silvercrest_road_x(point.y),2.0,Color("#9b907d"),grass)
+				if Rect2(-132,-291,41,10).has_point(point):
+					tint = Color("#898377")
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "SilvercrestTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.15]:
+		for z in range(-316,-240,8):
+			_box(Vector3(x,silvercrest_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	for x in range(-136,-80,8):
+		_box(Vector3(x,silvercrest_height(x,-319.5)+0.2,-319.5),Vector3(8,8,0.25),"#70746a",true)
+	_box(Vector3(-82,silvercrest_height(-82,-319.5)+0.2,-319.5),Vector3(4,8,0.25),"#70746a",true)
+	# Open roadside shelter, clear parking apron and bench.
+	var y := SILVERCREST_LEVEL
+	for x in [-101.0,-95.0]:
+		for z in [-289.0,-284.0]:
+			_box(Vector3(x,y+1.25,z),Vector3(0.20,2.5,0.20),"#655645",true)
+	_box(Vector3(-98,y+2.60,-286.5),Vector3(6.6,0.20,5.6),"#56514e")
+	_box(Vector3(-98,y+0.48,-289),Vector3(2.5,0.12,0.46),"#655645",true)
+	for x in [-99.0,-97.0]:
+		_box(Vector3(x,y+0.23,-289),Vector3(0.14,0.46,0.36),"#676d70",true)
+	_sign_text("SILVERCREST PASS",Vector3(-98,y+2.39,-283.65),0.0,0.006)
+	driving_surfaces.append({"rect":Rect2(-132,-291,41,10),"kind":"gravel"})
+	_build_silvercrest_trees()
+
+func _build_silvercrest_trees() -> void:
+	var trunks := MultiMesh.new()
+	var crowns := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = world.landscape._mesh("bark")
+	crowns.mesh = world.landscape._horizon_tree_mesh(0)
+	var sites: Array[Vector2] = []
+	for z in [-313,-305,-298,-273,-265,-257]:
+		for x in [-135,-116,-105,-87]:
+			var point := Vector2(x,z)
+			if absf(point.x-silvercrest_road_x(point.y))>6.0:
+				sites.append(point)
+	trunks.instance_count = sites.size()
+	crowns.instance_count = sites.size()
+	for i in range(sites.size()):
+		var point := sites[i]
+		var at := Vector3(point.x,silvercrest_height(point.x,point.y),point.y)
+		var h := 4.8+1.6*(0.5+0.5*sin(float(i)*2.1))
+		var width := h*0.07
+		trunks.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(width,h*0.85,width)),at+Vector3.UP*h*0.425))
+		crowns.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(h*0.55,h*0.8,h*0.55)),at+Vector3.UP*h*0.64))
+		var trunk := StaticBody3D.new()
+		trunk.position = at+Vector3.UP*h*0.425
+		var shape := CylinderShape3D.new()
+		shape.radius = width*0.5
+		shape.height = h*0.85
+		var coll := CollisionShape3D.new()
+		coll.shape = shape
+		trunk.add_child(coll)
+		add_child(trunk)
+	for spec in [["SilvercrestTrunks",trunks],["SilvercrestCrowns",crowns]]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = spec[0]
+		batch.multimesh = spec[1]
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	silvercrest_tree_count = sites.size()
 
 func _build_meridian_research_center() -> void:
 	var y := MERIDIAN_LEVEL
@@ -6293,4 +6398,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=-238.0 and p.z<=398.0)
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=-318.0 and p.z<=398.0)

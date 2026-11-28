@@ -1115,3 +1115,8 @@ Read this file and relevant source files before each development change. Update 
 
 - 0.5.7 rendered smoke 46148450025 completed successfully: 935 PASS log entries, zero failures. Android 0.5.7 export also passed. 0.5.8 intermediate source was not built separately to avoid cancelling prior smoke.
 - Vehicle look via captured mouse and independent right-side drag, bounded chase and cockpit offsets, exponential smoothing, sensitivity reuse, recenter on view and occupancy changes. Existing spring arm collision and driving mechanics retained; on-foot camera unchanged. Five new direct assertions (940), 270 captures unchanged. Version/code 509. Exact revision smoke/export and real device comfort pending.
+
+## 0.6.0 — Silvercrest Pass (2026-11-28)
+
+- 0.5.9 Android run 46148895278: success; artifact 15265050979. Rendered smoke 46148895268: in_progress at inspection.
+- 4800 m² northern terrain expansion, road seam, collision terrain and outer boundary, open roadside shelter and tree batches. Extend navigation, world bounds, camera ground probes and map; append 48 discovery grid IDs without changing legacy IDs. Persist optional Silvercrest discovery flag. Area 115200 m²; 33 landmarks, 17 markers, 21 story clues. Ten direct assertions added (950); 270 existing capture definitions unchanged. Version/code 600. Exact build/smoke, visuals and physical device pending.
