@@ -2,9 +2,9 @@ extends Node3D
 ## Flat, continuous authored extension. World coordinates remain compatible with old saves.
 const SOUTH_END := 400.0
 const WIDTH := 160.0
-const AREA := 89600.0
+const AREA := 94400.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility","Blackpine Forest","Blackpine Service Station","Ashfall Rail Depot","Cinder Junction","Cinder Transfer Tunnel","Emberwatch Highlands","Emberwatch Relay","Emberwatch Lookout"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility","Blackpine Forest","Blackpine Service Station","Ashfall Rail Depot","Cinder Junction","Cinder Transfer Tunnel","Emberwatch Highlands","Emberwatch Relay","Emberwatch Lookout","Meridian Array","Meridian Control Center"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -171,6 +171,14 @@ var west_lookout_seen := false
 var west_forest_count := 0
 var west_lookout_rail_count := 0
 var west_wind: AudioStreamPlayer3D
+const MERIDIAN_SITE := Rect2(-140,-240,60,80)
+const MERIDIAN_YARD := Rect2(-119,-232,37,62)
+const MERIDIAN_CONTROL_SITE := Rect2(-117,-230,14,10)
+const MERIDIAN_LEVEL := 13.0
+var meridian_seen := false
+var meridian_dish_count := 0
+var meridian_wall_count := 0
+var meridian_dish_meshes: Array[MeshInstance3D] = []
 const EMBERWATCH_SITE := Rect2(-140,-160,60,80)
 const EMBERWATCH_RELAY_SITE := Rect2(-111,-143,12,10)
 const EMBERWATCH_LEVEL := 12.0
@@ -440,6 +448,7 @@ func build(game_world) -> void:
 	_build_emberwatch_atmosphere()
 	_build_emberwatch_relay_interior()
 	_build_emberwatch_sequence()
+	_build_meridian()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -466,6 +475,8 @@ func driving_surface_at(point: Vector2) -> String:
 	# Latest overlays take precedence; road network remains authoritative.
 	if world.road_network.is_road(point):
 		return "asphalt"
+	if MERIDIAN_SITE.has_point(point) and (absf(point.x-meridian_road_x(point.y))<=3.0 or MERIDIAN_YARD.has_point(point) or Rect2(-134,-227,17,4).has_point(point)):
+		return "gravel"
 	if EMBERWATCH_SITE.has_point(point) and (absf(point.x-emberwatch_road_x(point.y))<=3.0 or Rect2(-132,-140,21,4).has_point(point) or EMBERWATCH_LOOKOUT.has_point(point)):
 		return "gravel"
 	if EMBERWATCH_FOOTPATH.has_point(point):
@@ -495,7 +506,7 @@ func driving_surface_at(point: Vector2) -> String:
 	for i in range(driving_surfaces.size()-1,-1,-1):
 		if driving_surfaces[i].rect.has_point(point):
 			return driving_surfaces[i].kind
-	return "grass" if point.y>=49.0 or EMBERWATCH_SITE.has_point(point) or CINDER_SITE.has_point(point) or ASHFALL_SITE.has_point(point) else "asphalt"
+	return "grass" if point.y>=49.0 or MERIDIAN_SITE.has_point(point) or EMBERWATCH_SITE.has_point(point) or CINDER_SITE.has_point(point) or ASHFALL_SITE.has_point(point) else "asphalt"
 
 func _sign_text(value: String,p: Vector3,yaw: float,pixel: float=0.012) -> void:
 	var label := Label3D.new()
@@ -762,6 +773,10 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	_update_blackpine_audio(delta,point,on_foot)
 	_update_emberwatch_audio(point,on_foot)
 	_update_ashfall_nightfall(delta,point,on_foot,world.world_clock.daylight,world.world_clock.hour)
+	if not meridian_seen and on_foot and MERIDIAN_SITE.has_point(Vector2(point.x,point.z)) and point.z< -164.0:
+		meridian_seen = true
+		discovery_name = "Meridian Array"
+		discovery_remaining = 5.0
 	if not emberwatch_seen and on_foot and EMBERWATCH_SITE.has_point(Vector2(point.x,point.z)) and point.z< -84.0:
 		emberwatch_seen = true
 		discovery_name = "Emberwatch Highlands"
@@ -837,7 +852,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false, cinder_discovered: bool = false, cinder_gate_unlocked: bool = false, cinder_cargo_read: bool = false, emberwatch_discovered: bool = false, emberwatch_transmission_read: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false, cinder_discovered: bool = false, cinder_gate_unlocked: bool = false, cinder_cargo_read: bool = false, emberwatch_discovered: bool = false, emberwatch_transmission_read: bool = false, meridian_discovered: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -879,6 +894,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	ashfall_seen = ashfall_discovered
 	cinder_seen = cinder_discovered
 	emberwatch_seen = emberwatch_discovered
+	meridian_seen = meridian_discovered
 	_restore_emberwatch_sequence(emberwatch_transmission_read)
 	set_cinder_gate_open(cinder_gate_unlocked)
 	cinder_cargo_found = cinder_cargo_read
@@ -4153,9 +4169,7 @@ func _build_emberwatch() -> void:
 	for x in [-139.5,-80.15]:
 		for z in range(-156,-80,8):
 			_box(Vector3(x,emberwatch_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
-	for x in range(-136,-80,8):
-		_box(Vector3(x,emberwatch_height(x,-159.5)+0.2,-159.5),Vector3(8,8,0.25),"#70746a",true)
-	_box(Vector3(-82,emberwatch_height(-82,-159.5)+0.2,-159.5),Vector3(4,8,0.25),"#70746a",true)
+	# Northern edge opens into Meridian Array.
 	# Walk-in relay building, western entry and graded gravel access.
 	var y := EMBERWATCH_LEVEL
 	_box(Vector3(-105,y+0.025,-138),Vector3(12,0.05,10),"#a5a29a")
@@ -4194,6 +4208,154 @@ func _build_emberwatch() -> void:
 	_box(mast_at+Vector3(0,12.2,0),Vector3(2.3,0.10,0.10),"#727779")
 	_box(mast_at+Vector3(0,11.8,0),Vector3(0.10,0.10,2.0),"#727779")
 	_build_emberwatch_nature()
+
+func meridian_road_x(z: float) -> float:
+	return emberwatch_road_x(-160.0)+2.5*sin((-160.0-z)*0.045)
+
+func meridian_height(x: float,z: float) -> float:
+	var offset := absf(x-meridian_road_x(z))
+	var h := 12.1+0.9*(1.0-smoothstep(-225.0,-160.0,z))+1.1*sin(x*0.19+z*0.13)*smoothstep(3.0,12.0,offset)
+	var yard_distance := Vector2(maxf(absf(x+100.5)-18.5,0.0),maxf(absf(z+201.0)-31.0,0.0)).length()
+	h = lerpf(MERIDIAN_LEVEL,h,smoothstep(0.0,5.0,yard_distance))
+	return lerpf(h,emberwatch_height(x,-160.0),smoothstep(-172.0,-160.0,z))
+
+func _build_meridian() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color.WHITE
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	surface.set_material(mat)
+	for x in range(-140,-80,2):
+		for z in range(-240,-160,2):
+			var a := Vector3(x,meridian_height(x,z),z)
+			var b := Vector3(x+2,meridian_height(x+2,z),z)
+			var c := Vector3(x,meridian_height(x,z+2),z+2)
+			var d := Vector3(x+2,meridian_height(x+2,z+2),z+2)
+			for vertex in [a,b,c,b,d,c]:
+				var grass := Color("#59644b").lerp(Color("#817d6e"),0.5+0.5*sin(vertex.x*0.21+vertex.z*0.19))
+				var tint := Color("#9b907d").lerp(grass,smoothstep(2.0,4.5,absf(vertex.x-meridian_road_x(vertex.z))))
+				if MERIDIAN_YARD.has_point(Vector2(vertex.x,vertex.z)):
+					tint = Color("#898377").lerp(Color("#77766d"),0.5+0.5*sin(vertex.x*0.5+vertex.z*0.4))
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := surface.commit()
+	var node := MeshInstance3D.new()
+	node.name = "MeridianTerrain"
+	node.mesh = terrain
+	add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	var collider := CollisionShape3D.new()
+	collider.shape = terrain.create_trimesh_shape()
+	body.add_child(collider)
+	add_child(body)
+	for x in [-139.5,-80.15]:
+		for z in range(-236,-160,8):
+			_box(Vector3(x,meridian_height(x,z)+0.2,z),Vector3(0.25,8,8),"#70746a",true)
+	for x in range(-136,-80,8):
+		_box(Vector3(x,meridian_height(x,-239.5)+0.2,-239.5),Vector3(8,8,0.25),"#70746a",true)
+	_box(Vector3(-82,meridian_height(-82,-239.5)+0.2,-239.5),Vector3(4,8,0.25),"#70746a",true)
+	# Two static parabolic dishes on physical supports; their bowls are decorative.
+	_build_meridian_dish(Vector3(-96,MERIDIAN_LEVEL,-185),-0.42)
+	_build_meridian_dish(Vector3(-96,MERIDIAN_LEVEL,-207),0.38)
+	# A walk-in control building with a clear west-facing entrance.
+	var y := MERIDIAN_LEVEL
+	_box(Vector3(-110,y+0.025,-225),Vector3(14,0.05,10),"#a5a29a")
+	for spec in [[Vector3(-110,y+1.6,-230),Vector3(14,3.2,0.24)],[Vector3(-110,y+1.6,-220),Vector3(14,3.2,0.24)],[Vector3(-103,y+1.6,-225),Vector3(0.24,3.2,10)],[Vector3(-117,y+1.6,-228.1),Vector3(0.24,3.2,3.8)],[Vector3(-117,y+1.6,-221.9),Vector3(0.24,3.2,3.8)],[Vector3(-117,y+2.8,-225),Vector3(0.24,0.8,2.4)]]:
+		_box(spec[0],spec[1],"#8b8b7e",true)
+		meridian_wall_count += 1
+	_box(Vector3(-110,y+3.36,-225),Vector3(14.5,0.32,10.5),"#454b4d",true)
+	_sign_text("MERIDIAN CONTROL",Vector3(-117.16,y+2.8,-225),-PI*0.5,0.006)
+	_box(Vector3(-104.3,y+1.05,-228),Vector3(1.3,2.1,1.8),"#676d70",true)
+	_box(Vector3(-106,y+0.85,-221),Vector3(2.6,1.7,0.8),"#655645",true)
+	var access := SurfaceTool.new()
+	access.begin(Mesh.PRIMITIVE_TRIANGLES)
+	access.set_material(world._material(Color("#8c8370")))
+	for x in range(-134,-117,2):
+		var end_x := mini(x+2,-117)
+		for z in [-227,-225]:
+			for v in [Vector2(x,z),Vector2(end_x,z),Vector2(x,z+2),Vector2(end_x,z),Vector2(end_x,z+2),Vector2(x,z+2)]:
+				access.add_vertex(Vector3(v.x,meridian_height(v.x,v.y)+0.04,v.y))
+	access.generate_normals()
+	var spur := MeshInstance3D.new()
+	spur.name = "MeridianControlAccess"
+	spur.mesh = access.commit()
+	add_child(spur)
+	driving_surfaces.append({"rect":Rect2(-134,-227,17,4),"kind":"gravel"})
+	# Small static transformer hut beside the service yard, away from the access.
+	_box(Vector3(-111,y+1.3,-191),Vector3(5,2.6,4),"#77766d",true)
+	_box(Vector3(-111,y+2.73,-191),Vector3(5.4,0.26,4.4),"#454b4d",true)
+	_box(Vector3(-113.54,y+1.02,-191),Vector3(0.06,2.04,1.15),"#454b4d")
+	_sign_text("POWER",Vector3(-113.59,y+2.13,-191),-PI*0.5,0.004)
+
+func _meridian_dish_vertex(r: float,a: float) -> Vector3:
+	return Vector3(r*cos(a),1.75*pow(r/4.5,2.0),r*sin(a))
+
+func _build_meridian_dish(at: Vector3,tilt: float) -> void:
+	var foundation := _box(at+Vector3(0,0.20,0),Vector3(4.2,0.40,4.2),"#a5a29a",true)
+	foundation.name = "MeridianDishFoundation%d" % meridian_dish_count
+	_box(at+Vector3(0,2.15,0),Vector3(1.45,3.9,1.45),"#676d70",true)
+	for side in [-1.0,1.0]:
+		_yard_bar(at+Vector3(side*1.7,0.4,0),at+Vector3(side*0.6,3.8,0),0.22,"#454b4d",true)
+	var pivot := Node3D.new()
+	pivot.name = "MeridianDish%d" % meridian_dish_count
+	pivot.position = at+Vector3(0,5.2,0)
+	pivot.rotation.x = tilt
+	add_child(pivot)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("#a6aaa6")
+	mat.metallic = 0.30
+	mat.roughness = 0.68
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_material(mat)
+	# Triangulated bowl, 48 angular segments and six radial bands.
+	for i in range(48):
+		var a := TAU*float(i)/48.0
+		var b := TAU*float(i+1)/48.0
+		st.add_vertex(Vector3.ZERO)
+		st.add_vertex(_meridian_dish_vertex(0.75,a))
+		st.add_vertex(_meridian_dish_vertex(0.75,b))
+		for j in range(1,6):
+			var r0 := float(j)*0.75
+			var r1 := float(j+1)*0.75
+			for v in [_meridian_dish_vertex(r0,a),_meridian_dish_vertex(r1,a),_meridian_dish_vertex(r0,b),_meridian_dish_vertex(r1,a),_meridian_dish_vertex(r1,b),_meridian_dish_vertex(r0,b)]:
+				st.add_vertex(v)
+	st.generate_normals()
+	var dish := MeshInstance3D.new()
+	dish.name = "MeridianParabolicBowl"
+	dish.mesh = st.commit()
+	pivot.add_child(dish)
+	meridian_dish_meshes.append(dish)
+	# Feed horn and three structural supports in the same tilted local coordinate system.
+	var horn := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.32
+	cylinder.bottom_radius = 0.23
+	cylinder.height = 0.9
+	cylinder.radial_segments = 12
+	cylinder.material = world._material(Color("#454b4d"))
+	horn.mesh = cylinder
+	horn.position = Vector3(0,3.0,0)
+	pivot.add_child(horn)
+	for i in range(3):
+		var a := TAU*float(i)/3.0
+		var start := _meridian_dish_vertex(4.3,a)
+		var finish := Vector3(0,2.85,0)
+		var direction := finish-start
+		var support := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.095,direction.length(),0.095)
+		mesh.material = world._material(Color("#676d70"))
+		support.mesh = mesh
+		support.position = (start+finish)*0.5
+		support.basis = Basis(Quaternion(Vector3.UP,direction.normalized()))
+		pivot.add_child(support)
+	meridian_dish_count += 1
 
 func _build_emberwatch_nature() -> void:
 	var random := RandomNumberGenerator.new()
@@ -5897,4 +6059,4 @@ func read_cellar(point: Vector3,on_foot: bool) -> bool:
 	return true
 
 func contains_position(p: Vector3) -> bool:
-	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=-158.0 and p.z<=398.0)
+	return (absf(p.x)<=78.0 and p.z>=49.0 and p.z<=398.0) or (p.x>=-138.0 and p.x< -78.0 and p.z>=-238.0 and p.z<=398.0)

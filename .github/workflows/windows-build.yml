@@ -271,6 +271,9 @@ jobs:
           test -s visual-capture/203-emberwatch-maintenance-desk.png
           test -s visual-capture/204-emberwatch-decoding.png
           test -s visual-capture/205-emberwatch-transmission.png
+          test -s visual-capture/206-meridian-array.png
+          test -s visual-capture/207-meridian-parabolic-dish.png
+          test -s visual-capture/208-meridian-control-center.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

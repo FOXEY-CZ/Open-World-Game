@@ -1256,6 +1256,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("205-emberwatch-transmission.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-133,23,-173)
+	quality_camera.look_at(Vector3(-99,18,-205))
+	if not await _save_frame(folder.path_join("206-meridian-array.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-109,19,-189)
+	quality_camera.look_at(Vector3(-96,20,-185))
+	if not await _save_frame(folder.path_join("207-meridian-parabolic-dish.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-129,16,-219)
+	quality_camera.look_at(Vector3(-110,15,-225))
+	if not await _save_frame(folder.path_join("208-meridian-control-center.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

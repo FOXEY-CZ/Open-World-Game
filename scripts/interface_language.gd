@@ -98,6 +98,8 @@ const CZECH := {
 	"Read the Cinder cargo record first": "Nejprve přečti nákladní záznam Cinder",
 	"Decoding Emberwatch transmission...": "Dekódování vysílání Emberwatch...",
 	"Emberwatch decoded transmission: The repeaters were built to record signals from a future date. The last transmission carries your own call sign. A return channel is still open at Meridian Array.": "Dekódované vysílání Emberwatch: Opakovače byly postaveny k zaznamenávání signálů z budoucnosti. Poslední vysílání nese tvůj vlastní volací znak. Zpětný kanál je stále otevřený v komplexu Meridian Array.",
+	"Meridian Array": "Anténní komplex Meridian",
+	"Meridian Control Center": "Řídicí středisko Meridian",
 	"Emberwatch Highlands": "Vysočina Emberwatch",
 	"Emberwatch Relay": "Retranslační stanice Emberwatch",
 	"Cinder Junction": "Železniční uzel Cinder",

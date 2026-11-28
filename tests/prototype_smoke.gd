@@ -1049,7 +1049,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==30 and country.tree_count==24, "Thirty country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==32 and country.tree_count==24, "Thirty-two country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1086,7 +1086,7 @@ func _run() -> void:
 	relay_snapshot.exploration.relay_discovered = false
 	_check(not slot.validate(relay_snapshot,session_world), "Inconsistent relay progress is rejected")
 	_check(country.farm_track_count==2, "Two connected gravel track surfaces constructed")
-	_check(country.SOUTH_END==400.0 and country.AREA==89600.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
+	_check(country.SOUTH_END==400.0 and country.AREA==94400.0 and country.southwood_tree_count==48 and country.southwood_rock_count==36, "Southwood expands playable terrain and adds 48 trees")
 	var southwood_ray := PhysicsRayQueryParameters3D.create(Vector3(0,5,170),Vector3(0,-2,170),5)
 	var southwood_hit: Dictionary = country_space.intersect_ray(southwood_ray)
 	_check(not southwood_hit.is_empty() and absf(float(southwood_hit.get("position",Vector3.ZERO).y))<0.03, "New southern ground has physical collision")
@@ -1756,7 +1756,7 @@ func _run() -> void:
 	touch_player.global_position = Vector3(14,0.1,290)
 	_check(west_saved and slot.load_world(session_world) and country.west_relay_found and country.west_relay_remaining==0.0 and touch_player.global_position.x< -120.0, "Western ridge position and relay result restore")
 	var west_invalid: Dictionary = slot.capture(session_world)
-	west_invalid.player.position = [-120.0,11.5,-170.0]
+	west_invalid.player.position = [-120.0,11.5,-250.0]
 	_check(not slot.validate(west_invalid,session_world), "Save rejects coordinates outside L-shaped map")
 	_check(country.west_forest_count==36 and is_instance_valid(country.get_node_or_null("WestRidgeCrowns")), "Western ridge forest uses batched conifers")
 	var lookout_rail_ray := PhysicsRayQueryParameters3D.create(Vector3(-112,12.7,334),Vector3(-112,12.7,331),1)
@@ -2147,6 +2147,25 @@ func _run() -> void:
 	country.restore_exploration(false,false)
 	await _frames(3)
 	_check(emberwatch_transmission_saved and slot.load_world(session_world) and country.emberwatch_transmission_found and not country.emberwatch_sequence_running and country.emberwatch_transmission_remaining==0.0 and not country.emberwatch_sequence_audio.playing and country.emberwatch_console_material.albedo_color==Color("#82d3ad"), "Emberwatch completed sequence restores silently")
+	var meridian_x: float = country.meridian_road_x(-180.0)
+	_check(is_equal_approx(country.meridian_height(-125,-160),country.emberwatch_height(-125,-160)) and country.contains_position(Vector3(meridian_x,13,-180)), "Meridian terrain connects continuously to Emberwatch")
+	var meridian_ground := PhysicsRayQueryParameters3D.create(Vector3(meridian_x,24,-180),Vector3(meridian_x,-1,-180),4)
+	var meridian_hit: Dictionary = country_space.intersect_ray(meridian_ground)
+	_check(not meridian_hit.is_empty() and meridian_hit.position.y>10.0 and country.driving_surface_at(Vector2(meridian_x,-180))=="gravel", "Meridian has physical gravel road")
+	var meridian_seam_x: float = country.meridian_road_x(-160)
+	var meridian_seam := PhysicsRayQueryParameters3D.create(Vector3(meridian_seam_x,14,-158),Vector3(meridian_seam_x,14,-162),1)
+	_check(country_space.intersect_ray(meridian_seam).is_empty(), "Meridian road crosses former boundary")
+	_check(country.meridian_dish_count==2 and country.meridian_dish_meshes.size()==2 and country.meridian_dish_meshes[0].mesh.get_aabb().size.x>8.9, "Meridian parabolic dishes have full nine metre diameter")
+	var meridian_pier_ray := PhysicsRayQueryParameters3D.create(Vector3(-99,14.2,-185),Vector3(-95,14.2,-185),1)
+	_check(not country_space.intersect_ray(meridian_pier_ray).is_empty(), "Meridian antenna support is collidable")
+	var meridian_entry := PhysicsRayQueryParameters3D.create(Vector3(-119,14.2,-225),Vector3(-115,14.2,-225),1)
+	var meridian_wall := PhysicsRayQueryParameters3D.create(Vector3(-119,14.2,-228),Vector3(-115,14.2,-228),1)
+	_check(country.meridian_wall_count==6 and country_space.intersect_ray(meridian_entry).is_empty() and not country_space.intersect_ray(meridian_wall).is_empty(), "Meridian control center has accessible entrance")
+	var meridian_save: Dictionary = slot.capture(session_world)
+	meridian_save.player.position = [-110.0,13.05,-225.0]
+	_check(slot.validate(meridian_save,session_world) and slot._safe_positions(meridian_save,session_world), "Meridian accepts safe interior save")
+	country.update_discovery(0.0,Vector3(meridian_x,13,-180),true)
+	_check(country.meridian_seen and slot.capture(session_world).exploration.meridian_seen, "Meridian discovery is persisted")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
