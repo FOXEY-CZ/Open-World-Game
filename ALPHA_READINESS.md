@@ -1,4 +1,4 @@
-# Roads Yet Unknown — 0.4.6 alpha readiness
+# Roads Yet Unknown — 0.4.7 alpha readiness
 Date: 2026-11-28. Private development candidate; not a public release.
 
 ## Scope
@@ -20,7 +20,8 @@ Date: 2026-11-28. Private development candidate; not a public release.
 | Android and Windows 0.4.4 | Failed before any job steps (46139626892 / 46139626905) |
 | Local artifact validator synthetic tests | 12 passed; not actual exports |
 | Android and Windows 0.4.5 | Failed before any job steps (46139794536 / 46139794551) |
-| 0.4.6 exact head import, smoke, export, launch and full reference capture | Pending |
+| Android and Windows 0.4.6 | Failed (46139887836 / 46139887860) |
+| 0.4.7 exact head import, smoke, export, launch and full reference capture | Pending |
 | Real desktop rendering/input/performance | Pending |
 | Real Android installation, touch, resume and performance | Pending |
 | Audio listening and actual latest map appearance | Pending |
@@ -45,3 +46,5 @@ No public release or merge to main until an explicit release decision and curren
 Independent local export instructions: BUILD_RECOVERY.md. A locally validated export structure is not full release approval.
 
 Save recovery manual gate: validate primary/backup/temp priority, protect temp-only snapshots, interrupt backup staging and save replacement on each target filesystem; never use the player's actual slot for destructive tests.
+
+Mobile lifecycle gate: test home/app switching, focus loss while driving or touching map, pending load interruption and explicit resume on a real Android device.

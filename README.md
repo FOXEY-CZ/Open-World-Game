@@ -1,11 +1,11 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Alpha candidate 0.4.6 (development branch; not release-approved)
+## Alpha candidate 0.4.7 (development branch; not release-approved)
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
-**Build status:** latest verified Android export is [0.3.5](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46137682964); 0.3.6–0.3.9 Actions runs failed before job steps. 0.4.6 is a source candidate, not an available or tested binary. The 0.4.0–0.4.5 workflows also failed. See [BUILD_RECOVERY.md](BUILD_RECOVERY.md) for independent local exports. See [ALPHA_READINESS.md](ALPHA_READINESS.md) for gates and current blockers.
+**Build status:** latest verified Android export is [0.3.5](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46137682964); 0.3.6–0.3.9 Actions runs failed before job steps. 0.4.7 is a source candidate, not an available or tested binary. The 0.4.0–0.4.6 workflows also failed. See [BUILD_RECOVERY.md](BUILD_RECOVERY.md) for independent local exports. See [ALPHA_READINESS.md](ALPHA_READINESS.md) for gates and current blockers.
 
 **Start here:** explore, drive, investigate locations on foot using E or the touch interaction button, and open the pause-menu Journal for the latest found clue. Save on solid ground outside active decoding events. Existing schema-1 saves remain compatible; a blocked primary can recover a safe backup. The journal marks the current alpha story milestone without ending free exploration.
 
@@ -351,3 +351,6 @@ Hardened local PE32+ and APK archive structural checks with 12 dependency-free s
 
 ### 0.4.6 — Savegame Reliability
 Load priority is valid safe primary, then backup, then complete safe interrupted temporary save. Temporary-only saves are protected by the existing replacement confirmation. A recoverable temporary snapshot is preserved before reuse; old primary is copied to a staged verified backup before replacing the backup. Seven additional Godot regression checks; schema 1 unchanged. This is not a guarantee against filesystem/hardware failure; exact engine and interrupted-write behavior remain unverified.
+
+### 0.4.7 — Mobile Stability
+Android focus loss and suspension release held inputs and cancel map gestures; gameplay remains paused on return until explicit resume. Pending user-requested loads and autosave processing do not advance while suspended. Six additional Godot regression assertions. Latest successfully exported Android artifact remains 0.3.5; current source requires device validation.

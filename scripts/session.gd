@@ -28,6 +28,7 @@ var map_reset_button: Button
 var map_return := "pause"
 var menu_button_styles: Dictionary = {}
 var pending_load := false
+var mobile_suspended := false
 var load_frames := 0
 var startup_check := false
 
@@ -263,6 +264,8 @@ func _show_loading() -> void:
 	loading_progress.show()
 
 func resume_game() -> void:
+	if mobile_suspended:
+		return
 	menu_state = "playing"
 	loading_progress.hide()
 	world.refresh_hud()
@@ -282,6 +285,10 @@ func resume_game() -> void:
 func pause_game() -> void:
 	if menu_state!="playing":
 		return
+	_clear_gameplay_input()
+	_show_pause()
+
+func _clear_gameplay_input() -> void:
 	if world.touch_mode():
 		world.touch_controls.reset()
 	world.player.touch_move = Vector2.ZERO
@@ -292,7 +299,8 @@ func pause_game() -> void:
 	world.car.handbrake = false
 	world.move_finger = -1
 	world.look_finger = -1
-	_show_pause()
+	world.interaction_requested = false
+	world.greeting_requested = false
 
 func _show_pause(note: String = "") -> void:
 	var text := "Simulation paused. Your world is safe."
@@ -424,10 +432,31 @@ func _notification(what: int) -> void:
 		return
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
 		_go_back()
-	elif what==NOTIFICATION_APPLICATION_PAUSED and OS.has_feature("android") and menu_state=="playing":
+	elif OS.has_feature("android"):
+		if what==NOTIFICATION_APPLICATION_PAUSED:
+			_set_mobile_suspended(true)
+		elif what==NOTIFICATION_APPLICATION_RESUMED:
+			_set_mobile_suspended(false)
+		elif what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+			_interrupt_mobile_input()
+
+func _interrupt_mobile_input() -> void:
+	_clear_gameplay_input()
+	overview_map.cancel_pointer()
+	if menu_state=="playing":
 		pause_game()
 
+# No automatic resume of interrupted gameplay. A user-requested load
+# may finish after foreground return, never while the app is suspended.
+func _set_mobile_suspended(value: bool) -> void:
+	mobile_suspended = value
+	_interrupt_mobile_input()
+	if pending_load:
+		get_tree().paused = value
+
 func _physics_process(delta: float) -> void:
+	if mobile_suspended:
+		return
 	if pending_load:
 		load_frames -= 1
 		# Indicates the existing short preparation phase, not byte-level I/O progress.
