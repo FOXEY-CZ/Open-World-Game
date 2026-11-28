@@ -79,6 +79,7 @@ const CZECH := {
 	"Northstar Research Station": "Výzkumná stanice Northstar",
 	"Northstar Meadows": "Louky Northstar",
 	"Cedar Glen": "Cedar Glen",
+	"Cedar Glen Market": "Obchod Cedar Glen",
 	"Start research analysis": "Spustit výzkumnou analýzu",
 	"E: start research analysis": "E: spustit výzkumnou analýzu",
 	"Analyzing beacon...": "Probíhá analýza signálu...",

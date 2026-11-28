@@ -4,6 +4,12 @@ const SOUTH_END := 400.0
 const WIDTH := 160.0
 const AREA := 80000.0
 const CEDAR_GLEN_LEVEL := 2.4
+const CEDAR_MARKET_SITE := Rect2(-92,19,8,8)
+const CEDAR_MARKET_PARKING := Rect2(-100.5,23.5,3,5)
+const CEDAR_MARKET_KEEPER := Vector3(-85.0,2.45,23)
+var cedar_market_wall_count := 0
+var cedar_market_shelf_count := 0
+var cedar_market_product_count := 0
 const CEDAR_WEST_WALK := Rect2(-114.5,6,2,32)
 const CEDAR_EAST_WALK := Rect2(-97.5,6,2,30)
 var cedar_walk_count := 0
@@ -95,7 +101,7 @@ var valley_understory_count := 0
 const VALLEY_LINK_Z := 314.0
 const VALLEY_LINK := Rect2(-110,310,126,8)
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks","Northstar Reservoir","Reservoir Service Station","Dam Inspection Passage","Dam Access Chamber","Northstar Research Station","Northstar Meadows","Cedar Glen"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin","Valley Field Camp","Old Waterworks","Northstar Reservoir","Reservoir Service Station","Dam Inspection Passage","Dam Access Chamber","Northstar Research Station","Northstar Meadows","Cedar Glen","Cedar Glen Market"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -396,7 +402,7 @@ func driving_surface_at(point: Vector2) -> String:
 		return "gravel"
 	if point.y>=260.0 and point.y<=west_ridge_trail_z(-110.0) and absf(point.x-north_valley_road_x(point.y))<=3.0:
 		return "gravel"
-	if CEDAR_TOWN_LINK.has_point(point) or CEDAR_TURN_PAD.has_point(point) or CEDAR_JUNCTION_PAD.has_point(point):
+	if CEDAR_TOWN_LINK.has_point(point) or CEDAR_TURN_PAD.has_point(point) or CEDAR_JUNCTION_PAD.has_point(point) or CEDAR_MARKET_PARKING.has_point(point):
 		return "asphalt"
 	if CEDAR_GLEN_SITE.has_point(point):
 		if absf(point.x-cedar_glen_road_x(point.y))<=3.0:
@@ -4534,7 +4540,60 @@ func _build_cedar_glen() -> void:
 	_box(Vector3(-112,sign_y+1.0,45),Vector3(0.12,2.0,0.12),"#676d70",true)
 	_box(Vector3(-112,sign_y+2.0,45),Vector3(3.0,0.7,0.12),"#36594e")
 	_sign_text("CEDAR GLEN",Vector3(-112,sign_y+2.0,45.08),0.0,0.007)
+	_build_cedar_market()
 
+
+
+func _build_cedar_market() -> void:
+	var y := CEDAR_GLEN_LEVEL
+	# Small original corner store: recessed west entrance, accessible retail floor.
+	_box(Vector3(-88,y+0.025,23),Vector3(8,0.05,8),"#a5a29a")
+	for spec in [[Vector3(-84,y+1.5,23),Vector3(0.24,3,8)],[Vector3(-88,y+1.5,19),Vector3(8,3,0.24)],[Vector3(-88,y+1.5,27),Vector3(8,3,0.24)],[Vector3(-92,y+1.5,20.4),Vector3(0.24,3,2.8)],[Vector3(-92,y+1.5,25.6),Vector3(0.24,3,2.8)],[Vector3(-92,y+2.75,23),Vector3(0.24,0.5,2.4)]]:
+		_box(spec[0],spec[1],"#d0c8b7",true)
+		cedar_market_wall_count += 1
+	_box(Vector3(-88,y+3.12,23),Vector3(8.5,0.24,8.5),"#454b4d",true)
+	for z in [19.25,26.75]:
+		_box(Vector3(-88,y+3.35,z),Vector3(8.5,0.38,0.26),"#36594e")
+	_box(Vector3(-92.45,y+2.75,23),Vector3(1.0,0.16,4.0),"#36594e")
+	_box(Vector3(-92.15,y+2.56,23),Vector3(0.10,0.52,3.8),"#36594e")
+	_sign_text("CEDAR MARKET",Vector3(-92.22,y+2.56,23),-PI/2.0,0.005)
+	# Dark framed storefront glazing is decorative on the solid facade.
+	for z in [20.4,25.6]:
+		_box(Vector3(-92.14,y+1.52,z),Vector3(0.10,1.6,2.1),"#454b4d")
+		_box(Vector3(-92.21,y+1.52,z),Vector3(0.06,1.42,1.92),"#43555f")
+		_box(Vector3(-92.26,y+1.52,z),Vector3(0.04,1.44,0.08),"#d0c8b7")
+	# Retail shelving at north/south walls, open center aisle.
+	var palette := ["#875c45","#84906a","#d0c8b7","#a49a85","#54776d"]
+	for z in [19.65,26.35]:
+		for x in [-89.8,-87.5]:
+			_box(Vector3(x,y+0.95,z),Vector3(1.8,1.9,0.65),"#655645",true)
+			var facing := 1.0 if z<23.0 else -1.0
+			for shelf in range(3):
+				var h := y+0.45+float(shelf)*0.46
+				_box(Vector3(x,h,z+facing*0.37),Vector3(1.8,0.07,0.28),"#a49a85")
+				for item in range(4):
+					var item_x := x-0.60+float(item)*0.40
+					_box(Vector3(item_x,h+0.16,z+facing*0.37),Vector3(0.22,0.25,0.20),palette[(item+shelf)%palette.size()])
+					cedar_market_product_count += 1
+			cedar_market_shelf_count += 1
+	# Counter is below greeting ray height; clerk has standing room behind it.
+	_box(Vector3(-86.3,y+0.48,23),Vector3(0.65,0.96,2.5),"#87715a",true)
+	_box(Vector3(-86.3,y+1.0,23),Vector3(0.76,0.08,2.65),"#454b4d")
+	_box(Vector3(-86.3,y+1.13,23.85),Vector3(0.45,0.18,0.42),"#676d70")
+	for z in [21.0,25.0]:
+		_box(Vector3(-88,y+2.89,z),Vector3(1.4,0.10,0.30),"#d0c8b7")
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(-88,y+2.65,z)
+		lamp.light_color = Color("#e8dfc9")
+		lamp.light_energy = 0.65
+		lamp.omni_range = 5.2
+		lamp.shadow_enabled = false
+		add_child(lamp)
+	# One small parking bay along the road and a level connection to the door.
+	_box(Vector3(-99,y+0.075,26),Vector3(3,0.04,5),"#626360")
+	for x in [-100.45,-97.55]:
+		_box(Vector3(x,y+0.10,26),Vector3(0.08,0.015,4.8),"#e0ded1")
+	_box(Vector3(-94.1,y+0.055,23),Vector3(4.0,0.03,2.2),"#a5a29a")
 
 func _build_cedar_town_link() -> void:
 	# Overlay follows the existing terrain grid exactly, with no second collision layer.
@@ -4586,10 +4645,11 @@ func _build_cedar_walkways() -> void:
 		cedar_walk_count += 1
 	# Bench seats outside the strips; keep the walking centerlines clear.
 	for x in [-116.0,-95.0]:
-		var y := cedar_glen_height(x,22)
-		_box(Vector3(x,y+0.46,22),Vector3(0.52,0.14,1.8),"#87715a",true)
-		for z in [21.4,22.6]:
-			_box(Vector3(x,y+0.19,z),Vector3(0.45,0.38,0.14),"#655645")
+		var center_z := 22.0 if x< -100.0 else 19.0
+		var y := cedar_glen_height(x,center_z)
+		_box(Vector3(x,y+0.46,center_z),Vector3(0.52,0.14,1.8),"#87715a",true)
+		for offset in [-0.6,0.6]:
+			_box(Vector3(x,y+0.19,center_z+offset),Vector3(0.45,0.38,0.14),"#655645")
 
 func _build_cedar_traffic_pads() -> void:
 	for area in [CEDAR_TURN_PAD,CEDAR_JUNCTION_PAD]:

@@ -861,3 +861,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.89 — Cedar Glen Residents (2026-11-28)
 
 - 0.0.88 Android 46161234306 passed; Windows 46161234318 reached capture at observation. Added two Cedar Glen residents (p005 Casey Brooks, p006 Taylor Bennett), two separate pedestrian strips, two benches, terrain-layer collision and floor snapping. Daytime walks and nighttime return to outdoor home-side anchor, no teleports or interior simulation; existing greeting/animation and city walkers preserved. Five new assertions (591 expected), updated identity and waypoint checks, mandatory captures 175–176. No new land, clue, indoor AI, NPC persistence or multiplayer. Exact-head tests and device FPS pending; versions synchronized.
+
+## 0.0.90 — Cedar Glen Market (2026-11-28)
+
+- 0.0.89 Android 46161937862 passed; Windows 46161937870 reached capture at observation. 0.0.88 Windows 46161234318 still capturing. Added original 8 x 8 m walk-in corner store, six wall segments, four shelf units and 48 decorative products, counter, two lights, sign, one paved parking bay and pedestrian entrance. Added seventh NPC Jordan Ellis, stationary clerk with bilingual greeting using existing interaction; no economy, purchases, opening hours, product inventory or persistence yet. Five additional checks (596 expected), mandatory captures 177–178. Existing map area, story and city routes unchanged. Exact-head tests and device FPS pending; versions synchronized.

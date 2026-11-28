@@ -18,6 +18,7 @@ var greeting_target := Vector3.ZERO
 var greeting_active := false
 var blocked_time := 0.0
 var rural_resident := false
+var stationary_clerk := false
 var day_start_hour := 7.0
 var day_end_hour := 19.0
 var home_point := Vector3.ZERO
@@ -53,10 +54,12 @@ func greet(from_position: Vector3) -> String:
 	greeting_target = from_position
 	greeting_active = true
 	pause_remaining = 3.0
+	if stationary_clerk:
+		return "%s: Welcome to Cedar Market! / Vítej v Cedar Market!" % display_name
 	return "%s: Hey, good to see you! / Ahoj, rád tě vidím!" % display_name
 
 func update_daily_routine(hour: float) -> void:
-	if not rural_resident:
+	if not rural_resident or stationary_clerk:
 		return
 	var daytime := hour>=day_start_hour and hour<day_end_hour
 	if daytime:
@@ -79,7 +82,7 @@ func _physics_process(delta: float) -> void:
 				rotation.y = lerp_angle(rotation.y, atan2(-toward.x,-toward.z), minf(delta*8.0,1.0))
 	else:
 		greeting_active = false
-		var target := home_point if rural_resident and routine_state!="walk" else route[waypoint_index]
+		var target := home_point if stationary_clerk or (rural_resident and routine_state!="walk") else route[waypoint_index]
 		var offset := target - global_position
 		offset.y = 0.0
 		if offset.length() < 0.35:

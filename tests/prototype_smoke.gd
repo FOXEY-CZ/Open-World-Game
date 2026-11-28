@@ -107,18 +107,21 @@ func _run() -> void:
 		var material := world._material(profile[0]) as ShaderMaterial
 		_check(material != null and int(material.get_shader_parameter("surface_kind")) == profile[1], "Surface profile %s assigned" % profile[1])
 	var npc_count: int = world.pedestrians.size()
-	_check(npc_count == 6, "Six pedestrians spawned")
+	_check(npc_count == 7, "Seven NPC pedestrians and clerk spawned")
 	var identities: Dictionary = {}
 	var routes_valid := true
 	for npc in world.pedestrians:
 		identities[npc.identity_id] = npc.display_name
 		for point in npc.route:
-			if npc.rural_resident:
+			if npc.stationary_clerk:
+				if not world.country.CEDAR_MARKET_SITE.has_point(Vector2(point.x,point.z)):
+					routes_valid = false
+			elif npc.rural_resident:
 				if not world.country.CEDAR_WEST_WALK.has_point(Vector2(point.x,point.z)) and not world.country.CEDAR_EAST_WALK.has_point(Vector2(point.x,point.z)):
 					routes_valid = false
 			elif absf(absf(point.x) - 5.15) > 0.01 or absf(point.z) > 38.1:
 				routes_valid = false
-	_check(identities.size() == 6, "Pedestrians have unique identities")
+	_check(identities.size() == 7, "Pedestrians have unique identities")
 	_check(routes_valid, "Pedestrian waypoints stay on sidewalks")
 	_check(world.traffic.size() == 3, "Three traffic vehicles spawned")
 	if world.traffic.size() != 3:
@@ -1044,7 +1047,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==27 and country.tree_count==24, "Twenty-seven country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==28 and country.tree_count==24, "Twenty-eight country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -2053,6 +2056,21 @@ func _run() -> void:
 	session_world.world_clock.set_hour(10.0)
 	await _frames(90)
 	_check(cedar_resident.routine_state=="walk" and cedar_resident.global_position.distance_to(cedar_home_position)>0.6, "Cedar resident resumes daytime routine")
+	_check(country.cedar_market_wall_count==6 and country.cedar_market_shelf_count==4 and country.cedar_market_product_count==48, "Cedar market shell and stocked shelves")
+	var cedar_market_entry_ray := PhysicsRayQueryParameters3D.create(Vector3(-94,3.6,23),Vector3(-89,3.6,23),1)
+	_check(country_space.intersect_ray(cedar_market_entry_ray).is_empty() and country.driving_surface_at(Vector2(-99,26))=="asphalt", "Cedar market open entrance and paved parking bay")
+	var cedar_market_clerk = session_world.pedestrians[6]
+	_check(cedar_market_clerk.stationary_clerk and cedar_market_clerk.identity_id=="p007" and cedar_market_clerk.is_on_floor(), "Market clerk stands on physical floor")
+	touch_player.global_position = Vector3(-87.15,2.45,23)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.nearby_pedestrian()==cedar_market_clerk and session_world.greet_pedestrian() and session_world.greeting_message.contains("Welcome to Cedar Market"), "Player can greet clerk across counter")
+	touch_player.global_position = Vector3(-89,2.45,23)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var cedar_market_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(14,0.1,290)
+	_check(cedar_market_saved and slot.load_world(session_world) and absf(touch_player.global_position.x+89.0)<0.5 and absf(touch_player.global_position.z-23.0)<0.5, "Cedar market indoor player position restores")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

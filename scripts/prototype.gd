@@ -452,6 +452,23 @@ func _spawn_pedestrians() -> void:
 		npc.position = Vector3(x,country.cedar_glen_height(x,spawn_z)+0.05,spawn_z)
 		population.add_child(npc)
 		pedestrians.append(npc)
+	var clerk := PedestrianScript.new()
+	clerk.name = "p007"
+	clerk.identity_id = "p007"
+	clerk.display_name = "Jordan Ellis"
+	clerk.occupation = "Shopkeeper"
+	clerk.jacket_color = Color("#526b85")
+	clerk.trouser_color = Color("#44484b")
+	clerk.skin_color = Color("#b58e71")
+	clerk.hair_color = Color("#4b3b32")
+	clerk.rural_resident = true
+	clerk.stationary_clerk = true
+	clerk.home_point = country.CEDAR_MARKET_KEEPER
+	clerk.position = clerk.home_point
+	clerk.rotation.y = PI/2.0
+	clerk.route = [clerk.home_point,clerk.home_point]
+	population.add_child(clerk)
+	pedestrians.append(clerk)
 
 func nearby_pedestrian() -> PedestrianScript:
 	if player.driving:

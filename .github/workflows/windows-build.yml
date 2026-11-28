@@ -242,6 +242,8 @@ jobs:
           test -s visual-capture/174-cedar-traffic-slope.png
           test -s visual-capture/175-cedar-resident-west.png
           test -s visual-capture/176-cedar-resident-east.png
+          test -s visual-capture/177-cedar-market-exterior.png
+          test -s visual-capture/178-cedar-market-interior.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
