@@ -2105,6 +2105,39 @@ func _run() -> void:
 	_check(slot.validate(market_economy_invalid,session_world), "Old saves without economy remain valid")
 	session_world.economy.restore({})
 	_check(market_economy_saved and slot.load_world(session_world) and session_world.economy.cash==92 and session_world.economy.inventory.get("water",0)==1 and session_world.economy.inventory.get("snack",0)==1, "Save restores wallet and inventory")
+	_check(not session_world.use_inventory_item("water") and not session_world.accept_market_delivery(), "Supplies and jobs require appropriate menu")
+	session.pause_game()
+	session.show_inventory()
+	_check(session.use_supply("water") and session_world.economy.inventory.get("water",0)==0 and session_world.player.supply_sprint_bonus, "Water grants voluntary sprint boost")
+	_check(session.use_supply("snack") and session_world.economy.sprint_bonus_remaining==40.0 and not session.use_supply("snack"), "Snack extends sprint boost without stacking duration")
+	session_world.economy.inventory["flashlight_batteries"] = 1
+	_check(session.use_supply("flashlight_batteries") and session_world.player.flashlight.spot_range==25.0, "Batteries improve flashlight range temporarily")
+	session_world.economy.advance(91.0)
+	session_world.apply_supply_bonuses()
+	_check(not session_world.player.supply_sprint_bonus and session_world.player.flashlight.spot_range==18.0, "Supply effects expire")
+	session.resume_game()
+	touch_player.global_position = Vector3(-87.15,2.45,23)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.open_market() and session.accept_delivery() and not session.accept_delivery() and session_world.economy.delivery_active, "One active market delivery")
+	session.resume_game()
+	_check(not session_world.deliver_market_package(), "Delivery rejected at wrong location")
+	var delivery_saved: bool = slot.save_world(session_world)
+	session_world.economy.delivery_active = false
+	_check(delivery_saved and slot.load_world(session_world) and session_world.economy.delivery_active, "Active delivery persists on save")
+	touch_player.global_position = country.MARKET_DELIVERY_POINT+Vector3.UP*0.05
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.deliver_market_package() and session_world.economy.cash==117 and session_world.economy.deliveries_completed==1 and not session_world.deliver_market_package(), "Delivery pays 25 dollars exactly once")
+	var delivery_invalid: Dictionary = slot.capture(session_world)
+	delivery_invalid.economy.sprint_bonus_remaining = 41.0
+	_check(not slot.validate(delivery_invalid,session_world), "Save rejects invalid supply duration")
+	delivery_invalid = slot.capture(session_world)
+	delivery_invalid.economy.deliveries_completed = -1
+	_check(not slot.validate(delivery_invalid,session_world), "Save rejects negative delivery count")
+	var completed_delivery_saved: bool = slot.save_world(session_world)
+	session_world.economy.restore({})
+	_check(completed_delivery_saved and slot.load_world(session_world) and session_world.economy.cash==117 and session_world.economy.deliveries_completed==1 and not session_world.economy.delivery_active, "Completed delivery and earnings persist")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

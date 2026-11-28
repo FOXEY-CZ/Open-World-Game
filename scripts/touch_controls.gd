@@ -31,6 +31,8 @@ func button_rects(view: Vector2, driving: bool) -> Dictionary:
 	return result
 
 func _label(id: String) -> String:
+	if id=="interact" and world.can_deliver_market_package():
+		return world.language.label("Deliver package")
 	if id=="interact" and world.can_trade_at_market():
 		return world.language.label("Shop")
 	if id=="interact" and (world.country.can_start_research_analysis(world.player.global_position,not world.player.driving) or world.country.can_open_dam_access(world.player.global_position,not world.player.driving) or world.country.can_inspect_dam_access(world.player.global_position,not world.player.driving) or world.country.can_inspect_reservoir(world.player.global_position,not world.player.driving) or world.country.can_inspect_waterworks(world.player.global_position,not world.player.driving) or world.country.can_inspect_west_relay(world.player.global_position,not world.player.driving) or world.country.can_analyze_observatory(world.player.global_position,not world.player.driving) or world.country.can_activate_signal(world.player.global_position,not world.player.driving) or world.country.can_open_signal_door(world.player.global_position,not world.player.driving) or world.country.can_open_archive_panel(world.player.global_position,not world.player.driving) or world.country.can_open_cellar_door(world.player.global_position,not world.player.driving) or world.country.can_read_cellar(world.player.global_position,not world.player.driving)):

@@ -1105,7 +1105,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("180-cedar-market-purchase.png")):
 		quit(1)
 		return
+	session.accept_delivery()
+	if not await _save_frame(folder.path_join("181-market-delivery-menu.png")):
+		quit(1)
+		return
 	session.resume_game()
+	paused = true
+	quality_camera.make_current()
+	quality_camera.global_position = Vector3(-118,5.6,74)
+	quality_camera.look_at(Vector3(-121,4.4,72))
+	if not await _save_frame(folder.path_join("182-market-parcel-drop.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

@@ -41,6 +41,12 @@ func validate(data: Variant, world) -> bool:
 	var economy: Variant = data.get("economy",{"cash":world.economy.START_CASH,"inventory":{}})
 	if not economy is Dictionary or not _integer(economy.get("cash"),0,world.economy.MAX_CASH) or not economy.get("inventory") is Dictionary:
 		return false
+	if not economy.get("delivery_active",false) is bool or not _integer(economy.get("deliveries_completed",0),0,world.economy.MAX_DELIVERIES):
+		return false
+	if economy.get("delivery_active",false) and int(economy.get("deliveries_completed",0))>=world.economy.MAX_DELIVERIES:
+		return false
+	if not _number(economy.get("sprint_bonus_remaining",0.0),0.0,40.0) or not _number(economy.get("light_bonus_remaining",0.0),0.0,90.0):
+		return false
 	for id in economy.inventory:
 		if not id is String or not world.economy.CATALOG.has(id) or not _integer(economy.inventory[id],0,world.economy.MAX_STACK):
 			return false
@@ -246,6 +252,7 @@ func load_world(world) -> bool:
 		return false
 	# Validate everything before changing the live world. Never restore motion.
 	world.economy.restore(data.get("economy",{}))
+	world.apply_supply_bonuses()
 	world.car.set_occupied(false)
 	world.player.set_driving(false)
 	world.player.global_position = _player_ground_position(_to_vec(data.player.position),world)
