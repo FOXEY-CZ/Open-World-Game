@@ -486,6 +486,36 @@ func nearby_pedestrian() -> PedestrianScript:
 				best = distance
 	return closest
 
+func can_work_at_farm() -> bool:
+	if player.driving or session==null or session.menu_state!="playing":
+		return false
+	if economy.farm_step==0 and not economy.can_start_farm():
+		return false
+	var target: Vector3 = country.farm_target(economy.farm_step)
+	var p := player.global_position
+	return p.distance_to(target)<2.0 and absf(p.y-target.y)<0.6
+
+func interact_farm_work() -> bool:
+	if not can_work_at_farm():
+		return false
+	var step := economy.farm_step
+	if not economy.advance_farm(step):
+		return false
+	match step:
+		0: interaction_message = "Farm shift started"
+		4: interaction_message = "Farm shift complete: $40"
+		_: interaction_message = "Checkpoint inspected"
+	return true
+
+func farm_progress_text() -> String:
+	if economy.farm_step==0:
+		return ""
+	var target: Vector3 = country.farm_target(economy.farm_step)
+	var p: Vector3 = car.global_position if player.driving else player.global_position
+	var distance := Vector2(target.x-p.x,target.z-p.z).length()
+	var goal := language.label("Return to farm board") if economy.farm_step==4 else "%s %d/3" % [language.label("Inspect checkpoint"),economy.farm_step]
+	return "%s | %s | %d m" % [language.label("Farm shift"),goal,roundi(distance)]
+
 func can_trade_at_market() -> bool:
 	if player.driving or not country.CEDAR_MARKET_SITE.has_point(Vector2(player.global_position.x,player.global_position.z)):
 		return false
@@ -691,7 +721,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not deliver_market_package() and not transfer_parcel() and not open_market() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
+		if not deliver_market_package() and not transfer_parcel() and not open_market() and not interact_farm_work() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
 			interact_vehicle()
 	if not startup_check:
 		return
@@ -738,6 +768,10 @@ func refresh_hud() -> void:
 				hud.text += " | "+language.label(("Retrieve parcel" if economy.parcel_in_trunk else "Store parcel") if touch_mode() else ("E: retrieve parcel" if economy.parcel_in_trunk else "E: store parcel"))
 			if can_deliver_market_package():
 				hud.text += " | "+language.label("Deliver package" if touch_mode() else "E: deliver package")
+		if economy.farm_step>0:
+			hud.text += "\n"+farm_progress_text()
+		if can_work_at_farm():
+			hud.text += "\n"+language.label(("Farm work" if touch_mode() else "E: farm work") if economy.farm_step==0 else ("Inspect / finish" if touch_mode() else "E: inspect / finish"))
 		if economy.sprint_bonus_remaining>0.0:
 			hud.text += " | "+language.label("Sprint boost")+" "+str(ceili(economy.sprint_bonus_remaining))+"s"
 		if economy.light_bonus_remaining>0.0:

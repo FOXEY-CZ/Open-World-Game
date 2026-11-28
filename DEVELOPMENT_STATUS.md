@@ -888,3 +888,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.95 — Delivery Cancellation (2026-11-28)
 
 - Verified 0.0.94 Android 46165664624 and Windows 46165664631 completed successfully; PR #162 is merged. Added pause-menu Inventory > Abandon delivery with explicit localized confirmation, PC Escape/Android Back returns to inventory without changes. Confirming clears active destination and carried/trunk cargo without payout, fee, or completion credit; next job remains available at market. No new save schema fields, land, job types or multiplayer. Nine additional smoke assertions (649 expected); existing 186 render requirements unchanged. Windows/Android versions synchronized. Exact-head tests and physical-device behavior pending.
+
+## 0.0.96 — Alder Farm Work (2026-11-28)
+
+- Added a repeatable $40 farm inspection shift: start at a physical board, visit three marked checkpoints in order and return to the board. On-foot PC/touch interaction, localized HUD target distance and inventory progress, confirmed abandonment without payout. Delivery and farm jobs are mutually exclusive. Persisted bounded shift progress and completion count, older saves default to idle. Thirteen additional checks (662 expected) and mandatory capture 187. No new land, crop harvesting simulation, wages per hour or multiplayer. Versions synchronized; exact-head tests and physical-device behavior pending. Branch depends on unmerged 0.0.95; do not merge until both are validated.
