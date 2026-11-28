@@ -732,6 +732,7 @@ func nearby_pedestrian() -> PedestrianScript:
 
 const PAINT_PRICE := 25
 const ENGINE_PRICE := 90
+const BRAKE_PRICE := 65
 const WHEEL_PRICES := {"factory":15,"sport":35,"trail":45}
 const BODY_PRICES := {"spoiler":30,"bumper":40,"skirts":25}
 
@@ -757,6 +758,16 @@ func restore_factory_engine() -> bool:
 	if session==null or session.menu_state!="workshop_tuning" or not can_use_workshop() or not car.engine_upgrade:
 		return false
 	return car.set_engine_upgrade(false)
+
+func toggle_vehicle_brakes() -> bool:
+	if session==null or session.menu_state!="workshop_tuning" or not can_use_workshop():
+		return false
+	var installing: bool = not car.brake_upgrade
+	var price := BRAKE_PRICE if installing else 0
+	if economy.cash<price or not car.set_brake_upgrade(installing):
+		return false
+	economy.cash -= price
+	return true
 
 func buy_vehicle_wheels(id: String) -> bool:
 	if session==null or session.menu_state!="workshop_tuning" or not can_use_workshop() or not WHEEL_PRICES.has(id) or id==car.wheel_style:
