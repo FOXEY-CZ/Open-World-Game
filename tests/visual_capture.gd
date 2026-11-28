@@ -1428,6 +1428,25 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("218-sport-brakes-menu.png")):
 		quit(1)
 		return
+	session.world.car.set_occupied(false)
+	session.world.player.set_driving(false)
+	session.world.player.global_position = session.world.country.DEALER_POINT+Vector3.UP*0.05
+	session.world.owned_vehicles.sport = true
+	session.world.stolen_vehicles.sport = false
+	session.world.fleet.sport.global_position = session.world.FLEET_SPAWNS.sport
+	session.world.fleet.sport.speed = 0.0
+	session.world.fleet.sport.set_occupied(false)
+	session.world.fleet.sport.condition = 75.0
+	session.resume_game()
+	session.show_dealership()
+	session.show_vehicle_sale("sport")
+	if session.menu_state!="confirm_vehicle_sale":
+		push_error("Vehicle resale capture could not open confirmation")
+		quit(1)
+		return
+	if not await _save_frame(folder.path_join("219-vehicle-resale.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
