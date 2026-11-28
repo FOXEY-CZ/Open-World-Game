@@ -14,6 +14,8 @@ const TrafficSignsScript = preload("res://scripts/traffic_signs.gd")
 const WorldClockScript = preload("res://scripts/world_clock.gd")
 const WeatherScript = preload("res://scripts/weather.gd")
 const AmbientAudioScript = preload("res://scripts/ambient_audio.gd")
+const VehicleAudioScript = preload("res://scripts/vehicle_audio.gd")
+var vehicle_audio: VehicleAudioScript
 var ambient_audio: AmbientAudioScript
 const ClimateScript = preload("res://scripts/climate.gd")
 const LocalSaveScript = preload("res://scripts/local_save.gd")
@@ -89,6 +91,12 @@ func _ready() -> void:
 	_spawn_pedestrians()
 	_spawn_traffic()
 	_spawn_valley_population()
+	vehicle_audio = VehicleAudioScript.new()
+	vehicle_audio.name = "VehicleAudio"
+	add_child(vehicle_audio)
+	vehicle_audio.register_vehicle(car,true)
+	for npc_car in traffic+valley_traffic:
+		vehicle_audio.register_vehicle(npc_car,false)
 	junction_control = JunctionControlScript.new()
 	junction_control.name = "JunctionControl"
 	junction_control.configure(road_network.junctions)
@@ -710,10 +718,13 @@ func _physics_process(_delta: float) -> void:
 	var car_point := Vector2(car.global_position.x,car.global_position.z)
 	car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,country.driving_surface_at(car_point))
 	car.set_rain_visuals(weather.rain_intensity(),_delta)
+	var audio_listener := car.global_position if player.driving else player.global_position
+	vehicle_audio.update_vehicle(car,_delta,car.speed,car.occupied,car.brake_lights_on,car.driving_surface,weather.wetness,audio_listener)
 	for npc_car in traffic+valley_traffic:
 		var surface := country.driving_surface_at(Vector2(npc_car.global_position.x,npc_car.global_position.z))
 		npc_car.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,surface)
 		npc_car.set_rain_visuals(weather.rain_intensity(),_delta)
+		vehicle_audio.update_vehicle(npc_car,_delta,npc_car.speed,npc_car.traffic_active,npc_car.brake_lights_on,surface,weather.wetness,audio_listener)
 		npc_car.update_automatic_lights(maxf(world_clock.street_light_level,maxf(weather.state.y,weather.state.z)),world_clock.observer_position)
 	var npc := nearby_pedestrian()
 	nearby_name = npc.display_name if npc != null else ""

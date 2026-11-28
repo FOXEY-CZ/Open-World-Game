@@ -97,6 +97,33 @@ func _run() -> void:
 	audio_fixture.update_rain(2.0,0.0,false)
 	_check(is_zero_approx(audio_fixture.rain_level) and not audio_fixture.rain_voice.playing, "Dry weather fades out rain")
 	audio_fixture.queue_free()
+	var vehicle_audio_fixture = world.VehicleAudioScript.new()
+	root.add_child(vehicle_audio_fixture)
+	var sound_car := Node3D.new()
+	root.add_child(sound_car)
+	var sound_npc := Node3D.new()
+	root.add_child(sound_npc)
+	vehicle_audio_fixture.register_vehicle(sound_car,true)
+	vehicle_audio_fixture.register_vehicle(sound_npc,false)
+	var car_sound: Dictionary = vehicle_audio_fixture.voices[sound_car]
+	var npc_sound: Dictionary = vehicle_audio_fixture.voices[sound_npc]
+	_check(car_sound["engine"].stream==npc_sound["engine"].stream and car_sound["tires"].stream==npc_sound["tires"].stream and npc_sound["brake"]==null, "Vehicle audio shares loops and limits NPC voices")
+	_check(vehicle_audio_fixture.engine_stream.loop_mode==AudioStreamWAV.LOOP_FORWARD and vehicle_audio_fixture.tire_stream.loop_mode==AudioStreamWAV.LOOP_FORWARD and vehicle_audio_fixture.brake_stream.loop_mode==AudioStreamWAV.LOOP_FORWARD, "Three generated vehicle sound loops")
+	vehicle_audio_fixture.update_vehicle(sound_car,1.0,0.0,true,false,"asphalt",0.0,Vector3.ZERO)
+	_check(car_sound["engine_level"]>0.1 and is_zero_approx(car_sound["tire_level"]), "Occupied stationary vehicle idles without tire noise")
+	var idle_pitch: float = car_sound["engine"].pitch_scale
+	vehicle_audio_fixture.update_vehicle(sound_car,1.0,12.0,true,false,"asphalt",0.0,Vector3.ZERO)
+	_check(car_sound["engine"].pitch_scale>idle_pitch and car_sound["tire_level"]>0.1, "Engine pitch and rolling noise respond to speed")
+	var dry_tires: float = car_sound["tire_level"]
+	vehicle_audio_fixture.update_vehicle(sound_car,1.0,12.0,true,true,"gravel",1.0,Vector3.ZERO)
+	_check(car_sound["tire_level"]>dry_tires and car_sound["brake_level"]>0.1, "Rough wet surface and braking increase sound levels")
+	vehicle_audio_fixture.update_vehicle(sound_car,1.0,12.0,true,true,"gravel",1.0,Vector3(100,0,0))
+	_check(is_zero_approx(car_sound["engine_level"]) and is_zero_approx(car_sound["tire_level"]) and is_zero_approx(car_sound["brake_level"]), "Distant vehicle audio fades out")
+	vehicle_audio_fixture.update_vehicle(sound_car,1.0,0.0,false,false,"asphalt",0.0,Vector3.ZERO)
+	_check(not car_sound["engine"].playing and not car_sound["tires"].playing, "Unoccupied vehicle audio stops")
+	sound_car.queue_free()
+	sound_npc.queue_free()
+	vehicle_audio_fixture.queue_free()
 	var landscape = world.get_node_or_null("Landscape")
 	_check(landscape != null, "Landscape module present")
 	if landscape != null:
