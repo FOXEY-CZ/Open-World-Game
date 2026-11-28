@@ -1166,6 +1166,8 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("189-pineway-service-menu.png")):
 		quit(1)
 		return
+	session.world.owned_vehicles.sport = true
+	session.world.owned_vehicles.trail = true
 	session.show_vehicle_profiles()
 	session.select_vehicle_profile("sport")
 	if not await _save_frame(folder.path_join("190-vehicle-variants-menu.png")):
@@ -1189,6 +1191,15 @@ func _capture() -> void:
 	quality_camera.global_position = Vector3(26.0,5.5,62.5)
 	quality_camera.look_at(Vector3(26.0,0.9,70.0))
 	if not await _save_frame(folder.path_join("193-owned-vehicle-fleet.png")):
+		quit(1)
+		return
+	session.world.owned_vehicles.sport = false
+	session.world.owned_vehicles.trail = false
+	session.world.player.global_position = session.world.country.DEALER_POINT+Vector3.UP*0.05
+	session.world.economy.cash = 300
+	session.resume_game()
+	session.show_dealership()
+	if not await _save_frame(folder.path_join("194-pineway-auto-sales.png")):
 		quit(1)
 		return
 	paused = false

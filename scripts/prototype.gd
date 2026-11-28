@@ -44,6 +44,8 @@ const FLEET_SPAWNS := {"starter":Vector3(7.25,0.02,18.0),"sport":Vector3(20.0,0.
 const FLEET_PROFILES := {"starter":"standard","sport":"sport","trail":"trail"}
 var fleet: Dictionary = {}
 var active_vehicle_id := "starter"
+const VEHICLE_PRICES := {"sport":180,"trail":240}
+var owned_vehicles := {"starter":true,"sport":false,"trail":false}
 var interaction_message := ""
 var interaction_requested := false
 var player: PlayerScript
@@ -533,8 +535,32 @@ func buy_vehicle_repair() -> bool:
 	car.condition = 100.0
 	return true
 
+func owns_vehicle_profile(id: String) -> bool:
+	if id=="standard":
+		return true
+	return bool(owned_vehicles.get(id,false))
+
+func can_trade_at_dealership() -> bool:
+	return not player.driving and player.global_position.distance_to(country.DEALER_POINT)<2.1
+
+func open_dealership() -> bool:
+	if session==null or session.menu_state!="playing" or not can_trade_at_dealership():
+		return false
+	session.show_dealership()
+	return true
+
+func can_purchase_vehicle(id: String) -> bool:
+	return VEHICLE_PRICES.has(id) and not bool(owned_vehicles.get(id,false)) and economy.cash>=int(VEHICLE_PRICES[id])
+
+func purchase_vehicle(id: String) -> bool:
+	if session==null or session.menu_state!="dealership" or not can_trade_at_dealership() or not can_purchase_vehicle(id):
+		return false
+	economy.cash -= int(VEHICLE_PRICES[id])
+	owned_vehicles[id] = true
+	return true
+
 func change_vehicle_profile(id: String) -> bool:
-	if session==null or session.menu_state!="vehicle_profiles" or not can_refuel():
+	if session==null or session.menu_state!="vehicle_profiles" or not can_refuel() or not owns_vehicle_profile(id):
 		return false
 	return car.set_vehicle_profile(id)
 
@@ -703,6 +729,14 @@ func interact_vehicle() -> bool:
 	var candidate := nearby_owned_vehicle()
 	if candidate==null:
 		return false
+	var candidate_id := ""
+	for key in fleet:
+		if fleet[key]==candidate:
+			candidate_id = str(key)
+			break
+	if not bool(owned_vehicles.get(candidate_id,false)):
+		interaction_message = "Vehicle for sale at Pineway"
+		return false
 	if candidate!=car and economy.parcel_in_trunk:
 		interaction_message = "Retrieve parcel before switching cars"
 		return false
@@ -798,7 +832,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not open_fuel_station() and not deliver_market_package() and not transfer_parcel() and not open_market() and not interact_farm_work() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
+		if not open_dealership() and not open_fuel_station() and not deliver_market_package() and not transfer_parcel() and not open_market() and not interact_farm_work() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
 			interact_vehicle()
 	if not startup_check:
 		return
@@ -857,7 +891,14 @@ func refresh_hud() -> void:
 		if not player.driving:
 			var nearby_car := nearby_owned_vehicle()
 			if nearby_car!=null:
-				hud.text += "\n"+language.label("Owned vehicle")+": "+nearby_car.profile_label()
+				var owned_label := "Vehicle for sale"
+				for key in fleet:
+					if fleet[key]==nearby_car and bool(owned_vehicles.get(key,false)):
+						owned_label = "Owned vehicle"
+						break
+				hud.text += "\n"+language.label(owned_label)+": "+nearby_car.profile_label()
+		if can_trade_at_dealership():
+			hud.text += "\n"+language.label("Vehicle dealership" if touch_mode() else "E: vehicle dealership")
 		if can_refuel():
 			hud.text += "\n"+language.label("Vehicle service" if touch_mode() else "E: vehicle service")
 		if economy.farm_step>0:

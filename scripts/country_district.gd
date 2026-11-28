@@ -24,6 +24,7 @@ var cedar_glen_mailbox_count := 0
 const NORTH_MEADOW_SITE := Rect2(-133,64,14,12)
 const NORTH_MEADOW_LEVEL := 3.8
 const MARKET_DELIVERY_POINT := Vector3(-120,3.8,70)
+const DEALER_POINT := Vector3(26.0,0.0,66.8)
 const FUEL_BAYS := [Rect2(9.7,76,1.4,8),Rect2(14.0,76,1.4,8)]
 const FARM_BOARD := Vector3(-19,0.0,76)
 const FARM_CHECKPOINTS := [Vector3(-19,0.0,88),Vector3(-19,0.0,105),Vector3(-19,0.0,122)]
@@ -543,6 +544,10 @@ func _service_details() -> void:
 	_sign_text("PINEWAY",Vector3(6.6,2.88,63.89),PI,0.007)
 	_sign_text("FUEL $10 / 25%",Vector3(6.6,2.45,63.89),PI,0.0035)
 	_sign_text("FUEL & REPAIR",Vector3(27,2.8,77.80),PI,0.005)
+	_box(Vector3(26,0.85,64.9),Vector3(0.13,1.7,0.13),"#424b48",true)
+	_box(Vector3(26,1.55,64.9),Vector3(3.2,0.85,0.16),"#36594e")
+	_sign_text("PINEWAY AUTO SALES",Vector3(26,1.70,65.0),0.0,0.005)
+	_sign_text("SPRINT $180   TRAIL $240",Vector3(26,1.40,65.0),0.0,0.0045)
 	for x in [10.4,14.7]:
 		for z in [76.0,84.0]:
 			_box(Vector3(x,0.035,z),Vector3(1.7,0.015,0.08),"#d7ad49")
