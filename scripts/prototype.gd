@@ -195,8 +195,9 @@ func _build_world() -> void:
 	country.name = "CountryDistrict"
 	add_child(country)
 	country.build(self)
-	for x in [-79.5, 79.5]:
-		_box(Vector3(x, 0.8, 0), Vector3(0.25, 1.7, 100), Color("#70746a"), true)
+	_box(Vector3(79.5,0.8,0),Vector3(0.25,1.7,100),Color("#70746a"),true)
+	_box(Vector3(-79.5,0.8,-5.5),Vector3(0.25,1.7,89),Color("#70746a"),true)
+	_box(Vector3(-79.5,0.8,48.5),Vector3(0.25,1.7,3),Color("#70746a"),true)
 	for z in [-26, -12, 2, 16, 30]:
 		_box(Vector3(-6.3, 2.2, z), Vector3(0.14, 4.4, 0.14), Color("#4c5051"), true)
 		_box(Vector3(-5.65, 4.35, z), Vector3(1.4, 0.16, 0.22), Color("#727779"))

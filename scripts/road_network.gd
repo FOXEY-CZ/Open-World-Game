@@ -27,6 +27,8 @@ func build(box: Callable) -> void:
 	# Short main-road approaches retain the existing north/south boundary.
 	_segment(box,junctions["north_main"],Vector2(0,-49.0),4.0,0.0)
 	_segment(box,junctions["south_main"],Vector2(0,49.0),4.0,0.0)
+	# Player-driven western approach to Cedar Glen; keep the six-node NPC graph unchanged.
+	_segment(box,Vector2(-80.0,43.0),junctions["south_west"],0.0,4.0)
 
 func _asphalt(box: Callable,center: Vector2,size: Vector2) -> void:
 	asphalt_regions.append(Rect2(center-size*0.5,size))
