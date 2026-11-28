@@ -1401,6 +1401,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("215-workshop-mechanic.png")):
 		quit(1)
 		return
+	session.world.player.set_driving(true)
+	session.world.car.set_occupied(true)
+	session.world.car.condition = 64.0
+	session.world.economy.cash = 100
+	if not session.world.open_workshop():
+		push_error("Workshop menu capture could not open")
+		quit(1)
+		return
+	if not await _save_frame(folder.path_join("216-workshop-menu.png")):
+		quit(1)
+		return
+	session.show_workshop_paint()
+	if not await _save_frame(folder.path_join("217-paint-shop-menu.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
