@@ -136,6 +136,16 @@ func _run() -> void:
 	_check(int(siding.get_shader_parameter("surface_quality"))==0 and int(brick.get_shader_parameter("surface_quality"))==0, "Architecture materials follow Low preset")
 	world.set_surface_quality(2)
 	_check(int(siding.get_shader_parameter("surface_quality"))==2 and int(brick.get_shader_parameter("surface_quality"))==2, "Architecture materials restore High preset")
+	var seal_batch := world.get_node_or_null("ResidentialWindowSeals") as MultiMeshInstance3D
+	var door_batch := world.get_node_or_null("ResidentialDoorDetails") as MultiMeshInstance3D
+	var roof_batch := world.get_node_or_null("ResidentialRoofEdges") as MultiMeshInstance3D
+	_check(seal_batch!=null and seal_batch.multimesh.instance_count==584, "146 residential windows have four batched seals each")
+	_check(door_batch!=null and door_batch.multimesh.instance_count==42, "14 residential doors have two panels and one slot")
+	_check(roof_batch!=null and roof_batch.multimesh.instance_count==84 and world.architecture_detail_count==710, "Residential roofs have 56 fascia sections and 28 gutter joins")
+	var decorative_only := true
+	for detail_batch in [seal_batch,door_batch,roof_batch]:
+		decorative_only = decorative_only and detail_batch.get_child_count()==0 and detail_batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and detail_batch.multimesh.mesh is BoxMesh
+	_check(decorative_only, "Architecture details use three shadow-free non-colliding batches")
 	var npc_count: int = world.pedestrians.size()
 	_check(npc_count == 4, "Four pedestrians spawned")
 	var identities: Dictionary = {}

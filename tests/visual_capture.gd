@@ -1389,6 +1389,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("228-residential-brick-chimney.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-8.1,1.9,-27.1)
+	quality_camera.look_at(Vector3(-9.85,1.85,-27.4))
+	if not await _save_frame(folder.path_join("229-residential-window-seals.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-7.3,1.55,-30.3)
+	quality_camera.look_at(Vector3(-9.8,1.2,-31))
+	if not await _save_frame(folder.path_join("230-residential-door-panels.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-8.4,5.9,-22.3)
+	quality_camera.look_at(Vector3(-12.4,4.35,-24.66))
+	if not await _save_frame(folder.path_join("231-residential-roof-fascia.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

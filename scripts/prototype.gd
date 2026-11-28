@@ -52,6 +52,8 @@ var move_origin := Vector2.ZERO
 var rng := RandomNumberGenerator.new()
 var materials: Dictionary = {}
 var box_meshes: Dictionary = {}
+var architecture_detail_transforms: Dictionary = {}
+var architecture_detail_count := 0
 var headless_physics_frames := 0
 var startup_check := false
 
@@ -223,6 +225,7 @@ func _build_world() -> void:
 		for i in range(3):
 			var z: float = -24.0+24.0*i
 			_house(Vector3(side*51.0,0,z),Color("#d0c8b7") if i==1 else Color("#a18b78"),-side,(i+1)%3)
+	_flush_architecture_details()
 	landscape = LandscapeScript.new()
 	landscape.name = "Landscape"
 	add_child(landscape)
@@ -319,6 +322,35 @@ func _bin(p: Vector3) -> void:
 	_box(p + Vector3(0, 0.88, 0), Vector3(0.47, 0.08, 0.47), Color("#303737"))
 	_box(p + Vector3(0, 0.82, -0.208), Vector3(0.27, 0.095, 0.015), Color("#222626"))
 
+# Decorative unit boxes share one mesh per detail group. No collision nodes.
+func _architecture_detail(group: String, at: Vector3, size: Vector3, rotation: Basis = Basis.IDENTITY) -> void:
+	if not architecture_detail_transforms.has(group):
+		architecture_detail_transforms[group] = []
+	architecture_detail_transforms[group].append(Transform3D(Basis(rotation.x*size.x,rotation.y*size.y,rotation.z*size.z),at))
+
+func _flush_architecture_details() -> void:
+	var palette := {"ResidentialWindowSeals":Color("#303738"),"ResidentialDoorDetails":Color("#635044"),"ResidentialRoofEdges":Color("#45484a")}
+	for group in palette:
+		var transforms: Array = architecture_detail_transforms.get(group,[])
+		if transforms.is_empty():
+			continue
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3.ONE
+		mesh.material = _material(palette[group])
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.mesh = mesh
+		batch.instance_count = transforms.size()
+		for i in range(transforms.size()):
+			batch.set_instance_transform(i,transforms[i])
+		var node := MultiMeshInstance3D.new()
+		node.name = group
+		node.multimesh = batch
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		architecture_detail_count += batch.instance_count
+	architecture_detail_transforms.clear()
+
 func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
 	# Three related fixed architectural types; retain the footprint for physics tests.
 	var extra: float = 2.8 if style == 1 else 0.0
@@ -339,6 +371,9 @@ func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
 		roof.position = p + Vector3(j * 2.64, 4.35 + extra, 0)
 		roof.rotation.z = -j * 0.31
 		add_child(roof)
+		# Sloping fascia follows the existing roof plane at both gable ends.
+		for end in [-1,1]:
+			_architecture_detail("ResidentialRoofEdges",p+Vector3(j*2.64,4.35+extra,end*6.34),Vector3(5.55,0.22,0.10),Basis(Vector3.FORWARD,j*0.31))
 	_gable(p + Vector3(0, extra, 0), -6.03, wall,wall_kind)
 	_gable(p + Vector3(0, extra, 0), 6.03, wall,wall_kind)
 	_box(p + Vector3(0, 5.20 + extra, 0), Vector3(0.18, 0.16, 12.65), roof_color)
@@ -346,6 +381,7 @@ func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
 		_box(p + Vector3(j * 5.36, 3.52 + extra, 0), Vector3(0.14, 0.15, 12.7), roof_color)
 		# Gutters and downpipes.
 		_box(p + Vector3(j * 5.12, height * 0.5, 5.65), Vector3(0.085, height, 0.085), roof_color)
+		_architecture_detail("ResidentialRoofEdges",p+Vector3(j*5.24,height+0.075,5.65),Vector3(0.30,0.15,0.11))
 		# Windows on both long facades, with a different layout on the rear.
 		for offset in [-3.6, 3.6]:
 			_window_x(p + Vector3(j * 5.025, 1.85, offset), j, trim)
@@ -357,6 +393,10 @@ func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
 	_box(Vector3(front, 1.12, p.z), Vector3(0.12, 2.24, 1.16), trim)
 	_box(Vector3(front + facing * 0.075, 1.08, p.z), Vector3(0.09, 2.08, 0.96), Color("#493c32"))
 	_box(Vector3(front + facing * 0.14, 1.05, p.z + 0.33), Vector3(0.045, 0.055, 0.16), Color("#b1a695"))
+	# Shallow raised panels leave the handle and entrance geometry untouched.
+	for panel in [[0.56,0.62],[1.56,0.68]]:
+		_architecture_detail("ResidentialDoorDetails",Vector3(front+facing*0.13,panel[0],p.z),Vector3(0.035,panel[1],0.70))
+	_architecture_detail("ResidentialDoorDetails",Vector3(front+facing*0.15,1.10,p.z-0.10),Vector3(0.03,0.075,0.32))
 	# Small canopy over the front entrance.
 	_box(Vector3(front + facing * 0.53, 2.42, p.z), Vector3(1.25, 0.16, 1.75), roof_color)
 	_box(Vector3(front + facing * 0.38, 2.27, p.z - 0.67), Vector3(0.83, 0.11, 0.09), trim)
@@ -381,6 +421,9 @@ func _window_x(at: Vector3, facing: int, trim: Color) -> void:
 	_box(at + Vector3(facing * 0.14, 0, 0), Vector3(0.07, 1.28, 0.075), trim)
 	_box(at + Vector3(facing * 0.14, 0.16, 0), Vector3(0.07, 0.065, 1.59), trim)
 	_box(at + Vector3(facing * 0.10, -0.75, 0), Vector3(0.30, 0.09, 1.95), trim)
+	for sign in [-1,1]:
+		_architecture_detail("ResidentialWindowSeals",at+Vector3(facing*0.126,0,sign*0.765),Vector3(0.018,1.22,0.038))
+		_architecture_detail("ResidentialWindowSeals",at+Vector3(facing*0.126,sign*0.596,0),Vector3(0.018,0.038,1.49))
 
 func _window_z(at: Vector3, facing: int, trim: Color) -> void:
 	_box(at, Vector3(1.8, 1.44, 0.12), trim)
@@ -388,6 +431,9 @@ func _window_z(at: Vector3, facing: int, trim: Color) -> void:
 	_box(at + Vector3(0, 0, facing * 0.14), Vector3(0.075, 1.28, 0.07), trim)
 	_box(at + Vector3(0, 0.16, facing * 0.14), Vector3(1.59, 0.065, 0.07), trim)
 	_box(at + Vector3(0, -0.75, facing * 0.10), Vector3(1.95, 0.09, 0.30), trim)
+	for sign in [-1,1]:
+		_architecture_detail("ResidentialWindowSeals",at+Vector3(sign*0.765,0,facing*0.126),Vector3(0.038,1.22,0.018))
+		_architecture_detail("ResidentialWindowSeals",at+Vector3(0,sign*0.596,facing*0.126),Vector3(1.49,0.038,0.018))
 
 func _gable(p: Vector3, z: float, color: Color, kind: int) -> void:
 	var surface := SurfaceTool.new()
