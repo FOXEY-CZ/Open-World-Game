@@ -1048,3 +1048,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.4.7 — Mobile Stability (2026-11-28)
 
 - Android pause/resume and focus loss release movement, brake/handbrake, queued jump/context actions and map gestures. Suspended session cannot resume gameplay; pending load freezes while suspended and can finish on foreground return. Explicit resume required for interrupted gameplay. Six new assertions (877 direct checks), 270 captures unchanged. 0.4.6 Windows 46139887860 and Android 46139887836 failed. Retrieved actual 0.3.5 Android artifact 15260422592 and verified extracted APK against its SHA256 (498a78ece4f73c3345f88608d3d7c4b65bfc553acfec9a04cc7d5d3912ba686c); delivered older APK for manual testing. New source changes not in that binary. No new export, no device tests, no billing changes. Version/code synchronized (407).
+
+## 0.4.8 — Mobile Interactions (2026-11-28)
+
+- Fixed misleading Enter car label near later story objects on touch controls; interaction_key follows the 25 existing interaction predicates in dispatch order, handles completed Meridian/Emberwatch as read actions, translates Open and Activate to Czech. Actual action dispatch, distance and progression rules unchanged. Seven additional assertions (884 direct checks), 270 captures unchanged. 0.4.7 Android run 46140129716 and Windows run 46140129822 failed before runner assignment/steps. Latest APK remains 0.3.5; current source not tested in Godot or on phone. Version/code synchronized (408).

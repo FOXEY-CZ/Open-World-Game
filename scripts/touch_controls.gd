@@ -54,17 +54,47 @@ func button_rects(view: Vector2, driving: bool) -> Dictionary:
 	result["menu"] = Rect2(Vector2(view.x-margin-cell.x,margin),Vector2(cell.x,48.0*s))
 	return result
 
+# Match the action priority in prototype._physics_process. Labels use
+# the same eligibility predicates as the actions, not separate distances.
+func interaction_key(point: Vector3, on_foot: bool) -> String:
+	if not on_foot:
+		return "Exit car"
+	var country = world.country
+	if country.can_activate_meridian(point,true):
+		return "Read log" if country.meridian_activated else "Activate"
+	if country.can_activate_emberwatch(point,true):
+		return "Read log" if country.emberwatch_transmission_found else "Activate"
+	if country.can_read_cinder_cargo(point,true):
+		return "Read log"
+	if country.can_open_cinder_gate(point,true):
+		return "Open"
+	if country.can_read_ashfall_archive(point,true):
+		return "Read log"
+	if country.can_inspect_blackpine(point,true) or country.can_inspect_greywater(point,true) or country.can_inspect_north_station(point,true):
+		return "Inspect"
+	if country.can_read_west_archive(point,true):
+		return "Read log"
+	if country.can_inspect_west_relay(point,true) or country.can_analyze_observatory(point,true):
+		return "Inspect"
+	if country.can_activate_signal(point,true):
+		return "Activate"
+	if country.can_open_signal_door(point,true) or country.can_open_archive_panel(point,true) or country.can_open_cellar_door(point,true):
+		return "Open"
+	if country.can_read_ranger_note(point,true):
+		return "Read log"
+	if country.can_read_relay(point,true) or country.can_read_post(point,true) or country.can_read_cellar(point,true):
+		return "Inspect"
+	if country.can_read_archive(point,true) or country.can_read_rock_cave(point,true) or country.can_read_quarry_report(point,true):
+		return "Read log"
+	if country.can_read_pump_receiver(point,true):
+		return "Inspect"
+	if country.can_read_mine_report(point,true) or country.can_read_signal_record(point,true):
+		return "Read log"
+	return "Enter car"
+
 func _label(id: String) -> String:
-	if id=="interact" and (world.country.can_inspect_west_relay(world.player.global_position,not world.player.driving) or world.country.can_analyze_observatory(world.player.global_position,not world.player.driving) or world.country.can_activate_signal(world.player.global_position,not world.player.driving) or world.country.can_open_signal_door(world.player.global_position,not world.player.driving) or world.country.can_open_archive_panel(world.player.global_position,not world.player.driving) or world.country.can_open_cellar_door(world.player.global_position,not world.player.driving) or world.country.can_read_cellar(world.player.global_position,not world.player.driving)):
-		return world.language.label("Inspect")
-	if id=="interact" and (world.country.can_read_west_archive(world.player.global_position,not world.player.driving) or world.country.can_read_archive(world.player.global_position,not world.player.driving) or world.country.can_read_rock_cave(world.player.global_position,not world.player.driving) or world.country.can_read_quarry_report(world.player.global_position,not world.player.driving) or world.country.can_read_pump_receiver(world.player.global_position,not world.player.driving) or world.country.can_read_mine_report(world.player.global_position,not world.player.driving) or world.country.can_read_signal_record(world.player.global_position,not world.player.driving)):
-		return world.language.label("Read log")
-	if id=="interact" and world.country.can_read_post(world.player.global_position,not world.player.driving):
-		return world.language.label("Inspect")
-	if id=="interact" and world.country.can_read_relay(world.player.global_position,not world.player.driving):
-		return world.language.label("Inspect")
-	if id=="interact" and world.country.can_read_ranger_note(world.player.global_position,not world.player.driving):
-		return world.language.label("Read log")
+	if id=="interact":
+		return world.language.label(interaction_key(world.player.global_position,not world.player.driving))
 	var keys := {"flashlight":"Flashlight","jump":"Brake" if world.player.driving else "Jump","run":"Handbrake" if world.player.driving else "Run","view":"FPS / TPS","interact":"Exit car" if world.player.driving else "Enter car","lights":"Lights","left":"Left","right":"Right","hazard":"Hazard","talk":"Talk / Mluvit","outfit":"Outfit","menu":"Menu"}
 	return world.language.label(str(keys.get(id,id)))
 

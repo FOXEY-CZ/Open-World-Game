@@ -74,6 +74,8 @@ const CZECH := {
 	"L: flashlight": "L: baterka",
 	"Old Pine Relay": "Vysílač Old Pine",
 	"Inspect": "Prozkoumat",
+	"Open": "Otevřít",
+	"Activate": "Aktivovat",
 	"Inspect relay": "Prozkoumat vysílač",
 	"Southwood Listening Post": "Odposlechová stanice Southwood",
 	"Open security door": "Otevřít bezpečnostní dveře",

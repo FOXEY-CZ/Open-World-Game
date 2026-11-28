@@ -1414,6 +1414,30 @@ func _run() -> void:
 	_check(foot_buttons.has("talk") and foot_buttons.has("outfit") and not foot_buttons.has("lights"), "Walking layout shows contextual actions")
 	var touch_player = session_world.player
 	var touch_car = session_world.car
+	var prompt_country = session_world.country
+	_check(mobile.interaction_key(Vector3(0,0.05,16),true)=="Enter car" and mobile.interaction_key(Vector3(0,0.05,16),false)=="Exit car", "Mobile interaction retains vehicle fallback and exit")
+	_check(mobile.interaction_key(prompt_country.RANGER_NOTE_POSITION,true)=="Read log", "Ranger note uses contextual mobile read label")
+	var prompt_old_north: bool = prompt_country.north_station_found
+	var prompt_old_ashfall: bool = prompt_country.ashfall_archive_found
+	var prompt_old_ember: bool = prompt_country.emberwatch_transmission_found
+	var prompt_old_meridian: bool = prompt_country.meridian_activated
+	prompt_country.north_station_found = true
+	_check(mobile.interaction_key(prompt_country.GREYWATER_CONSOLE,true)=="Inspect", "Greywater console uses contextual mobile inspect label")
+	prompt_country.ashfall_archive_found = true
+	var prompt_gate: Vector3 = Vector3(prompt_country.CINDER_GATE_CENTER.x,prompt_country.CINDER_LEVEL,-59.5)
+	_check(mobile.interaction_key(prompt_gate,true)=="Open", "Cinder gate uses contextual mobile open label")
+	prompt_country.emberwatch_transmission_found = true
+	prompt_country.meridian_activated = false
+	_check(mobile.interaction_key(prompt_country.MERIDIAN_TERMINAL,true)=="Activate", "Meridian terminal uses contextual mobile activation label")
+	prompt_country.meridian_activated = true
+	_check(mobile.interaction_key(prompt_country.MERIDIAN_TERMINAL,true)=="Read log", "Completed Meridian terminal uses contextual mobile read label")
+	prompt_country.north_station_found = prompt_old_north
+	prompt_country.ashfall_archive_found = prompt_old_ashfall
+	prompt_country.emberwatch_transmission_found = prompt_old_ember
+	prompt_country.meridian_activated = prompt_old_meridian
+	session_world.language.set_locale("cs",false)
+	_check(session_world.language.label("Open")=="Otevřít" and session_world.language.label("Activate")=="Aktivovat", "Mobile open and activate labels are localized")
+	session_world.language.set_locale("en",false)
 	var move_start := Vector2(touch_view.x*0.2,touch_view.y*0.6)
 	var move_end := move_start+Vector2(0,-85.0*mobile.layout_scale(touch_view))
 	_screen_touch(mobile,10,move_start,true)
