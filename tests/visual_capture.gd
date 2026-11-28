@@ -1614,11 +1614,25 @@ func _capture() -> void:
 	if not session.world.interact_taxi():
 		quit(1)
 		return
+	session.world.advance_taxi_animation(0.7)
+	if session.world.taxi_animation_kind!=1 or not await _save_frame(folder.path_join("244-taxi-boarding.png")):
+		quit(1)
+		return
+	session.world.advance_taxi_animation(0.7)
 	session.world.car.global_position = Vector3(0,0.05,100)
 	session.world.car.rotation.y = 0.0
 	session.world.refresh_hud()
 	session.world.minimap.queue_redraw()
 	if session.world.public_road_route().size()<2 or not await _save_frame(folder.path_join("243-taxi-gps.png")):
+		quit(1)
+		return
+	session.world.car.global_position = session.world.TAXI_DROPOFF
+	session.world.car.speed = 0.0
+	if not session.world.interact_taxi():
+		quit(1)
+		return
+	session.world.advance_taxi_animation(0.7)
+	if session.world.taxi_animation_kind!=2 or not await _save_frame(folder.path_join("245-taxi-exiting.png")):
 		quit(1)
 		return
 	paused = false
