@@ -77,6 +77,18 @@ func _make_hills() -> void:
 	hills.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(hills)
 
+# Sample the same diagonal and 10 m grid as the rendered backdrop mesh.
+func _backdrop_ground_height(x: float,z: float) -> float:
+	var gx := floorf(x/10.0)*10.0
+	var gz := floorf(z/10.0)*10.0
+	var u := (x-gx)/10.0
+	var v := (z-gz)/10.0
+	var b := _hill_height(gx+10.0,gz)
+	var c := _hill_height(gx,gz+10.0)
+	if u+v<=1.0:
+		return _hill_height(gx,gz)*(1.0-u-v)+b*u+c*v
+	return b*(1.0-v)+c*(1.0-u)+_hill_height(gx+10.0,gz+10.0)*(u+v-1.0)
+
 func _build_horizon_forest() -> void:
 	# Two inexpensive silhouette batches, outside all playable areas.
 	# Each quality prefix samples all four edges and all three forest rows.
@@ -91,16 +103,19 @@ func _build_horizon_forest() -> void:
 			var side := i%4
 			var row := floori(float(i)/4.0)%3
 			var column := (floori(float(i)/12.0)*7)%10
-			var along := -85.0+column*19.0+random.randf_range(-4.0,4.0)+kind*5.0
-			along += 5.0*sin(float(column)*2.1+float(row)*0.8+kind)
+			var jitter := random.randf_range(-4.0,4.0)+kind*5.0+5.0*sin(float(column)*2.1+float(row)*0.8+kind)
+			var across := -140.0+column*24.0+jitter
 			var distance := 19.0+float(row)*17.0+random.randf_range(0.0,9.0)+5.0*sin(float(column)*1.3+float(side))
 			var p := Vector3.ZERO
+			# The world is now L-shaped, with a much longer western arm.
 			match side:
-				0: p = Vector3(85.0+distance,0,along+40.0)
-				1: p = Vector3(-85.0-distance,0,along+40.0)
-				2: p = Vector3(along,0,405.0+distance)
-				3: p = Vector3(along,0,-55.0-distance)
-			p.y = _hill_height(p.x,p.z)
+				0: p = Vector3(85.0+distance,0,-50.0+column*49.0+jitter)
+				1: p = Vector3(-145.0-distance,0,-240.0+column*70.0+jitter)
+				2: p = Vector3(across,0,405.0+distance)
+				3:
+					var edge := -245.0 if across< -66.0 else -55.0
+					p = Vector3(across,0,edge-distance)
+			p.y = _backdrop_ground_height(p.x,p.z)-0.06
 			var h := random.randf_range(7.0,12.0)*(0.86+0.20*sin(float(column)*1.8+row))
 			var width := h*(0.46 if kind==0 else 0.65)
 			var basis := Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(Vector3(width,h,width))

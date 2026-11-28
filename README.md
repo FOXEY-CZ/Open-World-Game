@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Alpha candidate 0.1.3 (development branch)
+## Alpha candidate 0.1.4 (development branch)
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
@@ -250,3 +250,6 @@ Rebalanced warm low sun, cool ambient fill and neutral overcast light; more cohe
 
 ### Realistic Terrain & Materials (0.1.3)
 Nine vertex-coloured terrain regions share a quality-aware weather/season material, retaining authored colours and collision geometry while adding procedural mottling, wetness, snow and vegetation-selective seasonal tint. Refined asphalt flecks, concrete pores and plaster variation. No external textures or changed terrain topology. Three new engine capture targets; visual and GPU validation pending.
+
+### Horizon Integration (0.1.4)
+Repositions the existing 240 distant tree silhouettes around both arms of the expanded world, with conservative crown clearance and height sampled from the actual backdrop triangle grid. Keeps the two batches, deterministic seed and existing quality budgets. Adds western Meridian horizon capture. No new land or physical tree collision; exact-head verification pending.

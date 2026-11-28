@@ -85,12 +85,22 @@ func _run() -> void:
 		var horizon_broadleaf := landscape.get_node_or_null("HorizonBroadleaf") as MultiMeshInstance3D
 		_check(landscape.horizon_tree_count==240 and horizon_pines!=null and horizon_broadleaf!=null and horizon_pines.multimesh.instance_count==120 and horizon_broadleaf.multimesh.instance_count==120, "240 distant trees in two batches")
 		var outside := true
+		var grounded_horizon := true
+		var north_west_horizon := false
 		for batch in [horizon_pines,horizon_broadleaf]:
 			for i in range(batch.multimesh.instance_count):
-				var p: Vector3 = batch.multimesh.get_instance_transform(i).origin
-				if absf(p.x)<=85.0 and p.z>=-55.0 and p.z<=405.0:
+				var transform: Transform3D = batch.multimesh.get_instance_transform(i)
+				var p: Vector3 = transform.origin
+				var point := Vector2(p.x,p.z)
+				if Rect2(-85,-55,170,460).grow(5.0).has_point(point) or Rect2(-145,-245,70,650).grow(5.0).has_point(point):
 					outside = false
-		_check(outside, "Horizon woodland stays outside playable rectangle")
+				if absf(p.y-transform.basis.y.length()*0.5-landscape._backdrop_ground_height(p.x,p.z)+0.06)>0.015:
+					grounded_horizon = false
+				if p.x< -150.0 and p.z< -160.0:
+					north_west_horizon = true
+		_check(outside, "Horizon woodland stays outside both playable arms with crown clearance")
+		_check(grounded_horizon, "Horizon woodland follows triangulated backdrop height")
+		_check(north_west_horizon, "Horizon woodland extends along northern western arm")
 		var woodland_roots := landscape.get_node("WoodlandRoots") as MultiMeshInstance3D
 		var woodland_deadwood := landscape.get_node("WoodlandDeadwood") as MultiMeshInstance3D
 		var woodland_ferns := landscape.get_node("WoodlandFerns") as MultiMeshInstance3D

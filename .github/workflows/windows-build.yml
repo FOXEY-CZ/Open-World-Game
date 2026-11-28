@@ -288,8 +288,9 @@ jobs:
           test -s visual-capture/220-meridian-terrain-dry.png
           test -s visual-capture/221-meridian-terrain-wet.png
           test -s visual-capture/222-meridian-material-detail.png
+          test -s visual-capture/223-meridian-western-horizon.png
           grep -Fx "RYU_CAPTURE_COMPLETE" /tmp/capture.log
-          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 222
+          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 223
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

@@ -1353,6 +1353,13 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("222-meridian-material-detail.png")):
 		quit(1)
 		return
+	session.world.weather.wetness = 0.0
+	session.world.weather._apply()
+	quality_camera.global_position = Vector3(-132,22,-210)
+	quality_camera.look_at(Vector3(-185,15,-247))
+	if not await _save_frame(folder.path_join("223-meridian-western-horizon.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)
