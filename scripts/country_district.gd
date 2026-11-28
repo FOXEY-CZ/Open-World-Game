@@ -182,6 +182,15 @@ var cinder_portal_door: MeshInstance3D
 const CINDER_TUNNEL_SITE := Rect2(-109.3,-77.0,6.6,15.9)
 const CINDER_GATE_CENTER := Vector3(-106,6.9,-61.1)
 const CINDER_GATE_DURATION := 1.6
+const CINDER_FACILITY_SITE := Rect2(-118,-77,8.4,9)
+const CINDER_CARGO_RECORD := Vector3(-116.9,5.75,-73.5)
+const CINDER_CARGO_TEXT := "Cinder cargo record: The crates contain signal repeaters, not ore. The final unit was never delivered. Its destination is listed as the abandoned Emberwatch relay."
+var cinder_cargo_found := false
+var cinder_cargo_remaining := 0.0
+var cinder_cargo_indicator: StandardMaterial3D
+var cinder_facility_light: OmniLight3D
+var cinder_crate_count := 0
+var cinder_transfer_count := 0
 var cinder_gate_open := false
 var cinder_gate_progress := 0.0
 var cinder_gate_pivots: Array[Node3D] = []
@@ -398,6 +407,7 @@ func build(game_world) -> void:
 	_build_ashfall_archive()
 	_build_cinder()
 	_build_cinder_transfer_tunnel()
+	_build_cinder_facility()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -709,6 +719,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	greywater_signal_remaining = maxf(0.0,greywater_signal_remaining-delta)
 	blackpine_transmission_remaining = maxf(0.0,blackpine_transmission_remaining-delta)
 	ashfall_archive_remaining = maxf(0.0,ashfall_archive_remaining-delta)
+	cinder_cargo_remaining = maxf(0.0,cinder_cargo_remaining-delta)
 	_update_west_wind(point,on_foot)
 	_update_valley_bird(delta,point,on_foot)
 	_update_blackpine_audio(delta,point,on_foot)
@@ -784,7 +795,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false, cinder_discovered: bool = false, cinder_gate_unlocked: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false, cinder_discovered: bool = false, cinder_gate_unlocked: bool = false, cinder_cargo_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -826,6 +837,9 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	ashfall_seen = ashfall_discovered
 	cinder_seen = cinder_discovered
 	set_cinder_gate_open(cinder_gate_unlocked)
+	cinder_cargo_found = cinder_cargo_read
+	cinder_cargo_remaining = 0.0
+	_update_cinder_cargo_indicator()
 	ashfall_archive_found = ashfall_archive_read
 	ashfall_archive_remaining = 0.0
 	_update_ashfall_archive_indicator()
@@ -3921,6 +3935,8 @@ func cinder_height(x: float,z: float) -> float:
 	var h := base+relief
 	var pad_distance := Vector2(maxf(absf(x+106.0)-9.0,0.0),maxf(absf(z+65.0)-13.0,0.0)).length()
 	h = lerpf(CINDER_LEVEL,h,smoothstep(0.0,6.0,pad_distance))
+	var facility_distance := Vector2(maxf(absf(x+113.8)-5.2,0.0),maxf(absf(z+72.5)-5.5,0.0)).length()
+	h = lerpf(CINDER_LEVEL,h,smoothstep(0.0,4.0,facility_distance))
 	var track_distance := Vector2(maxf(absf(x+100.0)-9.0,0.0),maxf(absf(z+31.0)-24.0,0.0)).length()
 	h = lerpf(CINDER_LEVEL,h,1.0-smoothstep(0.0,5.0,track_distance))
 	return lerpf(h,ashfall_height(x,0.0),smoothstep(-12.0,0.0,z))
@@ -4047,8 +4063,11 @@ func _build_cinder() -> void:
 func _build_cinder_transfer_tunnel() -> void:
 	var y := CINDER_LEVEL
 	# Covered cut-and-cover corridor on the level terrain pad. Roof is not walkable.
-	for x in [-109.45,-102.55]:
-		_box(Vector3(x,y+2.15,-69.8),Vector3(0.30,4.30,14.4),"#77766d",true)
+	_box(Vector3(-102.55,y+2.15,-69.8),Vector3(0.30,4.30,14.4),"#77766d",true)
+	# West wall interrupted by a 2.4 m side chamber opening at z=-72.
+	for spec in [[-66.7,8.2],[-75.1,3.8]]:
+		_box(Vector3(-109.45,y+2.15,float(spec[0])),Vector3(0.30,4.30,float(spec[1])),"#77766d",true)
+	_box(Vector3(-109.45,y+3.75,-72),Vector3(0.30,1.10,2.4),"#77766d",true)
 	_box(Vector3(-106,y+4.45,-69.8),Vector3(7.2,0.30,14.4),"#77766d",true)
 	_box(Vector3(-106,y+2.15,-77.15),Vector3(7.2,4.30,0.30),"#77766d",true)
 	# Rock-colored retaining cover outside the roof, with no terrain collision above the corridor.
@@ -4106,6 +4125,66 @@ func _build_cinder_transfer_tunnel() -> void:
 	cinder_gate_audio.max_distance = 15.0
 	cinder_gate_audio.volume_db = -18.0
 	add_child(cinder_gate_audio)
+
+func _build_cinder_facility() -> void:
+	var y := CINDER_LEVEL
+	# Covered side chamber, connected only through the gated tunnel.
+	for spec in [[Vector3(-118.15,y+2.15,-72.5),Vector3(0.30,4.30,9.3)],[Vector3(-113.8,y+2.15,-77.15),Vector3(8.7,4.30,0.30)],[Vector3(-113.8,y+2.15,-67.85),Vector3(8.7,4.30,0.30)]]:
+		_box(spec[0],spec[1],"#77766d",true)
+	_box(Vector3(-113.8,y+4.45,-72.5),Vector3(8.7,0.30,9.3),"#77766d",true)
+	_box(Vector3(-113.8,y+4.85,-72.5),Vector3(9.0,0.50,9.5),"#555b4b")
+	_box(Vector3(-113.8,y+0.025,-72.5),Vector3(8.4,0.05,9.0),"#898377")
+	# Static freight transfer conveyor against the north wall, leaving the central aisle.
+	var belt := _box(Vector3(-113.7,y+0.85,-75.75),Vector3(5.2,0.32,1.25),"#454b4d",true)
+	belt.name = "CinderTransferConveyor"
+	for x in [-116.0,-114.5,-113.0,-111.5]:
+		_box(Vector3(x,y+0.35,-75.75),Vector3(0.18,0.7,1.1),"#676d70",true)
+	for i in range(13):
+		_box(Vector3(-116.0+float(i)*0.38,y+1.04,-75.75),Vector3(0.12,0.08,1.15),"#727779")
+	cinder_transfer_count = 1
+	for site in [Vector2(-115.8,-69.1),Vector2(-113.8,-69.1),Vector2(-111.8,-69.1)]:
+		var crate := _box(Vector3(site.x,y+0.65,site.y),Vector3(1.45,1.3,1.25),"#655645",true)
+		crate.name = "CinderSealedCargo%d" % cinder_crate_count
+		for x in [-0.48,0.48]:
+			_box(Vector3(site.x+x,y+0.65,site.y-0.64),Vector3(0.13,1.30,0.07),"#676d70")
+			_box(Vector3(site.x+x,y+1.32,site.y),Vector3(0.13,0.06,1.25),"#676d70")
+		_box(Vector3(site.x,y+0.92,site.y-0.65),Vector3(0.42,0.22,0.04),"#c9c1a7")
+		cinder_crate_count += 1
+	var desk := _box(Vector3(-117.35,y+0.48,-73.5),Vector3(1.0,0.96,1.5),"#676d70",true)
+	desk.name = "CinderCargoRecords"
+	var record := _box(CINDER_CARGO_RECORD,Vector3(0.32,0.05,0.42),"#c9c1a7")
+	cinder_cargo_indicator = StandardMaterial3D.new()
+	cinder_cargo_indicator.emission_enabled = true
+	record.material_override = cinder_cargo_indicator
+	_update_cinder_cargo_indicator()
+	_sign_text("TRANSFER RECORDS",Vector3(-117.0,y+1.5,-73.5),PI*0.5,0.004)
+	cinder_facility_light = OmniLight3D.new()
+	cinder_facility_light.name = "CinderFacilityEmergencyLight"
+	cinder_facility_light.position = Vector3(-113.8,y+3.9,-72.5)
+	cinder_facility_light.light_color = Color("#d1b58a")
+	cinder_facility_light.light_energy = 0.65
+	cinder_facility_light.omni_range = 7.0
+	cinder_facility_light.shadow_enabled = false
+	add_child(cinder_facility_light)
+	_box(Vector3(-113.8,y+4.1,-72.5),Vector3(1.0,0.15,0.28),"#c9c1a7")
+
+func _update_cinder_cargo_indicator() -> void:
+	if is_instance_valid(cinder_cargo_indicator):
+		var color := Color("#82d3ad") if cinder_cargo_found else Color("#b36d39")
+		cinder_cargo_indicator.albedo_color = color
+		cinder_cargo_indicator.emission = color
+		cinder_cargo_indicator.emission_energy_multiplier = 0.3
+
+func can_read_cinder_cargo(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and cinder_gate_progress>=1.0 and ashfall_archive_found and CINDER_FACILITY_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-CINDER_LEVEL)<0.6 and point.distance_to(CINDER_CARGO_RECORD)<2.0
+
+func read_cinder_cargo(point: Vector3,on_foot: bool) -> bool:
+	if not can_read_cinder_cargo(point,on_foot):
+		return false
+	cinder_cargo_found = true
+	cinder_cargo_remaining = 15.0
+	_update_cinder_cargo_indicator()
+	return true
 
 func _apply_cinder_gate_pose() -> void:
 	for i in range(cinder_gate_pivots.size()):
@@ -5251,6 +5330,8 @@ func journal_entries() -> Array[String]:
 		entries.append(BLACKPINE_TRANSMISSION_TEXT)
 	if ashfall_archive_found:
 		entries.append(ASHFALL_ARCHIVE_TEXT)
+	if cinder_cargo_found:
+		entries.append(CINDER_CARGO_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:

@@ -1178,6 +1178,25 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("191-cinder-tunnel-service.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-110.5,6.5,-72)
+	quality_camera.look_at(Vector3(-115,6,-74))
+	if not await _save_frame(folder.path_join("192-cinder-facility.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-114.8,6.6,-72)
+	quality_camera.look_at(Vector3(-113.8,5.7,-69.1))
+	if not await _save_frame(folder.path_join("193-cinder-sealed-cargo.png")):
+		quit(1)
+		return
+	if not session.world.country.read_cinder_cargo(Vector3(-115.8,4.85,-73.5),true):
+		push_error("Cinder cargo capture interaction failed")
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-114.8,6.2,-73.5)
+	quality_camera.look_at(session.world.country.CINDER_CARGO_RECORD)
+	if not await _save_frame(folder.path_join("194-cinder-cargo-record.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

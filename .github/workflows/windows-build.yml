@@ -257,6 +257,9 @@ jobs:
           test -s visual-capture/189-cinder-open-portal.png
           test -s visual-capture/190-cinder-tunnel-interior.png
           test -s visual-capture/191-cinder-tunnel-service.png
+          test -s visual-capture/192-cinder-facility.png
+          test -s visual-capture/193-cinder-sealed-cargo.png
+          test -s visual-capture/194-cinder-cargo-record.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

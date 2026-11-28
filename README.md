@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.91 (development branch)
+## Prototype 0.0.92 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -208,3 +208,6 @@ New 4,800 m² rocky northern industrial area, continuous gravel road, two discon
 
 ### Cinder Transfer Tunnel (0.0.91)
 15.9 m covered cut-and-cover corridor on the existing terrain pad, static rail details, two service cabinets and two emergency lights. Animated paired sliding portal leaves unlock after Ashfall archive; persisted gate state and interior save checks. Not a deep excavated tunnel. Verification pending.
+
+### Cinder Underground Facility (0.0.92)
+Covered 8.4 x 9 m side chamber, static transfer conveyor, three sealed crates, emergency light and localized nineteenth clue toward Emberwatch. Saved cargo progress, closed-gate position checks. Corrects closed gate ray at leaf seam. Verification pending.

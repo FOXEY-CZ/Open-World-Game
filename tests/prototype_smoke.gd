@@ -2023,7 +2023,7 @@ func _run() -> void:
 	var cinder_sleepers := country.get_node_or_null("CinderSleepers") as MultiMeshInstance3D
 	_check(country.cinder_track_count==2 and country.cinder_sleeper_count==110 and is_instance_valid(cinder_sleepers) and cinder_sleepers.multimesh.instance_count==110, "Cinder static sidings are batched")
 	_check(country.cinder_rock_count==48 and is_instance_valid(country.get_node_or_null("CinderRockClusters")), "Cinder has bounded decorative rock clusters")
-	var cinder_portal_ray := PhysicsRayQueryParameters3D.create(Vector3(-106,6,-58),Vector3(-106,6,-64),1)
+	var cinder_portal_ray := PhysicsRayQueryParameters3D.create(Vector3(-107,6,-58),Vector3(-107,6,-64),1)
 	_check(is_instance_valid(country.cinder_portal_door) and not country_space.intersect_ray(cinder_portal_ray).is_empty(), "Cinder transfer portal is physically sealed")
 	var cinder_save: Dictionary = slot.capture(session_world)
 	cinder_save.player.position = [cinder_x,cinder_hit.get("position",Vector3(cinder_x,4.0,-30)).y+0.05,-30.0]
@@ -2060,6 +2060,21 @@ func _run() -> void:
 	country.restore_exploration(false,false)
 	await _frames(3)
 	_check(cinder_tunnel_saved and slot.load_world(session_world) and country.cinder_gate_open and country.cinder_gate_progress==1.0 and not country.cinder_gate_audio.playing, "Cinder gate restores silently with tunnel save")
+	var cinder_facility_entry := PhysicsRayQueryParameters3D.create(Vector3(-106,6,-72),Vector3(-112,6,-72),1)
+	var cinder_facility_wall := PhysicsRayQueryParameters3D.create(Vector3(-116,6,-72),Vector3(-119,6,-72),1)
+	_check(country_space.intersect_ray(cinder_facility_entry).is_empty() and not country_space.intersect_ray(cinder_facility_wall).is_empty(), "Cinder facility side entry and solid outer wall")
+	_check(country.cinder_crate_count==3 and country.cinder_transfer_count==1 and is_instance_valid(country.cinder_facility_light), "Cinder transfer equipment and sealed cargo built")
+	var cinder_cargo_near := Vector3(-115.8,4.85,-73.5)
+	_check(not country.read_cinder_cargo(cinder_cargo_near,false) and not country.read_cinder_cargo(Vector3(-106,4.85,-72),true), "Cinder cargo requires nearby pedestrian")
+	_check(country.read_cinder_cargo(cinder_cargo_near,true) and country.journal_entries().has(country.CINDER_CARGO_TEXT), "Cinder cargo reveals nineteenth clue")
+	var cinder_cargo_save: Dictionary = slot.capture(session_world)
+	cinder_cargo_save.player.position = [-115.8,4.85,-73.5]
+	_check(cinder_cargo_save.exploration.cinder_cargo_found and slot.validate(cinder_cargo_save,session_world) and slot._safe_positions(cinder_cargo_save,session_world), "Cinder facility accepts safe cargo save")
+	cinder_cargo_save.exploration.cinder_gate_open = false
+	_check(not slot.validate(cinder_cargo_save,session_world) and not slot._safe_positions(cinder_cargo_save,session_world), "Cinder facility save requires open gate")
+	cinder_cargo_save.exploration.cinder_gate_open = true
+	cinder_cargo_save.exploration.erase("cinder_cargo_found")
+	_check(slot.validate(cinder_cargo_save,session_world), "Older saves without Cinder cargo flag remain valid")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
