@@ -101,6 +101,13 @@ func validate(data: Variant, world) -> bool:
 		return false
 	if int(economy.get("farm_step",0))>0 and (economy.get("delivery_active",false) or int(economy.get("farm_shifts",0))>=world.economy.MAX_DELIVERIES):
 		return false
+	if not economy.get("cleanup_active",false) is bool or not _integer(economy.get("cleanup_mask",0),0,7) or not _integer(economy.get("cleanup_shifts",0),0,world.economy.MAX_DELIVERIES):
+		return false
+	if economy.get("cleanup_active",false):
+		if economy.get("delivery_active",false) or int(economy.get("farm_step",0))>0 or int(economy.get("cleanup_shifts",0))>=world.economy.MAX_DELIVERIES:
+			return false
+	elif int(economy.get("cleanup_mask",0))!=0:
+		return false
 	var delivery_id: Variant = economy.get("delivery_id","meadows")
 	if not delivery_id is String or not world.economy.DELIVERY_JOBS.has(delivery_id) or (not economy.get("delivery_active",false) and delivery_id!="meadows"):
 		return false
