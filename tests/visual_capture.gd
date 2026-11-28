@@ -1493,6 +1493,13 @@ func _capture() -> void:
 		push_error("Nearby world waypoint capture failed")
 		quit(1)
 		return
+	session.pause_game()
+	session.show_inventory()
+	session.show_navigation()
+	session.show_public_map()
+	if session.menu_state!="public_map" or not await _save_frame(folder.path_join("226-public-map.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
