@@ -1008,3 +1008,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.3.3 — Nearby World Waypoints (2026-11-28)
 
 - 0.3.2 Android export 46187630013 succeeded; Windows 46187630019 and 0.3.1 Windows 46186968555 pending at start. Adds one camera-facing world-space destination marker above tracked car or public place within 65 m horizontal distance, respecting geometry occlusion and hidden during menus. HUD retains long-range bearing. No story spoilers, navigation route changes, or extra saved data. Six additional assertions (915 expected) including real marker position, occlusion mode, distance and vehicle following; mandatory capture 225. Exact-head tests and physical phone readability pending; depends on 0.3.2.
+
+## 0.3.4 — Public Area Map (2026-11-28)
+
+- 0.3.1 Windows 46186968555 and Android 46186968754 passed; PR #198 merged at ca308f0455b01ab2f47f3c29c7ae4c517d9fa868. 0.3.3 Android 46187886078 passed; Windows 0.3.2 and 0.3.3 pending at start. Adds a north-up schematic map of public town area (x -140..80, z -49..145) with actual authored asphalt/surface geometry, Cedar Glen approach, five numbered public destinations, selected destination color, and current player or driven car heading. Outside-area message instead of misleading clamped position. Menu-only map, not minimap, road router, or complete world atlas. Three additional smoke assertions (918 expected) and mandatory frame 226. Physical phone layout and exact-head CI pending; depends on 0.3.3.
