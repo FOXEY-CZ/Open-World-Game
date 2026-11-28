@@ -31,6 +31,7 @@ const DRAG_THRESHOLD := 8.0
 const MAX_ZOOM := 5.0
 var road_regions: Array[Rect2] = []
 var road_lines: Array[PackedVector2Array] = []
+var road_line_bounds: Array[Rect2] = []
 var markers: Array[Dictionary] = []
 
 func configure(game_world, full_map: bool) -> void:
@@ -66,6 +67,11 @@ func configure(game_world, full_map: bool) -> void:
 		ridge.append(Vector2(x,country.west_ridge_trail_z(float(x))))
 	ridge.append(Vector2(country.highland_road_x(360.0),360.0))
 	road_lines.append(ridge)
+	for line in road_lines:
+		var bounds := Rect2(line[0],Vector2.ZERO)
+		for point in line:
+			bounds = bounds.expand(point)
+		road_line_bounds.append(bounds.grow(4.0))
 	# Only existing saved discovery flags authorize the location labels.
 	for entry in [
 		["ranger_discovered","Old Pine Ranger Station",country.RANGER_SITE],
@@ -220,6 +226,17 @@ func waypoint_screen_point() -> Vector2:
 	var scale_factor := maxf(absf(offset.x)/maxf(extent.x,1.0),absf(offset.y)/maxf(extent.y,1.0))
 	return center+offset/maxf(scale_factor,1.0)
 
+func visible_world_rect() -> Rect2:
+	return Rect2(world_point(Vector2.ZERO),size/map_scale())
+
+func visible_road_lines() -> Array[int]:
+	var result: Array[int] = []
+	var visible_world := visible_world_rect()
+	for i in range(road_line_bounds.size()):
+		if road_line_bounds[i].intersects(visible_world):
+			result.append(i)
+	return result
+
 func _draw_regions(regions: Array[Rect2], color: Color) -> void:
 	var scale_factor := map_scale()
 	for region in regions:
@@ -250,7 +267,8 @@ func _draw() -> void:
 		var screen_rect := Rect2(map_point(region.position),region.size*scale_factor)
 		if screen_rect.intersects(Rect2(Vector2.ZERO,size)):
 			draw_rect(screen_rect,ROAD_COLOR)
-	for line in road_lines:
+	for index in visible_road_lines():
+		var line := road_lines[index]
 		var points := PackedVector2Array()
 		for point in line:
 			points.append(map_point(point))
