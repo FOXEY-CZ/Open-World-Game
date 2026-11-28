@@ -209,6 +209,9 @@ jobs:
           test -s visual-capture/141-valley-track.png
           test -s visual-capture/142-valley-quarry-link.png
           test -s visual-capture/143-quarry-link-road.png
+          test -s visual-capture/144-valley-cabin.png
+          test -s visual-capture/145-valley-cabin-interior.png
+          test -s visual-capture/146-valley-understory.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

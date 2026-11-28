@@ -5,10 +5,15 @@ const WIDTH := 160.0
 const AREA := 64400.0
 const NORTH_VALLEY_SITE := Rect2(-140,260,60,60)
 var north_valley_tree_count := 0
+const VALLEY_CABIN_SITE := Rect2(-131,281,10,10)
+const VALLEY_CABIN_LEVEL := 4.0
+const VALLEY_CABIN_PATH := Rect2(-122,284,22,4)
+var valley_cabin_wall_count := 0
+var valley_understory_count := 0
 const VALLEY_LINK_Z := 314.0
 const VALLEY_LINK := Rect2(-110,310,126,8)
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Valley Forest Cabin"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -268,6 +273,8 @@ func build(game_world) -> void:
 	_build_western_ridge()
 	_build_northern_valley()
 	_build_valley_link()
+	_build_valley_cabin()
+	_build_valley_understory()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -297,6 +304,8 @@ func driving_surface_at(point: Vector2) -> String:
 	if point.x>=-130.0 and point.x<=highland_road_x(360.0)+2.0 and absf(point.y-west_ridge_trail_z(point.x))<=3.0:
 		return "gravel"
 	if point.y>=260.0 and point.y<=west_ridge_trail_z(-110.0) and absf(point.x-north_valley_road_x(point.y))<=3.0:
+		return "gravel"
+	if VALLEY_CABIN_PATH.has_point(point):
 		return "gravel"
 	if VALLEY_LINK.has_point(point):
 		return "gravel"
@@ -1049,8 +1058,8 @@ func _build_nature_details() -> void:
 func set_nature_quality(quality: int) -> void:
 	var q := clampi(quality,0,2)
 	drops_per_step = [4,8,12][q]
-	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36],[80,160,240],[32,64,96],[16,32,48]]
-	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones","RidgeGrass","RidgeShrubs","RidgeFungi"]
+	var limits := [[90,210,360],[16,32,48],[12,24,36],[24,48,72],[12,24,36],[80,160,240],[32,64,96],[16,32,48],[48,96,144],[16,32,48]]
+	var names := ["MeadowGrass","MeadowShrubs","MeadowStones","PondReeds","PondStones","RidgeGrass","RidgeShrubs","RidgeFungi","ValleyGrass","ValleyShrubs"]
 	for i in range(names.size()):
 		var node := get_node_or_null(names[i]) as MultiMeshInstance3D
 		if node != null:
@@ -3139,7 +3148,10 @@ func north_valley_height(x: float,z: float) -> float:
 	if x>=-108.0:
 		var road_grade := lerpf(base,quarry_height(-80.0,z),smoothstep(-108.0,-80.0,x))
 		base = lerpf(base,road_grade,1.0-smoothstep(3.0,7.0,absf(z-VALLEY_LINK_Z)))
-	return lerpf(base,quarry_height(-80.0,z),smoothstep(-92.0,-80.0,x))
+	base = lerpf(base,quarry_height(-80.0,z),smoothstep(-92.0,-80.0,x))
+	var pad_distance := Vector2(maxf(absf(x+126.0)-5.0,0.0),maxf(absf(z-286.0)-5.0,0.0)).length()
+	base = lerpf(VALLEY_CABIN_LEVEL,base,smoothstep(0.0,4.0,pad_distance))
+	return base
 
 func _build_northern_valley() -> void:
 	var surface := SurfaceTool.new()
@@ -3198,6 +3210,9 @@ func _build_northern_valley() -> void:
 		var x := north_valley_road_x(z)+(-1.0 if i<20 else 1.0)*(10.0+float(floori(float(i)/10.0)%2)*7.0)+random.randf_range(-1.2,1.2)
 		if x>=-110.0 and z>=307.0:
 			z = 304.0
+		if VALLEY_CABIN_SITE.grow(3.0).has_point(Vector2(x,z)) or VALLEY_CABIN_PATH.grow(2.0).has_point(Vector2(x,z)):
+			x = -135.0+random.randf_range(-1.0,1.0)
+			z = 267.0+float(i%10)*3.2
 		var at := Vector3(x,north_valley_height(x,z),z)
 		var h := random.randf_range(5.5,8.5)
 		var width := h*0.07
@@ -3253,6 +3268,97 @@ func _build_valley_link() -> void:
 		_box(Vector3(x,y+0.9,308),Vector3(0.12,1.8,0.12),"#676d70",true)
 		_box(Vector3(x,y+1.75,308),Vector3(2.8,0.65,0.12),"#36594e")
 		_sign_text("QUARRY  →" if x< -80.0 else "VALLEY  ←",Vector3(x,y+1.75,308.08),0.0,0.006)
+
+
+func _build_valley_cabin() -> void:
+	var y := VALLEY_CABIN_LEVEL
+	# Timber shelter with open doorway, glazed windows and a shallow pitched roof.
+	_box(Vector3(-126,y+0.025,286),Vector3(8,0.05,8),"#a5a29a")
+	for spec in [[Vector3(-130,y+1.35,286),Vector3(0.22,2.7,8)],[Vector3(-126,y+1.35,282),Vector3(8,2.7,0.22)],[Vector3(-128.4,y+1.35,290),Vector3(3.2,2.7,0.22)],[Vector3(-123.6,y+1.35,290),Vector3(3.2,2.7,0.22)],[Vector3(-126,y+0.48,290),Vector3(1.6,0.96,0.22)],[Vector3(-126,y+2.42,290),Vector3(1.6,0.56,0.22)],[Vector3(-122,y+1.35,283.4),Vector3(0.22,2.7,2.8)],[Vector3(-122,y+1.35,288.6),Vector3(0.22,2.7,2.8)],[Vector3(-122,y+2.50,286),Vector3(0.22,0.4,2.4)]]:
+		_box(spec[0],spec[1],"#655645",true)
+		valley_cabin_wall_count += 1
+	_box(Vector3(-126,y+1.55,290),Vector3(1.6,1.18,0.08),"#43555f",true)
+	_box(Vector3(-126,y+1.55,290.06),Vector3(0.08,1.18,0.08),"#87715a")
+	_box(Vector3(-126,y+1.55,290.06),Vector3(1.6,0.08,0.08),"#87715a")
+	# Flat structural ceiling keeps collision simple beneath decorative sloped roof.
+	_box(Vector3(-126,y+2.83,286),Vector3(8.7,0.26,8.7),"#454b4d",true)
+	for side in [-1.0,1.0]:
+		var roof := _box(Vector3(-126+side*2.15,y+3.45,286),Vector3(4.5,0.18,8.9),"#454b4d")
+		roof.rotation.z = -side*0.23
+	_box(Vector3(-126,y+3.98,286),Vector3(0.18,0.16,9.0),"#676d70")
+	for z in [282.0,290.0]:
+		for i in range(7):
+			var x := -129.0+float(i)
+			var h := 0.9-absf(x+126.0)*0.20
+			_box(Vector3(x,y+2.96+h*0.5,z),Vector3(1.0,h,0.18),"#655645")
+	for i in range(6):
+		var h := y+0.35+float(i)*0.40
+		_box(Vector3(-130.12,h,286),Vector3(0.08,0.045,8),"#87715a")
+	_box(Vector3(-128.7,y+0.48,284.3),Vector3(1.4,0.12,2.0),"#87715a",true)
+	_box(Vector3(-128.7,y+0.60,284.3),Vector3(1.3,0.14,1.9),"#84906a")
+	_box(Vector3(-128.7,y+0.70,283.6),Vector3(1.0,0.12,0.45),"#d0c8b7")
+	_box(Vector3(-128.8,y+0.85,288.6),Vector3(1.7,0.16,0.7),"#87715a",true)
+	for x in [-129.4,-128.2]:
+		_box(Vector3(x,y+0.36,288.6),Vector3(0.16,0.72,0.58),"#655645")
+	_box(Vector3(-124,y+0.38,288.8),Vector3(1.0,0.76,0.8),"#655645",true)
+	_box(Vector3(-124,y+0.80,288.8),Vector3(0.9,0.08,0.7),"#87715a")
+	_sign_text("FOREST CABIN",Vector3(-121.86,y+2.50,286),PI/2.0,0.006)
+	# Gravel apron follows the same two-meter grid as the terrain collider.
+	var path := SurfaceTool.new()
+	path.begin(Mesh.PRIMITIVE_TRIANGLES)
+	path.set_material(world._material(Color("#8c8370")))
+	for x in range(-122,-100,2):
+		for z in range(284,288,2):
+			var a := Vector3(x,north_valley_height(x,z)+0.04,z)
+			var b := Vector3(x+2,north_valley_height(x+2,z)+0.04,z)
+			var c := Vector3(x,north_valley_height(x,z+2)+0.04,z+2)
+			var d := Vector3(x+2,north_valley_height(x+2,z+2)+0.04,z+2)
+			for vertex in [a,b,c,b,d,c]:
+				path.add_vertex(vertex)
+	path.generate_normals()
+	var node := MeshInstance3D.new()
+	node.name = "ValleyCabinPath"
+	node.mesh = path.commit()
+	add_child(node)
+	# Small woodpile, sheltered outdoor bench and stack of firewood.
+	_box(Vector3(-128,y+0.08,280),Vector3(3.0,0.16,1.2),"#655645")
+	for row in range(3):
+		for i in range(7):
+			var x := -129.25+float(i)*0.38
+			var h := y+0.32+float(row)*0.32
+			_yard_bar(Vector3(x,h,279.55),Vector3(x,h,280.45),0.29,"#87715a")
+	_box(Vector3(-124,y+0.46,292),Vector3(2.4,0.15,0.55),"#87715a",true)
+	for x in [-124.8,-123.2]:
+		_box(Vector3(x,y+0.19,292),Vector3(0.16,0.38,0.48),"#655645")
+
+func _build_valley_understory() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 74074
+	var grass := world.landscape.get_node("VergeGrass") as MultiMeshInstance3D
+	var sources: Array[Mesh] = [grass.multimesh.mesh,world.landscape._mesh("leaf_dark")]
+	var names := ["ValleyGrass","ValleyShrubs"]
+	var counts := [144,48]
+	for kind in range(2):
+		var group := MultiMesh.new()
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.mesh = sources[kind]
+		group.instance_count = counts[kind]
+		for i in range(group.instance_count):
+			var z := random.randf_range(264.0,305.0)
+			var x := north_valley_road_x(z)+(-1.0 if i%2==0 else 1.0)*random.randf_range(6.0,17.0)
+			if VALLEY_CABIN_SITE.grow(3.0).has_point(Vector2(x,z)) or VALLEY_CABIN_PATH.grow(2.0).has_point(Vector2(x,z)):
+				z = 265.0+random.randf_range(0.0,8.0)
+			var scale := random.randf_range(0.65,1.25)
+			var size := Vector3.ONE*scale if kind==0 else Vector3(1.0,0.65,0.85)*scale
+			var offset := 0.02 if kind==0 else size.y*0.38
+			var at := Vector3(x,north_valley_height(x,z)+offset,z)
+			group.set_instance_transform(i,Transform3D(Basis(Vector3.UP,random.randf_range(0,TAU)).scaled(size),at))
+		var batch := MultiMeshInstance3D.new()
+		batch.name = names[kind]
+		batch.multimesh = group
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+		valley_understory_count += group.instance_count
 
 func _update_west_relay_indicator() -> void:
 	if is_instance_valid(west_relay_indicator):

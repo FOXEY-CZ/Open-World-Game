@@ -915,6 +915,21 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("143-quarry-link-road.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-115,7,280)
+	quality_camera.look_at(Vector3(-126,5.8,286))
+	if not await _save_frame(folder.path_join("144-valley-cabin.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-123,5.65,286)
+	quality_camera.look_at(Vector3(-129,5.0,285))
+	if not await _save_frame(folder.path_join("145-valley-cabin-interior.png")):
+		quit(1)
+		return
+	quality_camera.global_position = Vector3(-105,6,275)
+	quality_camera.look_at(Vector3(-114,3.8,269))
+	if not await _save_frame(folder.path_join("146-valley-understory.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
