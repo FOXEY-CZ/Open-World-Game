@@ -1,6 +1,8 @@
 extends Node
 ## Session controls are always processed; the game world is pausable.
 const WorldScene = preload("res://scenes/prototype.tscn")
+const PublicMapScript = preload("res://scripts/public_map.gd")
+var public_map: Control
 const AUTOSAVE_SECONDS := 120.0
 const LanguageScript = preload("res://scripts/interface_language.gd")
 const DeviceSettingsScript = preload("res://scripts/device_settings.gd")
@@ -97,6 +99,10 @@ func _build_menu() -> void:
 	detail.custom_minimum_size = Vector2(380,0)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(detail)
+	public_map = PublicMapScript.new()
+	content.add_child(public_map)
+	public_map.configure(world)
+	public_map.hide()
 	buttons = VBoxContainer.new()
 	buttons.add_theme_constant_override("separation",8)
 	content.add_child(buttons)
@@ -125,6 +131,7 @@ func has_save() -> bool:
 
 func _set_menu(state: String, title: String, description: String) -> void:
 	menu_state = state
+	public_map.hide()
 	world.hud_layer.hide()
 	world.refresh_navigation_marker()
 	if world.touch_mode():
@@ -317,7 +324,7 @@ func show_inventory(note: String = "") -> void:
 	_button("Back",_show_pause)
 
 func show_navigation() -> void:
-	if not menu_state in ["inventory","navigation"]:
+	if not menu_state in ["inventory","navigation","public_map"]:
 		return
 	_set_menu("navigation","Navigation","Choose a public destination. The arrow shows the direct direction, not a road route.")
 	for key in world.PUBLIC_DESTINATIONS:
@@ -326,9 +333,25 @@ func show_navigation() -> void:
 		var label: String = language.label(destination.label)
 		var suffix: String = language.label("Selected") if world.tracked_place_id==id else world.navigation_to(destination.point)
 		_button("%s — %s" % [label,suffix],func(): select_destination(id),world.tracked_place_id==id)
+	_button("Public map",show_public_map)
 	if not world.tracked_place_id.is_empty():
 		_button("Clear destination",clear_destination)
 	_button("Back",func(): show_inventory())
+
+func show_public_map() -> void:
+	if menu_state!="navigation":
+		return
+	var legend: Array[String] = []
+	var index := 0
+	for key in world.PUBLIC_DESTINATIONS:
+		index += 1
+		legend.append("%d %s" % [index,language.label(world.PUBLIC_DESTINATIONS[key].label)])
+	var origin: Vector3 = world.car.global_position if world.player.driving else world.player.global_position
+	var note := language.label("White arrow: your position") if public_map.contains_world(origin) else language.label("You are outside this map area")
+	_set_menu("public_map","Public map",note+"\n"+" | ".join(legend))
+	public_map.show()
+	public_map.queue_redraw()
+	_button("Back",show_navigation)
 
 func select_destination(id: String) -> bool:
 	if menu_state!="navigation" or not world.track_place(id):
@@ -750,6 +773,8 @@ func _go_back() -> void:
 		show_fuel_station()
 	elif menu_state=="delivery_jobs":
 		show_market()
+	elif menu_state=="public_map":
+		show_navigation()
 	elif menu_state in ["confirm_delivery_cancel","confirm_farm_cancel","my_vehicles","navigation"]:
 		show_inventory()
 	elif menu_state in ["save_export","save_import","confirm_import"]:
