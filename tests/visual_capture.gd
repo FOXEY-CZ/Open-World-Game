@@ -1455,6 +1455,23 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("238-cockpit-night-detail.png")):
 		quit(1)
 		return
+	session.world.world_clock.set_hour(14.0)
+	display_car.set_headlights(false)
+	var display_player = session.world.player
+	display_player.global_position = Vector3(5.2,0.02,12.0)
+	display_player.rotation.y = 0.0
+	display_player.avatar.show()
+	quality_camera.make_current()
+	quality_camera.global_position = display_player.global_position+Vector3(0.85,1.30,-2.15)
+	quality_camera.look_at(display_player.global_position+Vector3(0,1.05,0))
+	if not await _save_frame(folder.path_join("239-character-clothing.png")):
+		quit(1)
+		return
+	quality_camera.global_position = display_player.global_position+Vector3(0.45,0.60,-1.35)
+	quality_camera.look_at(display_player.global_position+Vector3(0,0.44,0))
+	if not await _save_frame(folder.path_join("240-character-denim-and-shoes.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

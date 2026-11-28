@@ -60,7 +60,10 @@ func _run() -> void:
 		_check(roads.is_road(Vector2(0,0)) and roads.is_road(Vector2(38,0)) and roads.is_road(Vector2(-38,0)) and roads.is_road(Vector2(20,43)) and roads.is_road(Vector2(-20,-43)), "Main and side streets have continuous asphalt")
 		_check(not roads.is_road(Vector2(15,0)) and not roads.is_road(Vector2(51,0)), "Residential plots remain outside road surface")
 		var curbs := roads.get_node_or_null("StreetCurbs") as MultiMeshInstance3D
-		_check(roads.sidewalk_regions.size()==38 and roads.is_sidewalk(Vector2(5,0)) and not roads.is_sidewalk(Vector2(0,0)), "38 separate sidewalk regions preserve road layout")
+		print("Sidewalk diagnostic: regions=",roads.sidewalk_regions.size()," side=",roads.is_sidewalk(Vector2(5,0))," center=",roads.is_sidewalk(Vector2(0,0)))
+		_check(roads.sidewalk_regions.size()==38, "38 separate sidewalk regions")
+		_check(roads.is_sidewalk(Vector2(5,0)), "Main road sidewalk contains its center")
+		_check(not roads.is_sidewalk(Vector2(0,0)), "Sidewalk regions exclude road center")
 		_check(curbs!=null and curbs.multimesh.instance_count==14 and curbs.get_child_count()==0, "14 decorative curb runs in one non-colliding batch")
 		var curb_clear := true
 		for i in range(curbs.multimesh.instance_count):
@@ -208,6 +211,17 @@ func _run() -> void:
 	_check(not player.first_person and player.third_camera.current and player.avatar.visible, "Third-person camera and visible avatar")
 	_check(player.avatar.thighs.size() == 2 and player.avatar.upper_arms.size() == 2, "Articulated avatar joints")
 	_check(player.avatar.feet.size() == 2, "Articulated ankles present")
+	_check(player.avatar.clothing_detail_count==13 and walker.avatar.clothing_detail_count==0, "Player has thirteen clothing details and NPC keeps lightweight geometry")
+	var jacket_mesh := player.avatar.torso_profile.mesh as ArrayMesh
+	var jacket_colors: PackedColorArray = jacket_mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var tint_low := 1.0
+	var tint_high := 0.0
+	for tint in jacket_colors:
+		tint_low = minf(tint_low,tint.r)
+		tint_high = maxf(tint_high,tint.r)
+	_check(jacket_colors.size()==jacket_mesh.surface_get_array_len(0) and tint_high-tint_low>0.10, "Jacket mesh includes shaded cloth folds")
+	_check(jacket_mesh.surface_get_array_index_len(0)==576 and walker.avatar.torso_profile.mesh.surface_get_array_index_len(0)==288, "Player and NPC retain existing torso triangle budgets")
+	_check(player.avatar.torso_profile.get_parent()==player.avatar.torso and player.avatar.torso_profile.mesh.surface_get_material(0).vertex_color_use_as_albedo, "Clothing shading follows articulated torso")
 	var start: Vector3 = player.position
 	player.touch_move = Vector2(0, -1)
 	await _frames(60)

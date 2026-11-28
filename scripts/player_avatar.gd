@@ -11,6 +11,9 @@ var forearms: Array[Node3D] = []
 var phase: float = 0.0
 var blend: float = 0.0
 var palette: Dictionary = {}
+var profile_palette: Dictionary = {}
+var clothing_detail_count := 0
+var torso_profile: MeshInstance3D
 var idle_time := 0.0
 var jacket_color := Color("#41534e")
 var trouser_color := Color("#343c49")
@@ -28,7 +31,7 @@ func _ready() -> void:
 	pelvis = _joint(self, Vector3(0, 0.91, 0))
 	_profile(pelvis, Vector3.ZERO, [Vector3(-0.15,0.12,0.10), Vector3(-0.08,0.185,0.13), Vector3(0.08,0.19,0.13), Vector3(0.15,0.16,0.12)], jeans)
 	torso = _joint(pelvis, Vector3(0,0.10,0))
-	_profile(torso, Vector3.ZERO, [Vector3(-0.035,0.17,0.12), Vector3(0.04,0.18,0.13), Vector3(0.20,0.19,0.135), Vector3(0.37,0.235,0.14), Vector3(0.45,0.21,0.115), Vector3(0.49,0.085,0.075)], jacket)
+	torso_profile = _profile(torso, Vector3.ZERO, [Vector3(-0.035,0.17,0.12), Vector3(0.04,0.178,0.125), Vector3(0.20,0.185,0.13), Vector3(0.37,0.222,0.143), Vector3(0.45,0.202,0.116), Vector3(0.49,0.085,0.075)], jacket)
 	_box(torso, Vector3(0,0.22,-0.139), Vector3(0.018,0.45,0.018), dark)
 	for side in [-1.0,1.0]:
 		_box(torso, Vector3(side * 0.11,0.10,-0.122), Vector3(0.105,0.025,0.018), dark)
@@ -62,6 +65,48 @@ func _ready() -> void:
 		_box(lower, Vector3(0,-0.235,0), Vector3(0.109,0.038,0.112), dark)
 		_ellipsoid(lower, Vector3(0,-0.296,0), Vector3(0.087,0.145,0.073), skin)
 		_ellipsoid(lower, Vector3(-side * 0.042,-0.275,-0.014), Vector3(0.032,0.082,0.036), skin)
+	if not lightweight:
+		_build_clothing_details()
+
+func _clothing_piece(parent: Node3D, at: Vector3, size: Vector3, color: Color, tilt: float = 0.0) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = _material(color)
+	var instance := _attach(parent,at,mesh)
+	instance.rotation.z = tilt
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	clothing_detail_count += 1
+
+func _build_clothing_details() -> void:
+	var seam := jacket_color.darkened(0.26)
+	var stitching := jacket_color.lightened(0.15)
+	_clothing_piece(torso,Vector3(0,0.31,-0.151),Vector3(0.025,0.035,0.012),Color("#8b8b82"))
+	for side in [-1.0,1.0]:
+		_clothing_piece(torso,Vector3(side*0.095,0.425,-0.105),Vector3(0.033,0.10,0.018),seam,side*0.42)
+		_clothing_piece(torso,Vector3(side*0.105,0.16,-0.134),Vector3(0.087,0.012,0.012),stitching)
+		_clothing_piece(torso,Vector3(side*0.105,0.112,-0.133),Vector3(0.012,0.075,0.012),seam)
+	for i in range(2):
+		var side := -1.0 if i==0 else 1.0
+		_clothing_piece(thighs[i],Vector3(side*0.084,-0.18,0),Vector3(0.012,0.24,0.016),trouser_color.darkened(0.18),side*0.045)
+		for j in range(2):
+			_clothing_piece(feet[i],Vector3(0,0.022,-0.09+float(j)*0.024),Vector3(0.065,0.009,0.012),Color("#92918a"))
+
+func _profile_material(color: Color) -> StandardMaterial3D:
+	if not profile_palette.has(color):
+		var mat := _material(color).duplicate() as StandardMaterial3D
+		mat.vertex_color_use_as_albedo = true
+		profile_palette[color] = mat
+	return profile_palette[color] as StandardMaterial3D
+
+func _profile_tint(point: Vector3, color: Color) -> Color:
+	var horizontal := Vector2(point.x,point.z)
+	var front := 0.5
+	if horizontal.length_squared()>0.000001:
+		front = -horizontal.normalized().y*0.5+0.5
+	var fabric := color==jacket_color or color==trouser_color
+	var folds := sin(point.y*43.0+point.x*19.0)*0.045 if fabric else 0.0
+	var shade := clampf(0.82+front*0.14+folds,0.72,1.0)
+	return Color(shade,shade,shade,1.0)
 
 func _joint(parent: Node3D, at: Vector3) -> Node3D:
 	var joint := Node3D.new()
@@ -84,11 +129,11 @@ func _attach(parent: Node3D, at: Vector3, mesh: Mesh) -> MeshInstance3D:
 	parent.add_child(instance)
 	return instance
 
-func _profile(parent: Node3D, at: Vector3, rings: Array, color: Color) -> void:
+func _profile(parent: Node3D, at: Vector3, rings: Array, color: Color) -> MeshInstance3D:
 	# Each ring describes height, horizontal radius and depth radius.
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_material(_material(color))
+	surface.set_material(_profile_material(color))
 	var segments := 8 if lightweight else 16
 	for j in range(rings.size() - 1):
 		var low: Vector3 = rings[j]
@@ -101,6 +146,7 @@ func _profile(parent: Node3D, at: Vector3, rings: Array, color: Color) -> void:
 			var v2 := Vector3(cos(a)*high.y,high.x,sin(a)*high.z)
 			var v3 := Vector3(cos(b)*high.y,high.x,sin(b)*high.z)
 			for vertex in [v0,v1,v2,v1,v3,v2]:
+				surface.set_color(_profile_tint(vertex,color))
 				surface.add_vertex(vertex)
 	for end in [0,rings.size()-1]:
 		var ring: Vector3 = rings[end]
@@ -111,9 +157,11 @@ func _profile(parent: Node3D, at: Vector3, rings: Array, color: Color) -> void:
 			var v1 := Vector3(cos(b)*ring.y,ring.x,sin(b)*ring.z)
 			var center := Vector3(0,ring.x,0)
 			for vertex in ([center,v1,v0] if end == 0 else [center,v0,v1]):
+				surface.set_color(_profile_tint(vertex,color))
 				surface.add_vertex(vertex)
 	surface.generate_normals()
-	_attach(parent, at, surface.commit())
+	surface.index()
+	return _attach(parent, at, surface.commit())
 
 func _ellipsoid(parent: Node3D, at: Vector3, dimensions: Vector3, color: Color) -> void:
 	var mesh := SphereMesh.new()
