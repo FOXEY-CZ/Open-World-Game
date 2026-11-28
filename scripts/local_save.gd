@@ -209,6 +209,18 @@ func _safe_positions(data: Dictionary, world) -> bool:
 	query.transform = Transform3D(car_basis,c+Vector3(0,0.70,0))
 	return space.intersect_shape(query,1).is_empty()
 
+# Existence is intentionally conservative: even damaged files require
+# explicit permission before replacing a previous personal world.
+func has_save_files() -> bool:
+	for suffix in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(path+suffix):
+			return true
+	return false
+
+func _read_safe(file_path: String, world) -> Dictionary:
+	var data := _read(file_path,world)
+	return data if not data.is_empty() and _safe_positions(data,world) else {}
+
 func save_world(world) -> bool:
 	if world.country.signal_event_running or world.country.emberwatch_sequence_running or world.country.meridian_activation_running:
 		message = "Wait for signal decoding to finish"
@@ -221,6 +233,13 @@ func save_world(world) -> bool:
 		message = "Cannot save here; move to an open area"
 		return false
 	var temp := path+".tmp"
+	var previous := _read_safe(path,world)
+	# If an interrupted write is the only recoverable snapshot, move it
+	# to the backup before opening the temporary file for truncation.
+	if previous.is_empty() and _read_safe(path+".bak",world).is_empty() and not _read_safe(temp,world).is_empty():
+		if DirAccess.rename_absolute(temp,path+".bak")!=OK:
+			message = "Backup failed; previous save retained"
+			return false
 	var file := FileAccess.open(temp,FileAccess.WRITE)
 	if file==null:
 		message = "Save could not be opened"
@@ -229,13 +248,17 @@ func save_world(world) -> bool:
 	file.flush()
 	var write_error := file.get_error()
 	file.close()
-	if write_error!=OK or _read(temp,world).is_empty():
+	if write_error!=OK or _read_safe(temp,world).is_empty():
 		message = "Save write failed"
 		return false
-	# Retain a recoverable backup when the old primary is malformed or blocked.
-	var previous := _read(path,world)
-	if not previous.is_empty() and _safe_positions(previous,world):
-		if DirAccess.copy_absolute(path,path+".bak")!=OK:
+	# Stage and verify the backup before replacing the previous backup.
+	# An incomplete copy must not truncate the last valid backup.
+	if not previous.is_empty():
+		var backup_temp := path+".bak.tmp"
+		if DirAccess.copy_absolute(path,backup_temp)!=OK or _read_safe(backup_temp,world).is_empty():
+			message = "Backup failed; previous save retained"
+			return false
+		if DirAccess.rename_absolute(backup_temp,path+".bak")!=OK:
 			message = "Backup failed; previous save retained"
 			return false
 	if DirAccess.rename_absolute(temp,path)!=OK:
@@ -245,20 +268,24 @@ func save_world(world) -> bool:
 	return true
 
 func load_world(world) -> bool:
-	var data := _read(path,world)
-	var recovered := false
-	var blocked := not data.is_empty() and not _safe_positions(data,world)
-	if data.is_empty() or blocked:
-		var backup := _read(path+".bak",world)
-		if not backup.is_empty():
-			if _safe_positions(backup,world):
-				data = backup
-				recovered = true
-			else:
-				blocked = true
-				data = {}
-		else:
-			data = {}
+	var data: Dictionary = {}
+	var recovery_message := "Personal world loaded"
+	var blocked := false
+	# Prefer committed data. An uncommitted but complete temporary save
+	# is a last resort, never preferred to a valid primary or backup.
+	for suffix in ["",".bak",".tmp"]:
+		var candidate := _read(path+suffix,world)
+		if candidate.is_empty():
+			continue
+		if not _safe_positions(candidate,world):
+			blocked = true
+			continue
+		data = candidate
+		if suffix==".bak":
+			recovery_message = "Backup restored"
+		elif suffix==".tmp":
+			recovery_message = "Interrupted save recovered"
+		break
 	if data.is_empty():
 		message = "Saved position is blocked; load not applied" if blocked else "No valid personal world save"
 		return false
@@ -304,5 +331,5 @@ func load_world(world) -> bool:
 	if not data.has("map_exploration"):
 		world.map_exploration.reveal(world.minimap.player_point())
 	world.clear_waypoint()
-	message = "Backup restored" if recovered else "Personal world loaded"
+	message = recovery_message
 	return true

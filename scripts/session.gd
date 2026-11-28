@@ -211,7 +211,7 @@ func _clear_buttons() -> void:
 		child.queue_free()
 
 func has_save() -> bool:
-	return FileAccess.file_exists(world.local_save.path) or FileAccess.file_exists(world.local_save.path+".bak")
+	return world.local_save.has_save_files()
 
 func _set_menu(state: String, title: String, description: String) -> void:
 	menu_state = state

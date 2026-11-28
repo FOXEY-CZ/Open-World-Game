@@ -1,4 +1,4 @@
-# Roads Yet Unknown — 0.4.5 alpha readiness
+# Roads Yet Unknown — 0.4.6 alpha readiness
 Date: 2026-11-28. Private development candidate; not a public release.
 
 ## Scope
@@ -19,7 +19,8 @@ Date: 2026-11-28. Private development candidate; not a public release.
 | Android and Windows 0.4.3 | Failed before any job steps (46139468752 / 46139468775) |
 | Android and Windows 0.4.4 | Failed before any job steps (46139626892 / 46139626905) |
 | Local artifact validator synthetic tests | 12 passed; not actual exports |
-| 0.4.5 exact head import, smoke, export, launch and full reference capture | Pending |
+| Android and Windows 0.4.5 | Failed before any job steps (46139794536 / 46139794551) |
+| 0.4.6 exact head import, smoke, export, launch and full reference capture | Pending |
 | Real desktop rendering/input/performance | Pending |
 | Real Android installation, touch, resume and performance | Pending |
 | Audio listening and actual latest map appearance | Pending |
@@ -42,3 +43,5 @@ Use this branch, not main or an arbitrary older branch. Godot 4.3 is the pinned 
 No public release or merge to main until an explicit release decision and current-revision evidence.
 
 Independent local export instructions: BUILD_RECOVERY.md. A locally validated export structure is not full release approval.
+
+Save recovery manual gate: validate primary/backup/temp priority, protect temp-only snapshots, interrupt backup staging and save replacement on each target filesystem; never use the player's actual slot for destructive tests.

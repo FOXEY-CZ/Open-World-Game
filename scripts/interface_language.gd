@@ -237,6 +237,7 @@ const CZECH := {
 	"No valid personal world save": "Nenalezen platný uložený svět",
 	"Saved position is blocked; load not applied": "Uložená pozice je blokována; svět nebyl načten",
 	"Backup restored": "Záloha obnovena",
+	"Interrupted save recovered": "Přerušené uložení obnoveno",
 	"Personal world loaded": "Osobní svět načten",
 	"Existing save protected; confirm replacement in menu": "Původní svět chráněn; potvrď přepsání v menu",
 	"Stop the car before exiting / Nejdrive zastav": "Před vystoupením zastav vozidlo",

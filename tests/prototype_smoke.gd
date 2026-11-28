@@ -1046,13 +1046,39 @@ func _run() -> void:
 	broken.store_string("invalid json")
 	broken.close()
 	_check(save.load_world(world) and save.message=="Backup restored" and absf(clock.hour-9.5)<0.001, "Malformed primary recovers previous backup")
+	var interrupted: Dictionary = saved.duplicate(true)
+	interrupted.clock.hour = 12.5
+	var interrupted_file := FileAccess.open(save.path+".tmp",FileAccess.WRITE)
+	interrupted_file.store_string(JSON.stringify(interrupted))
+	interrupted_file.close()
+	_check(save.load_world(world) and save.message=="Backup restored" and absf(clock.hour-9.5)<0.001, "Committed backup takes precedence over interrupted temporary save")
+	DirAccess.remove_absolute(save.path+".bak")
+	_check(save.has_save_files() and save.load_world(world) and save.message=="Interrupted save recovered" and absf(clock.hour-12.5)<0.001, "Complete temporary save recovers when primary and backup fail")
+	DirAccess.remove_absolute(save.path)
+	_check(save.has_save_files(), "Temporary-only save is protected from automatic replacement")
+	await _frames(12)
+	clock.set_hour(13.5)
+	_check(save.save_world(world) and FileAccess.file_exists(save.path+".bak"), "Saving after temporary recovery preserves the recovered snapshot")
+	var recovered_backup: Dictionary = save._read(save.path+".bak",world)
+	_check(not recovered_backup.is_empty() and absf(float(recovered_backup.clock.hour)-12.5)<0.001, "Recovered snapshot is retained in backup")
+	interrupted_file = FileAccess.open(save.path+".tmp",FileAccess.WRITE)
+	interrupted_file.store_string(JSON.stringify(interrupted))
+	interrupted_file.close()
+	_check(save.load_world(world) and save.message=="Personal world loaded" and absf(clock.hour-13.5)<0.001, "Valid primary takes precedence over stale temporary save")
+	DirAccess.remove_absolute(save.path)
+	DirAccess.remove_absolute(save.path+".bak")
+	interrupted_file = FileAccess.open(save.path+".tmp",FileAccess.WRITE)
+	interrupted_file.store_string("incomplete json")
+	interrupted_file.close()
+	var before_interrupted: Vector3 = player.global_position
+	_check(not save.load_world(world) and player.global_position==before_interrupted, "Truncated temporary save does not mutate live world")
 	var invalid: Dictionary = original.duplicate(true)
 	invalid.version = 99
 	_check(not save.validate(invalid,world), "Unsupported save version rejected")
 	invalid = original.duplicate(true)
 	invalid.player.position = [15.0,0.05,-31.0]
 	_check(save.validate(invalid,world) and not save._safe_positions(invalid,world), "Saved location inside building rejected before mutation")
-	for suffix in ["",".bak",".tmp"]:
+	for suffix in ["",".bak",".tmp",".bak.tmp"]:
 		if FileAccess.file_exists(save.path+suffix):
 			DirAccess.remove_absolute(save.path+suffix)
 	var before_missing: Vector3 = player.global_position
@@ -1263,7 +1289,7 @@ func _run() -> void:
 	session.confirm_title()
 	_check(paused and session.menu_state=="confirm_title", "Return to title requires confirmation")
 	session.resume_game()
-	for suffix in ["",".bak",".tmp"]:
+	for suffix in ["",".bak",".tmp",".bak.tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
 	# Preferences use a separate isolated file, not the real user's settings.
@@ -2710,7 +2736,7 @@ func _run() -> void:
 	session_world.climate.refresh()
 	_check(float(terrain_material.get_shader_parameter("climate_grass_amount"))>0.0, "Terrain material receives seasonal tint")
 	_check(country.driving_surface_at(Vector2(country.meridian_road_x(-180),-180))=="gravel" and not country_space.intersect_ray(meridian_ground).is_empty(), "Terrain material leaves driving and collisions unchanged")
-	for suffix in ["",".bak",".tmp"]:
+	for suffix in ["",".bak",".tmp",".bak.tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
 	session.queue_free()
