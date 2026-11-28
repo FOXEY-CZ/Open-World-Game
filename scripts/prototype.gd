@@ -1044,10 +1044,14 @@ func interact_taxi() -> bool:
 	if not can_interact_taxi():
 		return false
 	var boarding := economy.taxi_stage==1
-	var reward := economy.taxi_reward()
-	var success := economy.board_taxi() if boarding else economy.finish_taxi()
+	economy.sample_taxi_condition(car.condition)
+	var stars := economy.taxi_stars()
+	var reward := economy.taxi_reward()+economy.taxi_bonus()
+	var success := economy.board_taxi(car.condition) if boarding else economy.finish_taxi()
 	if success:
 		interaction_message = language.label("Passenger boarded") if boarding else "%s: $%d" % [language.label("Taxi trip complete"),reward]
+		if not boarding and stars>0:
+			interaction_message += " | %d/5 ★" % stars
 		begin_taxi_animation(boarding)
 	return success
 
@@ -1731,6 +1735,7 @@ func _physics_process(_delta: float) -> void:
 	else:
 		save_feedback = maxf(0.0,save_feedback-_delta)
 	economy.advance(_delta)
+	economy.sample_taxi_condition(car.condition)
 	update_destination_arrival(_delta)
 	advance_wanted(_delta)
 	update_police(_delta)
