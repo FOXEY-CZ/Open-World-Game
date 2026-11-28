@@ -2782,6 +2782,7 @@ func _run() -> void:
 	session._go_back()
 	_check(session.menu_state=="playing", "Workshop back resumes game")
 	_check(not session_world.buy_engine_upgrade(), "Engine purchase requires tuning menu")
+	_check(not session_world.restore_factory_engine(), "Engine restore requires tuning menu")
 	_check(session_world.open_workshop(), "Workshop reopens for tuning")
 	session.show_workshop_tuning()
 	session_world.economy.cash = 200
@@ -2799,6 +2800,11 @@ func _run() -> void:
 	_check(tuned_snapshot.car.engine_upgrade and tuned_snapshot.car.wheel_style=="trail" and slot.validate(tuned_snapshot,session_world), "Per-car tuning serialized")
 	tuned_snapshot.car.wheel_style = "invalid"
 	_check(not slot.validate(tuned_snapshot,session_world), "Invalid wheel style rejected by save validation")
+	_check(session.restore_engine() and not painting_car.engine_upgrade and session_world.economy.cash==30, "Factory engine restored free without refund")
+	_check(is_equal_approx(painting_car.profile_max_speed(),stock_speed) and is_equal_approx(painting_car.profile_acceleration(),stock_accel) and is_equal_approx(painting_car.profile_fuel_rate(),stock_fuel_rate), "Restoration resets speed acceleration and fuel rate")
+	_check(not session.restore_engine() and not session.buy_engine() and session_world.economy.cash==30, "Repeated restore and unaffordable reinstall refused")
+	var restored_snapshot: Dictionary = slot.capture(session_world)
+	_check(not restored_snapshot.car.engine_upgrade and restored_snapshot.car.wheel_style=="trail" and slot.validate(restored_snapshot,session_world), "Restored engine persists without changing wheels")
 	session._go_back()
 	_check(session.menu_state=="workshop", "Tuning submenu returns to workshop")
 	session._go_back()
