@@ -12,6 +12,8 @@ const PoliceScript = preload("res://scripts/police_vehicle.gd")
 var police: PoliceScript
 var city_police: PoliceScript
 var police_units: Array[PoliceScript] = []
+const OfficerScript = preload("res://scripts/police_officer.gd")
+var officers: Array[OfficerScript] = []
 const RoadNetworkScript = preload("res://scripts/road_network.gd")
 const JunctionControlScript = preload("res://scripts/junction_control.gd")
 const TrafficSignsScript = preload("res://scripts/traffic_signs.gd")
@@ -449,8 +451,16 @@ func _spawn_police() -> void:
 	city_police.position = Vector3(36,0.02,-20)
 	add_child(city_police)
 	police_units.append(city_police)
+	for unit in police_units:
+		var officer := OfficerScript.new()
+		officer.name = "Officer_"+unit.traffic_id
+		officer.unit = unit
+		add_child(officer)
+		officers.append(officer)
 
 func retire_police() -> void:
+	for officer in officers:
+		officer.retire()
 	for unit in police_units:
 		unit.deactivate()
 
@@ -462,6 +472,9 @@ func active_police_count() -> int:
 	return count
 
 func any_police_contact() -> bool:
+	for officer in officers:
+		if officer.deployed and officer.has_contact:
+			return true
 	for unit in police_units:
 		if unit.pursuit_active and unit.has_contact:
 			return true
@@ -486,7 +499,71 @@ func update_police(delta: float) -> void:
 		unit.set_rain_visuals(weather.rain_intensity(),delta)
 		unit.update_automatic_lights(maxf(world_clock.street_light_level,maxf(weather.state.y,weather.state.z)),world_clock.observer_position)
 		unit.observe_target(target,police_can_see(target,unit),wanted_level,delta)
+	update_officers(target,delta)
 	advance_arrest(delta)
+
+func officer_can_see(officer: OfficerScript,target: Vector3) -> bool:
+	if not officer.deployed or officer.global_position.distance_to(target)>22.0:
+		return false
+	var ray := PhysicsRayQueryParameters3D.create(officer.global_position+Vector3.UP,target+Vector3.UP,1)
+	var excluded: Array[RID] = [player.get_rid(),officer.get_rid(),officer.unit.get_rid()]
+	for key in fleet:
+		excluded.append(fleet[key].get_rid())
+	ray.exclude = excluded
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+func deploy_officer(officer: OfficerScript,target: Vector3) -> bool:
+	if officer.deployed or not officer.unit.pursuit_active or absf(officer.unit.speed)>0.8:
+		return false
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.29
+	shape.height = 1.8
+	for side in [-1.0,1.0]:
+		var point := local_save._player_ground_position(officer.unit.to_global(Vector3(side*1.65,0.04,0.0)),self)
+		if absf(point.y-officer.unit.global_position.y)>0.6:
+			continue
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = shape
+		query.transform = Transform3D(Basis.IDENTITY,point+Vector3(0,0.93,0))
+		query.collision_mask = 7
+		query.exclude = [officer.get_rid()]
+		if not get_world_3d().direct_space_state.intersect_shape(query,1).is_empty():
+			continue
+		officer.deploy(point,target)
+		return true
+	return false
+
+func update_officers(target: Vector3,delta: float) -> void:
+	for officer in officers:
+		var unit: PoliceScript = officer.unit
+		if not unit.pursuit_active:
+			officer.retire()
+			continue
+		if not officer.deployed:
+			if not player.driving and unit.has_contact and absf(unit.speed)<=0.8 and target.distance_to(unit.global_position)<14.0:
+				officer.exit_wait += maxf(delta,0.0)
+				if officer.exit_wait>=0.8:
+					deploy_officer(officer,target)
+			else:
+				officer.exit_wait = 0.0
+		if officer.deployed:
+			unit.cruise_speed = 0.0
+			officer.observe(target,officer_can_see(officer,target),player.driving or target.distance_to(unit.global_position)>32.0)
+
+func active_officer_count() -> int:
+	var count := 0
+	for officer in officers:
+		if officer.deployed:
+			count += 1
+	return count
+
+func nearby_detaining_officer(max_distance: float = 3.0, contact_required: bool = false) -> OfficerScript:
+	if wanted_level<=0 or player.driving:
+		return null
+	for officer in officers:
+		if officer.deployed and not officer.returning and (not contact_required or officer.has_contact) and officer.global_position.distance_to(player.global_position)<=max_distance and absf(officer.global_position.y-player.global_position.y)<1.2 and officer_can_see(officer,player.global_position):
+			return officer
+	return null
 
 func _spawn_pedestrians() -> void:
 	var population := Node3D.new()
@@ -829,7 +906,7 @@ func nearby_detaining_unit(max_distance: float = 10.0, contact_required: bool = 
 	return best
 
 func can_surrender() -> bool:
-	return nearby_detaining_unit()!=null
+	return nearby_detaining_unit()!=null or nearby_detaining_officer()!=null
 
 func open_surrender() -> bool:
 	if session==null or session.menu_state!="playing" or not can_surrender():
@@ -868,7 +945,7 @@ func surrender_to_police() -> bool:
 	return _resolve_arrest(false)
 
 func advance_arrest(delta: float) -> void:
-	if session==null or session.menu_state!="playing" or nearby_detaining_unit(8.0,true)==null:
+	if session==null or session.menu_state!="playing" or (nearby_detaining_unit(8.0,true)==null and nearby_detaining_officer(2.6,true)==null):
 		arrest_progress = 0.0
 		return
 	if not player.driving and Vector2(player.velocity.x,player.velocity.z).length()>0.8:
@@ -1108,6 +1185,8 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label("Wanted")+" "+("★".repeat(wanted_level))+" | "+str(ceili(wanted_remaining))+"s"
 			if active_police_count()>0:
 				hud.text += " | "+language.label("Police pursuit" if any_police_contact() else "Police searching")+" | "+language.label("Police units")+": "+str(active_police_count())
+				if active_officer_count()>0:
+					hud.text += " | "+language.label("Officers on foot")+": "+str(active_officer_count())
 				if arrest_progress>0.0:
 					hud.text += " | "+language.label("Arrest imminent")+" "+str(ceili(ARREST_SECONDS-arrest_progress))+"s"
 			if can_surrender():

@@ -2597,6 +2597,33 @@ func _run() -> void:
 	_check(session_world.active_police_count()==0 and not city_patrol.siren.playing and not patrol.siren.playing, "Retiring police stops all responding units")
 	session_world.wanted_level = 0
 	session_world.wanted_remaining = 0.0
+	var foot = session_world.officers[0]
+	_check(session_world.officers.size()==2 and not foot.deployed and foot.collision_layer==0, "One inactive officer per patrol")
+	session_world.wanted_level = 1
+	session_world.wanted_remaining = 45.0
+	touch_player.global_position = Vector3(20,0.05,70)
+	touch_player.velocity = Vector3.ZERO
+	session_world.update_police(0.0)
+	patrol.speed = 0.0
+	var foot_target: Vector3 = patrol.global_position+Vector3(0,0.05,7.0)
+	touch_player.global_position = foot_target
+	_check(session_world.deploy_officer(foot,foot_target) and foot.deployed and foot.visible and foot.collision_layer==2, "Officer exits at clear side of stopped police vehicle")
+	_check(foot.avatar.jacket_color==Color("#283c55") and foot.avatar.head.get_child_count()>0, "Officer has uniformed animated avatar")
+	foot.observe(foot_target,true,false)
+	_check(foot.has_contact and foot.destination==foot_target and session_world.any_police_contact(), "Officer pursues visible target and shares wanted contact")
+	var old_foot_target: Vector3 = foot.last_seen
+	foot.observe(Vector3(70,0.05,130),false,false)
+	_check(not foot.has_contact and foot.destination==old_foot_target, "Officer searches last visible position")
+	foot.observe(foot_target,true,false)
+	var foot_start: Vector3 = foot.global_position
+	await _frames(24)
+	_check(foot.global_position.distance_to(foot_start)>0.15, "Officer physically walks toward target")
+	foot.observe(foot_target,false,true)
+	_check(foot.returning and not foot.has_contact and foot.destination==patrol.global_position, "Officer returns to patrol instead of chasing a moving car")
+	session_world.retire_police()
+	_check(session_world.active_officer_count()==0 and not foot.visible and foot.collision_layer==0, "Ending response retires officers and disables collision")
+	session_world.wanted_level = 0
+	session_world.wanted_remaining = 0.0
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

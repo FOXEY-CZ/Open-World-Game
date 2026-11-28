@@ -128,6 +128,7 @@ const CZECH := {
 	"Stolen vehicle": "Odcizené vozidlo",
 	"Police responding": "Policie zasahuje",
 	"Police units": "Policejní hlídky",
+	"Officers on foot": "Pěší policisté",
 	"Police pursuit": "Policejní pronásledování",
 	"Police searching": "Policie pátrá",
 	"Arrest imminent": "Hrozí zatčení",

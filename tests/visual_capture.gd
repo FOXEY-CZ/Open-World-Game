@@ -1289,6 +1289,18 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("203-city-police-response.png")):
 		quit(1)
 		return
+	var city_officer = session.world.officers[1]
+	session.world.city_police.speed = 0.0
+	if not session.world.deploy_officer(city_officer,city_at+Vector3(0,0.05,7.0)):
+		push_error("Officer capture could not deploy")
+		quit(1)
+		return
+	var officer_at: Vector3 = city_officer.global_position
+	quality_camera.global_position = officer_at+Vector3(3,2.1,3)
+	quality_camera.look_at(officer_at+Vector3(0,0.95,0))
+	if not await _save_frame(folder.path_join("204-uniformed-police-officer.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
