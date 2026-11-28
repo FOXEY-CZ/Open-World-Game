@@ -305,6 +305,8 @@ jobs:
           test -s visual-capture/237-work-earnings.png
           test -s visual-capture/238-rest-area-delivery.png
           test -s visual-capture/239-cleanup-job.png
+          test -s visual-capture/240-taxi-contract.png
+          test -s visual-capture/241-taxi-pickup.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
