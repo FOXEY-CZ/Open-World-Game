@@ -1047,9 +1047,6 @@ func _build_nature_details() -> void:
 		for i in range(batch.instance_count):
 			var x := random.randf_range(42.0,56.0) if i%2==0 else random.randf_range(-60.0,-56.0)
 			var p := Vector3(x,0.015,random.randf_range(56.0,133.0))
-			if VALLEY_CAMP_SITE.grow(2.0).has_point(Vector2(x,z)) or VALLEY_CAMP_PATH.grow(2.0).has_point(Vector2(x,z)):
-				x = -116.0
-				z = 265.0+random.randf_range(0.0,6.0)
 			var scale := random.randf_range(0.65,1.25)
 			var size := Vector3.ONE*scale
 			if kind==1:
@@ -3370,6 +3367,9 @@ func _build_valley_understory() -> void:
 			var x := north_valley_road_x(z)+(-1.0 if i%2==0 else 1.0)*random.randf_range(6.0,17.0)
 			if VALLEY_CABIN_SITE.grow(3.0).has_point(Vector2(x,z)) or VALLEY_CABIN_PATH.grow(2.0).has_point(Vector2(x,z)):
 				z = 265.0+random.randf_range(0.0,8.0)
+			if VALLEY_CAMP_SITE.grow(2.0).has_point(Vector2(x,z)) or VALLEY_CAMP_PATH.grow(2.0).has_point(Vector2(x,z)):
+				x = -116.0
+				z = 265.0+random.randf_range(0.0,6.0)
 			var scale := random.randf_range(0.65,1.25)
 			var size := Vector3.ONE*scale if kind==0 else Vector3(1.0,0.65,0.85)*scale
 			var offset := 0.02 if kind==0 else size.y*0.38
