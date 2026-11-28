@@ -1549,6 +1549,15 @@ func _capture() -> void:
 		push_error("Opposite heading guidance capture unavailable")
 		quit(1)
 		return
+	if not session.world.track_custom_waypoint(Vector2(0,15)):
+		quit(1)
+		return
+	session.world.update_destination_arrival(1.0)
+	session.world.refresh_hud()
+	if session.world.custom_waypoint_active or session.world.arrival_notice_remaining<=0.0 or not await _save_frame(folder.path_join("235-destination-reached.png")):
+		push_error("Destination arrival capture unavailable")
+		quit(1)
+		return
 	paused = false
 	quit(0)
 
