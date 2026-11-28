@@ -1069,3 +1069,8 @@ Read this file and relevant source files before each development change. Update 
 ## 0.5.0 — Alpha Polish: save/load UX (2026-11-28)
 
 - In-game load confirmation for menu and F9, cancel/back preserves live world, title Continue remains direct. Missing file reports feedback in current context. Confirmed load clears pending quick-save, successful Continue displays recovery/load feedback, successful manual quick-save resets autosave interval. Czech confirmation localized. Seven new direct assertions (895), 270 captures unchanged. Version/code 500. 0.4.9 Android run 46145475220 was success at inspection. Exact 0.5.0 Godot smoke, export and device tests pending; no claim of release readiness.
+
+## 0.5.1 — Visual Polish: weather atmosphere (2026-11-28)
+
+- Android 0.5.0 export passed run 46145617017, artifact 15263168768, source 44dd52bd59d59e0ef1b4d7376fa3554c1f713a1f. CI signature, manifest and ABI checks passed; no physical device launch or exact Windows smoke claimed.
+- Refine sky vertical gradient and wet/dry overcast differentiation, fog horizon tint, cloud shading and precipitation attenuation of sunset warmth. Continuous weather state drives palette on all quality levels; existing fog density, rain/snow particles and gameplay unchanged. No extra noise samples or meshes; no measured performance claim. Five new direct assertions (900), 270 captures unchanged. Version/code 501. Exact import/export and rendered comparison pending.

@@ -1,13 +1,13 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Public source development repository; not a public game release or a grant of a distribution license.
 
-## Alpha candidate 0.5.0 (development branch; not release-approved)
+## Alpha candidate 0.5.1 (development branch; not release-approved)
 
 **Active development:** use the [develop branch](https://github.com/FOXEY-CZ/Open-World-Game/tree/develop). See [REPOSITORY_WORKFLOW.md](REPOSITORY_WORKFLOW.md) for the single integration PR and on-demand builds. Main remains the previous baseline until verified.
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
-**Build status:** Android 0.4.8 [verified export](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46145001774), [APK artifact](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46145001774/artifacts/15263307066). Signature, manifest, ABI and checksum passed; actual phone launch remains unverified. Public standard runner admission restored. 0.4.9 Android run [46145475220](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46145475220) was success at last observation. 0.5.0 is a newer source candidate pending exact-revision validation. See [ALPHA_READINESS.md](ALPHA_READINESS.md) and [BUILD_RECOVERY.md](BUILD_RECOVERY.md).
+**Build status:** Android 0.5.0 [verified export](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46145617017), [APK artifact](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46145617017/artifacts/15263168768). Signature, manifest and architecture checks passed; actual phone launch remains unverified. 0.4.9 also exported successfully. 0.5.1 is a newer source candidate pending exact-revision validation. See [ALPHA_READINESS.md](ALPHA_READINESS.md) and [BUILD_RECOVERY.md](BUILD_RECOVERY.md).
 
 **Start here:** explore, drive, investigate locations on foot using E or the touch interaction button, and open the pause-menu Journal for the latest found clue. Save on solid ground outside active decoding events. Existing schema-1 saves remain compatible; a blocked primary can recover a safe backup. The journal marks the current alpha story milestone without ending free exploration.
 
@@ -365,3 +365,6 @@ Touch overlay redraws on presentation changes rather than every frame; context e
 
 ### 0.5.0 — Alpha Polish: save/load UX
 In-game loading via pause or F9 asks before discarding progress. Cancel returns to pause; title Continue stays direct. Missing save keeps gameplay active and reports feedback. Confirmed load clears pending quick-save; successful load/recovery reports its result in HUD; successful manual save resets autosave timer. Seven new assertions. No save format change.
+
+### 0.5.1 — Visual Polish: weather atmosphere
+Distinct vertical gradients for dry overcast and wet sky, darker rain clouds, mist-colored horizons and softer sunset warmth during precipitation. Low graphics uses the same procedural sky colors without cloud geometry. Existing weather transitions, fog density, budgets and save schema unchanged; no additional noise samples. Five new regression assertions. Rendered comparison and physical GPU performance pending.

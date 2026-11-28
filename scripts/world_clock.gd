@@ -42,6 +42,7 @@ var cloud_shadow_strength := 0.0
 var morning_mist := 0.0
 var atmosphere_surfaces: Dictionary = {}
 var weather_fog := 0.0
+var precipitation := 0.0
 var daylight_hours := 12.0
 var noon_altitude := 65.0
 var atmosphere_quality := 2
@@ -250,6 +251,7 @@ func _apply() -> void:
 	var fill := Color("#687ca7").lerp(Color("#c2d0df"),daylight).lerp(Color("#9baecb"),golden_hour_strength*0.65)
 	environment.ambient_light_color = fill.lerp(Color("#b3bdc8"),cloud_cover*daylight*0.65)
 	cloud_material.set_shader_parameter("coverage",cloud_cover)
+	cloud_material.set_shader_parameter("precipitation",clampf(precipitation,0.0,1.0))
 	cloud_material.set_shader_parameter("daylight",daylight)
 	cloud_material.set_shader_parameter("twilight",twilight)
 	cloud_material.set_shader_parameter("sun_direction",sun.transform.basis.z.normalized())
@@ -260,9 +262,17 @@ func _apply() -> void:
 			material.set_shader_parameter("cloud_shadow_strength",cloud_shadow_strength)
 			material.set_shader_parameter("cloud_shadow_offset",cloud_drift)
 	var horizon := Color("#17213a").lerp(Color("#b4c6d1"),daylight).lerp(Color("#e9a47e"),maxf(twilight*0.82,golden_hour_strength*0.72))
-	var cloud_color := Color("#17202d").lerp(Color("#929ca5"),daylight)
+	# Keep a vertical sky gradient even at full overcast. Wet clouds darken
+	# smoothly with the existing precipitation transition, including on Low.
+	var wet_sky := clampf(precipitation,0.0,1.0)
+	var mist_weight := clampf(weather_fog,0.0,1.0)
+	var cloud_color := Color("#17202d").lerp(Color("#a5b0b9"),daylight)
+	cloud_color = cloud_color.lerp(Color("#101924").lerp(Color("#788692"),daylight),wet_sky)
+	var cloud_top := Color("#101a2b").lerp(Color("#738392"),daylight)
+	cloud_top = cloud_top.lerp(Color("#0c1421").lerp(Color("#465968"),daylight),wet_sky)
 	horizon = horizon.lerp(cloud_color,cloud_cover*0.85)
-	sky_material.sky_top_color = Color("#080f24").lerp(Color("#365e88"),daylight).lerp(cloud_color,cloud_cover)
+	horizon = horizon.lerp(Color("#26303e").lerp(Color("#c0c8cc"),daylight),mist_weight*0.55*(1.0-wet_sky*0.7))
+	sky_material.sky_top_color = Color("#080f24").lerp(Color("#365e88"),daylight).lerp(cloud_top,cloud_cover)
 	sky_material.sky_horizon_color = horizon
 	sky_material.ground_horizon_color = horizon.darkened(0.22)
 	sky_material.ground_bottom_color = Color("#101722").lerp(Color("#424a3d"),daylight)

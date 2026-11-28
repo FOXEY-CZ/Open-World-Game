@@ -659,6 +659,20 @@ func _run() -> void:
 	_check(weather.state.is_equal_approx(Vector3(1.0,0.9,0.35)) and weather.rain.emitting and weather.rain.amount==320, "Rain reaches target within bounded particle budget")
 	_check(clock.sun.light_energy<clear_sun*0.5 and clock.environment.fog_density>clear_fog, "Rain reduces sunlight and visibility")
 	_check(is_equal_approx(float(clock.cloud_material.get_shader_parameter("coverage")),clock.cloud_cover), "Cloud coverage follows weather state")
+	_check(is_equal_approx(float(clock.cloud_material.get_shader_parameter("precipitation")),weather.state.y), "Cloud shading follows continuous precipitation state")
+	var rain_top: Color = clock.sky_material.sky_top_color
+	var rain_horizon: Color = clock.sky_material.sky_horizon_color
+	var previous_precipitation: float = clock.precipitation
+	clock.precipitation = 0.0
+	clock._apply()
+	var dry_top: Color = clock.sky_material.sky_top_color
+	_check(rain_top.get_luminance()<dry_top.get_luminance(), "Wet sky is darker than equally cloudy dry sky")
+	clock.precipitation = previous_precipitation
+	clock._apply()
+	_check(rain_horizon.get_luminance()>rain_top.get_luminance(), "Wet sky retains a vertical gradient")
+	clock.set_cloud_quality(0)
+	_check(not clock.cloud_dome.visible and clock.sky_material.sky_top_color==rain_top, "Low graphics preserves wet sky palette without cloud dome")
+	clock.set_cloud_quality(2)
 	var asphalt = world.materials[Color("#414348")]
 	_check(absf(float(asphalt.get_shader_parameter("weather_wetness"))-weather.wetness)<0.001 and weather.wetness>0.7, "Weather updates shared asphalt wetness shader")
 	weather.set_weather("Clear",true)
@@ -671,6 +685,7 @@ func _run() -> void:
 	_check(weather.wetness==0.0 and is_equal_approx(clock.sun.light_energy,clear_sun), "Clear weather restores dry surfaces and daylight")
 	weather.set_weather("Fog",true)
 	_check(clock.environment.fog_density>0.05 and not weather.rain.emitting, "Dense fog does not require rainfall")
+	_check(is_zero_approx(clock.precipitation) and is_zero_approx(float(clock.cloud_material.get_shader_parameter("precipitation"))), "Dry fog clears wet cloud tint")
 	var storm_old_temp: float = weather.air_temperature
 	weather.set_air_temperature(20.0)
 	weather.set_weather("Storm",true)

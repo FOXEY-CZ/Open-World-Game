@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_front, depth_draw_never, fog_disabled, shadows_disabled;
 uniform float coverage : hint_range(0.0,1.0) = 0.1;
+uniform float precipitation : hint_range(0.0,1.0) = 0.0;
 uniform float daylight : hint_range(0.0,1.0) = 1.0;
 uniform float solar_glow : hint_range(0.0,1.0) = 0.0;
 uniform float twilight : hint_range(0.0,1.0) = 0.0;
@@ -36,7 +37,10 @@ void fragment() {
 	float sun_glow=pow(max(dot(d,normalize(sun_direction)),0.0),5.0);
 	vec3 lit=mix(vec3(0.055,0.075,0.13),vec3(0.84,0.88,0.91),daylight);
 	vec3 shade=mix(vec3(0.026,0.035,0.06),vec3(0.36,0.43,0.51),daylight);
-	lit=mix(lit,vec3(0.98,0.49,0.26),twilight*(0.25+0.65*sun_glow));
+	// Reuse existing noise: no additional texture or noise samples.
+	lit=mix(lit,mix(vec3(0.035,0.05,0.08),vec3(0.53,0.60,0.66),daylight),precipitation*0.85);
+	shade=mix(shade,mix(vec3(0.018,0.026,0.043),vec3(0.20,0.27,0.34),daylight),precipitation*0.8);
+	lit=mix(lit,vec3(0.98,0.49,0.26),twilight*(0.25+0.65*sun_glow)*(1.0-precipitation*0.8));
 	vec3 col=mix(lit,shade,smoothstep(threshold+0.08,threshold+0.36,n)*0.7);
 	col=mix(col,shade,coverage*0.35);
 	float halo=pow(max(dot(d,normalize(sun_direction)),0.0),64.0)*solar_glow*horizon_fade*(1.0-cloud*0.8);
