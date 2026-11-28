@@ -157,6 +157,7 @@ const CZECH := {
 	"Destination": "Cíl",
 	"Clear destination": "Zrušit cíl",
 	"Alder Farm": "Farma Alder",
+	"Pineway Rest Area": "Odpočívadlo Pineway",
 	"Choose a public destination. The arrow shows the direct direction, not a road route.": "Vyber veřejné místo. Šipka ukazuje přímý směr, nikoli trasu po silnici.",
 	"Track vehicle": "Najít vozidlo",
 	"Tracked vehicle": "Sledované vozidlo",
