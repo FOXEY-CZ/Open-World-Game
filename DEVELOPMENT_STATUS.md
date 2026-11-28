@@ -1012,3 +1012,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.3.4 — Public Area Map (2026-11-28)
 
 - 0.3.1 Windows 46186968555 and Android 46186968754 passed; PR #198 merged at ca308f0455b01ab2f47f3c29c7ae4c517d9fa868. 0.3.3 Android 46187886078 passed; Windows 0.3.2 and 0.3.3 pending at start. Adds a north-up schematic map of public town area (x -140..80, z -49..145) with actual authored asphalt/surface geometry, Cedar Glen approach, five numbered public destinations, selected destination color, and current player or driven car heading. Outside-area message instead of misleading clamped position. Menu-only map, not minimap, road router, or complete world atlas. Three additional smoke assertions (918 expected) and mandatory frame 226. Physical phone layout and exact-head CI pending; depends on 0.3.3.
+
+## 0.3.5 — Interactive Public Map (2026-11-28)
+
+- 0.3.2 Windows 46187630019 and Android 46187630013 passed; PR #199 merged at ecb8448641a8f94058758db6b5c6577eb9a804f0. 0.3.4 Android 46188131400 succeeded; 0.3.3/0.3.4 Windows pending at start. Numbered map markers accept mouse and touch selection with nearest marker hit-testing, outside clicks ignored; selection updates existing manual navigation, highlights marker and displays bearing/distance. Start navigation resumes play, back retains selection. Compact map height reserves menu space. Five added smoke assertions (923 expected), mandatory frame 227. No arbitrary waypoint or road routing yet; actual touch/device layout and exact-head CI pending. Depends on 0.3.4.
