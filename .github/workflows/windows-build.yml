@@ -224,6 +224,9 @@ jobs:
           test -s visual-capture/156-greywater-overview.png
           test -s visual-capture/157-greywater-dam.png
           test -s visual-capture/158-greywater-approach.png
+          test -s visual-capture/159-greywater-facility-exterior.png
+          test -s visual-capture/160-greywater-control-room.png
+          test -s visual-capture/161-greywater-maintenance-bench.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

@@ -72,6 +72,7 @@ const CZECH := {
 	"Inspect forwarding station": "Prozkoumat přepojovací stanici",
 	"E: inspect forwarding station": "E: prozkoumat přepojovací stanici",
 	"Forwarding station: The carrier signal is live. A second transmission originates from the abandoned Greywater reservoir north of the valley.": "Přepojovací stanice: Nosný signál je aktivní. Druhý signál pochází z opuštěné vodní nádrže Greywater severně od údolí.",
+	"Greywater Dam Facility": "Technická budova přehrady Greywater",
 	"Greywater Reservoir": "Vodní nádrž Greywater",
 	"Northern Valley": "Severní údolí",
 	"Westwind Lookout": "Vyhlídka Westwind",

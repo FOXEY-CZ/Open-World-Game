@@ -4,7 +4,7 @@ const SOUTH_END := 400.0
 const WIDTH := 160.0
 const AREA := 70400.0
 var world
-var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir"]
+var landmark_names := ["Pineway Service","Alder Farm","Pineway Rest Area","Old Pine Ranger Station","Old Pine Relay","Southwood Listening Post","Southwood Shelter","Southwood Lookout","Southwood Rock Shelter","Abandoned Quarry","Old Pumping Station","Lower Quarry Access","Old Mine Gallery","Sealed Signal Chamber","Northstar Highlands","Northstar Observatory","Western Ridge Relay","Westwind Lookout","Northern Valley","Valley General Store","Greywater Reservoir","Greywater Dam Facility"]
 const RANGER_SITE := Rect2(43,58,13,12)
 var ranger_discovered := false
 var discovery_remaining := 0.0
@@ -174,6 +174,11 @@ var west_wind: AudioStreamPlayer3D
 const GREYWATER_SITE := Rect2(-140,160,60,80)
 const GREYWATER_BASIN := Rect2(-116,172,30,48)
 const GREYWATER_WATER_LEVEL := 1.15
+const GREYWATER_FACILITY_SITE := Rect2(-111,226,12,8)
+const GREYWATER_FACILITY_LEVEL := 2.8
+var greywater_facility_wall_count := 0
+var greywater_facility_equipment_count := 0
+var greywater_facility_light: OmniLight3D
 var greywater_seen := false
 var greywater_water: MeshInstance3D
 var greywater_dam: MeshInstance3D
@@ -309,6 +314,7 @@ func build(game_world) -> void:
 	_build_valley_life_details()
 	_build_valley_landscape_details()
 	_build_greywater_reservoir()
+	_build_greywater_facility()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -3490,7 +3496,12 @@ func greywater_height(x: float,z: float) -> float:
 	var upland := 2.4+0.7*sin(x*0.17+z*0.07)*smoothstep(3.0,12.0,road_offset)
 	var basin_distance := Vector2(maxf(absf(x+101.0)-11.0,0.0),maxf(absf(z-196.0)-20.0,0.0)).length()
 	var base := lerpf(0.35,upland,smoothstep(0.0,4.0,basin_distance))
-	return lerpf(base,north_valley_height(x,240.0),smoothstep(228.0,240.0,z))
+	base = lerpf(base,north_valley_height(x,240.0),smoothstep(228.0,240.0,z))
+	# Level the building pad and its short approach without altering the valley seam.
+	var pad_distance := Vector2(maxf(absf(x+105.0)-7.0,0.0),maxf(absf(z-230.0)-4.0,0.0)).length()
+	base = lerpf(GREYWATER_FACILITY_LEVEL,base,smoothstep(0.0,4.0,pad_distance))
+	var path_weight := (1.0-smoothstep(1.5,4.0,absf(z-230.0)))*smoothstep(-124.0,-112.0,x)*(1.0-smoothstep(-110.0,-107.0,x))
+	return lerpf(base,GREYWATER_FACILITY_LEVEL,path_weight)
 
 func _build_greywater_reservoir() -> void:
 	var surface := SurfaceTool.new()
@@ -3566,6 +3577,62 @@ func _build_greywater_reservoir() -> void:
 	for x in range(-136,-80,8):
 		_box(Vector3(x,greywater_height(x,160.5)+0.2,160.5),Vector3(8,8,0.25),"#70746a",true)
 	_box(Vector3(-82,greywater_height(-82,160.5)+0.2,160.5),Vector3(4,8,0.25),"#70746a",true)
+
+func _build_greywater_facility() -> void:
+	var y := GREYWATER_FACILITY_LEVEL
+	_box(Vector3(-105,y+0.025,230),Vector3(12,0.05,8),"#a5a29a")
+	# Western doorway opens onto a dry path; structural wall sections remain solid.
+	for spec in [[Vector3(-105,y+1.6,226),Vector3(12,3.2,0.25)],[Vector3(-105,y+1.6,234),Vector3(12,3.2,0.25)],[Vector3(-99,y+1.6,230),Vector3(0.25,3.2,8)],[Vector3(-111,y+1.6,227.5),Vector3(0.25,3.2,3)],[Vector3(-111,y+1.6,232.5),Vector3(0.25,3.2,3)],[Vector3(-111,y+2.85,230),Vector3(0.25,0.7,2)]]:
+		_box(spec[0],spec[1],"#b1b2a9",true)
+		greywater_facility_wall_count += 1
+	var roof := _box(Vector3(-105,y+3.38,230),Vector3(12.6,0.34,8.6),"#454b4d",true)
+	roof.name = "GreywaterFacilityRoof"
+	_box(Vector3(-111.15,y+2.55,230),Vector3(0.10,0.32,2.4),"#36594e")
+	_sign_text("GREYWATER CONTROL",Vector3(-111.22,y+2.55,230),-PI*0.5,0.006)
+	for z in [227.7,232.3]:
+		_box(Vector3(-111.14,y+1.65,z),Vector3(0.04,0.95,1.4),"#43555f")
+	# Gravel apron follows the terrain mesh and does not obstruct the door.
+	var access := SurfaceTool.new()
+	access.begin(Mesh.PRIMITIVE_TRIANGLES)
+	access.set_material(world._material(Color("#8c8370")))
+	for x in range(-124,-110,2):
+		for z in range(228,232,2):
+			for point in [Vector2(x,z),Vector2(x+2,z),Vector2(x,z+2),Vector2(x+2,z),Vector2(x+2,z+2),Vector2(x,z+2)]:
+				access.add_vertex(Vector3(point.x,greywater_height(point.x,point.y)+0.035,point.y))
+	access.generate_normals()
+	var path := MeshInstance3D.new()
+	path.name = "GreywaterFacilityAccess"
+	path.mesh = access.commit()
+	add_child(path)
+	driving_surfaces.append({"rect":Rect2(-124,228,14,4),"kind":"gravel"})
+	# Equipment leaves a clear central aisle and a wide turn near the entrance.
+	var console := _box(Vector3(-100.3,y+0.62,230),Vector3(1.3,1.24,2.6),"#676d70",true)
+	console.name = "GreywaterControlConsole"
+	for z in [229.3,230.0,230.7]:
+		_box(Vector3(-100.65,y+1.35,z),Vector3(0.52,0.30,0.5),"#454b4d")
+		_box(Vector3(-100.93,y+1.35,z),Vector3(0.035,0.20,0.36),"#36594e")
+	greywater_facility_equipment_count += 1
+	for z in [227.0,233.0]:
+		_box(Vector3(-101.5,y+1.05,z),Vector3(1.0,2.1,1.2),"#727779",true)
+		for h in [0.55,1.15,1.7]:
+			_box(Vector3(-102.02,y+h,z),Vector3(0.04,0.16,0.85),"#454b4d")
+		greywater_facility_equipment_count += 1
+	_box(Vector3(-106.8,y+0.92,226.65),Vector3(2.5,0.12,0.8),"#655645",true)
+	for x in [-107.75,-105.85]:
+		_box(Vector3(x,y+0.42,226.65),Vector3(0.12,0.84,0.65),"#676d70",true)
+	greywater_facility_equipment_count += 1
+	# Decorative pipework is above the walkable floor.
+	for z in [227.2,232.8]:
+		_yard_cylinder(Vector3(-99.75,y+2.45,z),0.14,2.2,"#875c45")
+		_yard_bar(Vector3(-99.75,y+2.85,z),Vector3(-103.0,y+2.85,z),0.23,"#875c45")
+	greywater_facility_light = OmniLight3D.new()
+	greywater_facility_light.name = "GreywaterFacilityLight"
+	greywater_facility_light.position = Vector3(-105,y+2.85,230)
+	greywater_facility_light.light_color = Color("#dce6e4")
+	greywater_facility_light.light_energy = 0.35
+	greywater_facility_light.omni_range = 7.0
+	greywater_facility_light.shadow_enabled = false
+	add_child(greywater_facility_light)
 
 func _build_valley_settlement() -> void:
 	# Two additional residential shells with contrasting siding and roof profiles.

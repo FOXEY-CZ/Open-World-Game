@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Prototype 0.0.78 (development branch)
+## Prototype 0.0.79 (development branch)
 Godot 4, GDScript, Mobile renderer. Godot 4.3 is the initial CI test baseline; the first automated Windows export and headless startup have passed.
 
 ### Run locally
@@ -169,3 +169,6 @@ Inspect the forwarding station console after reading the western relay archive. 
 
 ### Greywater Reservoir (0.0.78)
 New 4,800 m² northern terrain with gravel approach, fenced static water and concrete dam; discovery saves persist. No swimming or operating dam controls. Total authored footprint 86,400 m². Verification pending.
+
+### Greywater Dam Facility (0.0.79)
+Walk-in control building with static console, maintenance bench, cabinets, pipework and interior light on dry graded ground. No operating dam controls yet. Verification pending.

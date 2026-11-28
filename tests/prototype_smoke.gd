@@ -1049,7 +1049,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==21 and country.tree_count==24, "Twenty-one country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==22 and country.tree_count==24, "Twenty-two country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1853,6 +1853,15 @@ func _run() -> void:
 	_check(not slot._safe_positions(grey_save,session_world), "Greywater rejects saved positions in water")
 	country.update_discovery(0.0,Vector3(grey_road_x,2.45,200),true)
 	_check(country.greywater_seen and slot.capture(session_world).exploration.greywater_seen, "Greywater discovery is persisted")
+	_check(is_equal_approx(country.greywater_height(-105,230),country.GREYWATER_FACILITY_LEVEL) and is_equal_approx(country.greywater_height(-105,240),country.north_valley_height(-105,240)), "Greywater facility pad preserves valley seam")
+	var grey_facility_entry := PhysicsRayQueryParameters3D.create(Vector3(-113,4.0,230),Vector3(-108,4.0,230),1)
+	var grey_facility_wall := PhysicsRayQueryParameters3D.create(Vector3(-113,4.0,227.5),Vector3(-108,4.0,227.5),1)
+	_check(country.greywater_facility_wall_count==6 and country_space.intersect_ray(grey_facility_entry).is_empty() and not country_space.intersect_ray(grey_facility_wall).is_empty(), "Greywater facility has open door and solid walls")
+	_check(country.greywater_facility_equipment_count==4 and is_instance_valid(country.greywater_facility_light) and not country.greywater_facility_light.shadow_enabled, "Facility equipment and bounded interior light constructed")
+	var grey_facility_save: Dictionary = slot.capture(session_world)
+	grey_facility_save.player.position = [-106.0,2.85,230.0]
+	_check(slot.validate(grey_facility_save,session_world) and slot._safe_positions(grey_facility_save,session_world), "Facility dry interior accepts saves")
+	_check(country.driving_surface_at(Vector2(-119,230))=="gravel" and is_instance_valid(country.get_node_or_null("GreywaterFacilityAccess")), "Facility approach follows terrain")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)
