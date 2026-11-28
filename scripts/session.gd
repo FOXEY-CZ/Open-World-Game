@@ -378,6 +378,7 @@ func show_taxi_jobs() -> void:
 func accept_taxi_trip(id: String = "rest_town") -> bool:
 	if menu_state!="taxi_jobs" or not world.can_start_taxi(id) or not world.economy.start_taxi(id):
 		return false
+	world.reset_taxi_animation()
 	world.refresh_taxi_passenger()
 	show_work_overview()
 	return true
@@ -393,6 +394,7 @@ func cancel_taxi_trip() -> bool:
 	if menu_state!="confirm_taxi_cancel":
 		return false
 	var cancelled: bool = world.economy.cancel_taxi()
+	world.reset_taxi_animation()
 	world.refresh_taxi_passenger()
 	show_inventory()
 	return cancelled

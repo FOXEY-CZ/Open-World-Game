@@ -2321,10 +2321,18 @@ func _run() -> void:
 	session_world.car.speed = 2.0
 	_check(not session_world.interact_taxi(), "Moving taxi cannot board passenger")
 	session_world.car.speed = 0.0
-	_check(session_world.interact_taxi() and session_world.economy.taxi_stage==2 and session_world.taxi_passenger.global_position.is_equal_approx(session_world.car.to_global(Vector3(0.37,0.70,0.88))), "Stopped taxi boards visible passenger")
+	_check(session_world.interact_taxi() and session_world.economy.taxi_stage==2 and session_world.taxi_animation_kind==1, "Stopped taxi starts boarding transition")
+	session_world.advance_taxi_animation(0.7)
+	_check(session_world.taxi_passenger.global_position.is_equal_approx(session_world.taxi_animation_side) and not session_world.interact_taxi(), "Boarding reaches car side and blocks repeat interaction")
+	session_world.advance_taxi_animation(0.7)
+	_check(session_world.taxi_animation_kind==0 and session_world.taxi_passenger.global_position.is_equal_approx(session_world.car.to_global(Vector3(0.37,0.70,0.88))), "Boarding ends in passenger seat")
 	_check(not session_world.interact_taxi() and slot.validate(slot.capture(session_world),session_world), "Taxi cannot finish at pickup and onboard state is save compatible")
 	session_world.car.global_position = session_world.TAXI_DROPOFF
-	_check(session_world.interact_taxi() and session_world.economy.cash==taxi_cash+55 and session_world.economy.taxi_trips==1 and not session_world.taxi_passenger.visible and not session_world.interact_taxi(), "Taxi pays exactly once at dropoff")
+	_check(session_world.interact_taxi() and session_world.economy.cash==taxi_cash+55 and session_world.economy.taxi_trips==1 and session_world.taxi_animation_kind==2 and not session_world.interact_taxi(), "Taxi pays exactly once and begins exit transition")
+	session_world.advance_taxi_animation(0.7)
+	_check(session_world.taxi_passenger.visible and session_world.taxi_passenger.global_position.is_equal_approx(session_world.taxi_animation_side), "Exiting passenger reaches side of car")
+	session_world.advance_taxi_animation(0.7)
+	_check(session_world.taxi_animation_kind==0 and not session_world.taxi_passenger.visible, "Passenger leaves after exit transition")
 	session_world.car.set_occupied(false)
 	touch_player.set_driving(false)
 	session_world.car.global_position = taxi_car_origin
@@ -2353,6 +2361,10 @@ func _run() -> void:
 	session_world.car.global_position = session_world.TAXI_DROPOFF
 	session_world.car.speed = 0.0
 	_check(session_world.interact_taxi() and session_world.taxi_target()==session_world.TAXI_SERVICE, "Second route boards and updates destination")
+	session_world.car.speed = 2.0
+	session_world.advance_taxi_animation(0.1)
+	_check(session_world.taxi_animation_kind==0 and session_world.taxi_passenger.global_position.is_equal_approx(session_world.car.to_global(Vector3(0.37,0.70,0.88))), "Moving vehicle safely completes visual boarding transition")
+	session_world.car.speed = 0.0
 	_check(session_world.taxi_passenger_style=="town_service", "Alternate taxi route uses its own passenger palette")
 	_check(session_world.active_navigation_target().get("point")==session_world.TAXI_SERVICE and session_world.minimap.tracked_point().get("point")==Vector2(8,69), "Active taxi destination shared by marker and minimap")
 	var taxi_gps: PackedVector2Array = session_world.public_road_route()
@@ -2362,6 +2374,7 @@ func _run() -> void:
 	_check(session_world.minimap.tracked_point().get("point")==Vector2(8,69), "Clearing manual waypoint restores taxi navigation")
 	session_world.car.global_position = session_world.TAXI_SERVICE
 	_check(session_world.interact_taxi() and session_world.economy.taxi_earnings==90 and session_world.economy.cash==taxi_cash+90, "Variable fare updates exact earnings")
+	session_world.advance_taxi_animation(1.4)
 	session_world.car.set_occupied(false)
 	touch_player.set_driving(false)
 	session_world.car.global_position = taxi_car_origin
