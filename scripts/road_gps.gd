@@ -84,3 +84,23 @@ func update_route(origin: Vector2,target: Vector2,force: bool=false) -> void:
 		if not route.is_empty():
 			route_length += route[route.size()-1].distance_to(p)
 		route.append(p)
+
+func next_guidance() -> Dictionary:
+	# Ignore single-cell zigzags by comparing sustained 6 m segments.
+	if route.is_empty():
+		return {"key":"No connected road route","distance":0}
+	if route_length<=6.0:
+		return {"key":"Road endpoint ahead","distance":roundi(route_length)}
+	var distance := 0.0
+	for i in range(1,route.size()-3):
+		distance += route[i-1].distance_to(route[i])
+		if i<3:
+			continue
+		var incoming := route[i]-route[i-3]
+		var outgoing := route[i+3]-route[i]
+		if incoming.length()<5.9 or outgoing.length()<5.9:
+			continue
+		var turn := incoming.normalized().cross(outgoing.normalized())
+		if absf(turn)>0.8:
+			return {"key":"Turn right" if turn>0.0 else "Turn left","distance":roundi(distance)}
+	return {"key":"Continue ahead","distance":roundi(route_length)}

@@ -892,3 +892,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.96 — Road GPS (2026-11-28)
 
 - 0.0.93 Windows/Android verified and PR #161 merged at fc132011195d83934738a1c1450e33a562c6eeeb. 0.0.94 and 0.0.95 Android passed; Windows reached capture. Added cached cardinal AStarGrid2D on the 2 m road atlas, nearest-road search within 32 m, route line on both map views, player/car-origin route refresh every 0.6 s when moved 4 m, custom click/tap waypoint with clear and fallback to active delivery. Road-length excludes off-road endpoints. No route shown when roads disconnected. Six added assertions (652 expected), captures 189–190. GPS schematic, not full collision-aware or lane-aware; custom waypoint not persisted, no turn-by-turn instructions yet. Exact-head tests pending.
+
+## 0.0.97 — Map Guidance (2026-11-28)
+
+- 0.0.94 Windows/Android verified and PR #162 merged at 24de29cf377b97b86ae28d4a322ebd9ed495772a. 0.0.95/0.0.96 Android passed and Windows reached capture. Added six fictional city street names and current-road HUD label, ten public POI markers with localized labels and overlap avoidance; hidden story locations intentionally omitted. GPS guidance compares sustained 6 m path segments to indicate left/right/straight/road endpoint with approximate road distance. Six additional assertions (658 expected), captures 191–192. No physical street signs, voice guidance, saved waypoints or lane/collision-aware routing; exact-head tests and small-screen visual fit pending.

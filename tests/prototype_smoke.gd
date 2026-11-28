@@ -2225,6 +2225,20 @@ func _run() -> void:
 	session_world.gps.clear_waypoint()
 	session_world.update_gps(true)
 	_check(not session_world.gps.waypoint_active and session_world.gps.route.is_empty(), "Clearing waypoint removes route when no active delivery")
+	_check(session_world.minimap.PUBLIC_PLACES.size()==10 and session_world.road_network.STREET_LABELS.size()==6, "Public map places and named streets")
+	_check(session_world.road_network.street_name(Vector2(0,0))=="Main Street" and session_world.road_network.street_name(Vector2(-38,0))=="Alder Avenue" and session_world.road_network.street_name(Vector2(-64,43))=="Cedar Road", "Named street lookup")
+	var guidance_gps = session_world.gps
+	guidance_gps.route = PackedVector2Array([Vector2(0,6),Vector2(0,4),Vector2(0,2),Vector2(0,0),Vector2(2,0),Vector2(4,0),Vector2(6,0)])
+	guidance_gps.route_length = 12.0
+	var right_instruction: Dictionary = guidance_gps.next_guidance()
+	_check(right_instruction.key=="Turn right" and right_instruction.distance==6, "GPS sustained right turn guidance")
+	guidance_gps.route = PackedVector2Array([Vector2(0,6),Vector2(0,4),Vector2(0,2),Vector2(0,0),Vector2(-2,0),Vector2(-4,0),Vector2(-6,0)])
+	_check(guidance_gps.next_guidance().key=="Turn left", "GPS sustained left turn guidance")
+	guidance_gps.route = PackedVector2Array([Vector2(0,0),Vector2(0,2),Vector2(0,4)])
+	guidance_gps.route_length = 4.0
+	_check(guidance_gps.next_guidance().key=="Road endpoint ahead", "GPS near route endpoint")
+	guidance_gps.clear_route()
+	_check(guidance_gps.next_guidance().key=="No connected road route", "GPS avoids guidance without route")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

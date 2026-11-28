@@ -769,9 +769,15 @@ func refresh_hud() -> void:
 		hud.text = "ROADS YET UNKNOWN  |  %s  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [str(ProjectSettings.get_setting("application/config/version")),world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
 		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		hud.text += " | $%d" % economy.cash
+		var actor_position: Vector3 = car.global_position if player.driving else player.global_position
+		var street: String = road_network.street_name(Vector2(actor_position.x,actor_position.z))
+		if not street.is_empty():
+			hud.text += " | "+street
 		if gps.waypoint_active or economy.delivery_active:
 			if gps.route.size()>1:
 				hud.text += "\n"+language.label("GPS road distance")+": %d m" % roundi(gps.route_length)
+				var guidance: Dictionary = gps.next_guidance()
+				hud.text += " | "+language.label(guidance.key)+" — %d m" % int(guidance.distance)
 			else:
 				hud.text += "\n"+language.label("No connected road route")
 		if economy.delivery_active:

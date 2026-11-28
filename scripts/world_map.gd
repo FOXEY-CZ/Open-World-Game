@@ -3,6 +3,19 @@ extends Control
 const WORLD_BOUNDS := Rect2(-140,-50,220,450)
 const STEP := 2.0
 const LOCAL_SPAN := 100.0
+# Public locations only; secret story rooms are intentionally omitted.
+const PUBLIC_PLACES := [
+	{"name":"Cedar Glen Market","point":Vector2(-88,23),"kind":"shop"},
+	{"name":"Pineway Service","point":Vector2(27,82),"kind":"service"},
+	{"name":"Northstar Meadows","point":Vector2(-126,70),"kind":"nature"},
+	{"name":"Alder Farm","point":Vector2(-32,105),"kind":"nature"},
+	{"name":"Northstar Reservoir","point":Vector2(-124,165),"kind":"nature"},
+	{"name":"Old Waterworks","point":Vector2(-127,222),"kind":"service"},
+	{"name":"Southwood Lookout","point":Vector2(32,246),"kind":"nature"},
+	{"name":"Abandoned Quarry","point":Vector2(13,293),"kind":"service"},
+	{"name":"Valley Forest Cabin","point":Vector2(-126,286),"kind":"nature"},
+	{"name":"Northstar Observatory","point":Vector2(28,389),"kind":"service"}
+]
 var world
 var atlas: Texture2D
 var miniature := false
@@ -95,6 +108,53 @@ func _gui_input(event: InputEvent) -> void:
 			queue_redraw()
 		accept_event()
 
+func _draw_places(view: Rect2,screen: Rect2) -> void:
+	var font := ThemeDB.fallback_font
+	var used: Array[Rect2] = []
+	for place in PUBLIC_PLACES:
+		var p: Vector2 = place.point
+		if not view.has_point(p):
+			continue
+		var at := map_position(p,view,screen)
+		var color := Color("#e5c27b") if place.kind=="shop" else (Color("#b8e4ba") if place.kind=="nature" else Color("#b7c8df"))
+		draw_rect(Rect2(at-Vector2(3.5,3.5),Vector2(7,7)),Color("#182329"))
+		draw_rect(Rect2(at-Vector2(2.5,2.5),Vector2(5,5)),color)
+		if miniature:
+			continue
+		var label: String = world.language.label(place.name)
+		var font_size := 11
+		var label_width := font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+		var label_at := at+Vector2(6,-6)
+		if label_at.x+label_width>screen.end.x:
+			label_at.x = at.x-label_width-6.0
+		var bounds := Rect2(label_at-Vector2(1,11),Vector2(label_width+2,14))
+		var overlaps := not screen.encloses(bounds)
+		for other in used:
+			if other.intersects(bounds):
+				overlaps = true
+		if not overlaps:
+			draw_rect(bounds,Color(0.08,0.14,0.16,0.84))
+			draw_string(font,label_at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,color)
+			used.append(bounds)
+	if not miniature and zoomed:
+		for street in world.road_network.STREET_LABELS:
+			var point: Vector2 = street.point
+			if not view.has_point(point):
+				continue
+			var at := map_position(point,view,screen)
+			var label: String = street.name
+			var width := font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x
+			var label_at := at+Vector2(-width*0.5,-5.0)
+			var bounds := Rect2(label_at-Vector2(1,10),Vector2(width+2,12))
+			var overlaps := not screen.encloses(bounds)
+			for other in used:
+				if other.intersects(bounds):
+					overlaps = true
+			if not overlaps:
+				draw_rect(bounds,Color(0.08,0.14,0.16,0.8))
+				draw_string(font,label_at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#dce8df"))
+				used.append(bounds)
+
 func _draw() -> void:
 	if not is_instance_valid(world) or atlas==null:
 		return
@@ -116,6 +176,7 @@ func _draw() -> void:
 		var b: Vector2 = world.gps.route[i]
 		if view.has_point(a) and view.has_point(b):
 			draw_line(map_position(a,view,screen),map_position(b,view,screen),Color("#a1dfb8"),2.5,true)
+	_draw_places(view,screen)
 	if world.gps.waypoint_active:
 		_dot(world.gps.waypoint,view,screen,Color("#d49cf1"),4.0 if miniature else 5.0)
 	var car_at: Vector3 = world.car.global_position
