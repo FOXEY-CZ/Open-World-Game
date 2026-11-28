@@ -1,7 +1,7 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Alpha candidate 0.2.9 (development branch)
+## Alpha candidate 0.3.0 (development branch)
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
@@ -298,3 +298,6 @@ Bounded built-in environment brightness, contrast and saturation grading driven 
 
 ### Menu Polish (0.2.9)
 Refined translucent title backdrop using the real game camera, shared styled buttons with focus and disabled states, accent line, scrollable menu content and a preparation indicator for Continue. Existing localized strings, save protection and menu flow retained. The progress bar represents preparation frames, not file I/O. Three required UI captures; actual mobile layout and appearance pending review.
+
+### HUD Polish (0.3.0)
+Readable translucent information panel, driving-only speed card and proportional meter, live light/indicator status, rounded mobile buttons and persistent active-state highlights. Existing localized story prompts and touch input ownership retained. Two required HUD captures; small-screen layout and actual appearance pending review.

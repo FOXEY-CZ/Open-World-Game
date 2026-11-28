@@ -5,12 +5,36 @@ var action_fingers: Dictionary = {}
 var move_axis := Vector2.ZERO
 var last_driving := false
 var move_radius := 85.0
+var button_idle: StyleBoxFlat
+var button_active: StyleBoxFlat
 
 func configure(game_world) -> void:
 	world = game_world
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	last_driving = world.player.driving
+	button_idle = _button_style(Color(0.055,0.10,0.14,0.73),Color(0.57,0.72,0.73,0.65))
+	button_active = _button_style(Color(0.18,0.37,0.39,0.91),Color("#a1cfc7"))
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _button_style(background: Color, outline: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = background
+	style.border_color = outline
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(8)
+	style.anti_aliasing = true
+	return style
+
+func action_highlighted(id: String) -> bool:
+	if _held(id):
+		return true
+	match id:
+		"lights": return world.car.headlights_on
+		"left": return world.car.indicator_mode==-1
+		"right": return world.car.indicator_mode==1
+		"hazard": return world.car.indicator_mode==2
+		"flashlight": return world.player.flashlight_on
+	return false
 
 func layout_scale(view: Vector2) -> float:
 	return clampf(minf(view.x/960.0,view.y/540.0),0.35,1.35)
@@ -57,8 +81,7 @@ func _draw() -> void:
 	var rects := button_rects(view,world.player.driving)
 	for id in rects:
 		var rect: Rect2 = rects[id]
-		draw_rect(rect,Color(0.13,0.29,0.34,0.85) if _held(id) else Color(0.04,0.07,0.10,0.68))
-		draw_rect(rect,Color(0.72,0.82,0.84,0.70),false,1.5)
+		draw_style_box(button_active if action_highlighted(id) else button_idle,rect)
 		var label := _label(id)
 		var fs := font_size
 		while fs>10 and font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>rect.size.x-6.0:

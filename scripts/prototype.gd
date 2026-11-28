@@ -51,6 +51,11 @@ var interaction_message := ""
 var interaction_requested := false
 var player: PlayerScript
 var hud: Label
+var speed_panel: PanelContainer
+var speed_value: Label
+var speed_meter: ProgressBar
+var speed_signals: Label
+var hud_background: StyleBoxFlat
 var hud_layer: CanvasLayer
 var move_finger := -1
 var look_finger := -1
@@ -659,12 +664,79 @@ func _build_hud() -> void:
 	add_child(layer)
 	hud = Label.new()
 	hud.position = Vector2(18, 14)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hud.add_theme_font_size_override("font_size",16)
+	hud.add_theme_color_override("font_color",Color("#e2ebe8"))
+	hud_background = _hud_style(Color(0.055,0.10,0.14,0.76),Color(0.37,0.53,0.56,0.52))
+	hud.add_theme_stylebox_override("normal",hud_background)
 	hud.add_theme_color_override("font_shadow_color", Color.BLACK)
 	hud.add_theme_constant_override("shadow_offset_x", 2)
 	hud.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(hud)
+	_build_speed_panel()
 	if OS.has_feature("android") or DisplayServer.is_touchscreen_available():
 		build_touch_overlay()
+
+func _hud_style(background: Color, outline: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = background
+	style.border_color = outline
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(8)
+	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
+		style.set_content_margin(side,8)
+	return style
+
+func _build_speed_panel() -> void:
+	speed_panel = PanelContainer.new()
+	speed_panel.name = "VehicleSpeedHUD"
+	speed_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	speed_panel.custom_minimum_size = Vector2(150,0)
+	speed_panel.add_theme_stylebox_override("panel",_hud_style(Color(0.055,0.10,0.14,0.83),Color("#55777c")))
+	hud_layer.add_child(speed_panel)
+	var content := VBoxContainer.new()
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_theme_constant_override("separation",4)
+	speed_panel.add_child(content)
+	speed_value = Label.new()
+	speed_value.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	speed_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	speed_value.add_theme_font_size_override("font_size",29)
+	speed_value.add_theme_color_override("font_color",Color("#dceee7"))
+	content.add_child(speed_value)
+	speed_meter = ProgressBar.new()
+	speed_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	speed_meter.max_value = VehicleScript.MAX_SPEED*3.6
+	speed_meter.show_percentage = false
+	speed_meter.custom_minimum_size = Vector2(0,7)
+	speed_meter.add_theme_stylebox_override("background",_hud_style(Color("#233943"),Color("#233943")))
+	speed_meter.add_theme_stylebox_override("fill",_hud_style(Color("#75b5ac"),Color("#75b5ac")))
+	content.add_child(speed_meter)
+	speed_signals = Label.new()
+	speed_signals.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	speed_signals.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	speed_signals.add_theme_font_size_override("font_size",15)
+	speed_signals.add_theme_color_override("font_color",Color("#a6cfc2"))
+	content.add_child(speed_signals)
+	speed_panel.hide()
+
+func refresh_speed_panel() -> void:
+	var view := get_viewport().get_visible_rect().size
+	speed_panel.visible = player.driving
+	var top := 14.0
+	if touch_mode():
+		top = 16.0+72.0*touch_controls.layout_scale(view)
+	speed_panel.position = Vector2(maxf(18.0,view.x-speed_panel.size.x-18.0),top)
+	if not player.driving:
+		return
+	var kmh := roundi(absf(car.speed)*3.6)
+	speed_value.text = "%d km/h" % kmh
+	speed_meter.value = kmh
+	var left := "◀" if car.indicator_lit and car.indicator_mode in [-1,2] else "·"
+	var right := "▶" if car.indicator_lit and car.indicator_mode in [1,2] else "·"
+	var lights := language.label("Lights") if car.headlights_on else "—"
+	speed_signals.text = "%s  %s  %s" % [left,lights,right]
 
 func build_touch_overlay() -> void:
 	if is_instance_valid(touch_controls):
@@ -764,12 +836,16 @@ func _process(_delta: float) -> void:
 
 func refresh_hud() -> void:
 	if is_instance_valid(hud):
+		refresh_speed_panel()
+		var view_width := get_viewport().get_visible_rect().size.x
+		var reserved := 180.0 if player.driving else 0.0
 		if touch_mode():
-			hud.size.x = maxf(120.0,get_viewport().get_visible_rect().size.x-160.0*touch_controls.layout_scale(get_viewport().get_visible_rect().size)-18.0)
+			reserved = maxf(reserved,160.0*touch_controls.layout_scale(get_viewport().get_visible_rect().size))
+		var hud_width := maxf(120.0,minf(840.0,view_width-reserved-36.0))
 		var hint := language.label("Left drag: move | Right drag: look") if touch_mode() else language.label("WASD | Shift | Space | V: FPS/TPS | Esc: menu")
 		var mode := "FPS" if player.first_person else "TPS"
 		if player.driving:
-			mode = "%s  |  %d km/h" % [language.label("COCKPIT" if car.cockpit_view else "DRIVE"), roundi(absf(car.speed) * 3.6)]
+			mode = language.label("COCKPIT" if car.cockpit_view else "DRIVE")
 			if car.road_snow>0.2:
 				mode += " | "+language.label("SNOW")
 			elif car.road_wetness>0.3:
@@ -906,6 +982,7 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label(country.RANGER_NOTE_TEXT)
 		if country.discovery_remaining>0.0:
 			hud.text += "\n"+language.label("Location discovered")+": "+language.label(country.discovery_name)
+		hud.size = Vector2(hud_width,0.0)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):

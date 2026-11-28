@@ -1184,6 +1184,8 @@ func _run() -> void:
 	session.resume_game()
 	session_world.build_touch_overlay()
 	var mobile = session_world.touch_controls
+	session_world.refresh_hud()
+	_check(session_world.hud.get_theme_stylebox("normal")==session_world.hud_background and not session_world.speed_panel.visible, "Walking HUD uses readable backdrop and hides speed panel")
 	var layout_valid := true
 	for screen_size in [Vector2(640,360),Vector2(960,540),Vector2(1280,720),Vector2(1600,720),Vector2(720,1280)]:
 		for driving_mode in [false,true]:
@@ -1224,6 +1226,17 @@ func _run() -> void:
 	touch_car.set_occupied(true)
 	mobile._check_mode()
 	var drive_buttons: Dictionary = mobile.button_rects(touch_view,true)
+	var old_hud_speed: float = touch_car.speed
+	touch_car.speed = 10.0
+	touch_car.set_headlights(true)
+	touch_car.set_indicator(-1)
+	session_world.refresh_hud()
+	_check(session_world.speed_panel.visible and session_world.speed_value.text=="36 km/h" and is_equal_approx(session_world.speed_meter.value,36.0), "Driving HUD displays real speed and proportional meter")
+	_check(mobile.action_highlighted("lights") and mobile.action_highlighted("left") and not mobile.action_highlighted("right"), "Touch toggles highlight persistent vehicle state")
+	_check(not Rect2(session_world.speed_panel.position,session_world.speed_panel.size).intersects(drive_buttons["menu"]), "Driving speed card stays below mobile menu")
+	touch_car.speed = old_hud_speed
+	touch_car.set_headlights(false)
+	touch_car.set_indicator(0)
 	_check(not touch_player.jump_requested and drive_buttons.has("lights") and drive_buttons.has("hazard") and not drive_buttons.has("talk"), "Entering vehicle resets held inputs and switches action set")
 	_screen_touch(mobile,14,move_start,true)
 	_screen_drag(mobile,14,move_end,move_end-move_start)
@@ -1237,6 +1250,7 @@ func _run() -> void:
 	touch_car.set_occupied(false)
 	touch_player.set_driving(false)
 	session.resume_game()
+	_check(not session_world.speed_panel.visible, "Leaving car hides the dedicated speed display")
 	var mobile_preferences = session.DeviceSettingsScript.new()
 	mobile_preferences.path = "user://ryu_mobile_defaults_%d.cfg" % Time.get_ticks_usec()
 	mobile_preferences.load_preferences(true)

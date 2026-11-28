@@ -1554,6 +1554,25 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("253-menu-settings-polish.png")):
 		quit(1)
 		return
+	session.resume_game()
+	session.world.touch_controls.show()
+	session.world.player.set_driving(false)
+	session.world.car.set_occupied(false)
+	session.world.player._apply_camera()
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("254-hud-walking.png")):
+		quit(1)
+		return
+	session.world.player.set_driving(true)
+	session.world.car.set_occupied(true)
+	session.world.car.speed = 10.0
+	session.world.car.set_headlights(true)
+	session.world.car.set_indicator(2)
+	session.world.refresh_hud()
+	paused = true
+	if not await _save_frame(folder.path_join("255-hud-driving.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

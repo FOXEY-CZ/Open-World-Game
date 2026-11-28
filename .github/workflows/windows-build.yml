@@ -319,8 +319,10 @@ jobs:
           test -s visual-capture/251-menu-title-polish.png
           test -s visual-capture/252-menu-loading-polish.png
           test -s visual-capture/253-menu-settings-polish.png
+          test -s visual-capture/254-hud-walking.png
+          test -s visual-capture/255-hud-driving.png
           grep -Fx "RYU_CAPTURE_COMPLETE" /tmp/capture.log
-          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 253
+          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 255
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
