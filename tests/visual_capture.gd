@@ -1532,6 +1532,17 @@ func _capture() -> void:
 	if session.menu_state!="public_map" or not await _save_frame(folder.path_join("232-road-route-map.png")):
 		quit(1)
 		return
+	session.resume_game()
+	paused = true
+	session.world.car.global_position = Vector3(0,0.05,15)
+	session.world.car.speed = 0.0
+	session.world.car.set_occupied(true)
+	session.world.player.set_driving(true)
+	session.world.refresh_hud()
+	if session.world.driving_route_hint().is_empty() or not await _save_frame(folder.path_join("233-driving-route-guidance.png")):
+		push_error("Driving route guidance capture unavailable")
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

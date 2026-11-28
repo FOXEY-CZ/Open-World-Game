@@ -1418,7 +1418,7 @@ func public_road_route() -> PackedVector2Array:
 		goal = Vector2(target.global_position.x,target.global_position.z)
 	else:
 		return PackedVector2Array()
-	return road_router.shortest_path(start,goal)
+	return road_router.route_for(start,goal)
 
 func manual_navigation_target() -> Dictionary:
 	if can_track_vehicle(tracked_vehicle_id):
@@ -1444,6 +1444,17 @@ func refresh_navigation_marker() -> void:
 		navigation_marker.global_position = point+Vector3.UP*float(target.height)
 		navigation_marker.text = "%s\n▼" % str(target.label)
 
+func driving_route_hint() -> String:
+	if not player.driving:
+		return ""
+	var route := public_road_route()
+	if route.size()<2 or road_router.remaining_distance(route)<4.0:
+		return ""
+	var instruction := road_router.next_instruction(route)
+	if instruction.is_empty():
+		return ""
+	return "%s %d m | %s %d m" % [language.label(instruction.label),instruction.distance,language.label("Road remaining"),instruction.remaining]
+
 func refresh_navigation_panel() -> void:
 	if not is_instance_valid(navigation_panel):
 		return
@@ -1461,7 +1472,8 @@ func refresh_navigation_panel() -> void:
 	navigation_label.position = Vector2(8,3)*scale
 	navigation_label.size = rect.size-Vector2(16,6)*scale
 	navigation_label.add_theme_font_size_override("font_size",maxi(12,roundi(19.0*scale)))
-	navigation_label.text = hint
+	var route_hint := driving_route_hint()
+	navigation_label.text = hint+("\n"+route_hint if not route_hint.is_empty() else "")
 
 func touch_mode() -> bool:
 	return is_instance_valid(touch_controls)

@@ -1028,3 +1028,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.3.8 — Public Road Routing (2026-11-28)
 
 - Separate weighted routing graph uses existing city junctions, north/south approaches, west link and Cedar Glen connection. Dijkstra with projected segment endpoints and 5 m maximum snapping distance. Named public places route to explicit nearby road approaches; custom targets and vehicles route only near a mapped road. Blue road-only line on map and minimap; direct arrow remains for final approach and unsupported areas. No turn-by-turn guidance, traffic-aware routing or global terrain routing. Four new smoke checks (940 expected) and mandatory frames 231–232. Exact-head tests and physical phone performance pending; depends on 0.3.7.
+
+## 0.3.9 — Driving Route Guidance (2026-11-28)
+
+- 0.3.8 Android export 46190827074 succeeded; Windows 0.3.6–0.3.8 pending at start. Adds next-turn guidance (left/right/straight/route reversal), distance to maneuver and remaining mapped road length while driving. Consecutive duplicate route points ignored, turns below 30 degrees treated as straight. Direct destination arrow remains; road hint suppressed for absent routes or final 4 m of mapped approach. Shared route cache avoids duplicate graph searches for identical endpoints. Maneuvers refer to route direction, not actual vehicle heading; no lane or traffic-aware guidance. Five additional smoke assertions (945 expected), mandatory frame 233. Exact-head tests and physical phone readability pending; depends on 0.3.8.
