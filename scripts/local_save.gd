@@ -108,6 +108,10 @@ func validate(data: Variant, world) -> bool:
 			return false
 	elif int(economy.get("cleanup_mask",0))!=0:
 		return false
+	if not _integer(economy.get("taxi_stage",0),0,2) or not _integer(economy.get("taxi_trips",0),0,world.economy.MAX_DELIVERIES):
+		return false
+	if int(economy.get("taxi_stage",0))>0 and (economy.get("delivery_active",false) or economy.get("cleanup_active",false) or int(economy.get("farm_step",0))>0 or int(economy.get("taxi_trips",0))>=world.economy.MAX_DELIVERIES):
+		return false
 	var delivery_id: Variant = economy.get("delivery_id","meadows")
 	if not delivery_id is String or not world.economy.DELIVERY_JOBS.has(delivery_id) or (not economy.get("delivery_active",false) and delivery_id!="meadows"):
 		return false
@@ -520,5 +524,6 @@ func load_world(world) -> bool:
 	var exploration: Dictionary = data.get("exploration",{})
 	world.country.restore_exploration(exploration.get("ranger_discovered",false),exploration.get("ranger_note_found",false),exploration.get("relay_discovered",false),exploration.get("relay_note_found",false),exploration.get("post_discovered",false),exploration.get("post_note_found",false),exploration.get("cellar_note_found",false),exploration.get("cellar_door_open",false),exploration.get("archive_note_found",false),exploration.get("archive_panel_open",exploration.get("archive_note_found",false)),exploration.get("lookout_discovered",false),exploration.get("cave_note_found",false),exploration.get("quarry_discovered",false),exploration.get("quarry_report_found",false),exploration.get("pump_station_seen",false),exploration.get("pump_receiver_found",false),exploration.get("mine_report_found",false),exploration.get("signal_door_open",false),exploration.get("signal_record_found",false),exploration.get("signal_event_done",false),exploration.get("highland_seen",false),exploration.get("observatory_seen",false),exploration.get("observatory_record_found",false),exploration.get("west_relay_found",false),exploration.get("valley_camp_found",false),exploration.get("waterworks_record_found",false),exploration.get("reservoir_record_found",false),exploration.get("dam_access_open",false),exploration.get("dam_access_found",false),exploration.get("research_analysis_done",false))
 	world.refresh_parcel_visual()
+	world.refresh_taxi_passenger()
 	message = "Backup restored" if recovered else "Personal world loaded"
 	return true
