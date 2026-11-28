@@ -2225,6 +2225,45 @@ func _run() -> void:
 	var cancelled_save: bool = slot.save_world(session_world)
 	session_world.economy.accept_delivery("cabin")
 	_check(cancelled_save and slot.load_world(session_world) and not session_world.economy.delivery_active and not session_world.economy.parcel_in_trunk and session_world.economy.cash==cancel_cash and session_world.economy.deliveries_completed==cancel_count, "Cancelled contract remains cleared after save and load")
+	var farm_cash: int = session_world.economy.cash
+	_check(not session_world.interact_farm_work(), "Farm shift cannot start remotely")
+	touch_player.global_position = country.FARM_BOARD+Vector3.UP*0.05
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.interact_farm_work() and session_world.economy.farm_step==1 and not session_world.economy.accept_delivery(), "Farm board starts exclusive shift")
+	_check(not session_world.interact_farm_work(), "Farm board cannot skip checkpoints")
+	touch_player.global_position = country.FARM_CHECKPOINTS[1]+Vector3.UP*0.05
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(not session_world.interact_farm_work(), "Farm checkpoints must be inspected in order")
+	touch_player.global_position = country.FARM_CHECKPOINTS[0]+Vector3.UP*0.05
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.interact_farm_work() and session_world.economy.farm_step==2, "First farm checkpoint advances shift")
+	var farm_saved: bool = slot.save_world(session_world)
+	session_world.economy.cancel_farm()
+	_check(farm_saved and slot.load_world(session_world) and session_world.economy.farm_step==2, "Farm progress persists")
+	var farm_invalid: Dictionary = slot.capture(session_world)
+	farm_invalid.economy.farm_step = 5
+	_check(not slot.validate(farm_invalid,session_world), "Invalid farm step rejected")
+	farm_invalid = slot.capture(session_world)
+	farm_invalid.economy.delivery_active = true
+	_check(not slot.validate(farm_invalid,session_world), "Concurrent saved jobs rejected")
+	for index in [1,2]:
+		touch_player.global_position = country.FARM_CHECKPOINTS[index]+Vector3.UP*0.05
+		touch_player.velocity = Vector3.ZERO
+		await _frames(12)
+		_check(session_world.interact_farm_work(), "Remaining farm checkpoint inspected")
+	touch_player.global_position = country.FARM_BOARD+Vector3.UP*0.05
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	_check(session_world.interact_farm_work() and session_world.economy.cash==farm_cash+40 and session_world.economy.farm_shifts==1 and session_world.economy.farm_step==0, "Farm shift pays once on return")
+	_check(session_world.interact_farm_work() and session_world.economy.cash==farm_cash+40, "New farm shift starts without duplicate reward")
+	session.pause_game()
+	session.show_inventory()
+	session.confirm_abandon_farm()
+	_check(session.abandon_farm() and session_world.economy.farm_step==0 and session_world.economy.cash==farm_cash+40, "Confirmed farm cancellation grants no reward")
+	session.resume_game()
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

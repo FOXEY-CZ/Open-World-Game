@@ -215,6 +215,8 @@ func _inventory_text() -> String:
 	if world.economy.delivery_active:
 		lines.append(language.label("Delivery")+": "+language.label(world.economy.delivery_label()))
 		lines.append(language.label("Parcel in trunk" if world.economy.parcel_in_trunk else "Parcel carried"))
+	if world.economy.farm_step>0:
+		lines.append(world.farm_progress_text())
 	return "\n".join(lines)
 
 func show_inventory(note: String = "") -> void:
@@ -225,7 +227,23 @@ func show_inventory(note: String = "") -> void:
 			_button(language.label("Use")+" "+language.label(world.economy.CATALOG[id].label),func(): use_supply(id),world.player.driving)
 	if world.economy.delivery_active:
 		_button("Abandon delivery",confirm_abandon_delivery)
+	if world.economy.farm_step>0:
+		_button("Abandon farm shift",confirm_abandon_farm)
 	_button("Back",_show_pause)
+
+func confirm_abandon_farm() -> void:
+	if menu_state!="inventory" or world.economy.farm_step==0:
+		return
+	_set_menu("confirm_farm_cancel","Abandon farm shift?","You will lose this shift's progress and receive no payment.")
+	_button("Abandon farm shift",abandon_farm)
+	_button("Cancel",func(): show_inventory())
+
+func abandon_farm() -> bool:
+	if menu_state!="confirm_farm_cancel":
+		return false
+	var cancelled: bool = world.economy.cancel_farm()
+	show_inventory("Farm shift abandoned" if cancelled else "Item unavailable")
+	return cancelled
 
 func confirm_abandon_delivery() -> void:
 	if menu_state!="inventory" or not world.economy.delivery_active:
@@ -332,7 +350,7 @@ func _go_back() -> void:
 		resume_game()
 	elif menu_state=="delivery_jobs":
 		show_market()
-	elif menu_state=="confirm_delivery_cancel":
+	elif menu_state in ["confirm_delivery_cancel","confirm_farm_cancel"]:
 		show_inventory()
 	elif menu_state in ["confirm_save","confirm_title","journal","inventory"]:
 		_show_pause()

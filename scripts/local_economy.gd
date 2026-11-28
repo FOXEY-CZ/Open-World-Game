@@ -1,5 +1,8 @@
 extends RefCounted
 ## Local prototype economy. Future multiplayer must validate purchases on the server.
+const FARM_REWARD := 40
+var farm_step := 0 # 0 idle; 1–3 checkpoints; 4 return to board.
+var farm_shifts := 0
 const START_CASH := 100
 const MAX_CASH := 1000000
 const MAX_STACK := 20
@@ -55,7 +58,7 @@ func delivery_label() -> String:
 	return str(DELIVERY_JOBS[delivery_id].label)
 
 func can_accept_delivery(id: String = "meadows") -> bool:
-	return DELIVERY_JOBS.has(id) and not delivery_active and deliveries_completed<MAX_DELIVERIES and cash<=MAX_CASH-int(DELIVERY_JOBS[id].reward)
+	return DELIVERY_JOBS.has(id) and not delivery_active and farm_step==0 and deliveries_completed<MAX_DELIVERIES and cash<=MAX_CASH-int(DELIVERY_JOBS[id].reward)
 
 func accept_delivery(id: String = "meadows") -> bool:
 	if not can_accept_delivery(id):
@@ -63,6 +66,33 @@ func accept_delivery(id: String = "meadows") -> bool:
 	delivery_active = true
 	delivery_id = id
 	parcel_in_trunk = false
+	return true
+
+func can_start_farm() -> bool:
+	return farm_step==0 and not delivery_active and farm_shifts<MAX_DELIVERIES and cash<=MAX_CASH-FARM_REWARD
+
+func advance_farm(step: int) -> bool:
+	if step==0:
+		if not can_start_farm():
+			return false
+		farm_step = 1
+		return true
+	if step!=farm_step or delivery_active or step<1 or step>4:
+		return false
+	if step==4:
+		if cash>MAX_CASH-FARM_REWARD or farm_shifts>=MAX_DELIVERIES:
+			return false
+		cash += FARM_REWARD
+		farm_shifts += 1
+		farm_step = 0
+	else:
+		farm_step += 1
+	return true
+
+func cancel_farm() -> bool:
+	if farm_step==0:
+		return false
+	farm_step = 0
 	return true
 
 func cancel_delivery() -> bool:
@@ -90,9 +120,11 @@ func complete_delivery() -> bool:
 	return true
 
 func snapshot() -> Dictionary:
-	return {"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
+	return {"farm_step":farm_step,"farm_shifts":farm_shifts,"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
 
 func restore(data: Dictionary) -> void:
+	farm_step = int(data.get("farm_step",0))
+	farm_shifts = int(data.get("farm_shifts",0))
 	cash = int(data.get("cash",START_CASH))
 	delivery_active = bool(data.get("delivery_active",false))
 	delivery_id = str(data.get("delivery_id","meadows")) if delivery_active else "meadows"

@@ -24,6 +24,8 @@ var cedar_glen_mailbox_count := 0
 const NORTH_MEADOW_SITE := Rect2(-133,64,14,12)
 const NORTH_MEADOW_LEVEL := 3.8
 const MARKET_DELIVERY_POINT := Vector3(-120,3.8,70)
+const FARM_BOARD := Vector3(-19,0.0,76)
+const FARM_CHECKPOINTS := [Vector3(-19,0.0,88),Vector3(-19,0.0,105),Vector3(-19,0.0,122)]
 const NORTH_MEADOW_PATH := Rect2(-119,68,22,4)
 var north_meadow_vegetation_count := 0
 var north_meadow_rock_count := 0
@@ -331,6 +333,7 @@ func build(game_world) -> void:
 	_build_trees()
 	_service_details()
 	_farm_details()
+	_build_farm_work_points()
 	_build_farm_tracks()
 	_rest_details()
 	_build_ranger_station()
@@ -555,6 +558,22 @@ func _farm_details() -> void:
 	instance.multimesh = batch
 	add_child(instance)
 	crop_count = batch.instance_count
+
+func farm_target(step: int) -> Vector3:
+	if step>=1 and step<=3:
+		return FARM_CHECKPOINTS[step-1]
+	return FARM_BOARD
+
+func _build_farm_work_points() -> void:
+	var p := FARM_BOARD+Vector3(-2,0,0)
+	_box(p+Vector3(0,0.9,0),Vector3(0.13,1.8,0.13),"#87715a",true)
+	_box(p+Vector3(0,1.65,0),Vector3(0.12,0.8,1.8),"#36594e")
+	_sign_text("FARM WORK",p+Vector3(0.07,1.65,0),PI/2.0,0.006)
+	for i in range(FARM_CHECKPOINTS.size()):
+		var point: Vector3 = FARM_CHECKPOINTS[i]+Vector3(-2,0,0)
+		_box(point+Vector3(0,0.5,0),Vector3(0.13,1.0,0.13),"#87715a",true)
+		_box(point+Vector3(0,1.05,0),Vector3(0.10,0.45,0.65),"#d7ad49")
+		_sign_text(str(i+1),point+Vector3(0.06,1.05,0),PI/2.0,0.008)
 
 func _ranger_wall(p: Vector3,s: Vector3) -> void:
 	_box(p,s,"#8a806b",true)
