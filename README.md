@@ -1,11 +1,11 @@
 # Roads Yet Unknown (working title)
 A FOXEY Games project. Private development repository.
 
-## Alpha candidate 0.4.0 (development branch; not release-approved)
+## Alpha candidate 0.4.1 (development branch; not release-approved)
 
 **Current scope:** 110,400 m² authored world, 32 named landmarks, 21 story clues and the Meridian story milestone. Single-player personal world; Windows x64 and Android arm64 development exports. No public release, multiplayer, final story conclusion or verified physical-device performance. The candidate must pass exact-revision Windows smoke/render/export/startup and Android export before release consideration.
 
-**Build status:** latest verified Android export is [0.3.5](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46137682964); 0.3.6–0.3.9 Actions runs failed before job steps. 0.4.0 is a source candidate, not an available or tested binary. See [ALPHA_READINESS.md](ALPHA_READINESS.md) for gates and current blockers.
+**Build status:** latest verified Android export is [0.3.5](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46137682964); 0.3.6–0.3.9 Actions runs failed before job steps. 0.4.1 is a source candidate, not an available or tested binary. Both 0.4.0 workflows also failed. See [ALPHA_READINESS.md](ALPHA_READINESS.md) for gates and current blockers.
 
 **Start here:** explore, drive, investigate locations on foot using E or the touch interaction button, and open the pause-menu Journal for the latest found clue. Save on solid ground outside active decoding events. Existing schema-1 saves remain compatible; a blocked primary can recover a safe backup. The journal marks the current alpha story milestone without ending free exploration.
 
@@ -333,3 +333,6 @@ Development PRs retain complete smoke tests, Windows export and Windows launch v
 
 ### Alpha Candidate 0.4.0
 Consolidated source candidate with shared successful-load cleanup, exact modern exploration restore, legacy-only initial reveal and no exploration accumulation during loading. Two new regression checks. Full release gates remain blocked by runner admission failures and physical-device verification; see ALPHA_READINESS.md. No new land or story content.
+
+### 0.4.1 — Map Performance
+Adjacent unvisited map cells are drawn as non-overlapping horizontal runs; a fully unexplored overview needs at most 64 fog rectangles instead of 1104. Three regression assertions cover empty, partially explored and fully explored maps. Save format, map geometry and exploration rules unchanged. No measured GPU or FPS improvement claimed.

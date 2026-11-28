@@ -262,10 +262,7 @@ func _draw() -> void:
 	if overview:
 		var exploration = world.map_exploration
 		var view_rect := Rect2(Vector2.ZERO,size)
-		for id in exploration.valid_cells:
-			if exploration.visited.has(id):
-				continue
-			var tile: Rect2 = exploration.cell_rect(id)
+		for tile in exploration.unvisited_rects():
 			var screen_tile := Rect2(map_point(tile.position),tile.size*scale_factor)
 			if screen_tile.intersects(view_rect):
 				draw_rect(screen_tile,Color(0.035,0.065,0.08,0.62))

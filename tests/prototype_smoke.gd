@@ -1165,6 +1165,26 @@ func _run() -> void:
 	var exploration_grid = session_world.map_exploration
 	_check(exploration_grid.valid_cells.size()==1104 and exploration_grid.TOTAL==1104, "Exploration grid covers exactly authored land")
 	exploration_grid.restore([])
+	var empty_rects: Array[Rect2] = exploration_grid.unvisited_rects()
+	_check(empty_rects.size()==64, "Unexplored map batches 1104 cells into 64 row rectangles")
+	exploration_grid.restore([0,2,418])
+	var partial_rects: Array[Rect2] = exploration_grid.unvisited_rects()
+	var exact_hidden := true
+	var hidden_area := 0.0
+	for rect in partial_rects:
+		hidden_area += rect.get_area()
+	for cell_id in exploration_grid.valid_cells:
+		var covers := 0
+		var cell_center: Vector2 = exploration_grid.cell_rect(cell_id).get_center()
+		for rect in partial_rects:
+			if rect.has_point(cell_center):
+				covers += 1
+		if covers!=(0 if exploration_grid.visited.has(cell_id) else 1):
+			exact_hidden = false
+	_check(exact_hidden and is_equal_approx(hidden_area,110100.0), "Map overlay batches preserve exact unvisited coverage")
+	exploration_grid.restore(exploration_grid.valid_cells)
+	_check(exploration_grid.unvisited_rects().is_empty(), "Fully explored map needs no dimming rectangles")
+	exploration_grid.restore([])
 	exploration_grid.reveal(Vector2(0,16))
 	var explored_before: int = exploration_grid.visited.size()
 	_check(explored_before>0 and exploration_grid.percent()>0.0 and exploration_grid.percent()<2.0, "Exploration reveals nearby cells")

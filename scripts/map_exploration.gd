@@ -68,3 +68,20 @@ func restore(value: Array) -> void:
 	visited.clear()
 	for item in value:
 		visited[int(item)] = true
+
+# Merge contiguous unvisited cells in each row. Rectangles never overlap,
+# cross a visited cell, or extend beyond the authored L-shaped world.
+func unvisited_rects() -> Array[Rect2]:
+	var result: Array[Rect2] = []
+	for row in range(HEIGHT):
+		var run_start := -1
+		var columns := 6 if row<19 else WIDTH
+		for column in range(columns+1):
+			var hidden := column<columns and not visited.has(row*WIDTH+column)
+			if hidden:
+				if run_start<0:
+					run_start = column
+			elif run_start>=0:
+				result.append(Rect2(ORIGIN+Vector2(run_start,row)*CELL,Vector2((column-run_start)*CELL,CELL)))
+				run_start = -1
+	return result
