@@ -2701,6 +2701,37 @@ func _run() -> void:
 	session_world.update_npc_detail(0.25)
 	_check(outer_resident.detail_tier==0 and foot.pose_interval==0.0, "World detail follows player and leaves police animation unchanged")
 	session_world.set_npc_detail_quality(2)
+	# Portable transfer works against the last committed safe snapshot.
+	var portable_original: Dictionary = slot._read(slot.path,session_world)
+	var portable_code: String = slot.export_portable(session_world)
+	_check(portable_code.begins_with(slot.PORTABLE_PREFIX) and not portable_original.is_empty(), "Last saved snapshot exports as portable code")
+	var portable_decoded: Dictionary = slot.decode_portable(portable_code,session_world)
+	_check(portable_decoded==portable_original, "Portable code round-trips complete saved data")
+	var corrupt_code := portable_code.substr(0,portable_code.length()-8)
+	_check(slot.decode_portable(corrupt_code,session_world).is_empty() and not slot.import_portable(corrupt_code,session_world), "Truncated transfer rejected before replacement")
+	_check(slot._read(slot.path,session_world)==portable_original, "Invalid import leaves original save intact")
+	_check(slot.decode_portable("A".repeat(slot.MAX_PORTABLE_CHARS+1),session_world).is_empty(), "Oversized portable code rejected")
+	var portable_changed := portable_original.duplicate(true)
+	portable_changed.economy.cash = 321
+	var replacement: String = slot.encode_portable(portable_changed,session_world)
+	_check(not replacement.is_empty() and slot.decode_portable(replacement.replace("\n","\r\n"),session_world).economy.cash==321, "Transfer accepts Windows line endings")
+	# Reset to an open area before validation; use existing safe saved coordinates.
+	touch_player.global_position = Vector3(26,0.05,68)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(3)
+	_check(slot.import_portable(replacement,session_world) and slot._read(slot.path,session_world).economy.cash==321, "Valid import replaces disk snapshot")
+	_check(slot._read(slot.path+".bak",session_world)==portable_original, "Previous save retained as backup")
+	_check(session_world.economy.cash!=321 and slot.load_world(session_world) and session_world.economy.cash==321, "Import does not alter live world until load")
+	session.show_title()
+	session.show_save_transfer("title")
+	session.show_import_code()
+	_check(session.menu_state=="save_import" and not session.confirm_import_code("invalid"), "Title transfer rejects invalid input")
+	_check(session.confirm_import_code(portable_code) and session.menu_state=="confirm_import", "Valid code requires explicit confirmation")
+	session._go_back()
+	_check(session.menu_state=="save_transfer" and slot._read(slot.path,session_world).economy.cash==321, "Cancel import keeps current saved snapshot")
+	session._go_back()
+	_check(session.menu_state=="title", "Transfer menu returns to title")
+	session.resume_game()
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

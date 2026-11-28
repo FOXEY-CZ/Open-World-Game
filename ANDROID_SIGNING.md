@@ -25,3 +25,7 @@ The package ID remains com.foxeygames.roadsyetunknown.dev. A device with a previ
 ## Validation
 
 Verify artifact SIGNATURE.txt matches the pinned public fingerprint, SIGNING_MODE.txt says persistent-development, manifest package/version code match, and verify on a physical Android device. The owner setup and a two-version install test are still outstanding.
+
+## Portable save transfer (0.2.1 candidate)
+
+The new in-game Save transfer menu exports the last saved world as a text code. Keep a private external copy before uninstalling, then import from the title menu and select Continue. The 0.2.1 implementation is pending validation; older builds lack this menu. It is not cloud sync or a guaranteed migration from previously temporary-signed builds.
