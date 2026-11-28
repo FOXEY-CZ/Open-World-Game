@@ -1,7 +1,7 @@
 extends Control
 ## North-up schematic of the public town area, using authored world coordinates.
 const BOUNDS := Rect2(-140,-49,220,194)
-const MAP_SIZE := Vector2(400,330)
+const MAP_SIZE := Vector2(400,280)
 const PICK_RADIUS := 18.0
 signal destination_pressed(id: String)
 var world
