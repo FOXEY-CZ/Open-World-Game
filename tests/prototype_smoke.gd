@@ -1041,7 +1041,7 @@ func _run() -> void:
 	_check(not paused and session.menu_state=="playing", "System back action resumes from pause")
 	# Actual traversal across the former southern boundary and persistence in the extension.
 	var country = session_world.country
-	_check(country!=null and country.landmark_names.size()==21 and country.tree_count==24, "Twenty-one country landmarks and batched trees constructed")
+	_check(country!=null and country.landmark_names.size()==22 and country.tree_count==24, "Twenty-two country landmarks and batched trees constructed")
 	_check(session_world.road_network.is_road(Vector2(0,49)) and session_world.road_network.is_road(Vector2(0,100)) and session_world.road_network.is_road(Vector2(0,136)), "Continuous southern road surface")
 	_check(session_world.landscape._hill_height(0,100)<0.0 and session_world.landscape._hill_height(80,140)<0.0, "Backdrop stays below new playable terrain")
 	var country_space: PhysicsDirectSpaceState3D = session_world.get_world_3d().direct_space_state
@@ -1841,6 +1841,26 @@ func _run() -> void:
 	var reservoir_bad: Dictionary = slot.capture(session_world)
 	reservoir_bad.player.position = [-124.0,0.4,165.0]
 	_check(not slot._safe_positions(reservoir_bad,session_world), "Save rejects unsafe reservoir basin position")
+	var pier_ray := PhysicsRayQueryParameters3D.create(Vector3(-116,24,174),Vector3(-116,-1,174),4)
+	var pier_hit: Dictionary = country_space.intersect_ray(pier_ray)
+	_check(not pier_hit.is_empty() and absf(pier_hit.position.y-country.RESERVOIR_PIER_LEVEL)<0.03 and country.reservoir_pier_rail_count==3, "Reservoir pier physical deck and protective rails")
+	var pier_entry := PhysicsRayQueryParameters3D.create(Vector3(-106,3.5,174),Vector3(-118,3.5,174),1)
+	_check(country_space.intersect_ray(pier_entry).is_empty(), "Pedestrian pier opening is unobstructed")
+	var station_entry := PhysicsRayQueryParameters3D.create(Vector3(-95,3.5,189),Vector3(-90,3.5,189),1)
+	_check(country_space.intersect_ray(station_entry).is_empty() and country.reservoir_station_wall_count==6, "Reservoir service shelter is accessible")
+	country.set_nature_quality(0)
+	var reservoir_grass: MultiMeshInstance3D = country.get_node("ReservoirGrass")
+	_check(country.reservoir_understory_count==128 and reservoir_grass.multimesh.visible_instance_count==32, "Reservoir vegetation low quality budget")
+	country.set_nature_quality(2)
+	touch_player.global_position = Vector3(-116,country.RESERVOIR_PIER_LEVEL+0.05,174)
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var pier_saved: bool = slot.save_world(session_world)
+	touch_player.global_position = Vector3(14,0.1,290)
+	_check(pier_saved and slot.load_world(session_world) and absf(touch_player.global_position.y-country.RESERVOIR_PIER_LEVEL)<0.15 and absf(touch_player.global_position.x+116.0)<0.5, "Safe pier position restores on deck")
+	var pier_car_bad: Dictionary = slot.capture(session_world)
+	pier_car_bad.car.position = [-116.0,2.52,174.0]
+	_check(not slot._safe_positions(pier_car_bad,session_world), "Vehicle saves on pier rejected")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

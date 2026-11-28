@@ -119,7 +119,11 @@ func _safe_positions(data: Dictionary, world) -> bool:
 	var p := _to_vec(data.player.position)
 	var c := _to_vec(data.car.position)
 	# The reservoir is not playable until water traversal is implemented.
-	if world.country.RESERVOIR_FENCE.grow(0.2).has_point(Vector2(p.x,p.z)) or world.country.RESERVOIR_FENCE.grow(0.2).has_point(Vector2(c.x,c.z)):
+	var player_xz := Vector2(p.x,p.z)
+	var car_xz := Vector2(c.x,c.z)
+	if world.country.RESERVOIR_FENCE.grow(0.2).has_point(car_xz) or world.country.RESERVOIR_PIER.grow(1.0).has_point(car_xz):
+		return false
+	if world.country.RESERVOIR_FENCE.grow(0.2).has_point(player_xz) and (not world.country.RESERVOIR_PIER.grow(-0.4).has_point(player_xz) or absf(p.y-world.country.RESERVOIR_PIER_LEVEL)>0.6):
 		return false
 	# No saved vehicles inside the reserved pond patch.
 	if world.country.POND_CUTOUT.grow(0.1).has_point(Vector2(c.x,c.z)) or world.country.underground_contains(Vector2(c.x,c.z),0.1) or world.country.ROCK_CAVE_SITE.grow(1.0).has_point(Vector2(c.x,c.z)) or world.country.PUMP_FLOODED_BAY.grow(0.1).has_point(Vector2(c.x,c.z)):
