@@ -15,6 +15,8 @@ var save_authorized := false
 var autosave_elapsed := 0.0
 var autosave_enabled := true
 var overlay: Control
+var full_map: Control
+var map_return := "pause"
 var heading: Label
 var detail: Label
 var buttons: VBoxContainer
@@ -92,6 +94,12 @@ func _build_menu() -> void:
 	detail.custom_minimum_size = Vector2(380,0)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(detail)
+	full_map = world.WorldMapScript.new()
+	full_map.name = "FullWorldMap"
+	full_map.custom_minimum_size = Vector2(380,clampf(get_viewport().get_visible_rect().size.y*0.42,160.0,330.0))
+	content.add_child(full_map)
+	full_map.configure(world,world.map_atlas,false)
+	full_map.hide()
 	buttons = VBoxContainer.new()
 	buttons.add_theme_constant_override("separation",8)
 	content.add_child(buttons)
@@ -120,6 +128,7 @@ func has_save() -> bool:
 
 func _set_menu(state: String, title: String, description: String) -> void:
 	menu_state = state
+	full_map.hide()
 	world.hud_layer.hide()
 	if world.touch_mode():
 		world.touch_controls.reset()
@@ -201,8 +210,35 @@ func _show_pause(note: String = "") -> void:
 		_show_pause())
 	_button("Journal",show_journal)
 	_button("Inventory",show_inventory)
+	_button("World map",func(): show_world_map("pause"))
 	_button("Settings",func(): show_settings("pause"))
 	_button("Return to title",confirm_title)
+
+func show_world_map(from: String = "pause") -> void:
+	map_return = from
+	if from=="playing":
+		pause_game()
+	_set_menu("world_map","World map","Tap the map to set a waypoint.")
+	world.update_gps(true)
+	full_map.custom_minimum_size.y = clampf(get_viewport().get_visible_rect().size.y*0.42,160.0,330.0)
+	full_map.zoomed = false
+	full_map.show()
+	full_map.queue_redraw()
+	_button("Toggle local view",func():
+		full_map.zoomed = not full_map.zoomed
+		full_map.queue_redraw())
+	_button("Clear waypoint",func():
+		world.gps.clear_waypoint()
+		world.update_gps(true)
+		full_map.queue_redraw())
+	_button("Back",close_world_map)
+
+func close_world_map() -> void:
+	full_map.hide()
+	if map_return=="playing":
+		resume_game()
+	else:
+		_show_pause()
 
 func _inventory_text() -> String:
 	var lines: Array[String] = ["%s: $%d" % [language.label("Wallet"),world.economy.cash]]
@@ -311,6 +347,8 @@ func _go_back() -> void:
 		show_settings(settings_return)
 	elif menu_state=="settings":
 		_leave_settings()
+	elif menu_state=="world_map":
+		close_world_map()
 	elif menu_state=="market":
 		resume_game()
 	elif menu_state=="delivery_jobs":
@@ -319,6 +357,13 @@ func _go_back() -> void:
 		_show_pause()
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_M:
+		if menu_state=="playing":
+			show_world_map("playing")
+		elif menu_state=="world_map":
+			close_world_map()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_ESCAPE:
 		_go_back()
 		get_viewport().set_input_as_handled()

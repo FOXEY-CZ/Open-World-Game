@@ -2200,6 +2200,45 @@ func _run() -> void:
 	touch_player.velocity = Vector3.ZERO
 	await _frames(12)
 	_check(session_world.deliver_market_package() and session_world.economy.cash==delivery_cash_before+105, "Forest cabin pays selected reward")
+	_check(session_world.map_atlas.get_width()==110 and session_world.map_atlas.get_height()==225 and session_world.minimap.miniature, "Map atlas generated and minimap configured")
+	var map_test_rect := Rect2(0,0,220,450)
+	_check(session_world.minimap.map_position(Vector2(-140,-50),session_world.minimap.WORLD_BOUNDS,map_test_rect)==Vector2.ZERO and session_world.minimap.map_position(Vector2(80,400),session_world.minimap.WORLD_BOUNDS,map_test_rect)==Vector2(220,450), "World map coordinate transform")
+	var map_local_bounds: Rect2 = session_world.minimap.view_bounds()
+	_check(map_local_bounds.size==Vector2(100,100) and map_local_bounds.get_center().distance_to(Vector2(touch_player.global_position.x,touch_player.global_position.z))<0.01, "Minimap follows current player")
+	session.show_world_map("playing")
+	_check(session.menu_state=="world_map" and paused and session.full_map.visible and not session.full_map.zoomed, "Full world map pauses and opens")
+	session.full_map.zoomed = true
+	_check(session.full_map.view_bounds().size==Vector2(100,100), "Full map supports local zoom")
+	session.close_world_map()
+	_check(session.menu_state=="playing" and not paused and not session.full_map.visible, "Map closes and resumes game")
+	_check(session_world.gps.ready and session_world.gps.nearest_road(Vector2(0,0)).x>=0, "GPS builds road grid from cached atlas")
+	session_world.gps.update_route(Vector2(0,-20),Vector2(-38,20),true)
+	_check(session_world.gps.route.size()>2 and session_world.gps.route_length>40.0, "GPS finds connected city road route")
+	var gps_cells_valid := true
+	for point in session_world.gps.route:
+		if not session_world.road_network.is_road(point):
+			gps_cells_valid = false
+	_check(gps_cells_valid, "GPS city route remains on actual roads")
+	_check(not session_world.gps.set_waypoint(Vector2(-130,-25)) and session_world.gps.set_waypoint(Vector2(-38,20)), "Waypoint rejects outside-world area")
+	session_world.update_gps(true)
+	_check(session_world.gps.waypoint_active and session_world.gps.waypoint==Vector2(-38,20), "Custom waypoint retained")
+	session_world.gps.clear_waypoint()
+	session_world.update_gps(true)
+	_check(not session_world.gps.waypoint_active and session_world.gps.route.is_empty(), "Clearing waypoint removes route when no active delivery")
+	_check(session_world.minimap.PUBLIC_PLACES.size()==10 and session_world.road_network.STREET_LABELS.size()==6, "Public map places and named streets")
+	_check(session_world.road_network.street_name(Vector2(0,0))=="Main Street" and session_world.road_network.street_name(Vector2(-38,0))=="Alder Avenue" and session_world.road_network.street_name(Vector2(-64,43))=="Cedar Road", "Named street lookup")
+	var guidance_gps = session_world.gps
+	guidance_gps.route = PackedVector2Array([Vector2(0,6),Vector2(0,4),Vector2(0,2),Vector2(0,0),Vector2(2,0),Vector2(4,0),Vector2(6,0)])
+	guidance_gps.route_length = 12.0
+	var right_instruction: Dictionary = guidance_gps.next_guidance()
+	_check(right_instruction.key=="Turn right" and right_instruction.distance==6, "GPS sustained right turn guidance")
+	guidance_gps.route = PackedVector2Array([Vector2(0,6),Vector2(0,4),Vector2(0,2),Vector2(0,0),Vector2(-2,0),Vector2(-4,0),Vector2(-6,0)])
+	_check(guidance_gps.next_guidance().key=="Turn left", "GPS sustained left turn guidance")
+	guidance_gps.route = PackedVector2Array([Vector2(0,0),Vector2(0,2),Vector2(0,4)])
+	guidance_gps.route_length = 4.0
+	_check(guidance_gps.next_guidance().key=="Road endpoint ahead", "GPS near route endpoint")
+	guidance_gps.clear_route()
+	_check(guidance_gps.next_guidance().key=="No connected road route", "GPS avoids guidance without route")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

@@ -1145,6 +1145,43 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("186-cabin-parcel-drop.png")):
 		quit(1)
 		return
+	session.resume_game()
+	session.show_world_map("playing")
+	if not await _save_frame(folder.path_join("187-world-map.png")):
+		quit(1)
+		return
+	session.full_map.zoomed = true
+	session.full_map.queue_redraw()
+	if not await _save_frame(folder.path_join("188-local-map.png")):
+		quit(1)
+		return
+	session.close_world_map()
+	session.world.player.global_position = Vector3(0,0.05,-20)
+	session.world.gps.set_waypoint(Vector2(-38,20))
+	session.show_world_map("playing")
+	if not await _save_frame(folder.path_join("189-gps-route.png")):
+		quit(1)
+		return
+	session.full_map.zoomed = true
+	session.full_map.queue_redraw()
+	if not await _save_frame(folder.path_join("190-gps-local.png")):
+		quit(1)
+		return
+	session.close_world_map()
+	session.world.player.global_position = Vector3(0,0.05,0)
+	session.world.gps.set_waypoint(Vector2(-38,20))
+	session.world.update_gps(true)
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("191-gps-guidance.png")):
+		quit(1)
+		return
+	session.show_world_map("playing")
+	session.full_map.zoomed = true
+	session.full_map.queue_redraw()
+	if not await _save_frame(folder.path_join("192-named-streets.png")):
+		quit(1)
+		return
+	session.close_world_map()
 	paused = false
 	quit(0)
 
