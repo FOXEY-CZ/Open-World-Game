@@ -553,6 +553,26 @@ func set_woodland_quality(quality: int) -> void:
 			if names[i]=="CanopyLeafSprays":
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q==2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+# Local MultiMesh batches span both town edges (about 160 x 100 m).
+# Use conservative centre-based distances, with hysteresis instead of
+# alpha fading (also suitable for the Compatibility renderer).
+# Keep the major tree silhouettes, terrain and all colliders untouched.
+func set_local_detail_quality(quality: int) -> void:
+	var q := clampi(quality,0,2)
+	var names := ["VergeGrass","WoodlandRoots","WoodlandDeadwood","WoodlandFerns","WoodlandStumps","WoodlandMushrooms","CanopyTwigs","CanopyLeafSprays"]
+	for node_name in names:
+		var node := get_node_or_null(node_name) as MultiMeshInstance3D
+		if node == null:
+			continue
+		var distances := [145.0,185.0,0.0]
+		if node_name == "VergeGrass":
+			distances = [135.0,175.0,0.0]
+		elif node_name.begins_with("Canopy"):
+			distances = [165.0,205.0,0.0]
+		node.visibility_range_end = distances[q]
+		node.visibility_range_end_margin = 12.0 if q<2 else 0.0
+		node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+
 func set_climate_palette(leaf: Color, evergreen: Color, grass: Color) -> void:
 	for mat in foliage_materials:
 		var kind: String = foliage_kinds[mat]

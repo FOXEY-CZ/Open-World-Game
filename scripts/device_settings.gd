@@ -56,6 +56,7 @@ func apply(world) -> void:
 	grass.multimesh.visible_instance_count = [120,280,480][quality]
 	world.landscape.set_horizon_quality(quality)
 	world.landscape.set_woodland_quality(quality)
+	world.landscape.set_local_detail_quality(quality)
 	world.country.set_nature_quality(quality)
 	world.country.set_visual_detail_quality(quality)
 	world.set_surface_quality(quality)

@@ -1304,6 +1304,10 @@ func _run() -> void:
 	var sun: DirectionalLight3D = session_world.get_node("Sun")
 	var grass: MultiMeshInstance3D = session_world.landscape.get_node("VergeGrass")
 	_check(not sun.shadow_enabled and grass.multimesh.visible_instance_count==120 and session_world.weather.rain.amount==100 and session_world.weather.snow.amount==60, "Low quality reduces actual graphics budgets")
+	_check(is_equal_approx(grass.visibility_range_end,135.0) and is_equal_approx(fern_budget_batch.visibility_range_end,145.0) and is_equal_approx(canopy_budget_batch.visibility_range_end,165.0), "Low quality culls distant local detail batches")
+	_check(is_equal_approx(grass.visibility_range_end_margin,12.0) and grass.visibility_range_fade_mode==GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED, "Local detail culling uses renderer-compatible hysteresis")
+	var main_trunk_batch := session_world.landscape.get_node("bark_near") as MultiMeshInstance3D
+	_check(is_zero_approx(main_trunk_batch.visibility_range_end) and is_zero_approx(horizon_batch.visibility_range_end) and main_trunk_batch.multimesh.instance_count==48, "Main tree silhouettes retain authored bounds and count")
 	_check(session_world.world_clock.active_lamp_budget==3 and Engine.max_fps==30 and is_equal_approx(session_world.player.look_sensitivity,0.65), "Low preset and input choices applied")
 	_check(session_world.weather.snow_cover==snow_before and session_world.world_clock.day==graphics_day_before, "Graphics settings do not change simulation state")
 	var restored = session.DeviceSettingsScript.new()
@@ -1317,11 +1321,17 @@ func _run() -> void:
 	for material in session_world.landscape.foliage_materials:
 		balanced_foliage = balanced_foliage and int(material.get_shader_parameter("foliage_quality"))==1
 	_check(balanced_foliage, "Balanced quality applies intermediate foliage shader detail")
+	_check(is_equal_approx(grass.visibility_range_end,175.0) and is_equal_approx(fern_budget_batch.visibility_range_end,185.0) and is_equal_approx(canopy_budget_batch.visibility_range_end,205.0), "Balanced quality increases local detail distance")
 	session.change_device_options(2,2,1)
 	var high_foliage := true
 	for material in session_world.landscape.foliage_materials:
 		high_foliage = high_foliage and int(material.get_shader_parameter("foliage_quality"))==2
 	_check(high_foliage, "High quality restores foliage shader detail")
+	var unrestricted_detail := true
+	for detail_name in ["VergeGrass","WoodlandRoots","WoodlandDeadwood","WoodlandFerns","WoodlandStumps","WoodlandMushrooms","CanopyTwigs","CanopyLeafSprays"]:
+		var detail_batch := session_world.landscape.get_node(detail_name) as MultiMeshInstance3D
+		unrestricted_detail = unrestricted_detail and is_zero_approx(detail_batch.visibility_range_end) and is_zero_approx(detail_batch.visibility_range_end_margin)
+	_check(unrestricted_detail, "High quality removes all new local detail range limits")
 	_check(fern_budget_batch.multimesh.visible_instance_count==144 and mushroom_budget_batch.multimesh.visible_instance_count==144, "High quality restores woodland floor density")
 	_check(canopy_budget_batch.multimesh.visible_instance_count==288 and canopy_budget_batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "High quality restores fine canopy geometry and shadows")
 	session_world.landscape.set_canopy_light(0.65)

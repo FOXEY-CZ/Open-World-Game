@@ -1,4 +1,4 @@
-# Roads Yet Unknown — 0.4.1 alpha readiness
+# Roads Yet Unknown — 0.4.2 alpha readiness
 Date: 2026-11-28. Private development candidate; not a public release.
 
 ## Scope
@@ -14,7 +14,8 @@ Date: 2026-11-28. Private development candidate; not a public release.
 | Android and Windows 0.3.6–0.3.9 | Failed before any job steps (3–4 s); no usable logs |
 | Android 0.3.8 retry | Failed, attempt 2 |
 | Android and Windows 0.4.0 | Failed runs 46138605183 / 46138605345 |
-| 0.4.1 exact head import, smoke, export, launch and full reference capture | Pending |
+| Android and Windows 0.4.1 | Failed before any job steps (46139192851 / 46139192833) |
+| 0.4.2 exact head import, smoke, export, launch and full reference capture | Pending |
 | Real desktop rendering/input/performance | Pending |
 | Real Android installation, touch, resume and performance | Pending |
 | Audio listening and actual latest map appearance | Pending |
