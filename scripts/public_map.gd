@@ -1,0 +1,66 @@
+extends Control
+## North-up schematic of the public town area, using authored world coordinates.
+const BOUNDS := Rect2(-140,-49,220,194)
+const MAP_SIZE := Vector2(400,330)
+var world
+var font: Font
+
+func configure(game_world) -> void:
+	world = game_world
+	custom_minimum_size = MAP_SIZE
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	font = ThemeDB.fallback_font
+	queue_redraw()
+
+func map_rect() -> Rect2:
+	var layout_size := Vector2(maxf(size.x,MAP_SIZE.x),maxf(size.y,MAP_SIZE.y))
+	var map_scale := minf((layout_size.x-28.0)/BOUNDS.size.x,(layout_size.y-24.0)/BOUNDS.size.y)
+	var extent := BOUNDS.size*map_scale
+	return Rect2((layout_size-extent)*0.5,extent)
+
+func map_point(point: Vector2) -> Vector2:
+	var rect := map_rect()
+	return rect.position+(point-BOUNDS.position)/BOUNDS.size*rect.size
+
+func contains_world(point: Vector3) -> bool:
+	return BOUNDS.has_point(Vector2(point.x,point.z))
+
+func _surface(rect: Rect2, color: Color) -> void:
+	var visible_rect := BOUNDS.intersection(rect)
+	if visible_rect.has_area():
+		draw_rect(Rect2(map_point(visible_rect.position),visible_rect.size/BOUNDS.size*map_rect().size),color)
+
+func _draw() -> void:
+	if not is_instance_valid(world) or font==null:
+		return
+	draw_rect(Rect2(Vector2.ZERO,size),Color("#101e26"))
+	draw_rect(map_rect(),Color("#34483e"))
+	for region in world.road_network.asphalt_regions:
+		_surface(region,Color("#a1a8a5"))
+	for surface in world.country.driving_surfaces:
+		if surface.kind in ["asphalt","gravel","concrete"]:
+			_surface(surface.rect,Color("#8b938b") if surface.kind=="asphalt" else Color("#817c65"))
+	_surface(world.country.CEDAR_TOWN_LINK,Color("#a1a8a5"))
+	# Draw the authored Cedar Glen road and meadow approach, clipped to public map.
+	var path := PackedVector2Array()
+	for z in range(4,51,2):
+		path.append(map_point(Vector2(world.country.cedar_glen_road_x(float(z)),float(z))))
+	draw_polyline(path,Color("#a1a8a5"),6.0,true)
+	draw_rect(map_rect(),Color("#536e77"),false,1.0)
+	draw_string(font,Vector2(7,18),"N ↑",HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color.WHITE)
+	var index := 0
+	for id in world.PUBLIC_DESTINATIONS:
+		index += 1
+		var point: Vector3 = world.PUBLIC_DESTINATIONS[id].point
+		var at := map_point(Vector2(point.x,point.z))
+		draw_circle(at,10.0,Color("#24343a"))
+		draw_circle(at,9.0,Color("#ffc96c") if world.tracked_place_id==id else Color("#a1ffe3"))
+		draw_string(font,at+Vector2(-8,5),str(index),HORIZONTAL_ALIGNMENT_CENTER,16,13,Color("#142a31"))
+	var origin: Vector3 = world.car.global_position if world.player.driving else world.player.global_position
+	if contains_world(origin):
+		var at := map_point(Vector2(origin.x,origin.z))
+		var yaw: float = world.car.rotation.y if world.player.driving else world.player.rotation.y
+		var forward := Vector2(-sin(yaw),-cos(yaw))
+		var right := Vector2(-forward.y,forward.x)
+		draw_circle(at,8,Color("#142a31"))
+		draw_colored_polygon(PackedVector2Array([at+forward*11,at-forward*6+right*6,at-forward*6-right*6]),Color("#ffffff"))
