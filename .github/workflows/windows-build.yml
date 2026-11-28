@@ -287,6 +287,8 @@ jobs:
           test -s visual-capture/219-vehicle-resale.png
           test -s visual-capture/220-my-vehicles-menu.png
           test -s visual-capture/221-vehicle-locator-hud.png
+          test -s visual-capture/222-public-navigation-menu.png
+          test -s visual-capture/223-public-navigation-hud.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
