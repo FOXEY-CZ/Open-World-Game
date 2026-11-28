@@ -57,6 +57,9 @@ var tracked_place_id := ""
 const PublicMapScript = preload("res://scripts/public_map.gd")
 var custom_waypoint_active := false
 var custom_waypoint := Vector2.ZERO
+const TAXI_PICKUP := Vector3(12,0,120)
+const TAXI_DROPOFF := Vector3(-64,0,43)
+var taxi_passenger: Node3D
 var destination_dwell := 0.0
 var arrival_notice_remaining := 0.0
 const ARRIVAL_RADIUS := 3.0
@@ -139,6 +142,7 @@ func _ready() -> void:
 	traffic_signs.name = "TrafficSigns"
 	add_child(traffic_signs)
 	road_router.configure(self)
+	_build_taxi_passenger()
 	_build_hud()
 	startup_check = "--verify-startup" in OS.get_cmdline_user_args()
 	if startup_check:
@@ -897,7 +901,7 @@ func resale_quote(id: String) -> int:
 	return floori(float(VEHICLE_PRICES[id])*0.60*lerpf(0.5,1.0,clampf(offered.condition/100.0,0.0,1.0)))
 
 func can_sell_vehicle(id: String) -> bool:
-	if not can_trade_at_dealership() or economy.delivery_active or economy.farm_step>0 or wanted_level>0:
+	if not can_trade_at_dealership() or economy.delivery_active or economy.farm_step>0 or economy.taxi_stage>0 or wanted_level>0:
 		return false
 	var quote := resale_quote(id)
 	if quote<=0 or economy.cash>economy.MAX_CASH-quote:
@@ -927,6 +931,59 @@ func change_vehicle_profile(id: String) -> bool:
 	if session==null or session.menu_state!="vehicle_profiles" or not can_refuel() or not owns_vehicle_profile(id):
 		return false
 	return car.set_vehicle_profile(id)
+
+func _build_taxi_passenger() -> void:
+	taxi_passenger = Node3D.new()
+	taxi_passenger.name = "TaxiPassenger"
+	add_child(taxi_passenger)
+	for spec in [[Vector3(0,0.93,0),Vector3(0.42,0.55,0.24),"#496e7a"],[Vector3(0,1.39,0),Vector3(0.25,0.29,0.25),"#cba48b"],[Vector3(-0.115,0.35,0),Vector3(0.17,0.65,0.20),"#343a40"],[Vector3(0.115,0.35,0),Vector3(0.17,0.65,0.20),"#343a40"],[Vector3(-0.27,0.89,0),Vector3(0.12,0.49,0.15),"#496e7a"],[Vector3(0.27,0.89,0),Vector3(0.12,0.49,0.15),"#496e7a"]]:
+		var part := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = spec[1]
+		mesh.material = _material(Color(spec[2]))
+		part.mesh = mesh
+		part.position = spec[0]
+		taxi_passenger.add_child(part)
+	taxi_passenger.hide()
+
+func refresh_taxi_passenger() -> void:
+	if not is_instance_valid(taxi_passenger):
+		return
+	taxi_passenger.visible = economy.taxi_stage>0
+	if economy.taxi_stage==1:
+		taxi_passenger.global_position = TAXI_PICKUP+Vector3(2.5,0,0)
+		taxi_passenger.global_rotation = Vector3(0,-PI/2.0,0)
+		taxi_passenger.scale = Vector3.ONE
+	elif economy.taxi_stage==2:
+		taxi_passenger.global_position = car.to_global(Vector3(0.37,0.70,0.88))
+		taxi_passenger.global_rotation = car.global_rotation
+		taxi_passenger.scale = Vector3.ONE*0.42
+
+func taxi_target() -> Vector3:
+	return TAXI_DROPOFF if economy.taxi_stage==2 else TAXI_PICKUP
+
+func can_start_taxi() -> bool:
+	return economy.can_start_taxi() and bool(owned_vehicles.get(active_vehicle_id,false)) and wanted_level==0
+
+func can_interact_taxi() -> bool:
+	if economy.taxi_stage==0 or session==null or session.menu_state!="playing" or not player.driving or not bool(owned_vehicles.get(active_vehicle_id,false)) or wanted_level>0 or absf(car.speed)>0.8:
+		return false
+	return car.global_position.distance_to(taxi_target())<3.0
+
+func interact_taxi() -> bool:
+	if not can_interact_taxi():
+		return false
+	var boarding := economy.taxi_stage==1
+	var success := economy.board_taxi() if boarding else economy.finish_taxi()
+	if success:
+		interaction_message = "Passenger boarded" if boarding else "Taxi trip complete: $55"
+		refresh_taxi_passenger()
+	return success
+
+func taxi_progress_text() -> String:
+	if economy.taxi_stage==0:
+		return ""
+	return "%s | %s" % [language.label("Pick up passenger" if economy.taxi_stage==1 else "Drop off passenger"),navigation_to(taxi_target())]
 
 func cleanup_action() -> int:
 	if player.driving or session==null or session.menu_state!="playing":
@@ -1192,7 +1249,7 @@ func greet_pedestrian() -> bool:
 	return true
 
 func nearby_sale_vehicle_id() -> String:
-	if economy.delivery_active or economy.farm_step>0:
+	if economy.delivery_active or economy.farm_step>0 or economy.taxi_stage>0:
 		return ""
 	var candidate := nearby_owned_vehicle()
 	if candidate==null:
@@ -1381,6 +1438,9 @@ func interact_vehicle() -> bool:
 			break
 	if not bool(owned_vehicles.get(candidate_id,false)):
 		interaction_message = "Vehicle for sale at Pineway"
+		return false
+	if candidate!=car and economy.taxi_stage==2:
+		interaction_message = "Finish passenger trip before switching cars"
 		return false
 	if candidate!=car and economy.parcel_in_trunk:
 		interaction_message = "Retrieve parcel before switching cars"
@@ -1616,7 +1676,7 @@ func _physics_process(_delta: float) -> void:
 		greeting_message = ""
 	if interaction_requested:
 		interaction_requested = false
-		if not open_surrender() and not open_dealership() and not open_fuel_station() and not open_workshop() and not deliver_market_package() and not transfer_parcel() and not open_market() and not open_service_shop() and not interact_farm_work() and not interact_cleanup() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
+		if not open_surrender() and not open_dealership() and not open_fuel_station() and not open_workshop() and not deliver_market_package() and not transfer_parcel() and not open_market() and not open_service_shop() and not interact_farm_work() and not interact_cleanup() and not interact_taxi() and not country.start_research_analysis(player.global_position,not player.driving) and not country.open_dam_access(player.global_position,not player.driving) and not country.inspect_dam_access(player.global_position,not player.driving) and not country.inspect_reservoir(player.global_position,not player.driving) and not country.inspect_waterworks(player.global_position,not player.driving) and not country.read_valley_camp(player.global_position,not player.driving) and not country.inspect_west_relay(player.global_position,not player.driving) and not country.analyze_observatory(player.global_position,not player.driving) and not country.activate_signal(player.global_position,not player.driving) and not country.open_signal_door(player.global_position,not player.driving) and not country.open_archive_panel(player.global_position,not player.driving) and not country.open_cellar_door(player.global_position,not player.driving) and not country.read_ranger_note(player.global_position,not player.driving) and not country.read_relay(player.global_position,not player.driving) and not country.read_post(player.global_position,not player.driving) and not country.read_cellar(player.global_position,not player.driving) and not country.read_archive(player.global_position,not player.driving) and not country.read_rock_cave(player.global_position,not player.driving) and not country.read_quarry_report(player.global_position,not player.driving) and not country.read_pump_receiver(player.global_position,not player.driving) and not country.read_mine_report(player.global_position,not player.driving) and not country.read_signal_record(player.global_position,not player.driving):
 			if not open_theft_confirmation():
 				interact_vehicle()
 	if not startup_check:
@@ -1714,6 +1774,11 @@ func refresh_hud() -> void:
 			hud.text += "\n"+language.label("Vehicle service" if touch_mode() else "E: vehicle service")
 		if can_use_workshop():
 			hud.text += "\n"+language.label("Workshop" if touch_mode() else "E: workshop")
+		refresh_taxi_passenger()
+		if economy.taxi_stage>0:
+			hud.text += "\n"+taxi_progress_text()
+		if can_interact_taxi():
+			hud.text += "\n"+language.label(("Board passenger" if economy.taxi_stage==1 else "Finish taxi trip") if touch_mode() else ("E: board passenger" if economy.taxi_stage==1 else "E: finish taxi trip"))
 		country.refresh_cleanup_props(economy.cleanup_active,economy.cleanup_mask)
 		if economy.cleanup_active:
 			hud.text += "\n"+cleanup_progress_text()
