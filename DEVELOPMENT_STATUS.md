@@ -878,3 +878,7 @@ Read this file and relevant source files before each development change. Update 
 ## 0.0.95 — Emberwatch Relay Interior (2026-11-28)
 
 - Furnished the existing relay with five collidable perimeter equipment assemblies (two radio racks, inactive control console, maintenance desk and parts cabinet), period computer, eight decorative overhead cable runs and two shadow-free bounded interior lights. Five additional assertions (649 expected total), mandatory captures 201–203. 0.0.92 Windows reached actual frame capture at observation; 0.0.93 Android passed; 0.0.94 builds initially pending. No new land, clue, save-schema change or live communication machinery. Procedural models; exact-head tests, renders and device FPS pending. Versions synchronized.
+
+## 0.0.96 — Emberwatch Awakening (2026-11-28)
+
+- Added four-second E/touch relay decoding sequence gated by Cinder cargo record, original synthesized decoder tones, gradual monitor illumination and small non-flashing local light variation, twentieth localized journal clue pointing toward Meridian Array, 18-second HUD transcript and reread without replay. Optional persisted completion with prerequisite validation and silent restore; saving is blocked during decoding. Eleven added assertions (660 expected total), mandatory captures 204–205. Android 0.0.94 passed; 0.0.95 builds and Windows 0.0.92 capture pending at initial observation. No new land, voiced dialogue or physical Meridian Array. Exact-head tests, renders and device FPS pending. Versions synchronized.

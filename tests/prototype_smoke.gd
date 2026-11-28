@@ -2121,6 +2121,32 @@ func _run() -> void:
 	var emberwatch_furnished_save: Dictionary = slot.capture(session_world)
 	emberwatch_furnished_save.player.position = [-105.0,12.05,-138.0]
 	_check(slot.validate(emberwatch_furnished_save,session_world) and slot._safe_positions(emberwatch_furnished_save,session_world), "Emberwatch furnished relay accepts safe interior save")
+	var emberwatch_console_near := Vector3(-101.8,12.05,-138)
+	country.cinder_cargo_found = false
+	_check(not country.activate_emberwatch(emberwatch_console_near,true), "Emberwatch sequence requires Cinder cargo clue")
+	country.cinder_cargo_found = true
+	_check(not country.activate_emberwatch(emberwatch_console_near,false) and not country.activate_emberwatch(Vector3(-108,12.05,-138),true), "Emberwatch requires nearby pedestrian")
+	_check(country.activate_emberwatch(emberwatch_console_near,true) and country.emberwatch_sequence_running and not country.emberwatch_transmission_found and not country.activate_emberwatch(emberwatch_console_near,true), "Emberwatch sequence starts once")
+	_check(not slot.save_world(session_world), "Save waits for Emberwatch decoding")
+	country.advance_emberwatch_sequence(2.0)
+	_check(is_equal_approx(country.emberwatch_sequence_elapsed,2.0) and country.emberwatch_sequence_running and country.emberwatch_interior_lights[0].light_energy>0.34 and not country.journal_entries().has(country.EMBERWATCH_TRANSMISSION_TEXT), "Emberwatch sequence smoothly illuminates before clue")
+	country.advance_emberwatch_sequence(2.0)
+	_check(country.emberwatch_transmission_found and not country.emberwatch_sequence_running and country.journal_entries().has(country.EMBERWATCH_TRANSMISSION_TEXT) and country.emberwatch_console_material.albedo_color==Color("#82d3ad"), "Emberwatch reveals twentieth story clue")
+	_check(country.activate_emberwatch(emberwatch_console_near,true) and not country.emberwatch_sequence_running and country.emberwatch_transmission_remaining==18.0 and country.emberwatch_sequence_audio.stream is AudioStreamWAV and is_equal_approx(country.emberwatch_sequence_audio.stream.get_length(),4.0), "Emberwatch completed clue can be reread without replay")
+	var emberwatch_transmission_save: Dictionary = slot.capture(session_world)
+	_check(emberwatch_transmission_save.exploration.emberwatch_transmission_found and slot.validate(emberwatch_transmission_save,session_world), "Emberwatch transmission progress captured")
+	emberwatch_transmission_save.exploration.cinder_cargo_found = false
+	_check(not slot.validate(emberwatch_transmission_save,session_world), "Emberwatch save requires Cinder cargo clue")
+	emberwatch_transmission_save.exploration.cinder_cargo_found = true
+	emberwatch_transmission_save.exploration.erase("emberwatch_transmission_found")
+	_check(slot.validate(emberwatch_transmission_save,session_world), "Older saves without Emberwatch transmission remain valid")
+	touch_player.global_position = emberwatch_console_near
+	touch_player.velocity = Vector3.ZERO
+	await _frames(12)
+	var emberwatch_transmission_saved: bool = slot.save_world(session_world)
+	country.restore_exploration(false,false)
+	await _frames(3)
+	_check(emberwatch_transmission_saved and slot.load_world(session_world) and country.emberwatch_transmission_found and not country.emberwatch_sequence_running and country.emberwatch_transmission_remaining==0.0 and not country.emberwatch_sequence_audio.playing and country.emberwatch_console_material.albedo_color==Color("#82d3ad"), "Emberwatch completed sequence restores silently")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(slot.path+suffix)

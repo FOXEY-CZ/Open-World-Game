@@ -191,6 +191,14 @@ var emberwatch_cable_count := 0
 var emberwatch_console_display: MeshInstance3D
 var emberwatch_interior_lights: Array[OmniLight3D] = []
 const EMBERWATCH_CONSOLE := Vector3(-100.27,13.45,-138)
+const EMBERWATCH_SEQUENCE_DURATION := 4.0
+const EMBERWATCH_TRANSMISSION_TEXT := "Emberwatch decoded transmission: The repeaters were built to record signals from a future date. The last transmission carries your own call sign. A return channel is still open at Meridian Array."
+var emberwatch_transmission_found := false
+var emberwatch_sequence_running := false
+var emberwatch_sequence_elapsed := 0.0
+var emberwatch_transmission_remaining := 0.0
+var emberwatch_console_material: StandardMaterial3D
+var emberwatch_sequence_audio: AudioStreamPlayer3D
 const CINDER_SITE := Rect2(-140,-80,60,80)
 const CINDER_PORTAL_SITE := Rect2(-115,-70,18,14)
 const CINDER_LEVEL := 4.8
@@ -431,6 +439,7 @@ func build(game_world) -> void:
 	_build_emberwatch()
 	_build_emberwatch_atmosphere()
 	_build_emberwatch_relay_interior()
+	_build_emberwatch_sequence()
 	_build_listening_post()
 	_build_shelter()
 	_build_cellar()
@@ -747,6 +756,7 @@ func update_discovery(delta: float, point: Vector3, on_foot: bool) -> void:
 	blackpine_transmission_remaining = maxf(0.0,blackpine_transmission_remaining-delta)
 	ashfall_archive_remaining = maxf(0.0,ashfall_archive_remaining-delta)
 	cinder_cargo_remaining = maxf(0.0,cinder_cargo_remaining-delta)
+	advance_emberwatch_sequence(delta)
 	_update_west_wind(point,on_foot)
 	_update_valley_bird(delta,point,on_foot)
 	_update_blackpine_audio(delta,point,on_foot)
@@ -827,7 +837,7 @@ func read_ranger_note(point: Vector3, on_foot: bool) -> bool:
 	note_remaining = 12.0
 	return true
 
-func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false, cinder_discovered: bool = false, cinder_gate_unlocked: bool = false, cinder_cargo_read: bool = false, emberwatch_discovered: bool = false) -> void:
+func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = false, relay_read: bool = false, post_seen: bool = false, post_read: bool = false, cellar_read: bool = false, door_open: bool = false, archive_read: bool = false, panel_open: bool = false, lookout_seen: bool = false, cave_read: bool = false, quarry_seen: bool = false, quarry_report_read: bool = false, pump_seen: bool = false, pump_read: bool = false, mine_read: bool = false, signal_open: bool = false, signal_read: bool = false, event_done: bool = false, highland_discovered: bool = false, observatory_discovered: bool = false, observatory_record_read: bool = false, west_relay_read: bool = false, west_archive_read: bool = false, west_lookout_discovered: bool = false, north_valley_discovered: bool = false, north_station_read: bool = false, greywater_discovered: bool = false, greywater_signal_read: bool = false, blackpine_discovered: bool = false, blackpine_transmission_read: bool = false, ashfall_discovered: bool = false, ashfall_archive_read: bool = false, cinder_discovered: bool = false, cinder_gate_unlocked: bool = false, cinder_cargo_read: bool = false, emberwatch_discovered: bool = false, emberwatch_transmission_read: bool = false) -> void:
 	ranger_discovered = discovered
 	ranger_note_found = note_found
 	discovery_remaining = 0.0
@@ -869,6 +879,7 @@ func restore_exploration(discovered: bool, note_found: bool, relay_seen: bool = 
 	ashfall_seen = ashfall_discovered
 	cinder_seen = cinder_discovered
 	emberwatch_seen = emberwatch_discovered
+	_restore_emberwatch_sequence(emberwatch_transmission_read)
 	set_cinder_gate_open(cinder_gate_unlocked)
 	cinder_cargo_found = cinder_cargo_read
 	cinder_cargo_remaining = 0.0
@@ -4361,7 +4372,7 @@ func _build_emberwatch_relay_interior() -> void:
 	_box(Vector3(-99.84,y+1.40,-138),Vector3(0.80,0.69,1.65),"#454b4d",true)
 	emberwatch_console_display = _box(EMBERWATCH_CONSOLE,Vector3(0.045,0.37,1.28),"#242d31")
 	emberwatch_console_display.name = "EmberwatchConsoleDisplay"
-	# Inactive monitor, keyboard and rotary controls; interaction is reserved for a later clue.
+	# Monitor, keyboard and rotary controls; sequence state is assigned after construction.
 	_box(Vector3(-100.56,y+1.075,-138),Vector3(0.47,0.055,0.91),"#292e31")
 	for i in range(4):
 		_box(Vector3(-100.58+float(i)*0.10,y+1.11,-138),Vector3(0.065,0.025,0.78),"#727779")
@@ -4412,6 +4423,102 @@ func _build_emberwatch_relay_interior() -> void:
 		light.shadow_enabled = false
 		add_child(light)
 		emberwatch_interior_lights.append(light)
+
+func _build_emberwatch_sequence() -> void:
+	emberwatch_console_material = StandardMaterial3D.new()
+	emberwatch_console_material.emission_enabled = true
+	emberwatch_console_display.material_override = emberwatch_console_material
+	emberwatch_sequence_audio = AudioStreamPlayer3D.new()
+	emberwatch_sequence_audio.name = "EmberwatchDecoderAudio"
+	emberwatch_sequence_audio.position = EMBERWATCH_CONSOLE
+	emberwatch_sequence_audio.stream = _make_emberwatch_sequence_audio()
+	emberwatch_sequence_audio.unit_size = 3.0
+	emberwatch_sequence_audio.max_distance = 15.0
+	emberwatch_sequence_audio.volume_db = -20.0
+	add_child(emberwatch_sequence_audio)
+	_restore_emberwatch_sequence(false)
+
+func _make_emberwatch_sequence_audio() -> AudioStreamWAV:
+	# Original four-second synthesized decoder sweep and soft confirmation tones.
+	var count := 88200
+	var bytes := PackedByteArray()
+	bytes.resize(count*2)
+	var random := RandomNumberGenerator.new()
+	random.seed = 96096
+	var noise := 0.0
+	for i in range(count):
+		var t := float(i)/22050.0
+		noise = lerpf(noise,random.randf_range(-1.0,1.0),0.14)
+		var fade := smoothstep(0.0,0.22,t)*(1.0-smoothstep(3.65,4.0,t))
+		var value := noise*0.16
+		value += 0.12*sin(TAU*(110.0*t+18.0*t*t))
+		for start in [0.65,1.55,2.50,3.20]:
+			var u: float = t-start
+			if u>=0.0 and u<0.40:
+				value += sin(TAU*(390.0*u+80.0*u*u))*sin(PI*u/0.40)*0.32
+		bytes.encode_s16(i*2,roundi(clampf(value*fade,-1.0,1.0)*14000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.data = bytes
+	return stream
+
+func _update_emberwatch_sequence_pose() -> void:
+	if not is_instance_valid(emberwatch_console_material):
+		return
+	var color := Color("#242d31")
+	var energy := 0.0
+	var light_energy := 0.34
+	if emberwatch_sequence_running:
+		var progress := clampf(emberwatch_sequence_elapsed/EMBERWATCH_SEQUENCE_DURATION,0.0,1.0)
+		color = Color("#b36d39").lerp(Color("#82d3ad"),progress)
+		energy = 0.35+0.65*progress
+		light_energy = 0.34+0.20*sin(PI*progress)
+	elif emberwatch_transmission_found:
+		color = Color("#82d3ad")
+		energy = 0.75
+	emberwatch_console_material.albedo_color = color
+	emberwatch_console_material.emission = color
+	emberwatch_console_material.emission_energy_multiplier = energy
+	for light in emberwatch_interior_lights:
+		light.light_energy = light_energy
+
+func _restore_emberwatch_sequence(found: bool) -> void:
+	emberwatch_transmission_found = found
+	emberwatch_sequence_running = false
+	emberwatch_sequence_elapsed = EMBERWATCH_SEQUENCE_DURATION if found else 0.0
+	emberwatch_transmission_remaining = 0.0
+	if is_instance_valid(emberwatch_sequence_audio):
+		emberwatch_sequence_audio.stop()
+	_update_emberwatch_sequence_pose()
+
+func can_activate_emberwatch(point: Vector3,on_foot: bool) -> bool:
+	return on_foot and cinder_cargo_found and not emberwatch_sequence_running and EMBERWATCH_RELAY_SITE.has_point(Vector2(point.x,point.z)) and absf(point.y-EMBERWATCH_LEVEL)<0.6 and point.distance_to(EMBERWATCH_CONSOLE)<2.2
+
+func activate_emberwatch(point: Vector3,on_foot: bool) -> bool:
+	if not can_activate_emberwatch(point,on_foot):
+		return false
+	if emberwatch_transmission_found:
+		emberwatch_transmission_remaining = 18.0
+		return true
+	emberwatch_sequence_elapsed = 0.0
+	emberwatch_sequence_running = true
+	_update_emberwatch_sequence_pose()
+	if is_instance_valid(emberwatch_sequence_audio):
+		emberwatch_sequence_audio.play()
+	return true
+
+func advance_emberwatch_sequence(delta: float) -> void:
+	emberwatch_transmission_remaining = maxf(0.0,emberwatch_transmission_remaining-maxf(delta,0.0))
+	if not emberwatch_sequence_running:
+		return
+	emberwatch_sequence_elapsed = minf(EMBERWATCH_SEQUENCE_DURATION,emberwatch_sequence_elapsed+maxf(delta,0.0))
+	if emberwatch_sequence_elapsed>=EMBERWATCH_SEQUENCE_DURATION:
+		emberwatch_sequence_running = false
+		emberwatch_transmission_found = true
+		emberwatch_transmission_remaining = 18.0
+	_update_emberwatch_sequence_pose()
 
 func _emberwatch_detail_allowed(site: Vector2) -> bool:
 	if not EMBERWATCH_SITE.grow(-3.0).has_point(site) or absf(site.x-emberwatch_road_x(site.y))<5.5:
@@ -5710,6 +5817,8 @@ func journal_entries() -> Array[String]:
 		entries.append(ASHFALL_ARCHIVE_TEXT)
 	if cinder_cargo_found:
 		entries.append(CINDER_CARGO_TEXT)
+	if emberwatch_transmission_found:
+		entries.append(EMBERWATCH_TRANSMISSION_TEXT)
 	return entries
 
 func underground_contains(point: Vector2, margin: float = 0.0) -> bool:

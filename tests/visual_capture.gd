@@ -1242,6 +1242,20 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("203-emberwatch-maintenance-desk.png")):
 		quit(1)
 		return
+	quality_camera.global_position = Vector3(-103.3,13.8,-138)
+	quality_camera.look_at(session.world.country.EMBERWATCH_CONSOLE)
+	if not session.world.country.activate_emberwatch(Vector3(-101.8,12.05,-138),true):
+		push_error("Emberwatch sequence capture interaction failed")
+		quit(1)
+		return
+	session.world.country.advance_emberwatch_sequence(2.0)
+	if not await _save_frame(folder.path_join("204-emberwatch-decoding.png")):
+		quit(1)
+		return
+	session.world.country.advance_emberwatch_sequence(2.0)
+	if not await _save_frame(folder.path_join("205-emberwatch-transmission.png")):
+		quit(1)
+		return
 	paused = false
 	quit(0)
 

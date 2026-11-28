@@ -269,6 +269,8 @@ jobs:
           test -s visual-capture/201-emberwatch-relay-interior.png
           test -s visual-capture/202-emberwatch-control-console.png
           test -s visual-capture/203-emberwatch-maintenance-desk.png
+          test -s visual-capture/204-emberwatch-decoding.png
+          test -s visual-capture/205-emberwatch-transmission.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
