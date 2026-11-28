@@ -53,6 +53,14 @@ const FLEET_PROFILES := {"starter":"standard","sport":"sport","trail":"trail"}
 var fleet: Dictionary = {}
 var active_vehicle_id := "starter"
 var tracked_vehicle_id := ""
+var tracked_place_id := ""
+const PUBLIC_DESTINATIONS := {
+	"fuel":{"label":"Pineway Service","point":Vector3(10.4,0,80)},
+	"dealer":{"label":"Pineway Auto Sales","point":CountryScript.DEALER_POINT},
+	"workshop":{"label":"Pineway Workshop","point":Vector3(44,0,90.5)},
+	"farm":{"label":"Alder Farm","point":CountryScript.FARM_BOARD},
+	"market":{"label":"Cedar Glen Market","point":Vector3(-99,2.4,26)}
+}
 const VEHICLE_PRICES := {"sport":180,"trail":240}
 var owned_vehicles := {"starter":true,"sport":false,"trail":false}
 var stolen_vehicles := {"sport":false,"trail":false}
@@ -1027,6 +1035,7 @@ func track_vehicle(id: String) -> bool:
 	if not can_track_vehicle(id):
 		return false
 	tracked_vehicle_id = id
+	tracked_place_id = ""
 	return true
 
 func tracked_vehicle_navigation() -> String:
@@ -1037,6 +1046,19 @@ func tracked_vehicle_navigation() -> String:
 		return ""
 	var target: VehicleScript = fleet[tracked_vehicle_id]
 	return "%s: %s | %s" % [language.label("Tracked vehicle"),target.profile_label(),navigation_to(target.global_position)]
+
+func track_place(id: String) -> bool:
+	if not PUBLIC_DESTINATIONS.has(id):
+		return false
+	tracked_place_id = id
+	tracked_vehicle_id = ""
+	return true
+
+func tracked_place_navigation() -> String:
+	if not PUBLIC_DESTINATIONS.has(tracked_place_id):
+		return ""
+	var destination: Dictionary = PUBLIC_DESTINATIONS[tracked_place_id]
+	return "%s: %s | %s" % [language.label("Destination"),language.label(destination.label),navigation_to(destination.point)]
 
 func can_deliver_market_package() -> bool:
 	if not economy.delivery_active or economy.parcel_in_trunk or player.driving:
@@ -1420,6 +1442,9 @@ func refresh_hud() -> void:
 		var vehicle_hint := tracked_vehicle_navigation()
 		if not vehicle_hint.is_empty():
 			hud.text += "\n"+vehicle_hint
+		var place_hint := tracked_place_navigation()
+		if not place_hint.is_empty():
+			hud.text += "\n"+place_hint
 		if economy.delivery_active:
 			hud.text += "\n"+language.label("Delivery")+": "+language.label(economy.delivery_label())+" | "+delivery_navigation()+" | "+language.label("Parcel in trunk" if economy.parcel_in_trunk else "Parcel carried")
 			if can_transfer_parcel():
