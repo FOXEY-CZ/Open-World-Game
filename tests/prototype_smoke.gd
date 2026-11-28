@@ -1319,6 +1319,19 @@ func _run() -> void:
 	var mobile = session_world.touch_controls
 	session_world.refresh_hud()
 	_check(session_world.hud.get_theme_stylebox("normal")==session_world.hud_background and not session_world.speed_panel.visible, "Walking HUD uses readable backdrop and hides speed panel")
+	var hud_writes: int = session_world.hud_text_updates
+	session_world.refresh_hud()
+	_check(session_world.hud_text_updates==hud_writes, "Identical HUD text does not trigger a second label update")
+	session_world.set_interface_quality(0)
+	_check(is_equal_approx(session_world.hud_refresh_interval,0.10), "Low quality limits HUD refresh to ten updates per second")
+	session_world.hud_refresh_elapsed = 0.0
+	session_world.update_hud_budget(0.01)
+	_check(is_equal_approx(session_world.hud_refresh_elapsed,0.01), "HUD budget accumulates subinterval frames")
+	session_world.update_hud_budget(0.10)
+	_check(session_world.hud_refresh_elapsed<session_world.hud_refresh_interval, "HUD budget consumes elapsed interval")
+	session_world.set_interface_quality(2)
+	_check(is_equal_approx(session_world.hud_refresh_interval,0.05), "High quality restores twenty HUD updates per second")
+	_check(session_world.minimap.road_line_bounds.size()==10 and session_world.minimap.visible_road_lines().size()<10, "Minimap rejects distant rural road lines before projecting vertices")
 	var layout_valid := true
 	for screen_size in [Vector2(640,360),Vector2(960,540),Vector2(1280,720),Vector2(1600,720),Vector2(720,1280)]:
 		for driving_mode in [false,true]:

@@ -1661,6 +1661,14 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("270-player-statistics.png")):
 		quit(1)
 		return
+	session.resume_game()
+	paused = true
+	session.world.set_interface_quality(0)
+	session.world.player.global_position = Vector3(0,0.05,16)
+	session.world.refresh_hud()
+	if not await _save_frame(folder.path_join("271-mobile-hud-budget.png")):
+		quit(1)
+		return
 	print("RYU_CAPTURE_COMPLETE")
 	paused = false
 	quit(0)

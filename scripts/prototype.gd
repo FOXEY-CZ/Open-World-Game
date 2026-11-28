@@ -55,6 +55,9 @@ const WorldMapScript = preload("res://scripts/world_map.gd")
 const RoadNavigationScript = preload("res://scripts/road_navigation.gd")
 var road_navigation := RoadNavigationScript.new()
 var navigation_refresh := 0.0
+var hud_refresh_interval := 0.05
+var hud_refresh_elapsed := 0.0
+var hud_text_updates := 0
 const MapExplorationScript = preload("res://scripts/map_exploration.gd")
 var map_exploration := MapExplorationScript.new()
 const PlayerStatisticsScript = preload("res://scripts/player_statistics.gd")
@@ -799,12 +802,17 @@ func refresh_speed_panel() -> void:
 	if not player.driving:
 		return
 	var kmh := roundi(absf(car.speed)*3.6)
-	speed_value.text = "%d km/h" % kmh
-	speed_meter.value = kmh
+	var next_speed := "%d km/h" % kmh
+	if speed_value.text!=next_speed:
+		speed_value.text = next_speed
+	if not is_equal_approx(speed_meter.value,float(kmh)):
+		speed_meter.value = kmh
 	var left := "◀" if car.indicator_lit and car.indicator_mode in [-1,2] else "·"
 	var right := "▶" if car.indicator_lit and car.indicator_mode in [1,2] else "·"
 	var lights := language.label("Lights") if car.headlights_on else "—"
-	speed_signals.text = "%s  %s  %s" % [left,lights,right]
+	var next_signals := "%s  %s  %s" % [left,lights,right]
+	if speed_signals.text!=next_signals:
+		speed_signals.text = next_signals
 
 func build_touch_overlay() -> void:
 	if is_instance_valid(touch_controls):
@@ -910,7 +918,19 @@ func _process(_delta: float) -> void:
 		landscape.update_foliage(weather.wind,weather.wind_time)
 		landscape.set_snow_cover(weather.snow_cover)
 		landscape.set_canopy_light(clampf(world_clock.sun.light_energy,0.0,1.0))
-	refresh_hud()
+	update_hud_budget(_delta)
+
+func update_hud_budget(delta: float) -> void:
+	if not is_instance_valid(hud_layer) or not hud_layer.visible:
+		return
+	hud_refresh_elapsed += delta
+	if hud_refresh_elapsed>=hud_refresh_interval:
+		hud_refresh_elapsed = fmod(hud_refresh_elapsed,hud_refresh_interval)
+		refresh_hud()
+
+func set_interface_quality(quality: int) -> void:
+	hud_refresh_interval = [0.10,0.067,0.05][clampi(quality,0,2)]
+	hud_refresh_elapsed = hud_refresh_interval
 
 func refresh_hud() -> void:
 	if is_instance_valid(hud):
@@ -935,141 +955,146 @@ func refresh_hud() -> void:
 				hint += " | "+language.label("E: enter car")+" | "+language.label("L: flashlight")
 			if not nearby_name.is_empty() and not touch_mode():
 				hint += " | "+language.label("F: greet %s") % nearby_name
-		hud.text = "ROADS YET UNKNOWN  |  %s  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [str(ProjectSettings.get_setting("application/config/version")),world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
-		hud.text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
+		var next_text := "ROADS YET UNKNOWN  |  %s  |  %s  |  %s  |  %s  |  %s  |  %d FPS\n%s\n%s" % [str(ProjectSettings.get_setting("application/config/version")),world_clock.time_text(), ("%s %d | %d °C" % [language.label(climate.season),climate.season_day,roundi(climate.temperature_c)]), language.label(weather.display_text()), mode, Engine.get_frames_per_second(), hint, greeting_message if not greeting_message.is_empty() else language.label(interaction_message)]
+		next_text += "\n" + ("%s | %s" % [language.label("Winter outfit" if player.thermal.outfit==2 else player.thermal.OUTFITS[player.thermal.outfit]),language.label(player.thermal.status_text())]) + " | " + language.label("Outfit" if touch_mode() else "O: outfit | F5: save | F9: load")
 		if save_feedback>0.0:
-			hud.text += " | " + language.label(local_save.message)
+			next_text += " | " + language.label(local_save.message)
 		if country.can_read_ranger_note(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Read ranger log" if touch_mode() else "E: read ranger log")
+			next_text += "\n"+language.label("Read ranger log" if touch_mode() else "E: read ranger log")
 		if country.can_read_relay(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Inspect relay" if touch_mode() else "E: inspect relay")
+			next_text += "\n"+language.label("Inspect relay" if touch_mode() else "E: inspect relay")
 		if country.can_read_post(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Inspect receiver" if touch_mode() else "E: inspect receiver")
+			next_text += "\n"+language.label("Inspect receiver" if touch_mode() else "E: inspect receiver")
 		if country.can_open_cellar_door(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Open security door" if touch_mode() else "E: open security door")
+			next_text += "\n"+language.label("Open security door" if touch_mode() else "E: open security door")
 		if country.can_read_cellar(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Inspect transmitter" if touch_mode() else "E: inspect transmitter")
+			next_text += "\n"+language.label("Inspect transmitter" if touch_mode() else "E: inspect transmitter")
 		if country.can_open_archive_panel(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Inspect wall mechanism" if touch_mode() else "E: inspect wall mechanism")
+			next_text += "\n"+language.label("Inspect wall mechanism" if touch_mode() else "E: inspect wall mechanism")
 		if country.can_read_archive(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Read archive file" if touch_mode() else "E: read archive file")
+			next_text += "\n"+language.label("Read archive file" if touch_mode() else "E: read archive file")
 		if country.can_read_rock_cave(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Read field report" if touch_mode() else "E: read field report")
+			next_text += "\n"+language.label("Read field report" if touch_mode() else "E: read field report")
 		if country.can_read_quarry_report(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Read supervisor log" if touch_mode() else "E: read supervisor log")
+			next_text += "\n"+language.label("Read supervisor log" if touch_mode() else "E: read supervisor log")
 		if country.can_read_pump_receiver(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Inspect station receiver" if touch_mode() else "E: inspect station receiver")
+			next_text += "\n"+language.label("Inspect station receiver" if touch_mode() else "E: inspect station receiver")
 		if country.can_open_signal_door(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Open signal chamber" if touch_mode() else "E: open signal chamber")
+			next_text += "\n"+language.label("Open signal chamber" if touch_mode() else "E: open signal chamber")
 		elif not country.signal_door_open and not country.mine_report_found and not player.driving and player.global_position.distance_to(Vector3(66,-1.95,294.15))<1.8:
-			hud.text += "\n"+language.label("Read the inspection log first")
+			next_text += "\n"+language.label("Read the inspection log first")
 		if country.can_activate_meridian(player.global_position,not player.driving):
 			if country.meridian_activated:
-				hud.text += "\n"+language.label("Read Meridian return signal" if touch_mode() else "E: read Meridian return signal")
+				next_text += "\n"+language.label("Read Meridian return signal" if touch_mode() else "E: read Meridian return signal")
 			else:
-				hud.text += "\n"+language.label("Activate Meridian array" if touch_mode() else "E: activate Meridian array")
+				next_text += "\n"+language.label("Activate Meridian array" if touch_mode() else "E: activate Meridian array")
 		elif not country.emberwatch_transmission_found and not player.driving and player.global_position.distance_to(country.MERIDIAN_TERMINAL)<2.3:
-			hud.text += "\n"+language.label("Decode the Emberwatch transmission first")
+			next_text += "\n"+language.label("Decode the Emberwatch transmission first")
 		if country.meridian_activation_running:
-			hud.text += "\n"+language.label("Aligning Meridian array...")+" %d%%" % roundi(100.0*country.meridian_activation_elapsed/country.MERIDIAN_ACTIVATION_DURATION)
+			next_text += "\n"+language.label("Aligning Meridian array...")+" %d%%" % roundi(100.0*country.meridian_activation_elapsed/country.MERIDIAN_ACTIVATION_DURATION)
 		if country.meridian_return_remaining>0.0:
-			hud.text += "\n"+language.label(country.MERIDIAN_RETURN_TEXT)
+			next_text += "\n"+language.label(country.MERIDIAN_RETURN_TEXT)
 		if country.can_activate_emberwatch(player.global_position,not player.driving):
 			if country.emberwatch_transmission_found:
-				hud.text += "\n"+language.label("Read Emberwatch transmission" if touch_mode() else "E: read Emberwatch transmission")
+				next_text += "\n"+language.label("Read Emberwatch transmission" if touch_mode() else "E: read Emberwatch transmission")
 			else:
-				hud.text += "\n"+language.label("Activate Emberwatch relay" if touch_mode() else "E: activate Emberwatch relay")
+				next_text += "\n"+language.label("Activate Emberwatch relay" if touch_mode() else "E: activate Emberwatch relay")
 		elif not country.cinder_cargo_found and not player.driving and player.global_position.distance_to(country.EMBERWATCH_CONSOLE)<2.2:
-			hud.text += "\n"+language.label("Read the Cinder cargo record first")
+			next_text += "\n"+language.label("Read the Cinder cargo record first")
 		if country.emberwatch_sequence_running:
-			hud.text += "\n"+language.label("Decoding Emberwatch transmission...")+" %d%%" % roundi(100.0*country.emberwatch_sequence_elapsed/country.EMBERWATCH_SEQUENCE_DURATION)
+			next_text += "\n"+language.label("Decoding Emberwatch transmission...")+" %d%%" % roundi(100.0*country.emberwatch_sequence_elapsed/country.EMBERWATCH_SEQUENCE_DURATION)
 		if country.emberwatch_transmission_remaining>0.0:
-			hud.text += "\n"+language.label(country.EMBERWATCH_TRANSMISSION_TEXT)
+			next_text += "\n"+language.label(country.EMBERWATCH_TRANSMISSION_TEXT)
 		if country.can_read_cinder_cargo(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Read Cinder cargo record" if touch_mode() else "E: read Cinder cargo record")
+			next_text += "\n"+language.label("Read Cinder cargo record" if touch_mode() else "E: read Cinder cargo record")
 		if country.cinder_cargo_remaining>0.0:
-			hud.text += "\n"+language.label(country.CINDER_CARGO_TEXT)
+			next_text += "\n"+language.label(country.CINDER_CARGO_TEXT)
 		if country.can_open_cinder_gate(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Open Cinder gate" if touch_mode() else "E: open Cinder gate")
+			next_text += "\n"+language.label("Open Cinder gate" if touch_mode() else "E: open Cinder gate")
 		elif not country.ashfall_archive_found and not player.driving and player.global_position.distance_to(country.CINDER_GATE_CENTER)<3.4:
-			hud.text += "\n"+language.label("Read the Ashfall archive first")
+			next_text += "\n"+language.label("Read the Ashfall archive first")
 		if country.can_read_ashfall_archive(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Read Ashfall archive" if touch_mode() else "E: read Ashfall archive")
+			next_text += "\n"+language.label("Read Ashfall archive" if touch_mode() else "E: read Ashfall archive")
 		elif not country.blackpine_transmission_found and not player.driving and player.global_position.distance_to(country.ASHFALL_ARCHIVE)<2.0:
-			hud.text += "\n"+language.label("Inspect the Blackpine receiver first")
+			next_text += "\n"+language.label("Inspect the Blackpine receiver first")
 		if country.ashfall_archive_remaining>0.0:
-			hud.text += "\n"+language.label(country.ASHFALL_ARCHIVE_TEXT)
+			next_text += "\n"+language.label(country.ASHFALL_ARCHIVE_TEXT)
 		if country.can_inspect_blackpine(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Inspect Blackpine receiver" if touch_mode() else "E: inspect Blackpine receiver")
+			next_text += "\n"+language.label("Inspect Blackpine receiver" if touch_mode() else "E: inspect Blackpine receiver")
 		elif not country.greywater_signal_found and not player.driving and player.global_position.distance_to(country.BLACKPINE_RECEIVER)<2.0:
-			hud.text += "\n"+language.label("Inspect the reservoir console first")
+			next_text += "\n"+language.label("Inspect the reservoir console first")
 		if country.blackpine_transmission_remaining>0.0:
-			hud.text += "\n"+language.label(country.BLACKPINE_TRANSMISSION_TEXT)
+			next_text += "\n"+language.label(country.BLACKPINE_TRANSMISSION_TEXT)
 		if country.can_inspect_greywater(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Inspect reservoir console" if touch_mode() else "E: inspect reservoir console")
+			next_text += "\n"+language.label("Inspect reservoir console" if touch_mode() else "E: inspect reservoir console")
 		elif not country.north_station_found and not player.driving and player.global_position.distance_to(country.GREYWATER_CONSOLE)<2.0:
-			hud.text += "\n"+language.label("Inspect the forwarding station first")
+			next_text += "\n"+language.label("Inspect the forwarding station first")
 		if country.greywater_signal_remaining>0.0:
-			hud.text += "\n"+language.label(country.GREYWATER_SIGNAL_TEXT)
+			next_text += "\n"+language.label(country.GREYWATER_SIGNAL_TEXT)
 		if country.can_inspect_north_station(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Inspect forwarding station" if touch_mode() else "E: inspect forwarding station")
+			next_text += "\n"+language.label("Inspect forwarding station" if touch_mode() else "E: inspect forwarding station")
 		if country.north_station_remaining>0.0:
-			hud.text += "\n"+language.label(country.NORTH_STATION_TEXT)
+			next_text += "\n"+language.label(country.NORTH_STATION_TEXT)
 		if country.can_read_west_archive(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Read relay archive" if touch_mode() else "E: read relay archive")
+			next_text += "\n"+language.label("Read relay archive" if touch_mode() else "E: read relay archive")
 		if country.west_archive_remaining>0.0:
-			hud.text += "\n"+language.label(country.WEST_ARCHIVE_TEXT)
+			next_text += "\n"+language.label(country.WEST_ARCHIVE_TEXT)
 		if country.can_inspect_west_relay(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Inspect western relay" if touch_mode() else "E: inspect western relay")
+			next_text += "\n"+language.label("Inspect western relay" if touch_mode() else "E: inspect western relay")
 		if country.west_relay_remaining>0.0:
-			hud.text += "\n"+language.label(country.WEST_RELAY_TEXT)
+			next_text += "\n"+language.label(country.WEST_RELAY_TEXT)
 		if country.can_analyze_observatory(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Analyze signal" if touch_mode() else "E: analyze signal")
+			next_text += "\n"+language.label("Analyze signal" if touch_mode() else "E: analyze signal")
 		elif not country.signal_event_done and not player.driving and player.global_position.distance_to(country.OBSERVATORY_TERMINAL)<1.9:
-			hud.text += "\n"+language.label("Decode the quarry signal first")
+			next_text += "\n"+language.label("Decode the quarry signal first")
 		if country.observatory_record_remaining>0.0:
-			hud.text += "\n"+language.label(country.OBSERVATORY_RECORD_TEXT)
+			next_text += "\n"+language.label(country.OBSERVATORY_RECORD_TEXT)
 		if country.can_activate_signal(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Activate signal console" if touch_mode() else "E: activate signal console")
+			next_text += "\n"+language.label("Activate signal console" if touch_mode() else "E: activate signal console")
 		if country.signal_event_running:
-			hud.text += "\n"+language.label("Decoding signal...")
+			next_text += "\n"+language.label("Decoding signal...")
 		if country.signal_event_remaining>0.0:
-			hud.text += "\n"+language.label(country.SIGNAL_EVENT_TEXT)
+			next_text += "\n"+language.label(country.SIGNAL_EVENT_TEXT)
 		if country.can_read_signal_record(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Read signal record" if touch_mode() else "E: read signal record")
+			next_text += "\n"+language.label("Read signal record" if touch_mode() else "E: read signal record")
 		if country.signal_record_remaining>0.0:
-			hud.text += "\n"+language.label(country.SIGNAL_RECORD_TEXT)
+			next_text += "\n"+language.label(country.SIGNAL_RECORD_TEXT)
 		if country.can_read_mine_report(player.global_position,not player.driving):
-			hud.text += "\n"+language.label("Read inspection log" if touch_mode() else "E: read inspection log")
+			next_text += "\n"+language.label("Read inspection log" if touch_mode() else "E: read inspection log")
 		if country.mine_report_remaining>0.0:
-			hud.text += "\n"+language.label(country.MINE_REPORT_TEXT)
+			next_text += "\n"+language.label(country.MINE_REPORT_TEXT)
 		if country.pump_receiver_remaining>0.0:
-			hud.text += "\n"+language.label(country.PUMP_RECEIVER_TEXT)
+			next_text += "\n"+language.label(country.PUMP_RECEIVER_TEXT)
 		if country.quarry_report_remaining>0.0:
-			hud.text += "\n"+language.label(country.QUARRY_REPORT_TEXT)
+			next_text += "\n"+language.label(country.QUARRY_REPORT_TEXT)
 		if country.cave_remaining>0.0:
-			hud.text += "\n"+language.label(country.ROCK_CAVE_TEXT)
+			next_text += "\n"+language.label(country.ROCK_CAVE_TEXT)
 		if country.archive_remaining>0.0:
-			hud.text += "\n"+language.label(country.ARCHIVE_TEXT)
+			next_text += "\n"+language.label(country.ARCHIVE_TEXT)
 		if country.cellar_remaining>0.0:
-			hud.text += "\n"+language.label(country.CELLAR_TEXT)
+			next_text += "\n"+language.label(country.CELLAR_TEXT)
 		if country.post_remaining>0.0:
-			hud.text += "\n"+language.label(country.POST_TEXT)
+			next_text += "\n"+language.label(country.POST_TEXT)
 		if country.relay_remaining>0.0:
-			hud.text += "\n"+language.label(country.RELAY_TEXT)
+			next_text += "\n"+language.label(country.RELAY_TEXT)
 		if country.note_remaining>0.0:
-			hud.text += "\n"+language.label(country.RANGER_NOTE_TEXT)
+			next_text += "\n"+language.label(country.RANGER_NOTE_TEXT)
 		if country.discovery_remaining>0.0:
-			hud.text += "\n"+language.label("Location discovered")+": "+language.label(country.discovery_name)
+			next_text += "\n"+language.label("Location discovered")+": "+language.label(country.discovery_name)
 		if waypoint_active:
 			var distance := waypoint_distance()
 			var destination_text := language.label("Destination reached") if distance<=3.0 else language.label("Destination: %d m") % roundi(distance)
-			hud.text += "\n"+destination_text
+			next_text += "\n"+destination_text
 			if distance>3.0 and road_navigation.route.size()>1:
-				hud.text += " | "+(language.label("Road route: %d m") % roundi(road_navigation.route_length))
+				next_text += " | "+(language.label("Road route: %d m") % roundi(road_navigation.route_length))
 			if distance>3.0:
-				hud.text += "\n"+navigation_instruction()
-		hud.size = Vector2(hud_width,0.0)
+				next_text += "\n"+navigation_instruction()
+		if hud.text!=next_text:
+			hud.text = next_text
+			hud_text_updates += 1
+			hud.size = Vector2(hud_width,0.0)
+		elif not is_equal_approx(hud.size.x,hud_width):
+			hud.size = Vector2(hud_width,0.0)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(player):

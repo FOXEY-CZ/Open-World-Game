@@ -535,7 +535,12 @@ func _build_canopy_details() -> void:
 	_canopy_batch("CanopyLeafSprays",_leaf_spray_mesh(),sprays)
 
 func set_canopy_light(daylight: float) -> void:
-	canopy_light_level = clampf(daylight,0.0,1.0)
+	var target := clampf(daylight,0.0,1.0)
+	if absf(canopy_light_level-target)<0.002 and target>0.0 and target<1.0:
+		return
+	if is_equal_approx(canopy_light_level,target):
+		return
+	canopy_light_level = target
 	for mat in foliage_materials:
 		mat.set_shader_parameter("canopy_daylight",canopy_light_level)
 

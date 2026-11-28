@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       full_visual:
-        description: Render and validate all 270 reference screenshots
+        description: Render and validate all 271 reference screenshots
         type: boolean
         default: true
       windows_launch:
@@ -359,8 +359,9 @@ jobs:
           test -s visual-capture/268-map-exploration-overview.png
           test -s visual-capture/269-map-exploration-detail.png
           test -s visual-capture/270-player-statistics.png
+          test -s visual-capture/271-mobile-hud-budget.png
           grep -Fx "RYU_CAPTURE_COMPLETE" /tmp/capture.log
-          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 270
+          test "$(find visual-capture -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 271
       - name: Upload full visual reference set
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.full_visual)
         uses: actions/upload-artifact@v4

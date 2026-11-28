@@ -59,6 +59,7 @@ func apply(world) -> void:
 	world.country.set_nature_quality(quality)
 	world.country.set_visual_detail_quality(quality)
 	world.set_surface_quality(quality)
+	world.set_interface_quality(quality)
 	world.car.set_spray_quality(quality)
 	world.weather.rain.amount = [100,200,320][quality]
 	world.weather.snow.amount = [60,120,180][quality]

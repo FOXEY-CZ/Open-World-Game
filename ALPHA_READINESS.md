@@ -34,3 +34,6 @@ Use this branch, not main or an arbitrary older branch. Godot 4.3 is the pinned 
 - Verify story journal and current Meridian milestone without revealing future content.
 
 No public release or merge to main until an explicit release decision and current-revision evidence.
+
+## 0.4.1 follow-up
+0.4.0 Actions again failed before any recorded steps. HUD budgets and map culling added; measure actual FPS and RAM on target hardware before reporting performance improvements. Full visual gate now requires 271 images. No release approval.
