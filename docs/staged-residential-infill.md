@@ -71,7 +71,10 @@ with:
 	_check(world.infill_homes.size()==4, "Four additional urban homes are constructed")
 	var infill_clear := true
 	var infill_collisions := true
-	var infill_space := world.get_world_3d().direct_space_state
+	var infill_space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
+	var infill_actor_exclusions: Array[RID] = []
+	for moving_body in world.find_children("*","CharacterBody3D",true,false):
+		infill_actor_exclusions.append(moving_body.get_rid())
 	for home in world.infill_homes:
 		var center: Vector3 = home.center
 		var facing: int = home.facing
@@ -84,11 +87,12 @@ with:
 		# Actual static wall must be hit from the sidewalk; the lane and sidewalk remain clear.
 		var wall_ray := PhysicsRayQueryParameters3D.create(Vector3(float(facing)*33.8,1.5,center.z),center+Vector3(0,1.5,0),1)
 		wall_ray.collide_with_bodies = true
+		wall_ray.exclude = infill_actor_exclusions
 		var wall_hit := infill_space.intersect_ray(wall_ray)
 		infill_collisions = infill_collisions and not wall_hit.is_empty() and wall_hit.get("collider") in wall.get_parent().get_children()
 		# The closest visual canopy edge is 32.68, above ground-level walking space.
 		var sidewalk_ray := PhysicsRayQueryParameters3D.create(Vector3(float(facing)*32.95,1.0,center.z-6.0),Vector3(float(facing)*32.95,1.0,center.z+6.0),1)
-		sidewalk_ray.exclude = [player.get_rid()]
+		sidewalk_ray.exclude = infill_actor_exclusions
 		infill_clear = infill_clear and infill_space.intersect_ray(sidewalk_ray).is_empty()
 	_check(infill_clear, "Infill walkways connect to side sidewalks without entering road and preserve pedestrian lane")
 	_check(infill_collisions, "All four infill houses have real wall collision")
