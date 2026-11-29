@@ -1679,6 +1679,19 @@ func _capture() -> void:
 		quit(1)
 		return
 	session.world.reset_race()
+	session.world.economy.races_completed = 1
+	session.world.economy.race_best_time = 15.0
+	session.world.car.global_position = session.world.country.CITY_RACE_START
+	if not session.world.open_city_race() or not session.world.start_race(false,"normal",true):
+		quit(1)
+		return
+	session.resume_game()
+	paused = true
+	session.world.refresh_hud()
+	if not session.world.country.city_race_markers[0].visible or not await _save_frame(folder.path_join("252-city-circuit.png")):
+		quit(1)
+		return
+	session.world.reset_race()
 	paused = false
 	quit(0)
 
