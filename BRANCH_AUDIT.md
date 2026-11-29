@@ -42,3 +42,7 @@ Reviewed historical head 8bf3be184c07493645074b91e0f2711465829533 and candidate 
 - Test invalid difficulty, default normal, target speed/reward selection, no duplicate payout, no competing job, city locked before rural completion, ordered city gate traversal, timeout and teleport, separate records, legacy save without city fields, malformed fields, cancellation and reset. Capture next available frame (251 or later after checking actual head). Preserve frame 250. Human driving balance still unverified.
 
 This is a reviewed port specification, not implemented gameplay. Next step after #224 succeeds: split difficulty and city circuit into focused validated increments if practical, keeping version numbers unique.
+
+### City route static geometry check
+
+Compared original #192 CITY_RACE_START/POINTS with current #224 road_network.gd: 8 m road width, junctions x = -38/0/38 and z = ±43, trimmed straight segments with 8×8 junction squares. All ten start/checkpoint centers and 937 samples at 0.25 m intervals along the nine straight route segments fall inside the reconstructed asphalt rectangles (0 off-road samples). Nominal center-to-center length 232 m. This is a static coordinate check only; it does not prove vehicle turning clearance, traffic behavior, weather grip or achievable time. Add a Godot regression check against actual road_network.is_road() during the city port and retain human playtest requirement. No gameplay changes.
