@@ -141,6 +141,19 @@ func _run() -> void:
 	print("Rival full lap: ",failures," failures")
 	quit(0 if failures==0 else 1)
 
+# Verify that the physics query sees the actual body, not its previous spawn pose.
+func _physics_has_body(body: CharacterBody3D, point: Vector3) -> bool:
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.25,0.25,0.25)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = body.collision_layer
+	query.transform = Transform3D(Basis.IDENTITY,point+Vector3(0,0.70,0))
+	for hit in body.get_world_3d().direct_space_state.intersect_shape(query,32):
+		if hit.rid==body.get_rid():
+			return true
+	return false
+
 # Exercise authored routes with both urban civilian cars moving, not a stationary prop.
 # Fixed simulation order matches the relevant world/child physics callbacks.
 func _moving_traffic_laps(world, course: Curve3D, vehicles: Array, originals: Array) -> void:
@@ -150,6 +163,7 @@ func _moving_traffic_laps(world, course: Curve3D, vehicles: Array, originals: Ar
 		rival.retire()
 		world.junction_control.owners.clear()
 		var snow := 1.0 if scenario=="snow" else 0.0
+		var start_positions: Array[Vector3] = []
 		for i in range(vehicles.size()):
 			var npc = vehicles[i]
 			var fixture: Dictionary = originals[i]
@@ -167,6 +181,7 @@ func _moving_traffic_laps(world, course: Curve3D, vehicles: Array, originals: Ar
 				start = course.sample_baked(12.0)
 			npc.reset_route_position(start)
 			npc.force_update_transform()
+			start_positions.append(npc.global_position)
 		await physics_frame
 		var clear: bool = rival.clear_start(course)
 		_check(clear,"Mixed traffic clear start: "+scenario)
@@ -184,8 +199,16 @@ func _moving_traffic_laps(world, course: Curve3D, vehicles: Array, originals: Ar
 		var longest_stop := 0.0
 		var stop_detail := ""
 		var travel: Array[float] = [0.0,0.0]
+		var sync_observed: Array[bool] = [false,false]
 		var elapsed := 0.0
 		for step in range(MAX_STEPS):
+			# Scene transforms alone do not advance the physics server's simulation.
+			# Let one real physics tick synchronize broadphase data before each step.
+			await physics_frame
+			for i in range(vehicles.size()):
+				var npc = vehicles[i]
+				if not sync_observed[i] and npc.global_position.distance_to(start_positions[i])>8.0:
+					sync_observed[i] = _physics_has_body(npc,npc.global_position) and not _physics_has_body(npc,start_positions[i])
 			elapsed = float(step+1)*STEP
 			rival.advance_rival(STEP,elapsed)
 			rival.force_update_transform()
@@ -214,6 +237,7 @@ func _moving_traffic_laps(world, course: Curve3D, vehicles: Array, originals: Ar
 				break
 		print("Mixed traffic lap: %s finished=%s elapsed=%.2f progress=%.2f/%.2f max_error=%.3f longest_stop=%.2f east_travel=%.2f west_travel=%.2f" % [scenario,str(rival.finished),elapsed,rival.route_distance,length,max_error,longest_stop,travel[0],travel[1]])
 		print("Mixed traffic longest stop: ",scenario," ",stop_detail)
+		_check(sync_observed[0] and sync_observed[1],"Mixed traffic physics bodies follow moved transforms: "+scenario)
 		_check(valid_motion and travel[0]>1.0 and travel[1]>1.0,"Mixed traffic follows routes with both civilians moving: "+scenario)
 		_check(rival.finished and rival.finish_time>0.0 and rival.finish_time<=world.CITY_DUEL_LIMIT and absf(rival.route_distance-length)<=0.02 and is_zero_approx(rival.speed),"Mixed traffic rival finishes within duel deadline: "+scenario)
 	rival.retire()
