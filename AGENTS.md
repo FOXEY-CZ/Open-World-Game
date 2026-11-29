@@ -16,14 +16,14 @@ Repository: FOXEY-CZ/Open-World-Game. This is the durable source of truth for re
 
 This snapshot is a starting point, not a substitute for checking GitHub live.
 
-- Last observed stable gameplay baseline: 0.6.1, verified corrected head 370f60af06a5c933686eae572d35c7f6fb94d88f, Windows 46258522430 and Android 46258522434 both passed, including Windows launch and 255 required frames. PR #229 merged at 0a99e3f49ee7878016badefe4f0dad2ee478f883. Previous three outdated navigation assertions repaired.
-- Canonical development head: #230 (0.6.2 Race Navigation Protection), branch feature/race-navigation-lock-062, head 92e4e745ec0b688c0ffaea20971583eba04c714e. Closes pre-existing My vehicles navigation bypass: guards direct track_vehicle/track_place/track_custom_waypoint, disables/rejects selection and clearing via vehicle menu during race, retains read-only eligibility and internal load reset. Four new smoke assertions (1095 expected), required capture 256. No speed/reward/physics or save schema changes.
-- Exact-head CI latest observed: Windows prototype build 46259682587: in_progress; Android prototype APK 46259682470: success. Physical playtest and complete AI lap with traffic remain unverified.
+- Last observed stable gameplay baseline: 0.6.2, verified head 92e4e745ec0b688c0ffaea20971583eba04c714e, Windows 46259682587 and Android 46259682470 both passed, including Windows launch and 256 required frames. PR #230 merged at 059730ae93353701bca1adde33b3d68110a5e49f.
+- Canonical development head: #231 (0.6.3 Rival Full Lap Validation), branch feature/rival-full-lap-063, head d0d2fce88883efb1c6a3a911bed684a1a05fa8ac. Dedicated runtime test nine combinations dry/wet/snow and easy/normal/hard, actual advance_rival at fixed 60 Hz, static collision retained, unrelated CharacterBody3D isolated. Checks completion, monotonic route progress, endpoint, path error, zero final speed and timing order. 15 dedicated assertions expected, 1095 existing smoke assertions and 256 required captures retained. No gameplay/timer/reward/save/visual changes.
+- Exact-head CI latest observed: runs not yet returned by GitHub. Full-lap runtime results, dynamic traffic and physical-device tests remain unverified.
 - Historical #190–192 selectively recovered in merged #223–226; #183 testing guide refreshed on main. Closed these four superseded PRs without merging historical branches; original heads retained for audit. See BRANCH_AUDIT.md.
 - TESTING_GUIDE.md contains artifact links and save/signing cautions; update links when baseline changes. Artifacts expire.
 - #219 was an accidental duplicate from older main and closed without merging; its branch and commits are retained for audit. Canonical GPS is already in main.
 - Additional branch inventory: read BRANCH_AUDIT.md before recovering any older parallel feature. It records historical heads, divergence, CI and selective-port priorities; no old branch is authorized for wholesale merge.
-- NEXT: check both exact-head workflows of #230, diagnose failures before new gameplay, verify frame 256. Merge only after both pass and ancestry reconciled. Then implement dedicated full-lap Godot AI tests and consider weather-aware duel balancing based on measurements (numerical review in BRANCH_AUDIT.md; keep solo record validation unchanged).
+- NEXT: inspect exact-head #231 Windows dedicated lap step and /tmp/rival-lap.log, diagnose stalls or ordering failures before merging; verify both platform workflows and all existing captures. Use actual measured times to decide weather-aware duel limits while preserving solo record validation. Test traffic separately. Then selectively recover street/map features reviewed in BRANCH_AUDIT.md.
 
 ## Product guardrails
 
