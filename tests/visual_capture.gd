@@ -1692,6 +1692,21 @@ func _capture() -> void:
 		quit(1)
 		return
 	session.world.reset_race()
+	session.world.economy.city_races_completed = 1
+	session.world.economy.city_race_best_time = 30.0
+	for city_duel_traffic in session.world.traffic:
+		city_duel_traffic.collision_layer = 0
+	session.world.car.global_position = session.world.country.CITY_RACE_START
+	if not session.world.open_city_race() or not session.world.start_race(true,"normal",true):
+		quit(1)
+		return
+	session.resume_game()
+	paused = true
+	session.world.refresh_hud()
+	if not session.world.race_rival.visible or not await _save_frame(folder.path_join("253-city-duel.png")):
+		quit(1)
+		return
+	session.world.reset_race()
 	paused = false
 	quit(0)
 

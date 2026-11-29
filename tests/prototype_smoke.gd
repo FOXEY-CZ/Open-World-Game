@@ -3392,6 +3392,41 @@ func _run() -> void:
 	session.resume_game()
 	session_world.advance_race(51.0)
 	_check(not session_world.race_active and session_world.economy.cash==285 and session_world.race_result=="Time trial expired", "City timeout pays nothing")
+	var city_course: Curve3D = session_world.city_rival_route()
+	var city_curve_on_road := true
+	for sample in range(ceili(city_course.get_baked_length())+1):
+		var course_point := city_course.sample_baked(minf(float(sample),city_course.get_baked_length()))
+		city_curve_on_road = city_curve_on_road and session_world.road_network.is_road(Vector2(course_point.x,course_point.z))
+	_check(city_course.get_baked_length()>232.0 and city_curve_on_road and city_course.sample_baked(0.0).distance_to(Vector3(-2,0.02,25))<0.2 and city_course.sample_baked(0.0).distance_to(city_course.sample_baked(city_course.get_baked_length()))<0.1, "City rival has a finite full lap on current roads")
+	# Keep unrelated traffic out of the deterministic race fixture.
+	for traffic_car in session_world.traffic:
+		traffic_car.collision_layer = 0
+	painting_car.global_position = session_world.country.CITY_RACE_START
+	_check(session_world.open_city_race() and session_world.start_race(true,"easy",true), "City duel unlocks after city solo")
+	session.resume_game()
+	_check(session_world.race_city and session_world.race_duel and session_world.race_rival.race_route!=null and session_world.race_countdown==3.0, "City duel deploys curved route with locked start")
+	session_world.advance_race(3.0)
+	var first_city_yaw: float = session_world.race_rival.rotation.y
+	var rival_turned := false
+	for step in range(160):
+		session_world.race_rival.advance_rival(0.1,float(step+1)*0.1)
+		if absf(angle_difference(first_city_yaw,session_world.race_rival.rotation.y))>0.5:
+			rival_turned = true
+			break
+	_check(rival_turned and session_world.race_rival.route_distance>10.0, "City rival physically turns along road")
+	var city_record: float = session_world.economy.city_race_best_time
+	session_world.race_rival.finished = true
+	session_world.race_rival.finish_time = 49.0
+	city_previous = session_world.country.CITY_RACE_START
+	for city_target in session_world.country.CITY_RACE_POINTS:
+		var city_steps := ceili(city_previous.distance_to(city_target))
+		for step in range(1,city_steps+1):
+			painting_car.global_position = city_previous.lerp(city_target,float(step)/float(city_steps))
+			session_world.advance_race(0.1)
+		city_previous = city_target
+	_check(session_world.duel_result_city and session_world.duel_result_won and session_world.economy.cash==320 and session.menu_state=="duel_results", "City duel grants selected reward and result")
+	_check(session_world.economy.city_races_completed==1 and is_equal_approx(city_record,session_world.economy.city_race_best_time) and session_world.race_rival.race_route==null and not session_world.economy.race_in_progress, "City duel preserves solo record and clears route")
+	session._go_back()
 	painting_car.set_occupied(false)
 	touch_player.set_driving(false)
 	for suffix in ["",".bak",".tmp"]:

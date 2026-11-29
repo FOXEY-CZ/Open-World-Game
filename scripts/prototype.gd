@@ -69,6 +69,7 @@ var duel_result_time := 0.0
 var duel_result_rival_time := 0.0
 var duel_result_reward := 0
 var duel_result_won := false
+var duel_result_city := false
 var race_active := false
 var race_index := 0
 var race_elapsed := 0.0
@@ -1083,8 +1084,38 @@ func open_city_race() -> bool:
 	session.show_city_race_start()
 	return true
 
+func city_rival_route() -> Curve3D:
+	var ids: Array[String] = ["south_main","south_east","north_east","north_main"]
+	var loop: Curve3D = road_network.lane_loop(ids)
+	var length := loop.get_baked_length()
+	var course := Curve3D.new()
+	course.bake_interval = 0.15
+	if length<=0.0:
+		return course
+	var start := loop.get_closest_offset(Vector3(-2,0.02,25))
+	var samples := ceili(length/0.25)
+	for i in range(samples+1):
+		course.add_point(loop.sample_baked(fposmod(start+length*float(i)/float(samples),length)))
+	return course
+
+func city_duel_progress() -> float:
+	var previous: Vector3 = country.CITY_RACE_START
+	var total := 0.0
+	var progressed := 0.0
+	for i in range(country.CITY_RACE_POINTS.size()):
+		var target: Vector3 = country.CITY_RACE_POINTS[i]
+		var segment := target-previous
+		var distance := segment.length()
+		total += distance
+		if i<race_index:
+			progressed += distance
+		elif i==race_index:
+			progressed += clampf((car.global_position-previous).dot(segment)/segment.length_squared(),0.0,1.0)*distance
+		previous = target
+	return progressed/maxf(total,0.001)
+
 func start_race(duel: bool = false, difficulty: String = "normal", city: bool = false) -> bool:
-	if not DUEL_LEVELS.has(difficulty) or (not duel and difficulty!="normal") or (city and duel):
+	if not DUEL_LEVELS.has(difficulty) or (not duel and difficulty!="normal") or (city and duel and economy.city_races_completed==0):
 		return false
 	if session==null:
 		return false
@@ -1093,7 +1124,8 @@ func start_race(duel: bool = false, difficulty: String = "normal", city: bool = 
 			return false
 	elif session.menu_state!="race_start" or not can_start_race():
 		return false
-	if duel and (economy.cash>economy.MAX_CASH-int(DUEL_LEVELS[difficulty].reward) or not race_rival.clear_start()):
+	var course: Curve3D = city_rival_route() if city and duel else null
+	if duel and (economy.cash>economy.MAX_CASH-int(DUEL_LEVELS[difficulty].reward) or (city and course.get_baked_length()<=0.0) or not race_rival.clear_start(course)):
 		return false
 	race_city = city
 	race_active = true
@@ -1105,8 +1137,9 @@ func start_race(duel: bool = false, difficulty: String = "normal", city: bool = 
 	duel_result_rival_time = 0.0
 	duel_result_reward = 0
 	duel_result_won = false
+	duel_result_city = false
 	if duel:
-		race_rival.deploy()
+		race_rival.deploy(course)
 		race_rival.target_speed = float(DUEL_LEVELS[duel_level].speed)
 		car.race_start_locked = true
 	race_index = 0
@@ -1131,6 +1164,7 @@ func reset_race() -> void:
 	duel_result_rival_time = 0.0
 	duel_result_reward = 0
 	duel_result_won = false
+	duel_result_city = false
 	race_active = false
 	economy.race_in_progress = false
 	race_index = 0
@@ -1155,6 +1189,7 @@ func finish_race(success: bool, reason: String = "") -> void:
 		duel_result_time = elapsed
 		duel_result_rival_time = rival_time
 		duel_result_won = won
+		duel_result_city = city
 		duel_result_reward = reward if won and economy.cash<=economy.MAX_CASH-reward else 0
 		economy.cash += duel_result_reward
 		race_result = "Duel won" if won else ("Duel lost" if success else (reason if not reason.is_empty() else "Time trial cancelled"))
@@ -1215,9 +1250,12 @@ func race_hud() -> String:
 	var target: Vector3 = race_points()[race_index]
 	if race_countdown>0.0:
 		return "%s %d" % [language.label("Race starts in"),ceili(race_countdown)]
-	var status := "%s %d/%d | %.1f s | %d m" % [language.label("City Circuit" if race_city else ("Pineway Duel" if race_duel else "Time trial")),race_index+1,race_points().size(),maxf(0.0,race_limit()-race_elapsed),roundi(car.global_position.distance_to(target))]
+	var status := "%s %d/%d | %.1f s | %d m" % [language.label(("City Duel" if race_duel else "City Circuit") if race_city else ("Pineway Duel" if race_duel else "Time trial")),race_index+1,race_points().size(),maxf(0.0,race_limit()-race_elapsed),roundi(car.global_position.distance_to(target))]
 	if race_duel:
-		status += " | "+language.label("Duel "+duel_level)+" | "+language.label("Behind" if race_rival.global_position.z>car.global_position.z else "Leading")
+		var behind := race_rival.global_position.z>car.global_position.z
+		if race_city and race_rival.race_route!=null:
+			behind = race_rival.route_distance/maxf(0.001,race_rival.race_route.get_baked_length())>city_duel_progress()
+		status += " | "+language.label("Duel "+duel_level)+" | "+language.label("Behind" if behind else "Leading")
 	return status
 
 func can_start_taxi(id: String = "rest_town") -> bool:
