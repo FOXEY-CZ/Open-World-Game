@@ -69,3 +69,7 @@ Source checked at #228 head 02c359d704070bba41daa4ce35cf1c7480d106cf: road_netwo
 | Maximum snow cover (0.5) | 67.3 | 54.3 | 43.5 |
 
 City duel timer is 50 seconds regardless of weather. At maximum snow the two slower rival tiers may not finish even in unobstructed conditions. This is a balancing concern, not proof of a runtime defect; actual lap time can differ because of baking, collision and traffic. Consider dedicated full-lap Godot tests at dry/wet/snow conditions and a clearly communicated weather-aware duel limit or other balancing approach, keeping solo record validation (50 seconds) unchanged. No gameplay changes from this analysis. Do not claim full AI lap validated.
+
+## Superseded PR cleanup (2026-11-29)
+
+Verified original PR bodies and unchanged historical heads, confirmed replacements merged in #223–226 and the refreshed TESTING_GUIDE.md on main; no outstanding PR comments. Closed historical #190, #191, #192 and #183 without merging, with explicit replacement references in their PR bodies. Their source branches and commits are retained; no branch deletion, gameplay change, or wholesale merge. Remaining divergent PRs are not closed by this cleanup. This removes obsolete open-PR ambiguity before continuing the canonical #229 lineage.
