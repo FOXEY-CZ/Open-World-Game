@@ -40,7 +40,7 @@ func project(point: Vector2) -> Vector2:
 	return (point-bounds.position)/bounds.size*size
 
 func tracked_point() -> Dictionary:
-	if world.custom_waypoint_active:
+	if world.custom_waypoint_active and not world.race_active:
 		return {"point":world.custom_waypoint}
 	var target: Dictionary = world.active_navigation_target()
 	if target.is_empty():
@@ -68,13 +68,13 @@ func _draw() -> void:
 		var region: Rect2 = bounds.intersection(surface.rect)
 		if region.has_area():
 			draw_rect(Rect2(project(region.position),region.size/bounds.size*size),surface.color)
-	var route: PackedVector2Array = world.public_road_route()
+	var route: PackedVector2Array = world.race_navigation_route() if world.race_active else world.public_road_route()
 	if route.size()>=2:
 		var line := PackedVector2Array()
 		for point in route:
 			line.append(project(point))
 		draw_polyline(line,Color("#14232b"),5.0,true)
-		draw_polyline(line,Color("#72d7ff"),2.5,true)
+		draw_polyline(line,Color("#ffc96c") if world.race_active else Color("#72d7ff"),2.5,true)
 	for key in world.PUBLIC_DESTINATIONS:
 		var point: Vector3 = world.PUBLIC_DESTINATIONS[key].point
 		var p := Vector2(point.x,point.z)
