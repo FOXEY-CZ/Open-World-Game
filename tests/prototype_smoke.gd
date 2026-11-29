@@ -3369,6 +3369,17 @@ func _run() -> void:
 	_check(session_world.open_city_race() and not session_world.start_race(true,"normal",true) and session_world.start_race(false,"normal",true), "City circuit unlocks after rural solo and rejects duel")
 	session.resume_game()
 	_check(session_world.race_city and session_world.race_limit()==50.0 and session_world.country.city_race_markers[0].visible and not session_world.country.race_markers[0].visible and not session_world.economy.can_start_taxi(), "City circuit uses own gates and shared job lock")
+	session_world.custom_waypoint_active = true
+	session_world.custom_waypoint = Vector2(2,25)
+	session_world.update_destination_arrival(10.0)
+	var race_nav_target: Dictionary = session_world.race_navigation_target()
+	var race_nav_route: PackedVector2Array = session_world.race_navigation_route()
+	_check(session_world.custom_waypoint_active and session_world.active_navigation_target().point==session_world.country.CITY_RACE_POINTS[0] and race_nav_target.point==session_world.country.CITY_RACE_POINTS[0], "Race guidance overrides without consuming manual waypoint")
+	_check(race_nav_route.size()==10 and race_nav_route[0]==Vector2(2,25) and race_nav_route[1]==Vector2(2,41) and race_nav_route[9]==Vector2(2,25), "Race guidance follows ordered remaining gates")
+	session_world.refresh_navigation_panel()
+	session_world.refresh_navigation_marker()
+	_check(session_world.navigation_panel.visible and session_world.navigation_label.text==session_world.race_navigation_hint() and not session_world.navigation_marker.visible, "Race navigation panel shows next gate without duplicate world marker")
+	_check(session_world.minimap.tracked_point().point==Vector2(2,41), "Minimap prioritizes next race gate")
 	city_previous = session_world.country.CITY_RACE_START
 	for city_target in session_world.country.CITY_RACE_POINTS:
 		var city_steps := ceili(city_previous.distance_to(city_target))
@@ -3377,6 +3388,8 @@ func _run() -> void:
 			session_world.advance_race(0.1)
 		city_previous = city_target
 	_check(not session_world.race_active and session_world.economy.city_races_completed==1 and session_world.economy.cash==285 and session_world.economy.city_race_best_time>0.0, "City circuit awards 65 once and stores separate record")
+	_check(session_world.race_navigation_route().is_empty() and session_world.race_navigation_target().is_empty() and session_world.custom_waypoint_active and session_world.minimap.tracked_point().point==Vector2(2,25), "Finishing race restores prior waypoint and removes race route")
+	session_world.clear_place_navigation()
 	_check(session_world.economy.races_completed==1 and is_equal_approx(session_world.economy.race_best_time,solo_record) and not session_world.country.city_race_markers[8].visible and not session_world.economy.race_in_progress, "City completion preserves rural record and resets gates")
 	session_world.finish_race(true)
 	_check(session_world.economy.cash==285, "City payout cannot repeat")

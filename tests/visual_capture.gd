@@ -1706,6 +1706,11 @@ func _capture() -> void:
 	if not session.world.race_rival.visible or not await _save_frame(folder.path_join("253-city-duel.png")):
 		quit(1)
 		return
+	session.world.advance_race(3.0)
+	session.world.refresh_hud()
+	if not session.world.navigation_panel.visible or not session.world.navigation_label.text.contains(session.world.language.label("Next checkpoint")) or not await _save_frame(folder.path_join("254-race-navigation.png")):
+		quit(1)
+		return
 	session.world.reset_race()
 	paused = false
 	quit(0)
