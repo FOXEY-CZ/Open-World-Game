@@ -697,11 +697,14 @@ func show_race_start() -> void:
 	_button("Start time trial",func():
 		if world.start_race():
 			resume_game())
-	_button("Start duel",func():
-		if world.start_race(true):
-			resume_game()
-		else:
-			detail.text = language.label("Duel unavailable"),world.economy.cash>world.economy.MAX_CASH-world.DUEL_REWARD)
+	for key in world.DUEL_LEVELS:
+		var id: String = key
+		var reward: int = world.DUEL_LEVELS[id].reward
+		_button("%s — $%d" % [language.label("Duel "+id),reward],func():
+			if world.start_race(true,id):
+				resume_game()
+			else:
+				detail.text = language.label("Duel unavailable"),world.economy.cash>world.economy.MAX_CASH-reward)
 	_button("Cancel",resume_game)
 
 func show_duel_results() -> void:
