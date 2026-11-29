@@ -16,7 +16,10 @@ func configure(game_world) -> void:
 	queue_redraw()
 
 func map_rect() -> Rect2:
-	var layout_size := Vector2(maxf(size.x,MAP_SIZE.x),maxf(size.y,MAP_SIZE.y))
+	return _map_rect_for(size)
+
+func _map_rect_for(requested_size: Vector2) -> Rect2:
+	var layout_size := Vector2(maxf(requested_size.x,MAP_SIZE.x),maxf(requested_size.y,MAP_SIZE.y))
 	var map_scale := minf((layout_size.x-28.0)/BOUNDS.size.x,(layout_size.y-24.0)/BOUNDS.size.y)
 	var extent := BOUNDS.size*map_scale
 	return Rect2((layout_size-extent)*0.5,extent)
@@ -75,6 +78,89 @@ func displayed_route() -> PackedVector2Array:
 			result.append(point)
 	return result
 
+# Display names from the existing graph; these labels never alter marker hit tests.
+const STREET_FONT_SIZE := 11
+
+func _project_to_rect(point: Vector2, rect: Rect2) -> Vector2:
+	return rect.position+(point-BOUNDS.position)/BOUNDS.size*rect.size
+
+func street_label_layout(requested_size: Vector2 = Vector2.ZERO) -> Array[Dictionary]:
+	var labels: Array[Dictionary] = []
+	if not is_instance_valid(world) or font==null:
+		return labels
+	var rect := _map_rect_for(size if requested_size==Vector2.ZERO else requested_size)
+	var roads = world.road_network
+	var occupied: Array[Rect2] = []
+	for destination in world.PUBLIC_DESTINATIONS.values():
+		var p: Vector3 = destination.point
+		var at := _project_to_rect(Vector2(p.x,p.z),rect)
+		occupied.append(Rect2(at-Vector2(12,12),Vector2(24,24)))
+	# Merge collinear graph edges into one span per named street.
+	var spans: Dictionary = {}
+	for edge in roads.edges:
+		var name: String = roads.edge_street_name(edge[0],edge[1])
+		var a: Vector2 = roads.junctions[edge[0]]
+		var b: Vector2 = roads.junctions[edge[1]]
+		var lo := Vector2(minf(a.x,b.x),minf(a.y,b.y))
+		var hi := Vector2(maxf(a.x,b.x),maxf(a.y,b.y))
+		if spans.has(name):
+			var old: Dictionary = spans[name]
+			lo = Vector2(minf(lo.x,old.lo.x),minf(lo.y,old.lo.y))
+			hi = Vector2(maxf(hi.x,old.hi.x),maxf(hi.y,old.hi.y))
+		spans[name] = {"lo":lo,"hi":hi}
+	spans[roads.WEST_APPROACH_NAME] = {"lo":Vector2(-80,43),"hi":Vector2(-38,43)}
+	# Place the constrained south road first, then the remaining horizontal and vertical names.
+	var order: Array[String] = []
+	order.assign([roads.HORIZONTAL_STREETS["south"],roads.HORIZONTAL_STREETS["north"],roads.WEST_APPROACH_NAME,roads.VERTICAL_STREETS["west"],roads.VERTICAL_STREETS["main"],roads.VERTICAL_STREETS["east"]])
+	for vertical in [false,true]:
+		for name in order:
+			var span: Dictionary = spans[name]
+			var a := _project_to_rect(span.lo,rect)
+			var b := _project_to_rect(span.hi,rect)
+			var is_vertical := absf(a.x-b.x)<0.01
+			if vertical!=is_vertical:
+				continue
+			var measured := font.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,STREET_FONT_SIZE)
+			var text_size := measured+Vector2(6,4)
+			var extent := Vector2(text_size.y,text_size.x) if is_vertical else text_size
+			var normal := Vector2.RIGHT if is_vertical else Vector2.DOWN
+			var placed := false
+			for fraction in [0.5,0.35,0.65,0.2,0.8,0.05,0.95,0.0,1.0,-0.15,1.15]:
+				for offset in [12.0,-12.0,18.0,-18.0,23.0,-23.0,0.0,28.0,-28.0,34.0,-34.0]:
+					var center := a.lerp(b,float(fraction))+normal*float(offset)
+					var bounds := Rect2(center-extent*0.5,extent)
+					if not rect.grow(-2.0).encloses(bounds):
+						continue
+					var overlaps := false
+					for used in occupied:
+						if bounds.grow(2.0).intersects(used):
+							overlaps = true
+							break
+					if overlaps:
+						continue
+					labels.append({"name":name,"center":center,"anchor":a.lerp(b,clampf(float(fraction),0.0,1.0)),"bounds":bounds,"text_size":text_size,"angle":-PI*0.5 if is_vertical else 0.0})
+					occupied.append(bounds)
+					placed = true
+					break
+				if placed:
+					break
+	return labels
+
+func _draw_street_labels() -> void:
+	var labels := street_label_layout()
+	# Short leaders connect displaced labels to the correct road, below route and pins.
+	for entry in labels:
+		draw_line(entry.anchor,entry.center,Color("#a6b8ad"),1.0,true)
+	for entry in labels:
+		var text_size: Vector2 = entry.text_size
+		var name: String = entry.name
+		var width := font.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,STREET_FONT_SIZE).x
+		draw_set_transform(entry.center,entry.angle)
+		draw_rect(Rect2(-text_size*0.5,text_size),Color(0.06,0.12,0.15,0.88))
+		var baseline := (font.get_ascent(STREET_FONT_SIZE)-font.get_descent(STREET_FONT_SIZE))*0.5
+		draw_string(font,Vector2(-width*0.5,baseline),name,HORIZONTAL_ALIGNMENT_LEFT,-1,STREET_FONT_SIZE,Color("#dce8df"))
+	draw_set_transform(Vector2.ZERO)
+
 func _draw() -> void:
 	if not is_instance_valid(world) or font==null:
 		return
@@ -91,6 +177,7 @@ func _draw() -> void:
 	for z in range(4,51,2):
 		path.append(map_point(Vector2(world.country.cedar_glen_road_x(float(z)),float(z))))
 	draw_polyline(path,Color("#a1a8a5"),6.0,true)
+	_draw_street_labels()
 	var route: PackedVector2Array = displayed_route()
 	if route.size()>=2:
 		var line := PackedVector2Array()

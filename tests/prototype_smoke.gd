@@ -2798,6 +2798,26 @@ func _run() -> void:
 	_check(not mm_rect.intersects(mobile.button_rects(Vector2(960,540),false).menu) and mm_rect.end.x<=960.0 and session_world.minimap.mouse_filter==Control.MOUSE_FILTER_IGNORE, "Mobile minimap avoids menu button and ignores input")
 	session.show_public_map()
 	_check(session.menu_state=="public_map" and session.public_map.visible and session.public_map.contains_world(Vector3(0,0,0)), "Public map opens with actual town bounds")
+	var map_labels_valid := true
+	for label_size in [Vector2(400,280),Vector2(680,460)]:
+		var street_labels: Array[Dictionary] = session.public_map.street_label_layout(label_size)
+		var label_names: Array[String] = []
+		var label_bounds: Array[Rect2] = []
+		var frame: Rect2 = session.public_map._map_rect_for(label_size)
+		for entry in street_labels:
+			label_names.append(entry.name)
+			var bounds: Rect2 = entry.bounds
+			map_labels_valid = map_labels_valid and frame.encloses(bounds)
+			for other in label_bounds:
+				map_labels_valid = map_labels_valid and not bounds.intersects(other)
+			for destination in session_world.PUBLIC_DESTINATIONS.values():
+				var p: Vector3 = destination.point
+				var at: Vector2 = session.public_map._project_to_rect(Vector2(p.x,p.z),frame)
+				map_labels_valid = map_labels_valid and not bounds.intersects(Rect2(at-Vector2(12,12),Vector2(24,24)))
+			label_bounds.append(bounds)
+		label_names.sort()
+		map_labels_valid = map_labels_valid and label_names==["Alder Avenue","Cedar Road","Main Street","North Street","Pine Avenue","South Street"]
+	_check(map_labels_valid, "Six graph-backed street names fit minimum and expanded maps without covering destination pins")
 	var map_north: Vector2 = session.public_map.map_point(Vector2(0,-40))
 	var map_south: Vector2 = session.public_map.map_point(Vector2(0,100))
 	_check(map_north.y<map_south.y and not session.public_map.contains_world(Vector3(0,0,300)), "Map is north up and excludes distant areas")

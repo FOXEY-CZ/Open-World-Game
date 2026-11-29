@@ -1525,6 +1525,9 @@ func _capture() -> void:
 	if session.menu_state!="public_map" or not await _save_frame(folder.path_join("226-public-map.png")):
 		quit(1)
 		return
+	if session.public_map.street_label_layout().size()!=6 or not await _save_frame(folder.path_join("259-map-street-names.png")):
+		quit(1)
+		return
 	if not session.select_map_destination("market") or not await _save_frame(folder.path_join("227-interactive-map-selected.png")):
 		quit(1)
 		return
