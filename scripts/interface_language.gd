@@ -4,6 +4,8 @@ const DEFAULT_PATH := "user://interface.cfg"
 const CZECH := {
 	"Personal world": "Osobní svět",
 	"City Circuit": "Městský okruh",
+	"City Duel": "Městský souboj",
+	"Complete a city solo circuit to unlock city duels.": "Dokonči městskou časovku a odemkni městské souboje.",
 	"E: city circuit": "E: městský okruh",
 	"City circuit complete: $65": "Městský okruh dokončen: $65",
 	"Pass nine checkpoints in 50 seconds. Reward: $65.": "Projeď devět kontrolních bodů za 50 sekund. Odměna: $65.",
