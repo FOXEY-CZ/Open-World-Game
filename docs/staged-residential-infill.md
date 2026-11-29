@@ -1,8 +1,17 @@
 # Staged residential infill (not applied)
 
-Source base #236 68e2276af6038cbfbd195adba03d8bf1ac14cb7a. Apply after map-label candidate is verified and merged, checking contexts against then-current source. Assign a unique version and update development handoff. Selectively adapt #166: four single-storey houses at x=±26.5, z=±20, existing styles 0/2, outward-facing entrances. Existing 10×12 m solid walls leave 1.5 m between wall footprints of adjacent inner block and infill. Outer canopy edge is 32.68 m; canopy is decorative at 2.42 m height. Shorten infill walkway to 1.5 m (starts |x|31.525, ends 33.025, joins sidewalk 32–34, never asphalt); existing 3.9 m walkways unchanged. Current outer pedestrian routes x=±32.95 and ±43.05; no solid house object beyond |x|31.5. Existing nearby trunks/grass are |x|≥58. No changes to NPC routes, road graph, economy or saves. The actual engine, visual appearance, ray queries and mobile performance remain unverified. Three additional smoke checks and two new required PNG captures (260/261 if still unused); add both filenames to Windows workflow after current map capture 259. Preserve all prior assertions and dedicated rival checks. Review any visual geometry interference and do not weaken clearance tests to pass. If a sidewalk ray hits a moving character, isolate only transient actor bodies from that static geometry fixture, never remove production collision.
+Source base #236 68e2276af6038cbfbd195adba03d8bf1ac14cb7a. Apply after map-label candidate is verified and merged, checking contexts against then-current source. Assign a unique version and update development handoff. Selectively adapt #166: four single-storey houses at x=±26.5, z=±20, existing styles 0/2, outward-facing entrances. Existing 10×12 m solid walls leave 1.5 m between wall footprints of adjacent inner block and infill. Outer canopy edge is 32.68 m; canopy is decorative at 2.42 m height. Shorten infill walkway to 1.5 m (starts |x|31.525, ends 33.025, joins sidewalk 32–34, never asphalt); existing 3.9 m walkways unchanged. Current outer pedestrian routes x=±32.95 and ±43.05; no solid house object beyond |x|31.5. Existing nearby trunks/grass are |x|≥58. No changes to NPC routes, road graph, economy or saves. Geometry review at #237: roof horizontal half-span 2.64 + 2.775*cos(0.31) + 0.09*sin(0.31) ≈ 5.31 m; gutter outer edge 5.43 m. Adjacent centers differ by 11.5 m, leaving at least 0.64 m between their widest roof/gutter envelopes. New facade colors must be included in the existing masonry shader palette so they receive the same detail as existing houses. Replace the centerline sidewalk ray with a 0.7×1.75×13.2 m static overlap query centered at the actual pedestrian lane, bottom 0.05 m above ground; this covers a 0.25 m radius capsule with lateral margin. Transient character bodies excluded, real static walls remain. The actual engine, visual appearance, physics queries and mobile performance remain unverified. Three additional smoke checks and two new required PNG captures (260/261 if still unused); add both filenames to Windows workflow after current map capture 259. Preserve all prior assertions and dedicated rival checks. Review any visual geometry interference and do not weaken clearance tests to pass. If a sidewalk ray hits a moving character, isolate only transient actor bodies from that static geometry fixture, never remove production collision.
 
 ### scripts/prototype.gd
+
+Replace exactly once:
+```gdscript
+			elif color in [Color("#b4b2a1"), Color("#a18b78"), Color("#d0c8b7"), Color("#779090")]:
+```
+with:
+```gdscript
+			elif color in [Color("#b4b2a1"), Color("#a18b78"), Color("#d0c8b7"), Color("#779090"), Color("#8eaaa0"), Color("#c0ab91")]:
+```
 
 Replace exactly once:
 ```gdscript
@@ -90,10 +99,16 @@ with:
 		wall_ray.exclude = infill_actor_exclusions
 		var wall_hit := infill_space.intersect_ray(wall_ray)
 		infill_collisions = infill_collisions and not wall_hit.is_empty() and wall_hit.get("collider") in wall.get_parent().get_children()
-		# The closest visual canopy edge is 32.68, above ground-level walking space.
-		var sidewalk_ray := PhysicsRayQueryParameters3D.create(Vector3(float(facing)*32.95,1.0,center.z-6.0),Vector3(float(facing)*32.95,1.0,center.z+6.0),1)
-		sidewalk_ray.exclude = infill_actor_exclusions
-		infill_clear = infill_clear and infill_space.intersect_ray(sidewalk_ray).is_empty()
+		# Test the whole sidewalk corridor, not just its center line.
+		# The NPC capsule radius is 0.25 m and height 1.75 m.
+		var corridor := BoxShape3D.new()
+		corridor.size = Vector3(0.7,1.75,13.2)
+		var sidewalk_query := PhysicsShapeQueryParameters3D.new()
+		sidewalk_query.shape = corridor
+		sidewalk_query.transform = Transform3D(Basis.IDENTITY,Vector3(float(facing)*32.95,0.925,center.z))
+		sidewalk_query.collision_mask = 1
+		sidewalk_query.exclude = infill_actor_exclusions
+		infill_clear = infill_clear and infill_space.intersect_shape(sidewalk_query,1).is_empty()
 	_check(infill_clear, "Infill walkways connect to side sidewalks without entering road and preserve pedestrian lane")
 	_check(infill_collisions, "All four infill houses have real wall collision")
 ```
