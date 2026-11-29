@@ -1,6 +1,6 @@
 # Staged residential infill (not applied)
 
-Source base #236 68e2276af6038cbfbd195adba03d8bf1ac14cb7a. Apply after map-label candidate is verified and merged, checking contexts against then-current source. Assign a unique version and update development handoff. Selectively adapt #166: four single-storey houses at x=±26.5, z=±20, existing styles 0/2, outward-facing entrances. Existing 10×12 m solid walls leave 1.5 m between wall footprints of adjacent inner block and infill. Outer canopy edge is 32.68 m; canopy is decorative at 2.42 m height. Shorten infill walkway to 1.5 m (starts |x|31.525, ends 33.025, joins sidewalk 32–34, never asphalt); existing 3.9 m walkways unchanged. Current outer pedestrian routes x=±32.95 and ±43.05; no solid house object beyond |x|31.5. Existing nearby trunks/grass are |x|≥58. No changes to NPC routes, road graph, economy or saves. Geometry review at #237: roof horizontal half-span 2.64 + 2.775*cos(0.31) + 0.09*sin(0.31) ≈ 5.31 m; gutter outer edge 5.43 m. Adjacent centers differ by 11.5 m, leaving at least 0.64 m between their widest roof/gutter envelopes. New facade colors must be included in the existing masonry shader palette so they receive the same detail as existing houses. Replace the centerline sidewalk ray with a 0.7×1.75×13.2 m static overlap query centered at the actual pedestrian lane, bottom 0.05 m above ground; this covers a 0.25 m radius capsule with lateral margin. Transient character bodies excluded, real static walls remain. Resource audit: the four homes add 272 MeshInstance3D nodes (66 per style 0, 70 per style 2), 36 window glass surfaces and four solid walls. To avoid redundant geometry resources, reuse existing dimension/color BoxMesh cache for all 36 city roof panels (two roof colors) and add a gable cache keyed by signed z and wall color (12 resources for 36 gables across six colors). Existing vertex positions, rotations, normals, materials and collisions are unchanged. Add assertion for actual roof instance/resource counts and gable cache count. This reduces duplicate mesh resources, not the number of draw calls; device FPS still needs measurement. The actual engine, visual appearance, physics queries and mobile performance remain unverified. Four additional smoke checks and two new required PNG captures (260/261 if still unused); add both filenames to Windows workflow after current map capture 259. Preserve all prior assertions and dedicated rival checks. Review any visual geometry interference and do not weaken clearance tests to pass. If a sidewalk ray hits a moving character, isolate only transient actor bodies from that static geometry fixture, never remove production collision.
+Source base #236 68e2276af6038cbfbd195adba03d8bf1ac14cb7a. Apply after map-label candidate is verified and merged, checking contexts against then-current source. Assign a unique version and update development handoff. Selectively adapt #166: four single-storey houses at x=±26.5, z=±20, existing styles 0/2, outward-facing entrances. Existing 10×12 m solid walls leave 1.5 m between wall footprints of adjacent inner block and infill. Outer canopy edge is 32.68 m; canopy is decorative at 2.42 m height. Shorten infill walkway to 1.5 m (starts |x|31.525, ends 33.025, joins sidewalk 32–34, never asphalt); existing 3.9 m walkways unchanged. Current outer pedestrian routes x=±32.95 and ±43.05; no solid house object beyond |x|31.5. Existing nearby trunks/grass are |x|≥58. No changes to NPC routes, road graph, economy or saves. Geometry review at #237: roof horizontal half-span 2.64 + 2.775*cos(0.31) + 0.09*sin(0.31) ≈ 5.31 m; gutter outer edge 5.43 m. Adjacent centers differ by 11.5 m, leaving at least 0.64 m between their widest roof/gutter envelopes. New facade colors must be included in the existing masonry shader palette so they receive the same detail as existing houses. Replace the centerline sidewalk ray with a 0.7×1.75×13.2 m static overlap query centered at the actual pedestrian lane, bottom 0.05 m above ground; this covers a 0.25 m radius capsule with lateral margin. Transient character bodies excluded, real static walls remain. Resource audit: the four homes add 272 MeshInstance3D nodes (66 per style 0, 70 per style 2), 36 window glass surfaces and four solid walls. To avoid redundant geometry resources, reuse existing dimension/color BoxMesh cache for all 36 city roof panels (two roof colors) and add a gable cache keyed by signed z and wall color (12 resources for 36 gables across six colors). Existing vertex positions, rotations, normals, materials and collisions are unchanged. Add assertion for actual roof instance/resource counts and gable cache count. This reduces duplicate mesh resources, not the number of draw calls; device FPS still needs measurement. Count constructed meshes, static bodies and window delta per infill home during creation, and assert the 272/4/36 aggregate budget. Existing window light selection is coordinate-based; added windows do not change other windows. These counts do not measure FPS. The actual engine, visual appearance, physics queries and mobile performance remain unverified. Five additional smoke checks (including actual constructed geometry/collision budget) and two new required PNG captures (260/261 if still unused); add both filenames to Windows workflow after current map capture 259. Preserve all prior assertions and dedicated rival checks. Review any visual geometry interference and do not weaken clearance tests to pass. If a sidewalk ray hits a moving character, isolate only transient actor bodies from that static geometry fixture, never remove production collision.
 
 ### scripts/prototype.gd
 
@@ -35,7 +35,22 @@ with:
 	for side in [-1,1]:
 		for z in [-20.0,20.0]:
 			var center := Vector3(float(side)*26.5,0,float(z))
+			var first_child := get_child_count()
+			var first_window: int = world_clock.window_count
 			_house(center,Color("#8eaaa0") if side<0 else Color("#c0ab91"),side,2 if z<0.0 else 0,1.5,true)
+			var mesh_count := 0
+			var static_count := 0
+			for child_index in range(first_child,get_child_count()):
+				var child := get_child(child_index)
+				if child is MeshInstance3D:
+					mesh_count += 1
+				mesh_count += child.find_children("*","MeshInstance3D",true,false).size()
+				if child is StaticBody3D:
+					static_count += 1
+				static_count += child.find_children("*","StaticBody3D",true,false).size()
+			infill_homes[-1]["meshes"] = mesh_count
+			infill_homes[-1]["static_bodies"] = static_count
+			infill_homes[-1]["windows"] = world_clock.window_count-first_window
 	landscape = LandscapeScript.new()
 	landscape.name = "Landscape"
 ```
@@ -169,11 +184,17 @@ with:
 	_check(world.infill_homes.size()==4, "Four additional urban homes are constructed")
 	var infill_clear := true
 	var infill_collisions := true
+	var infill_meshes := 0
+	var infill_statics := 0
+	var infill_windows := 0
 	var infill_space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	var infill_actor_exclusions: Array[RID] = []
 	for moving_body in world.find_children("*","CharacterBody3D",true,false):
 		infill_actor_exclusions.append(moving_body.get_rid())
 	for home in world.infill_homes:
+		infill_meshes += int(home.meshes)
+		infill_statics += int(home.static_bodies)
+		infill_windows += int(home.windows)
 		var center: Vector3 = home.center
 		var facing: int = home.facing
 		var wall: MeshInstance3D = home.wall
@@ -200,6 +221,8 @@ with:
 		infill_clear = infill_clear and infill_space.intersect_shape(sidewalk_query,1).is_empty()
 	_check(infill_clear, "Infill walkways connect to side sidewalks without entering road and preserve pedestrian lane")
 	_check(infill_collisions, "All four infill houses have real wall collision")
+	print("Infill geometry: meshes=%d static_bodies=%d windows=%d" % [infill_meshes,infill_statics,infill_windows])
+	_check(infill_meshes==272 and infill_statics==4 and infill_windows==36, "Infill geometry stays within the authored four-house budget")
 	var roof_size := Vector3(5.55,0.18,12.6)
 	var roof_resource_count := 0
 	for roof_color in [Color("#3d4247"),Color("#56514e")]:
@@ -238,5 +261,39 @@ with:
 		quit(1)
 		return
 	# Capture an actual AI-driven turn, using a deterministic initial placement.
+```
+
+
+### .github/workflows/windows-build.yml
+
+Preserve all capture requirements, increase wall-clock budget because the verified 258-frame suite already used 537 s of the old 600 s limit. This changes neither game speed nor frame settling. Apply these exact replacements after map merge:
+
+Replace exactly once:
+```gdscript
+    timeout-minutes: 25
+```
+with:
+```gdscript
+    timeout-minutes: 35
+```
+
+Replace exactly once:
+```gdscript
+          timeout 600s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --script res://tests/visual_capture.gd 2>&1 | tee /tmp/capture.log
+```
+with:
+```gdscript
+          timeout 900s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --script res://tests/visual_capture.gd 2>&1 | tee /tmp/capture.log
+```
+
+Replace exactly once:
+```gdscript
+          test -s visual-capture/259-map-street-names.png
+```
+with:
+```gdscript
+          test -s visual-capture/259-map-street-names.png
+          test -s visual-capture/260-east-residential-infill.png
+          test -s visual-capture/261-west-residential-infill.png
 ```
 
