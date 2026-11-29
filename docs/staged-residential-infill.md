@@ -1,0 +1,121 @@
+# Staged residential infill (not applied)
+
+Source base #236 68e2276af6038cbfbd195adba03d8bf1ac14cb7a. Apply after map-label candidate is verified and merged, checking contexts against then-current source. Assign a unique version and update development handoff. Selectively adapt #166: four single-storey houses at x=±26.5, z=±20, existing styles 0/2, outward-facing entrances. Existing 10×12 m solid walls leave 1.5 m between wall footprints of adjacent inner block and infill. Outer canopy edge is 32.68 m; canopy is decorative at 2.42 m height. Shorten infill walkway to 1.5 m (starts |x|31.525, ends 33.025, joins sidewalk 32–34, never asphalt); existing 3.9 m walkways unchanged. Current outer pedestrian routes x=±32.95 and ±43.05; no solid house object beyond |x|31.5. Existing nearby trunks/grass are |x|≥58. No changes to NPC routes, road graph, economy or saves. The actual engine, visual appearance, ray queries and mobile performance remain unverified. Three additional smoke checks and two new required PNG captures (260/261 if still unused); add both filenames to Windows workflow after current map capture 259. Preserve all prior assertions and dedicated rival checks. Review any visual geometry interference and do not weaken clearance tests to pass. If a sidewalk ray hits a moving character, isolate only transient actor bodies from that static geometry fixture, never remove production collision.
+
+### scripts/prototype.gd
+
+Replace exactly once:
+```gdscript
+var box_meshes: Dictionary = {}
+```
+with:
+```gdscript
+var box_meshes: Dictionary = {}
+var infill_homes: Array[Dictionary] = []
+```
+
+Replace exactly once:
+```gdscript
+	landscape = LandscapeScript.new()
+	landscape.name = "Landscape"
+```
+with:
+```gdscript
+	# Four compact infill homes face the side streets, not the existing back gardens.
+	for side in [-1,1]:
+		for z in [-20.0,20.0]:
+			var center := Vector3(float(side)*26.5,0,float(z))
+			_house(center,Color("#8eaaa0") if side<0 else Color("#c0ab91"),side,2 if z<0.0 else 0,1.5,true)
+	landscape = LandscapeScript.new()
+	landscape.name = "Landscape"
+```
+
+Replace exactly once:
+```gdscript
+func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
+```
+with:
+```gdscript
+func _house(p: Vector3, wall: Color, facing: int, style: int, walkway_length: float = 3.9, infill: bool = false) -> void:
+```
+
+Replace exactly once:
+```gdscript
+	_box(p + Vector3(0, height * 0.5, 0), Vector3(10, height, 12), wall, true)
+```
+with:
+```gdscript
+	var wall_mesh := _box(p + Vector3(0, height * 0.5, 0), Vector3(10, height, 12), wall, true)
+```
+
+Replace exactly once:
+```gdscript
+	_box(Vector3(front + facing * 1.95, p.y + 0.009, p.z), Vector3(3.9, 0.018, 1.65), Color("#a5a29a"))
+```
+with:
+```gdscript
+	var walkway := _box(Vector3(front + facing * walkway_length*0.5, p.y + 0.009, p.z), Vector3(walkway_length, 0.018, 1.65), Color("#a5a29a"))
+	if infill:
+		infill_homes.append({"center":p,"facing":facing,"wall":wall_mesh,"walkway":walkway})
+```
+
+### tests/prototype_smoke.gd
+
+Replace exactly once:
+```gdscript
+	_check(player.position.x < 10.0, "House collision stops movement")
+```
+with:
+```gdscript
+	_check(player.position.x < 10.0, "House collision stops movement")
+	_check(world.infill_homes.size()==4, "Four additional urban homes are constructed")
+	var infill_clear := true
+	var infill_collisions := true
+	var infill_space := world.get_world_3d().direct_space_state
+	for home in world.infill_homes:
+		var center: Vector3 = home.center
+		var facing: int = home.facing
+		var wall: MeshInstance3D = home.wall
+		var walk: MeshInstance3D = home.walkway
+		var walk_box: BoxMesh = walk.mesh
+		var walk_end := absf(walk.global_position.x)+walk_box.size.x*0.5
+		var walk_start := absf(walk.global_position.x)-walk_box.size.x*0.5
+		infill_clear = infill_clear and absf(center.x)==26.5 and absf(center.z)==20.0 and signf(center.x)==float(facing) and absf(walk_box.size.x-1.5)<0.001 and walk_start<32.0 and walk_end>32.0 and walk_end<34.0
+		# Actual static wall must be hit from the sidewalk; the lane and sidewalk remain clear.
+		var wall_ray := PhysicsRayQueryParameters3D.create(Vector3(float(facing)*33.8,1.5,center.z),center+Vector3(0,1.5,0),1)
+		wall_ray.collide_with_bodies = true
+		var wall_hit := infill_space.intersect_ray(wall_ray)
+		infill_collisions = infill_collisions and not wall_hit.is_empty() and wall_hit.get("collider") in wall.get_parent().get_children()
+		# The closest visual canopy edge is 32.68, above ground-level walking space.
+		var sidewalk_ray := PhysicsRayQueryParameters3D.create(Vector3(float(facing)*32.95,1.0,center.z-6.0),Vector3(float(facing)*32.95,1.0,center.z+6.0),1)
+		sidewalk_ray.exclude = [player.get_rid()]
+		infill_clear = infill_clear and infill_space.intersect_ray(sidewalk_ray).is_empty()
+	_check(infill_clear, "Infill walkways connect to side sidewalks without entering road and preserve pedestrian lane")
+	_check(infill_collisions, "All four infill houses have real wall collision")
+```
+
+### tests/visual_capture.gd
+
+Replace exactly once:
+```gdscript
+	# Capture an actual AI-driven turn, using a deterministic initial placement.
+```
+with:
+```gdscript
+	# Actual infill neighborhood from each side street.
+	camera.global_position = Vector3(38,5.4,32)
+	camera.look_at(Vector3(26.5,2.4,5))
+	camera.fov = 70.0
+	camera.make_current()
+	if not await _save_frame(folder.path_join("260-east-residential-infill.png")):
+		quit(1)
+		return
+	camera.global_position = Vector3(-38,5.4,-32)
+	camera.look_at(Vector3(-26.5,2.4,-5))
+	camera.make_current()
+	if not await _save_frame(folder.path_join("261-west-residential-infill.png")):
+		quit(1)
+		return
+	# Capture an actual AI-driven turn, using a deterministic initial placement.
+```
+
