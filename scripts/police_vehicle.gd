@@ -79,7 +79,7 @@ func deactivate() -> void:
 func deploy(target: Vector3) -> bool:
 	if pursuit_active:
 		return true
-	collision_mask = 3
+	collision_mask = 11 # Include deployed race rival in dispatch clearance and driving.
 	for point in dispatch_points:
 		reset_route_position(point)
 		if global_position.distance_to(target)<22.0 or test_move(global_transform,Vector3.ZERO,null,0.001,true):
