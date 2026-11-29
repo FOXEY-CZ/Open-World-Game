@@ -5,6 +5,8 @@ const CZECH := {
 	"Personal world": "Osobní svět",
 	"City Circuit": "Městský okruh",
 	"Next checkpoint": "Další kontrolní bod",
+	"Locked: complete Pineway time trial": "Zamčeno: dokonči časovku Pineway",
+	"Race route: gold line and next checkpoint.": "Závodní trasa: zlatá čára a další kontrolní bod.",
 	"City Duel": "Městský souboj",
 	"Complete a city solo circuit to unlock city duels.": "Dokonči městskou časovku a odemkni městské souboje.",
 	"E: city circuit": "E: městský okruh",
