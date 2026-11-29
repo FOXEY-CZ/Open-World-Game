@@ -140,6 +140,8 @@ var move_origin := Vector2.ZERO
 var rng := RandomNumberGenerator.new()
 var materials: Dictionary = {}
 var box_meshes: Dictionary = {}
+var infill_homes: Array[Dictionary] = []
+var gable_meshes: Dictionary = {}
 var headless_physics_frames := 0
 var startup_check := false
 
@@ -220,7 +222,7 @@ func _material(color: Color) -> Material:
 				kind = 3
 				strength = 0.20
 				tint = color.darkened(0.13)
-			elif color in [Color("#b4b2a1"), Color("#a18b78"), Color("#d0c8b7"), Color("#779090")]:
+			elif color in [Color("#b4b2a1"), Color("#a18b78"), Color("#d0c8b7"), Color("#779090"), Color("#8eaaa0"), Color("#c0ab91")]:
 				kind = 4
 				tint = color.darkened(0.15)
 				strength = 0.12
@@ -245,6 +247,15 @@ func _material(color: Color) -> Material:
 			materials[color] = mat
 	return materials[color]
 
+func _shared_box_mesh(s: Vector3, color: Color) -> BoxMesh:
+	var key := "%s|%s" % [str(s), color.to_html()]
+	if not box_meshes.has(key):
+		var mesh := BoxMesh.new()
+		mesh.size = s
+		mesh.material = _material(color)
+		box_meshes[key] = mesh
+	return box_meshes[key]
+
 func _box(p: Vector3, s: Vector3, color: Color, solid: bool = false, rotation_y: float = 0.0) -> MeshInstance3D:
 	var root := Node3D.new()
 	root.position = p
@@ -252,13 +263,7 @@ func _box(p: Vector3, s: Vector3, color: Color, solid: bool = false, rotation_y:
 	add_child(root)
 	var instance := MeshInstance3D.new()
 	# Reuse identical mesh resources; collision shapes remain per solid object.
-	var key := "%s|%s" % [str(s), color.to_html()]
-	if not box_meshes.has(key):
-		var mesh := BoxMesh.new()
-		mesh.size = s
-		mesh.material = _material(color)
-		box_meshes[key] = mesh
-	instance.mesh = box_meshes[key]
+	instance.mesh = _shared_box_mesh(s,color)
 	root.add_child(instance)
 	if solid:
 		var body := StaticBody3D.new()
@@ -286,6 +291,26 @@ func _build_world() -> void:
 		for i in range(3):
 			var z: float = -24.0+24.0*i
 			_house(Vector3(side*51.0,0,z),Color("#d0c8b7") if i==1 else Color("#a18b78"),-side,(i+1)%3)
+	# Four compact infill homes face the side streets, not the existing back gardens.
+	for side in [-1,1]:
+		for z in [-20.0,20.0]:
+			var center := Vector3(float(side)*26.5,0,float(z))
+			var first_child := get_child_count()
+			var first_window: int = world_clock.window_count
+			_house(center,Color("#8eaaa0") if side<0 else Color("#c0ab91"),side,2 if z<0.0 else 0,1.5,true)
+			var mesh_count := 0
+			var static_count := 0
+			for child_index in range(first_child,get_child_count()):
+				var child := get_child(child_index)
+				if child is MeshInstance3D:
+					mesh_count += 1
+				mesh_count += child.find_children("*","MeshInstance3D",true,false).size()
+				if child is StaticBody3D:
+					static_count += 1
+				static_count += child.find_children("*","StaticBody3D",true,false).size()
+			infill_homes[-1]["meshes"] = mesh_count
+			infill_homes[-1]["static_bodies"] = static_count
+			infill_homes[-1]["windows"] = world_clock.window_count-first_window
 	landscape = LandscapeScript.new()
 	landscape.name = "Landscape"
 	add_child(landscape)
@@ -383,21 +408,18 @@ func _bin(p: Vector3) -> void:
 	_box(p + Vector3(0, 0.88, 0), Vector3(0.47, 0.08, 0.47), Color("#303737"))
 	_box(p + Vector3(0, 0.82, -0.208), Vector3(0.27, 0.095, 0.015), Color("#222626"))
 
-func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
+func _house(p: Vector3, wall: Color, facing: int, style: int, walkway_length: float = 3.9, infill: bool = false) -> void:
 	# Three related fixed architectural types; retain the footprint for physics tests.
 	var extra: float = 2.8 if style == 1 else 0.0
 	var height := 3.4 + extra
 	var roof_color := Color("#3d4247") if style == 2 else Color("#56514e")
 	var trim := Color("#dedad1") if style != 2 else Color("#3c464a")
-	_box(p + Vector3(0, height * 0.5, 0), Vector3(10, height, 12), wall, true)
+	var wall_mesh := _box(p + Vector3(0, height * 0.5, 0), Vector3(10, height, 12), wall, true)
 	_box(p + Vector3(0, 0.18, 0), Vector3(10.2, 0.36, 12.2), Color("#77746d"))
 	_box(p + Vector3(0, height + 0.10, 0), Vector3(10.5, 0.24, 12.5), roof_color)
 	for j in [-1, 1]:
 		var roof := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(5.55, 0.18, 12.6)
-		mesh.material = _material(roof_color)
-		roof.mesh = mesh
+		roof.mesh = _shared_box_mesh(Vector3(5.55,0.18,12.6),roof_color)
 		roof.position = p + Vector3(j * 2.64, 4.35 + extra, 0)
 		roof.rotation.z = -j * 0.31
 		add_child(roof)
@@ -424,7 +446,9 @@ func _house(p: Vector3, wall: Color, facing: int, style: int) -> void:
 	_box(Vector3(front + facing * 0.38, p.y + 2.27, p.z - 0.67), Vector3(0.83, 0.11, 0.09), trim)
 	_box(Vector3(front + facing * 0.38, p.y + 2.27, p.z + 0.67), Vector3(0.83, 0.11, 0.09), trim)
 	# Connected walkway, staying flush with the ground for the current controller.
-	_box(Vector3(front + facing * 1.95, p.y + 0.009, p.z), Vector3(3.9, 0.018, 1.65), Color("#a5a29a"))
+	var walkway := _box(Vector3(front + facing * walkway_length*0.5, p.y + 0.009, p.z), Vector3(walkway_length, 0.018, 1.65), Color("#a5a29a"))
+	if infill:
+		infill_homes.append({"center":p,"facing":facing,"wall":wall_mesh,"walkway":walkway})
 	# Chimney on the roof, with contrasting cap.
 	_box(p + Vector3(1.3, 5.05 + extra, -3.1), Vector3(0.65, 1.7, 0.64), Color("#87695b"))
 	_box(p + Vector3(1.3, 5.94 + extra, -3.1), Vector3(0.82, 0.12, 0.81), roof_color)
@@ -451,17 +475,20 @@ func _window_z(at: Vector3, facing: int, trim: Color) -> void:
 	_box(at + Vector3(0, -0.75, facing * 0.10), Vector3(1.95, 0.09, 0.30), trim)
 
 func _gable(p: Vector3, z: float, color: Color) -> void:
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var a := Vector3(-5.0, 3.60, z)
-	var b := Vector3(5.0, 3.60, z)
-	var c := Vector3(0, 5.10, z)
-	for vertex in [a, b, c, c, b, a]:
-		surface.add_vertex(vertex)
-	surface.generate_normals()
+	var key := "%s|%s" % [str(z),color.to_html()]
+	if not gable_meshes.has(key):
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var a := Vector3(-5.0, 3.60, z)
+		var b := Vector3(5.0, 3.60, z)
+		var c := Vector3(0, 5.10, z)
+		for vertex in [a, b, c, c, b, a]:
+			surface.add_vertex(vertex)
+		surface.generate_normals()
+		surface.set_material(_material(color))
+		gable_meshes[key] = surface.commit()
 	var instance := MeshInstance3D.new()
-	surface.set_material(_material(color))
-	instance.mesh = surface.commit()
+	instance.mesh = gable_meshes[key]
 	instance.position = p
 	add_child(instance)
 
