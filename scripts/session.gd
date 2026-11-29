@@ -420,15 +420,15 @@ func show_navigation() -> void:
 	for key in world.PUBLIC_DESTINATIONS:
 		var id: String = key
 		var destination: Dictionary = world.PUBLIC_DESTINATIONS[id]
-		var label: String = language.label(destination.label)
+		var label: String = world.public_destination_label(id)
 		if id==world.suggested_place_id:
 			label = language.label("NPC recommendation")+": "+label
 		var suffix: String = language.label("Selected") if world.tracked_place_id==id else world.navigation_to(destination.point)
-		_button("%s — %s" % [label,suffix],func(): select_destination(id),world.tracked_place_id==id)
+		_button("%s — %s" % [label,suffix],func(): select_destination(id),world.race_active or world.tracked_place_id==id)
 	_button("Public map",show_public_map)
 	_button(language.label("Minimap")+": "+language.label("On" if world.minimap_enabled else "Off"),toggle_minimap)
 	if not world.tracked_place_id.is_empty() or world.custom_waypoint_active:
-		_button("Clear destination",clear_destination)
+		_button("Clear destination",clear_destination,world.race_active)
 	_button("Back",func(): show_inventory())
 
 func toggle_minimap() -> void:
@@ -445,26 +445,26 @@ func show_public_map() -> void:
 	var index := 0
 	for key in world.PUBLIC_DESTINATIONS:
 		index += 1
-		legend.append("%d %s" % [index,language.label(world.PUBLIC_DESTINATIONS[key].label)])
+		legend.append("%d %s" % [index,world.public_destination_label(key)])
 	var origin: Vector3 = world.car.global_position if world.player.driving else world.player.global_position
 	var note := language.label("White arrow: your position") if public_map.contains_world(origin) else language.label("You are outside this map area")
-	var selection: String = world.tracked_place_navigation()
-	if selection.is_empty() and world.economy.taxi_stage>0 and world.manual_navigation_target().is_empty():
+	var selection: String = world.race_navigation_hint() if world.race_active else world.tracked_place_navigation()
+	if not world.race_active and selection.is_empty() and world.economy.taxi_stage>0 and world.manual_navigation_target().is_empty():
 		selection = world.taxi_progress_text()
-	_set_menu("public_map","Public map",note+"\n"+language.label("Select a numbered destination or tap the map for a custom waypoint.")+"\n"+" | ".join(legend)+("\n"+selection if not selection.is_empty() else ""))
+	_set_menu("public_map","Public map",note+"\n"+language.label("Race route: gold line and next checkpoint." if world.race_active else "Select a numbered destination or tap the map for a custom waypoint.")+"\n"+" | ".join(legend)+("\n"+selection if not selection.is_empty() else ""))
 	public_map.show()
 	public_map.queue_redraw()
-	_button("Start navigation",resume_game,world.tracked_place_id.is_empty() and not world.custom_waypoint_active and world.economy.taxi_stage==0)
+	_button("Resume" if world.race_active else "Start navigation",resume_game,not world.race_active and world.tracked_place_id.is_empty() and not world.custom_waypoint_active and world.economy.taxi_stage==0)
 	_button("Back",show_navigation)
 
 func select_map_waypoint(point: Vector2) -> bool:
-	if menu_state!="public_map" or not world.track_custom_waypoint(point):
+	if menu_state!="public_map" or world.race_active or not world.track_custom_waypoint(point):
 		return false
 	show_public_map()
 	return true
 
 func select_map_destination(id: String) -> bool:
-	if menu_state!="public_map" or not world.PUBLIC_DESTINATIONS.has(id):
+	if menu_state!="public_map" or world.race_active or not world.PUBLIC_DESTINATIONS.has(id):
 		return false
 	if world.tracked_place_id==id:
 		return true
@@ -474,13 +474,13 @@ func select_map_destination(id: String) -> bool:
 	return true
 
 func select_destination(id: String) -> bool:
-	if menu_state!="navigation" or not world.track_place(id):
+	if menu_state!="navigation" or world.race_active or not world.track_place(id):
 		return false
 	resume_game()
 	return true
 
 func clear_destination() -> void:
-	if menu_state!="navigation":
+	if menu_state!="navigation" or world.race_active:
 		return
 	world.clear_place_navigation()
 	show_navigation()
