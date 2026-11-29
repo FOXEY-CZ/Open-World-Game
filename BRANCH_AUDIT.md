@@ -57,3 +57,15 @@ Reviewed candidate #228 at 02c359d704070bba41daa4ce35cf1c7480d106cf. Android pac
 - Verify map legend, touch selection, start navigation/back menu, route endpoints and current gate, no duplicate markers, manual selection restoration, destination lock behavior, unchanged vehicle/taxi navigation, and additional rendered frame after checking latest head. Full AI lap and physical performance remain separate unverified requirements.
 
 This review is not an implemented gameplay change.
+
+### City rival timing review (2026-11-29)
+
+Source checked at #228 head 02c359d704070bba41daa4ce35cf1c7480d106cf: road_network.gd lane_loop, prototype.gd city_rival_route and race_rival.gd advance_curved. A separate numerical approximation reconstructed the authored quadratic corner samples and 259.90 m outer lane loop, starting at (-2,25), with 60 Hz speed integration, 3.2 m/s² acceleration, 7 m/s² slowing, 4 m/s corner cap, forward/rear tangent thresholds and existing weather speed multipliers. No collision checks, no traffic, no actual Godot baked-curve/runtime execution. Approximate lap times in seconds (excluding countdown):
+
+| Conditions | Easy | Normal | Hard |
+|---|---:|---:|---:|
+| Dry (1.0) | 34.7 | 27.4 | 21.6 |
+| Maximum wetness (0.75) | 45.4 | 36.5 | 27.8 |
+| Maximum snow cover (0.5) | 67.3 | 54.3 | 43.5 |
+
+City duel timer is 50 seconds regardless of weather. At maximum snow the two slower rival tiers may not finish even in unobstructed conditions. This is a balancing concern, not proof of a runtime defect; actual lap time can differ because of baking, collision and traffic. Consider dedicated full-lap Godot tests at dry/wet/snow conditions and a clearly communicated weather-aware duel limit or other balancing approach, keeping solo record validation (50 seconds) unchanged. No gameplay changes from this analysis. Do not claim full AI lap validated.
