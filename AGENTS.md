@@ -16,13 +16,13 @@ Repository: FOXEY-CZ/Open-World-Game. This is the durable source of truth for re
 
 This snapshot is a starting point, not a substitute for checking GitHub live.
 
-- Last observed stable gameplay baseline: 0.5.4, verified head ef49fddd9c80abd4986956822afc25722c38dd6b, Windows 46203219126 and Android 46203219090 both passed, including Windows launch. PR #222 merged at 9e78d933d8a50f60047ca9087bb88be3373775ae.
-- Canonical development head: #223 (0.5.5 Pineway Time Trial Recovery), branch feature/pineway-time-trial-055, head 44fe2e2b8febe0847d0c134cb940d6011d6595e4. Selectively ports #190 route and gates, 20-second time limit, $35 reward and records with current job exclusivity, save validation, touch controls and localized UI. Eleven additional smoke assertions (1043 expected) and mandatory frame 249. AI duel and city circuit not yet ported.
-- Exact-head CI latest observed: runs not yet returned by GitHub. Physical device and actual driving playtest remain unverified; race difficulty provisional.
-- Historical #190 (2934aab15d538c1a3714b9a12d6316904036756e) was selectively ported in this candidate, not merged wholesale. Historical #191 AI duel (48e3728ba2e19a1849725f7e5c9bcb34351e88be) and #192 city circuit/difficulty (8bf3be184c07493645074b91e0f2711465829533) remain separate. Historical CI passed both platforms; this does not verify current port. Keep branches for comparison and avoid reimplementing #190.
+- Last observed stable gameplay baseline: 0.5.5, verified head 44fe2e2b8febe0847d0c134cb940d6011d6595e4, Windows 46204680995 and Android 46204680992 both passed, including Windows launch. PR #223 merged at 808d039518edaa47daf06e5da56e73e8c03b2977. Historical #190 time trial is integrated; no wholesale old branch merge.
+- Canonical development head: #224 (0.5.6 Pineway Duel Recovery), branch feature/pineway-duel-056, head 27bb392cbc04a753be6a36201c7708b134f91234. Selectively ports #191 physical straight-road rival, three-second countdown, weather response, lead/behind HUD, $50 win reward and result menu. Preserves solo record, job exclusivity and one-time payout. Twelve additional smoke assertions (1055 expected) and mandatory frame 250. No persistent duel statistics, overtaking or curved routes yet.
+- Exact-head CI latest observed: runs not yet returned by GitHub. Physical device and actual driving playtest remain unverified, balance provisional.
+- Historical #191 (48e3728ba2e19a1849725f7e5c9bcb34351e88be) selectively ported in candidate, not wholesale merged; #192 city circuit/difficulty (8bf3be184c07493645074b91e0f2711465829533) remains separate. Historical CI passed, not evidence for current port. Keep branches for comparison.
 - #219 was an accidental duplicate from older main and closed without merging; its branch and commits are retained for audit. Canonical GPS is already in main.
 - Additional branch inventory: read BRANCH_AUDIT.md before recovering any older parallel feature. It records historical heads, divergence, CI and selective-port priorities; no old branch is authorized for wholesale merge.
-- NEXT: check both exact-head workflows of #223, diagnose failures before new gameplay, verify capture 249 and inspect actual route accessibility. Merge only after both pass and ancestry is reconciled. Then selectively port #191 AI duel using BRANCH_AUDIT.md and current race implementation. Do not silently drop prior functionality.
+- NEXT: check both exact-head workflows of #224, diagnose failures before new gameplay, verify frame 250. Merge only after both pass and ancestry is reconciled. Then review #192 city circuit/difficulty for selective port using BRANCH_AUDIT.md and actual current code. Actual route accessibility and race balance still need human driving tests.
 
 ## Product guardrails
 
