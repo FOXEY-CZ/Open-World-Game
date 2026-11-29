@@ -31,6 +31,8 @@ func button_rects(view: Vector2, driving: bool) -> Dictionary:
 	return result
 
 func _label(id: String) -> String:
+	if id=="interact" and world.can_start_race():
+		return world.language.label("Time trial")
 	if id=="interact" and world.can_interact_taxi():
 		return world.language.label("Board passenger" if world.economy.taxi_stage==1 else "Finish taxi trip")
 	if id=="interact" and world.cleanup_action()!=-2:
