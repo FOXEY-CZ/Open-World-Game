@@ -724,6 +724,7 @@ func show_city_race_start() -> void:
 		if world.start_race(false,"normal",true):
 			resume_game())
 	if world.economy.city_races_completed>0:
+		detail.text += "\n"+(language.label("City duel time limit: %d s") % int(world.CITY_DUEL_LIMIT))
 		for key in world.DUEL_LEVELS:
 			var id: String = key
 			var reward: int = world.DUEL_LEVELS[id].reward

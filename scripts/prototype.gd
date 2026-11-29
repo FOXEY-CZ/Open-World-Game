@@ -57,6 +57,7 @@ var tracked_place_id := ""
 var suggested_place_id := ""
 const RACE_LIMIT := 20.0
 const CITY_RACE_LIMIT := 50.0
+const CITY_DUEL_LIMIT := 85.0 # All-weather cap; solo records remain at 50 s.
 var race_city := false
 const DUEL_REWARD := 50
 const DUEL_LEVELS := {"easy":{"speed":9.0,"reward":35},"normal":{"speed":12.0,"reward":50},"hard":{"speed":16.0,"reward":75}}
@@ -1075,6 +1076,8 @@ func race_points() -> Array:
 	return country.CITY_RACE_POINTS if race_city else country.RACE_POINTS
 
 func race_limit() -> float:
+	if race_city and race_duel:
+		return CITY_DUEL_LIMIT
 	return CITY_RACE_LIMIT if race_city else RACE_LIMIT
 
 func can_start_city_race() -> bool:
