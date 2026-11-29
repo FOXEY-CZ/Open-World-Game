@@ -1711,6 +1711,13 @@ func _capture() -> void:
 	if not session.world.navigation_panel.visible or not session.world.navigation_label.text.contains(session.world.language.label("Next checkpoint")) or not await _save_frame(folder.path_join("254-race-navigation.png")):
 		quit(1)
 		return
+	session.show_inventory()
+	session.show_navigation()
+	session.show_public_map()
+	if not session.public_map.visible or session.public_map.displayed_route().size()<2 or not await _save_frame(folder.path_join("255-race-public-map.png")):
+		quit(1)
+		return
+	session.resume_game()
 	session.world.reset_race()
 	paused = false
 	quit(0)

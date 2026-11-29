@@ -320,6 +320,7 @@ jobs:
           test -s visual-capture/252-city-circuit.png
           test -s visual-capture/253-city-duel.png
           test -s visual-capture/254-race-navigation.png
+          test -s visual-capture/255-race-public-map.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

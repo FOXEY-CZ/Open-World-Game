@@ -11,7 +11,7 @@ func configure(world) -> void:
 	nodes = world.road_network.junctions.duplicate()
 	edges = world.road_network.edges.duplicate(true)
 	nodes["north_end"] = Vector2(0,-49)
-	nodes["south_end"] = Vector2(0,144)
+	nodes["south_end"] = Vector2(0,164)
 	nodes["west_link"] = Vector2(-80,43)
 	nodes["cedar_link"] = Vector2(world.country.cedar_glen_road_x(43.0),43)
 	nodes["cedar_market"] = Vector2(-104,26)

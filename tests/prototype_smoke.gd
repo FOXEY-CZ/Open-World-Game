@@ -2719,19 +2719,19 @@ func _run() -> void:
 	_check(session_world.tracked_vehicle_navigation().is_empty() and session_world.tracked_vehicle_id.is_empty(), "Tracking ends when vehicle becomes occupied")
 	sport_car.set_occupied(false)
 	_check(session_world.track_vehicle("sport") and slot.load_world(session_world) and session_world.tracked_vehicle_id.is_empty(), "Loading clears transient vehicle tracking")
-	_check(session_world.PUBLIC_DESTINATIONS.size()==5 and not session_world.track_place("unknown") and not session.select_destination("fuel"), "Navigation exposes public destinations and rejects invalid selection")
+	_check(session_world.PUBLIC_DESTINATIONS.size()==7 and not session_world.track_place("unknown") and not session.select_destination("fuel"), "Navigation exposes public destinations and rejects invalid selection")
 	_check(session_world.track_vehicle("sport"), "Car tracking available before selecting destination")
 	session.pause_game()
 	session.show_inventory()
 	session.show_navigation()
-	_check(session.menu_state=="navigation" and session.buttons.get_child_count()==8, "Navigation menu lists five destinations, map, minimap toggle and back")
+	_check(session.menu_state=="navigation" and session.buttons.get_child_count()==10, "Navigation menu lists seven destinations, map, minimap toggle and back")
 	session_world.suggested_place_id = "workshop"
 	session.show_navigation()
 	var recommended_buttons := 0
 	for nav_button in session.buttons.get_children():
 		if nav_button.text.begins_with(session.language.label("NPC recommendation")+":"):
 			recommended_buttons += 1
-	_check(recommended_buttons==1 and session.buttons.get_child_count()==8 and session_world.tracked_vehicle_id=="sport", "Navigation highlights recommendation without adding buttons or replacing tracked vehicle")
+	_check(recommended_buttons==1 and session.buttons.get_child_count()==10 and session_world.tracked_vehicle_id=="sport", "Navigation highlights recommendation without adding buttons or replacing tracked vehicle")
 	session_world.suggested_place_id = ""
 	session.toggle_minimap()
 	_check(not session_world.minimap_enabled and not session_world.minimap.visible, "Minimap can be disabled from navigation menu")
@@ -2772,6 +2772,10 @@ func _run() -> void:
 	var map_north: Vector2 = session.public_map.map_point(Vector2(0,-40))
 	var map_south: Vector2 = session.public_map.map_point(Vector2(0,100))
 	_check(map_north.y<map_south.y and not session.public_map.contains_world(Vector3(0,0,300)), "Map is north up and excludes distant areas")
+	_check(session.public_map.contains_world(Vector3(0,0,164)) and session.public_map.contains_world(session_world.country.RACE_POINTS[3]) and not session.public_map.contains_world(Vector3(0,0,166)), "Map covers complete rural race and authored road end")
+	var south_race_route: PackedVector2Array = session_world.road_router.shortest_path(Vector2(0,58),Vector2(0,153))
+	_check(south_race_route.size()>=2 and south_race_route[south_race_route.size()-1]==Vector2(0,153), "Public road router reaches rural finish")
+	_check(session.public_map.destination_at(session.public_map.map_point(Vector2(2,58)))=="race_pineway" and session.public_map.destination_at(session.public_map.map_point(Vector2(2,25)))=="race_city", "Both race starts are selectable map destinations")
 	var map_market: Vector3 = session_world.PUBLIC_DESTINATIONS.market.point
 	var market_pixel: Vector2 = session.public_map.map_point(Vector2(map_market.x,map_market.z))
 	_check(session.public_map.destination_at(market_pixel)=="market" and session.public_map.destination_at(Vector2(-100,-100)).is_empty(), "Map hit test selects actual public marker and rejects outside clicks")
@@ -2806,6 +2810,9 @@ func _run() -> void:
 	touch_player.global_position = farm_marker_point+Vector3(0,0.05,80)
 	session_world.refresh_hud()
 	_check(not session_world.navigation_marker.visible and session_world.navigation_panel.visible, "Distant target uses HUD without world marker")
+	_check(session_world.minimap.visible, "Minimap remains visible within expanded southern district")
+	touch_player.global_position = Vector3(0,0.05,166)
+	session_world.refresh_hud()
 	_check(not session_world.minimap.visible, "Minimap hides outside mapped district")
 	touch_player.global_position = marker_origin
 	_check(session_world.track_vehicle("sport"), "Vehicle target selected for world marker")
@@ -3277,6 +3284,7 @@ func _run() -> void:
 	painting_car.speed = 0.0
 	painting_car.global_position = session_world.country.CITY_RACE_START
 	_check(not session_world.can_start_city_race() and not session_world.open_city_race(), "City circuit locked until rural solo completion")
+	_check(session_world.public_destination_label("race_city").contains(session_world.language.label("Locked: complete Pineway time trial")), "Locked city race remains discoverable with unlock requirement")
 	painting_car.global_position = session_world.country.RACE_START
 	_check(session_world.open_race() and session_world.start_race(), "Pineway time trial starts at sign")
 	session.resume_game()
@@ -3380,6 +3388,12 @@ func _run() -> void:
 	session_world.refresh_navigation_marker()
 	_check(session_world.navigation_panel.visible and session_world.navigation_label.text==session_world.race_navigation_hint() and not session_world.navigation_marker.visible, "Race navigation panel shows next gate without duplicate world marker")
 	_check(session_world.minimap.tracked_point().point==Vector2(2,41), "Minimap prioritizes next race gate")
+	session.show_inventory()
+	session.show_navigation()
+	session.show_public_map()
+	_check(session.public_map.displayed_route()==race_nav_route and session.detail.text.contains(session_world.race_navigation_hint()), "Public map displays ordered race route and next checkpoint")
+	_check(not session.select_map_destination("fuel") and not session.select_map_waypoint(Vector2(0,0)) and session_world.custom_waypoint==Vector2(2,25), "Race map cannot replace pre-race waypoint")
+	session.resume_game()
 	city_previous = session_world.country.CITY_RACE_START
 	for city_target in session_world.country.CITY_RACE_POINTS:
 		var city_steps := ceili(city_previous.distance_to(city_target))

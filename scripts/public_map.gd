@@ -1,6 +1,6 @@
 extends Control
 ## North-up schematic of the public town area, using authored world coordinates.
-const BOUNDS := Rect2(-140,-49,220,194)
+const BOUNDS := Rect2(-140,-49,220,214)
 const MAP_SIZE := Vector2(400,280)
 const PICK_RADIUS := 18.0
 signal destination_pressed(id: String)
@@ -66,6 +66,15 @@ func _surface(rect: Rect2, color: Color) -> void:
 	if visible_rect.has_area():
 		draw_rect(Rect2(map_point(visible_rect.position),visible_rect.size/BOUNDS.size*map_rect().size),color)
 
+func displayed_route() -> PackedVector2Array:
+	if not world.race_active:
+		return world.public_road_route()
+	var result := PackedVector2Array()
+	for point in world.race_navigation_route():
+		if BOUNDS.has_point(point):
+			result.append(point)
+	return result
+
 func _draw() -> void:
 	if not is_instance_valid(world) or font==null:
 		return
@@ -82,13 +91,13 @@ func _draw() -> void:
 	for z in range(4,51,2):
 		path.append(map_point(Vector2(world.country.cedar_glen_road_x(float(z)),float(z))))
 	draw_polyline(path,Color("#a1a8a5"),6.0,true)
-	var route: PackedVector2Array = world.public_road_route()
+	var route: PackedVector2Array = displayed_route()
 	if route.size()>=2:
 		var line := PackedVector2Array()
 		for point in route:
 			line.append(map_point(point))
 		draw_polyline(line,Color("#14232b"),6.0,true)
-		draw_polyline(line,Color("#72d7ff"),3.0,true)
+		draw_polyline(line,Color("#ffc96c") if world.race_active else Color("#72d7ff"),3.0,true)
 	draw_rect(map_rect(),Color("#536e77"),false,1.0)
 	draw_string(font,Vector2(7,18),"N ↑",HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color.WHITE)
 	var index := 0
@@ -97,13 +106,23 @@ func _draw() -> void:
 		var point: Vector3 = world.PUBLIC_DESTINATIONS[id].point
 		var at := map_point(Vector2(point.x,point.z))
 		draw_circle(at,10.0,Color("#24343a"))
-		draw_circle(at,9.0,Color("#ffc96c") if world.tracked_place_id==id else Color("#a1ffe3"))
+		var marker_color := Color("#ffc96c") if world.tracked_place_id==id and not world.race_active else Color("#a1ffe3")
+		if id=="race_city" and world.economy.races_completed==0:
+			marker_color = Color("#a0a9ad")
+		draw_circle(at,9.0,marker_color)
 		draw_string(font,at+Vector2(-8,5),str(index),HORIZONTAL_ALIGNMENT_CENTER,16,13,Color("#142a31"))
-	if world.custom_waypoint_active:
+	if world.race_active:
+		var target: Dictionary = world.race_navigation_target()
+		if not target.is_empty() and contains_world(target.point):
+			var point: Vector3 = target.point
+			var pin := map_point(Vector2(point.x,point.z))
+			draw_circle(pin,8.0,Color("#24343a"))
+			draw_colored_polygon(PackedVector2Array([pin+Vector2(0,-6),pin+Vector2(6,0),pin+Vector2(0,6),pin+Vector2(-6,0)]),Color("#ffc96c"))
+	elif world.custom_waypoint_active:
 		var pin := map_point(world.custom_waypoint)
 		draw_circle(pin,11.0,Color("#24343a"))
 		draw_colored_polygon(PackedVector2Array([pin+Vector2(0,-9),pin+Vector2(9,0),pin+Vector2(0,9),pin+Vector2(-9,0)]),Color("#ffc96c"))
-	if world.economy.taxi_stage>0 and not world.custom_waypoint_active and world.manual_navigation_target().is_empty():
+	if not world.race_active and world.economy.taxi_stage>0 and not world.custom_waypoint_active and world.manual_navigation_target().is_empty():
 		var target: Vector3 = world.taxi_target()
 		var pin := map_point(Vector2(target.x,target.z))
 		draw_circle(pin,9.0,Color("#24343a"))
