@@ -73,3 +73,7 @@ City duel timer is 50 seconds regardless of weather. At maximum snow the two slo
 ## Superseded PR cleanup (2026-11-29)
 
 Verified original PR bodies and unchanged historical heads, confirmed replacements merged in #223–226 and the refreshed TESTING_GUIDE.md on main; no outstanding PR comments. Closed historical #190, #191, #192 and #183 without merging, with explicit replacement references in their PR bodies. Their source branches and commits are retained; no branch deletion, gameplay change, or wholesale merge. Remaining divergent PRs are not closed by this cleanup. This removes obsolete open-PR ambiguity before continuing the canonical #229 lineage.
+
+## Windows CI timing observation (2026-11-29)
+
+Measured completed Windows run 46256928489 (verified 0.6.0), export job 141327531492 from actual job timestamps: import/smoke 11:22:58–11:25:50 UTC (~2m52s); visual capture 11:25:50–11:32:55 (~7m05s; all 254 captures reported result 0); screenshot upload ~6s (159,734,901 bytes); export ~33s; final build upload ~4s. The dominant cost is rendering the sequential full regression capture suite, not a stuck deploy or downloading the engine. Current 0.6.1 requires 255 frames; Windows run 46258522430 has completed smoke and is capturing. Do not remove required frames or shorten waits blindly. After the candidate is verified, consider measuring frame waits and profiling expensive captures or separating quick feedback from full validation (both platforms and all required captures still gate merges). No workflow or gameplay changes in this observation.
