@@ -12,6 +12,7 @@ const CZECH := {
 	"E: city circuit": "E: městský okruh",
 	"City circuit complete: $65": "Městský okruh dokončen: $65",
 	"Pass nine checkpoints in 50 seconds. Reward: $65.": "Projeď devět kontrolních bodů za 50 sekund. Odměna: $65.",
+	"City duel time limit: %d s": "Časový limit městského souboje: %d s",
 	"Completed city circuits": "Dokončené městské okruhy",
 	"City personal best": "Rekord městského okruhu",
 	"Complete a Pineway time trial to unlock City Circuit.": "Dokonči časovku Pineway a odemkni městský okruh.",
