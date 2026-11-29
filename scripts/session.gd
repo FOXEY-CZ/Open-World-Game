@@ -723,6 +723,17 @@ func show_city_race_start() -> void:
 	_button("Start time trial",func():
 		if world.start_race(false,"normal",true):
 			resume_game())
+	if world.economy.city_races_completed>0:
+		for key in world.DUEL_LEVELS:
+			var id: String = key
+			var reward: int = world.DUEL_LEVELS[id].reward
+			_button("%s — $%d" % [language.label("Duel "+id),reward],func():
+				if world.start_race(true,id,true):
+					resume_game()
+				else:
+					detail.text = language.label("Duel unavailable"),world.economy.cash>world.economy.MAX_CASH-reward)
+	else:
+		detail.text += "\n"+language.label("Complete a city solo circuit to unlock city duels.")
 	_button("Cancel",resume_game)
 
 func show_duel_results() -> void:
@@ -730,7 +741,7 @@ func show_duel_results() -> void:
 		return
 	var rival_time := "%.2f s" % world.duel_result_rival_time if world.duel_result_rival_time>0.0 else language.label("Not finished")
 	var description := language.label(world.race_result)+"\n"+language.label("Your time")+": %.2f s" % world.duel_result_time+"\n"+language.label("Rival time")+": "+rival_time+"\n"+language.label("Reward")+": $"+str(world.duel_result_reward)
-	_set_menu("duel_results","Pineway Duel",description)
+	_set_menu("duel_results","City Duel" if world.duel_result_city else "Pineway Duel",description)
 	_button("Resume",resume_game)
 
 func show_workshop(note: String = "") -> void:
