@@ -3271,6 +3271,38 @@ func _run() -> void:
 	session._go_back()
 	_check(session.menu_state=="workshop", "Body menu returns to workshop")
 	session._go_back()
+	session_world.economy.restore({"cash":100,"inventory":{}})
+	session_world.wanted_level = 0
+	painting_car.fuel = 100.0
+	painting_car.speed = 0.0
+	painting_car.global_position = session_world.country.RACE_START
+	_check(session_world.open_race() and session_world.start_race(), "Pineway time trial starts at sign")
+	session.resume_game()
+	_check(session_world.race_active and session_world.country.race_markers[0].visible and not session_world.economy.can_start_taxi() and not session_world.economy.can_start_cleanup() and not session_world.economy.can_start_farm() and not session_world.economy.can_accept_delivery(), "Race locks competing jobs and displays gate")
+	painting_car.global_position = session_world.country.RACE_POINTS[1]
+	session_world.advance_race(0.016)
+	_check(not session_world.race_active and session_world.economy.cash==100 and not session_world.economy.race_in_progress, "Teleport cancels race and releases job lock")
+	painting_car.global_position = session_world.country.RACE_START
+	_check(session_world.open_race() and session_world.start_race(), "Race restarts after cancellation")
+	session.resume_game()
+	for race_step in range(1,96):
+		painting_car.global_position = session_world.country.RACE_START+Vector3(0,0,race_step)
+		session_world.advance_race(0.1)
+	_check(not session_world.race_active and session_world.economy.races_completed==1 and session_world.economy.cash==135 and session_world.economy.race_best_time>0.0 and not session_world.country.race_markers[3].visible, "Sequential checkpoint samples pay once and record time")
+	session_world.finish_race(true)
+	_check(session_world.economy.cash==135, "Inactive race cannot pay again")
+	var race_snapshot: Dictionary = slot.capture(session_world)
+	_check(slot.validate(race_snapshot,session_world) and race_snapshot.economy.races_completed==1, "Race result persists in valid save")
+	race_snapshot.economy.race_best_time = 25.0
+	_check(not slot.validate(race_snapshot,session_world), "Invalid race record rejected")
+	race_snapshot.economy.erase("races_completed")
+	race_snapshot.economy.erase("race_best_time")
+	_check(slot.validate(race_snapshot,session_world), "Legacy save without race records accepted")
+	painting_car.global_position = session_world.country.RACE_START
+	_check(session_world.open_race() and session_world.start_race(), "Race remains repeatable")
+	session.resume_game()
+	session_world.advance_race(21.0)
+	_check(not session_world.race_active and session_world.economy.cash==135 and session_world.race_result=="Time trial expired", "Expired race pays nothing")
 	painting_car.set_occupied(false)
 	touch_player.set_driving(false)
 	for suffix in ["",".bak",".tmp"]:
