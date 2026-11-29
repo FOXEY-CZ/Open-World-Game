@@ -16,14 +16,14 @@ Repository: FOXEY-CZ/Open-World-Game. This is the durable source of truth for re
 
 This snapshot is a starting point, not a substitute for checking GitHub live.
 
-- Last observed stable gameplay baseline: 0.5.7, verified head 53f877f12da6915539de8f6afedd13eab2a79456, Windows 46251856857 and Android 46251856838 both passed, including Windows launch and 251 required frames. PR #225 merged at 06bf1e15a3e4703b00c57761e217a6c0a98d6d42.
-- Canonical development head: #226 (0.5.8 City Circuit Recovery), branch feature/city-circuit-058, head 0030ddac8c5a4887031a17c4f7fae50e5164c655. Ports remaining #192 city solo route, nine gates, nominal 232 m, 50 seconds, $65, unlock after rural solo, separate count and record, optional validated save fields, localized menu/HUD/touch and work overview. Shared race engine preserves rural difficulty and single payout/job lock. Twelve additional smoke assertions (1073 expected), required frame 252. No city AI yet.
-- Exact-head CI latest observed: runs not yet returned by GitHub. Physical device and actual driving playtest remain unverified, balance provisional.
-- Historical #190 and #191 selectively recovered in merged #223–224. #192 historical head 8bf3be184c07493645074b91e0f2711465829533: difficulty merged in #225; city solo circuit recovered in current candidate, not yet validated. Preserve historical branches.
+- Last observed stable gameplay baseline: 0.5.8, verified head 0030ddac8c5a4887031a17c4f7fae50e5164c655, Windows 46253317496 and Android 46253317488 both passed, including Windows launch and 252 required frames. PR #226 merged at 5b2d5df0b5381134e646255f5217e37038221247.
+- Canonical development head: #227 (0.5.9 City Duel), branch feature/city-duel-059, head 7014fea1efe539f0aa0d73baabfb0f81a94c6bfa. City duels unlock after solo city completion, reuse three rural difficulty/reward tiers, 50-second limit, course-normalized lead/behind and separate result title. Finite rounded existing lane loop, swept collision, rotation checks, corner braking, wet/snow limits. Solo records and save schema unchanged; no overtaking. Six new smoke assertions (1079 expected), required frame 253.
+- Exact-head CI latest observed: runs not yet returned by GitHub. Physical device and actual driving playtest remain unverified; deterministic turn test isolates unrelated traffic, not a full real-world lap.
+- Historical #190–192 selectively recovered in merged #223–226. Preserve historical branches; do not duplicate recovered features.
 - TESTING_GUIDE.md contains artifact links and save/signing cautions; update links when baseline changes. Artifacts expire.
 - #219 was an accidental duplicate from older main and closed without merging; its branch and commits are retained for audit. Canonical GPS is already in main.
 - Additional branch inventory: read BRANCH_AUDIT.md before recovering any older parallel feature. It records historical heads, divergence, CI and selective-port priorities; no old branch is authorized for wholesale merge.
-- NEXT: check both exact-head workflows of #226, diagnose failures before new gameplay, verify frame 252. Merge only after both pass and ancestry reconciled. Then evaluate city navigation/AI or other missing world features against live repository and BRANCH_AUDIT.md. Human driving balance and turning clearance remain unverified.
+- NEXT: check both exact-head workflows of #227, diagnose failures before new gameplay, verify frame 253. Check actual full AI lap and traffic interaction/balance separately; merge only after both pass and ancestry reconciled. Then consider race guidance or other missing world features against live repository and BRANCH_AUDIT.md.
 
 ## Product guardrails
 
