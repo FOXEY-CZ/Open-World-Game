@@ -24,9 +24,21 @@ Do not merge old branches wholesale or assume a historical successful build esta
 
 ## Recovery order
 
-1. Finish #220 exact-head CI and merge only after both platforms pass.
-2. Continue NPC interaction work on the canonical lineage.
+1. #220–222 (NPC subtitles, tips and directions) have been merged after both platform builds passed.
+2. #190 rural time trial is recovered in merged #223 (0.5.5); #191 rural duel is recovered in candidate #224 (0.5.6), pending Windows CI at this audit. Preserve the historical source branches.
 3. When prioritizing racing, use historical #190–192 as source material: separate geometry and checkpoint logic from legacy economy, save data, menu and version changes. Port the time trial first, using current exclusive job state rules and vehicle ownership checks. Reconcile saved data and capture numbering; test cancellation, duplicate rewards, legacy saves and PC/touch controls. Only then add AI and city variants.
 4. For map, journal, ambient world details and mobile performance, compare current code and identify actual missing features before implementation. Preserve historical branches even if superseded; no deletions or closures without checking coverage.
 
 This audit does not establish that all old features are missing, or that all old features have already been incorporated. It records the evidence necessary to avoid duplicating work.
+
+## Next selective port: #192 (2026-11-29)
+
+Reviewed historical head 8bf3be184c07493645074b91e0f2711465829533 and candidate #224 head 27bb392cbc04a753be6a36201c7708b134f91234. Historical Android 46181954257 and Windows 46181954149 passed. Current candidate Windows smoke passed but full export and launch remain pending; do not merge or start a new feature from it until validated.
+
+- Rural duel difficulty from the historical source: easy 9 m/s / $35; normal 12 m/s / $50; hard 16 m/s / $75. Retain normal as default and existing start_race(true) compatibility. Add a validated difficulty ID, per-run rival target speed, reward selected before reset, and localized menu choices. Keep swept collisions, weather reduction, countdown movement cancellation, active-race guard, job lock and result reset. Do not copy the historical finish/reset functions wholesale: they lack the current active-race single-payout guard and exclusive job lock.
+- City solo circuit: starts at (2, 0.02, 25), nine gates at x/z (2,41), (20,41), (36,41), (36,0), (36,-41), (18,-41), (2,-41), (2,0), (2,25). Original 50-second limit and $65 reward, unlocked after one completed rural solo run. Revalidate road alignment and turning space on current geometry; preserve the physical rural sign. Rotate city gates to face incoming segments and hide both sets on reset. Reuse shared checkpoint engine with course-specific points and limit; no AI on city circuit until curved-route AI exists.
+- Economy: separate city completion count and personal best, optional paired save fields with finite range 0–50 seconds and count bounds, require rural completion before city records, preserve existing taxi/delivery/farm/cleanup and rural records. Never serialize active race lock. Successful load retires opponent and hides all gates.
+- UI: current work overview shows rural records; add separate city records without removing other work statistics. Use existing contextual interaction for both keyboard and touch, localized start menu and HUD; offer three difficulty choices only in rural duel menu. Ensure escape/back returns correctly. Do not expose a city duel yet.
+- Test invalid difficulty, default normal, target speed/reward selection, no duplicate payout, no competing job, city locked before rural completion, ordered city gate traversal, timeout and teleport, separate records, legacy save without city fields, malformed fields, cancellation and reset. Capture next available frame (251 or later after checking actual head). Preserve frame 250. Human driving balance still unverified.
+
+This is a reviewed port specification, not implemented gameplay. Next step after #224 succeeds: split difficulty and city circuit into focused validated increments if practical, keeping version numbers unique.
