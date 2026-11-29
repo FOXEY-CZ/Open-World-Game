@@ -2,6 +2,9 @@ extends Node3D
 var sign_count := 0
 var yield_count := 0
 var speed_limit_count := 0
+var street_post_count := 0
+var street_board_count := 0
+var street_posts: Dictionary = {}
 const DISTRICT_SPEED_LIMIT_KMH := 30
 
 func _ready() -> void:
@@ -74,3 +77,55 @@ func _text(parent: Node3D, message: String, depth: float, height_offset: float, 
 	label.double_sided = false
 	label.position = Vector3(0,2.45+height_offset,depth)
 	parent.add_child(label)
+
+# Street signs use graph data; decorative verge furniture, never a road collider.
+func build_street_posts(roads) -> void:
+	if not street_posts.is_empty():
+		return
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color("#858b8e")
+	var pole := CylinderMesh.new()
+	pole.top_radius = 0.045
+	pole.bottom_radius = 0.045
+	pole.height = 3.15
+	pole.radial_segments = 8
+	pole.material = metal
+	var green := StandardMaterial3D.new()
+	green.albedo_color = Color("#285e48")
+	green.roughness = 0.75
+	var plate := BoxMesh.new()
+	plate.size = Vector3(1.65,0.28,0.055)
+	plate.material = green
+	for id in roads.junctions:
+		var center: Vector2 = roads.junctions[id]
+		var names: Array[String] = roads.junction_street_names(id)
+		var post := Node3D.new()
+		post.name = "StreetPost_"+str(id)
+		post.position = Vector3(center.x+5.25,0.016,center.y+(-5.25 if center.y>0.0 else 5.25))
+		add_child(post)
+		street_posts[id] = post
+		var shaft := MeshInstance3D.new()
+		shaft.mesh = pole
+		shaft.position.y = pole.height*0.5
+		post.add_child(shaft)
+		for i in range(2):
+			var board := MeshInstance3D.new()
+			board.name = "VerticalStreet" if i==0 else "HorizontalStreet"
+			board.mesh = plate
+			board.position.y = 2.85+float(i)*0.34
+			board.rotation.y = PI*0.5 if i==0 else 0.0
+			post.add_child(board)
+			for side in [0,1]:
+				var label := Label3D.new()
+				label.text = names[i]
+				label.font_size = 48
+				label.pixel_size = 0.003
+				label.modulate = Color("#f3f4e9")
+				label.outline_size = 0
+				label.double_sided = false
+				label.no_depth_test = false
+				label.position.z = 0.032 if side==0 else -0.032
+				label.rotation.y = 0.0 if side==0 else PI
+				board.add_child(label)
+			street_board_count += 1
+		street_post_count += 1
