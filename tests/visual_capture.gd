@@ -1668,6 +1668,17 @@ func _capture() -> void:
 		quit(1)
 		return
 	session.world.reset_race()
+	session.world.car.global_position = session.world.country.RACE_START
+	if not session.world.open_race() or not session.world.start_race(true):
+		quit(1)
+		return
+	session.resume_game()
+	paused = true
+	session.world.refresh_hud()
+	if not session.world.race_rival.visible or not await _save_frame(folder.path_join("250-pineway-duel.png")):
+		quit(1)
+		return
+	session.world.reset_race()
 	paused = false
 	quit(0)
 
