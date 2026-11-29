@@ -16,14 +16,14 @@ Repository: FOXEY-CZ/Open-World-Game. This is the durable source of truth for re
 
 This snapshot is a starting point, not a substitute for checking GitHub live.
 
-- Last observed stable gameplay baseline: 0.5.6, verified head 27bb392cbc04a753be6a36201c7708b134f91234, Windows 46250836535 and Android 46250836501 both passed, including Windows launch and 250 required frames. PR #224 merged at e52580d440d6c4aa2c87c83d353cbd431d573f28.
-- Canonical development head: #225 (0.5.7 Duel Difficulty), branch feature/duel-difficulty-057, head 53f877f12da6915539de8f6afedd13eab2a79456. Selectively ports #192 easy/normal/hard speeds 9/12/16 m/s, rewards $35/$50/$75. Validated localized menu/HUD, default normal, target speed resets on retirement, selected reward captured before reset. Existing countdown, weather, job lock, solo record and one-time payout guard retained. Six new smoke assertions (1061 expected), mandatory frame 251. No save schema change.
+- Last observed stable gameplay baseline: 0.5.7, verified head 53f877f12da6915539de8f6afedd13eab2a79456, Windows 46251856857 and Android 46251856838 both passed, including Windows launch and 251 required frames. PR #225 merged at 06bf1e15a3e4703b00c57761e217a6c0a98d6d42.
+- Canonical development head: #226 (0.5.8 City Circuit Recovery), branch feature/city-circuit-058, head 0030ddac8c5a4887031a17c4f7fae50e5164c655. Ports remaining #192 city solo route, nine gates, nominal 232 m, 50 seconds, $65, unlock after rural solo, separate count and record, optional validated save fields, localized menu/HUD/touch and work overview. Shared race engine preserves rural difficulty and single payout/job lock. Twelve additional smoke assertions (1073 expected), required frame 252. No city AI yet.
 - Exact-head CI latest observed: runs not yet returned by GitHub. Physical device and actual driving playtest remain unverified, balance provisional.
-- Historical #190 and #191 selectively recovered in merged #223–224. #192 historical head 8bf3be184c07493645074b91e0f2711465829533: difficulty now ported in candidate, nine-gate city solo circuit still pending. Static route check in BRANCH_AUDIT.md found all 937 samples on asphalt, nominal 232 m; this does not prove turning clearance or achievable time. Preserve source branches.
-- TESTING_GUIDE.md refreshed from historical #183 with verified artifacts and save/signing cautions; update links when baseline changes. Artifacts expire.
+- Historical #190 and #191 selectively recovered in merged #223–224. #192 historical head 8bf3be184c07493645074b91e0f2711465829533: difficulty merged in #225; city solo circuit recovered in current candidate, not yet validated. Preserve historical branches.
+- TESTING_GUIDE.md contains artifact links and save/signing cautions; update links when baseline changes. Artifacts expire.
 - #219 was an accidental duplicate from older main and closed without merging; its branch and commits are retained for audit. Canonical GPS is already in main.
 - Additional branch inventory: read BRANCH_AUDIT.md before recovering any older parallel feature. It records historical heads, divergence, CI and selective-port priorities; no old branch is authorized for wholesale merge.
-- NEXT: check both exact-head workflows of #225, diagnose failures before new gameplay, verify frame 251. Merge only after both pass and ancestry reconciled. Then selectively recover city solo circuit from #192 using BRANCH_AUDIT.md, preserving current difficulty settings and all save/job guards; check live code and version uniqueness first.
+- NEXT: check both exact-head workflows of #226, diagnose failures before new gameplay, verify frame 252. Merge only after both pass and ancestry reconciled. Then evaluate city navigation/AI or other missing world features against live repository and BRANCH_AUDIT.md. Human driving balance and turning clearance remain unverified.
 
 ## Product guardrails
 
