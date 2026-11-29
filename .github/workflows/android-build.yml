@@ -14,6 +14,7 @@ on:
       - 'scripts/**'
       - 'scenes/**'
       - 'shaders/**'
+      - 'tests/**'
       - '.github/workflows/android-build.yml'
   push:
     branches: [main]
