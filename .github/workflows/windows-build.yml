@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          timeout 150s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 640x360 --script res://tests/rival_full_lap.gd 2>&1 | tee /tmp/rival-lap.log
+          timeout 300s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 640x360 --fixed-fps 60 --disable-vsync --disable-render-loop --script res://tests/rival_full_lap.gd 2>&1 | tee /tmp/rival-lap.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/rival-lap.log; then exit 1; fi
           grep -F 'Rival full lap: 0 failures' /tmp/rival-lap.log
       - name: Capture actual game frames

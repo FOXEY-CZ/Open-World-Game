@@ -28,6 +28,10 @@ func _run() -> void:
 	var rival = world.race_rival
 	var traffic = world.traffic[0]
 	var traffic_mask: int = traffic.collision_mask
+	var city_traffic: Array = [world.traffic[0],world.traffic[1]]
+	var original_traffic: Array = []
+	for npc in city_traffic:
+		original_traffic.append({"route":npc.route,"position":npc.global_position,"mask":npc.collision_mask,"layer":npc.collision_layer})
 	for child in world.find_children("*","CharacterBody3D",true,false):
 		var actor := child as CharacterBody3D
 		if actor!=rival:
@@ -131,7 +135,113 @@ func _run() -> void:
 			break
 	_check(rival.finished and rival.route_distance>blocked_offset and absf(rival.route_distance-length)<=0.02 and is_zero_approx(rival.speed),"Rival resumes and completes lap after traffic clears")
 	rival.retire()
+	await _moving_traffic_laps(world,course,city_traffic,original_traffic)
 	world.queue_free()
 	await process_frame
 	print("Rival full lap: ",failures," failures")
 	quit(0 if failures==0 else 1)
+
+# Verify that the physics query sees the actual body, not its previous spawn pose.
+func _physics_has_body(body: CharacterBody3D, point: Vector3) -> bool:
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.25,0.25,0.25)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = body.collision_layer
+	query.transform = Transform3D(Basis.IDENTITY,point+Vector3(0,0.70,0))
+	for hit in body.get_world_3d().direct_space_state.intersect_shape(query,32):
+		if hit.rid==body.get_rid():
+			return true
+	return false
+
+# Exercise authored routes with both urban civilian cars moving, not a stationary prop.
+# Fixed simulation order matches the relevant world/child physics callbacks.
+func _moving_traffic_laps(world, course: Curve3D, vehicles: Array, originals: Array) -> void:
+	var rival = world.race_rival
+	var length := course.get_baked_length()
+	for scenario in ["dry","snow","lead_car"]:
+		rival.retire()
+		world.junction_control.owners.clear()
+		var snow := 1.0 if scenario=="snow" else 0.0
+		var start_positions: Array[Vector3] = []
+		for i in range(vehicles.size()):
+			var npc = vehicles[i]
+			var fixture: Dictionary = originals[i]
+			npc.route = fixture.route
+			npc.collision_layer = int(fixture.layer)
+			npc.collision_mask = int(fixture.mask)
+			npc.traffic_active = true
+			npc.yielding = false
+			npc.blocked = false
+			npc.junction_owner = ""
+			npc.completed_trips = 0
+			npc.set_road_conditions(0.0,0.0,snow,"asphalt")
+			var start: Vector3 = fixture.position
+			if scenario=="lead_car" and i==1:
+				start = course.sample_baked(12.0)
+			npc.reset_route_position(start)
+			npc.force_update_transform()
+			start_positions.append(npc.global_position)
+		await physics_frame
+		var clear: bool = rival.clear_start(course)
+		_check(clear,"Mixed traffic clear start: "+scenario)
+		if not clear:
+			continue
+		rival.deploy(course)
+		rival.target_speed = float(world.DUEL_LEVELS["normal"].speed)
+		rival.set_road_conditions(0.0,0.0,snow,"asphalt")
+		rival.force_update_transform()
+		await physics_frame
+		var last_distance := 0.0
+		var max_error := 0.0
+		var valid_motion := true
+		var standstill := 0.0
+		var longest_stop := 0.0
+		var stop_detail := ""
+		var travel: Array[float] = [0.0,0.0]
+		var sync_observed: Array[bool] = [false,false]
+		var elapsed := 0.0
+		for step in range(MAX_STEPS):
+			# Scene transforms alone do not advance the physics server's simulation.
+			# Let one real physics tick synchronize broadphase data before each step.
+			await physics_frame
+			for i in range(vehicles.size()):
+				var npc = vehicles[i]
+				if not sync_observed[i] and npc.global_position.distance_to(start_positions[i])>8.0:
+					sync_observed[i] = _physics_has_body(npc,npc.global_position) and not _physics_has_body(npc,start_positions[i])
+			elapsed = float(step+1)*STEP
+			rival.advance_rival(STEP,elapsed)
+			rival.force_update_transform()
+			world.junction_control.update_traffic(vehicles)
+			for i in range(vehicles.size()):
+				var npc = vehicles[i]
+				var before: float = npc.route_distance
+				npc._physics_process(STEP)
+				npc.force_update_transform()
+				var route_length: float = npc.route.get_baked_length()
+				var delta: float = fposmod(npc.route_distance-before,route_length)
+				travel[i] += delta
+				var npc_error: float = npc.global_position.distance_to(npc.route.sample_baked(npc.route_distance))
+				max_error = maxf(max_error,npc_error)
+				valid_motion = valid_motion and is_finite(delta) and delta<=npc.cruise_speed*STEP+0.01 and npc_error<=0.3
+			var progress: float = rival.route_distance
+			var error: float = rival.global_position.distance_to(course.sample_baked(clampf(progress,0.0,length)))
+			max_error = maxf(max_error,error)
+			valid_motion = valid_motion and is_finite(progress) and progress>=last_distance-0.001 and progress<=length+0.001 and error<=0.3
+			standstill = standstill+STEP if progress-last_distance<0.001 else 0.0
+			if standstill>longest_stop:
+				longest_stop = standstill
+				stop_detail = "rival=%s east=%s blocked=%s yielding=%s owner=%s west=%s blocked=%s yielding=%s owner=%s" % [str(rival.global_position),str(vehicles[0].global_position),str(vehicles[0].blocked),str(vehicles[0].yielding),vehicles[0].junction_owner,str(vehicles[1].global_position),str(vehicles[1].blocked),str(vehicles[1].yielding),vehicles[1].junction_owner]
+			last_distance = progress
+			if rival.finished:
+				break
+		print("Mixed traffic lap: %s finished=%s elapsed=%.2f progress=%.2f/%.2f max_error=%.3f longest_stop=%.2f east_travel=%.2f west_travel=%.2f" % [scenario,str(rival.finished),elapsed,rival.route_distance,length,max_error,longest_stop,travel[0],travel[1]])
+		print("Mixed traffic longest stop: ",scenario," ",stop_detail)
+		_check(sync_observed[0] and sync_observed[1],"Mixed traffic physics bodies follow moved transforms: "+scenario)
+		_check(valid_motion and travel[0]>1.0 and travel[1]>1.0,"Mixed traffic follows routes with both civilians moving: "+scenario)
+		_check(rival.finished and rival.finish_time>0.0 and rival.finish_time<=world.CITY_DUEL_LIMIT and absf(rival.route_distance-length)<=0.02 and is_zero_approx(rival.speed),"Mixed traffic rival finishes within duel deadline: "+scenario)
+	rival.retire()
+	for npc in vehicles:
+		npc.collision_layer = 0
+		npc.collision_mask = 0
+		npc.traffic_active = false
