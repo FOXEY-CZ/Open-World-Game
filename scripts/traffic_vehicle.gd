@@ -21,7 +21,7 @@ func _ready() -> void:
 	_add_headlamp(0.0)
 	headlamps[0].spot_range = 22.0
 	headlamps[0].light_energy = 1.5
-	collision_mask = 3
+	collision_mask = 11 # World, pedestrians and deployed race rival.
 	if route != null and route.get_baked_length() > 0.0:
 		reset_route_position(global_position)
 

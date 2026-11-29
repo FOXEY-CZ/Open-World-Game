@@ -26,6 +26,8 @@ func _run() -> void:
 	world.set_physics_process(false)
 	world.set_process(false)
 	var rival = world.race_rival
+	var traffic = world.traffic[0]
+	var traffic_mask: int = traffic.collision_mask
 	for child in world.find_children("*","CharacterBody3D",true,false):
 		var actor := child as CharacterBody3D
 		if actor!=rival:
@@ -82,6 +84,51 @@ func _run() -> void:
 		_check(float(weather_times["hard"])>0.0 and float(weather_times["hard"])<float(weather_times["normal"]) and float(weather_times["normal"])<float(weather_times["easy"]),"Difficulty ordering: "+str(weather_id))
 	for difficulty in ["easy","normal","hard"]:
 		_check(float(times["dry"][difficulty])>0.0 and float(times["dry"][difficulty])<float(times["wet"][difficulty]) and float(times["wet"][difficulty])<float(times["snow"][difficulty]),"Weather slows rival: "+difficulty)
+	# Real road traffic body, using the same continuous city lane as the rival.
+	# Only the selected traffic body is re-enabled; static scenery remains solid.
+	rival.retire()
+	traffic.route = course
+	traffic.traffic_active = true
+	traffic.yielding = false
+	traffic.collision_layer = 1
+	traffic.collision_mask = traffic_mask
+	traffic.set_road_conditions(0.0,0.0,0.0,"asphalt")
+	traffic.reset_route_position(course.sample_baked(length-14.0))
+	traffic.force_update_transform()
+	await physics_frame
+	_check((traffic_mask & 8)!=0,"Active traffic detects deployed rival layer")
+	rival.deploy(course)
+	rival.set_road_conditions(0.0,0.0,0.0,"asphalt")
+	rival.force_update_transform()
+	await physics_frame
+	for step in range(480):
+		traffic._physics_process(STEP)
+	_check(traffic.blocked and absf(traffic.speed)<0.2 and traffic.brake_lights_on and traffic.global_position.distance_to(rival.global_position)>4.0,"Traffic stops safely before stationary rival")
+	var stopped_offset: float = traffic.route_distance
+	rival.retire()
+	await physics_frame
+	for step in range(180):
+		traffic._physics_process(STEP)
+	_check(not traffic.blocked and traffic.speed>1.0 and fposmod(traffic.route_distance-stopped_offset,length)>1.0,"Traffic resumes after rival retires")
+	traffic.reset_route_position(course.sample_baked(12.0))
+	traffic.force_update_transform()
+	await physics_frame
+	rival.deploy(course)
+	rival.force_update_transform()
+	await physics_frame
+	for step in range(480):
+		rival.advance_rival(STEP,float(step+1)*STEP)
+	_check(rival.route_distance>1.0 and rival.route_distance<12.0 and rival.speed<0.2 and rival.global_position.distance_to(traffic.global_position)>4.0,"Rival stops safely before stationary traffic")
+	var blocked_offset: float = rival.route_distance
+	traffic.collision_layer = 0
+	traffic.collision_mask = 0
+	traffic.traffic_active = false
+	await physics_frame
+	for step in range(MAX_STEPS):
+		rival.advance_rival(STEP,8.0+float(step+1)*STEP)
+		if rival.finished:
+			break
+	_check(rival.finished and rival.route_distance>blocked_offset and absf(rival.route_distance-length)<=0.02 and is_zero_approx(rival.speed),"Rival resumes and completes lap after traffic clears")
 	rival.retire()
 	world.queue_free()
 	await process_frame
