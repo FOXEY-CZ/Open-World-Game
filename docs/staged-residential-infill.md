@@ -1,6 +1,6 @@
 # Staged residential infill (not applied)
 
-Source base #236 68e2276af6038cbfbd195adba03d8bf1ac14cb7a. Apply after map-label candidate is verified and merged, checking contexts against then-current source. Assign a unique version and update development handoff. Selectively adapt #166: four single-storey houses at x=±26.5, z=±20, existing styles 0/2, outward-facing entrances. Existing 10×12 m solid walls leave 1.5 m between wall footprints of adjacent inner block and infill. Outer canopy edge is 32.68 m; canopy is decorative at 2.42 m height. Shorten infill walkway to 1.5 m (starts |x|31.525, ends 33.025, joins sidewalk 32–34, never asphalt); existing 3.9 m walkways unchanged. Current outer pedestrian routes x=±32.95 and ±43.05; no solid house object beyond |x|31.5. Existing nearby trunks/grass are |x|≥58. No changes to NPC routes, road graph, economy or saves. Geometry review at #237: roof horizontal half-span 2.64 + 2.775*cos(0.31) + 0.09*sin(0.31) ≈ 5.31 m; gutter outer edge 5.43 m. Adjacent centers differ by 11.5 m, leaving at least 0.64 m between their widest roof/gutter envelopes. New facade colors must be included in the existing masonry shader palette so they receive the same detail as existing houses. Replace the centerline sidewalk ray with a 0.7×1.75×13.2 m static overlap query centered at the actual pedestrian lane, bottom 0.05 m above ground; this covers a 0.25 m radius capsule with lateral margin. Transient character bodies excluded, real static walls remain. The actual engine, visual appearance, physics queries and mobile performance remain unverified. Three additional smoke checks and two new required PNG captures (260/261 if still unused); add both filenames to Windows workflow after current map capture 259. Preserve all prior assertions and dedicated rival checks. Review any visual geometry interference and do not weaken clearance tests to pass. If a sidewalk ray hits a moving character, isolate only transient actor bodies from that static geometry fixture, never remove production collision.
+Source base #236 68e2276af6038cbfbd195adba03d8bf1ac14cb7a. Apply after map-label candidate is verified and merged, checking contexts against then-current source. Assign a unique version and update development handoff. Selectively adapt #166: four single-storey houses at x=±26.5, z=±20, existing styles 0/2, outward-facing entrances. Existing 10×12 m solid walls leave 1.5 m between wall footprints of adjacent inner block and infill. Outer canopy edge is 32.68 m; canopy is decorative at 2.42 m height. Shorten infill walkway to 1.5 m (starts |x|31.525, ends 33.025, joins sidewalk 32–34, never asphalt); existing 3.9 m walkways unchanged. Current outer pedestrian routes x=±32.95 and ±43.05; no solid house object beyond |x|31.5. Existing nearby trunks/grass are |x|≥58. No changes to NPC routes, road graph, economy or saves. Geometry review at #237: roof horizontal half-span 2.64 + 2.775*cos(0.31) + 0.09*sin(0.31) ≈ 5.31 m; gutter outer edge 5.43 m. Adjacent centers differ by 11.5 m, leaving at least 0.64 m between their widest roof/gutter envelopes. New facade colors must be included in the existing masonry shader palette so they receive the same detail as existing houses. Replace the centerline sidewalk ray with a 0.7×1.75×13.2 m static overlap query centered at the actual pedestrian lane, bottom 0.05 m above ground; this covers a 0.25 m radius capsule with lateral margin. Transient character bodies excluded, real static walls remain. Resource audit: the four homes add 272 MeshInstance3D nodes (66 per style 0, 70 per style 2), 36 window glass surfaces and four solid walls. To avoid redundant geometry resources, reuse existing dimension/color BoxMesh cache for all 36 city roof panels (two roof colors) and add a gable cache keyed by signed z and wall color (12 resources for 36 gables across six colors). Existing vertex positions, rotations, normals, materials and collisions are unchanged. Add assertion for actual roof instance/resource counts and gable cache count. This reduces duplicate mesh resources, not the number of draw calls; device FPS still needs measurement. The actual engine, visual appearance, physics queries and mobile performance remain unverified. Four additional smoke checks and two new required PNG captures (260/261 if still unused); add both filenames to Windows workflow after current map capture 259. Preserve all prior assertions and dedicated rival checks. Review any visual geometry interference and do not weaken clearance tests to pass. If a sidewalk ray hits a moving character, isolate only transient actor bodies from that static geometry fixture, never remove production collision.
 
 ### scripts/prototype.gd
 
@@ -21,6 +21,7 @@ with:
 ```gdscript
 var box_meshes: Dictionary = {}
 var infill_homes: Array[Dictionary] = []
+var gable_meshes: Dictionary = {}
 ```
 
 Replace exactly once:
@@ -68,6 +69,94 @@ with:
 		infill_homes.append({"center":p,"facing":facing,"wall":wall_mesh,"walkway":walkway})
 ```
 
+Replace exactly once:
+```gdscript
+func _box(p: Vector3, s: Vector3, color: Color, solid: bool = false, rotation_y: float = 0.0) -> MeshInstance3D:
+	var root := Node3D.new()
+	root.position = p
+	root.rotation.y = rotation_y
+	add_child(root)
+	var instance := MeshInstance3D.new()
+	# Reuse identical mesh resources; collision shapes remain per solid object.
+	var key := "%s|%s" % [str(s), color.to_html()]
+	if not box_meshes.has(key):
+		var mesh := BoxMesh.new()
+		mesh.size = s
+		mesh.material = _material(color)
+		box_meshes[key] = mesh
+	instance.mesh = box_meshes[key]
+```
+with:
+```gdscript
+func _shared_box_mesh(s: Vector3, color: Color) -> BoxMesh:
+	var key := "%s|%s" % [str(s), color.to_html()]
+	if not box_meshes.has(key):
+		var mesh := BoxMesh.new()
+		mesh.size = s
+		mesh.material = _material(color)
+		box_meshes[key] = mesh
+	return box_meshes[key]
+
+func _box(p: Vector3, s: Vector3, color: Color, solid: bool = false, rotation_y: float = 0.0) -> MeshInstance3D:
+	var root := Node3D.new()
+	root.position = p
+	root.rotation.y = rotation_y
+	add_child(root)
+	var instance := MeshInstance3D.new()
+	# Reuse identical mesh resources; collision shapes remain per solid object.
+	instance.mesh = _shared_box_mesh(s,color)
+```
+
+Replace exactly once:
+```gdscript
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(5.55, 0.18, 12.6)
+		mesh.material = _material(roof_color)
+		roof.mesh = mesh
+```
+with:
+```gdscript
+		roof.mesh = _shared_box_mesh(Vector3(5.55,0.18,12.6),roof_color)
+```
+
+Replace exactly once:
+```gdscript
+func _gable(p: Vector3, z: float, color: Color) -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var a := Vector3(-5.0, 3.60, z)
+	var b := Vector3(5.0, 3.60, z)
+	var c := Vector3(0, 5.10, z)
+	for vertex in [a, b, c, c, b, a]:
+		surface.add_vertex(vertex)
+	surface.generate_normals()
+	var instance := MeshInstance3D.new()
+	surface.set_material(_material(color))
+	instance.mesh = surface.commit()
+	instance.position = p
+	add_child(instance)
+```
+with:
+```gdscript
+func _gable(p: Vector3, z: float, color: Color) -> void:
+	var key := "%s|%s" % [str(z),color.to_html()]
+	if not gable_meshes.has(key):
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var a := Vector3(-5.0, 3.60, z)
+		var b := Vector3(5.0, 3.60, z)
+		var c := Vector3(0, 5.10, z)
+		for vertex in [a, b, c, c, b, a]:
+			surface.add_vertex(vertex)
+		surface.generate_normals()
+		surface.set_material(_material(color))
+		gable_meshes[key] = surface.commit()
+	var instance := MeshInstance3D.new()
+	instance.mesh = gable_meshes[key]
+	instance.position = p
+	add_child(instance)
+```
+
 ### tests/prototype_smoke.gd
 
 Replace exactly once:
@@ -111,6 +200,19 @@ with:
 		infill_clear = infill_clear and infill_space.intersect_shape(sidewalk_query,1).is_empty()
 	_check(infill_clear, "Infill walkways connect to side sidewalks without entering road and preserve pedestrian lane")
 	_check(infill_collisions, "All four infill houses have real wall collision")
+	var roof_size := Vector3(5.55,0.18,12.6)
+	var roof_resource_count := 0
+	for roof_color in [Color("#3d4247"),Color("#56514e")]:
+		var roof_key := "%s|%s" % [str(roof_size),roof_color.to_html()]
+		if world.box_meshes.has(roof_key) and world.box_meshes[roof_key] is BoxMesh:
+			roof_resource_count += 1
+	var roof_instances := 0
+	var shared_roofs := true
+	for mesh_node in world.get_children():
+		if mesh_node is MeshInstance3D and mesh_node.mesh is BoxMesh and mesh_node.mesh.size.is_equal_approx(roof_size):
+			roof_instances += 1
+			shared_roofs = shared_roofs and mesh_node.mesh in world.box_meshes.values()
+	_check(roof_resource_count==2 and roof_instances==36 and shared_roofs and world.gable_meshes.size()==12, "All 36 city roof panels share two mesh resources and 36 gables share twelve resources")
 ```
 
 ### tests/visual_capture.gd
