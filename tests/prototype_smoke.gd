@@ -244,13 +244,13 @@ func _run() -> void:
 		var walk: MeshInstance3D = home.walkway
 		var walk_box: BoxMesh = walk.mesh
 		var walk_end := absf(walk.global_position.x)+walk_box.size.x*0.5
-		var walk_start := absf(walk.global_position.x)-walk_box.size.x*0.5
-		infill_clear = infill_clear and absf(center.x)==26.5 and absf(center.z)==20.0 and signf(center.x)==float(facing) and absf(walk_box.size.x-1.5)<0.001 and walk_start<32.0 and walk_end>32.0 and walk_end<34.0
+		var infill_walk_start := absf(walk.global_position.x)-walk_box.size.x*0.5
+		infill_clear = infill_clear and absf(center.x)==26.5 and absf(center.z)==20.0 and signf(center.x)==float(facing) and absf(walk_box.size.x-1.5)<0.001 and infill_walk_start<32.0 and walk_end>32.0 and walk_end<34.0
 		# Actual static wall must be hit from the sidewalk; the lane and sidewalk remain clear.
-		var wall_ray := PhysicsRayQueryParameters3D.create(Vector3(float(facing)*33.8,1.5,center.z),center+Vector3(0,1.5,0),1)
-		wall_ray.collide_with_bodies = true
-		wall_ray.exclude = infill_actor_exclusions
-		var wall_hit := infill_space.intersect_ray(wall_ray)
+		var infill_wall_ray := PhysicsRayQueryParameters3D.create(Vector3(float(facing)*33.8,1.5,center.z),center+Vector3(0,1.5,0),1)
+		infill_wall_ray.collide_with_bodies = true
+		infill_wall_ray.exclude = infill_actor_exclusions
+		var wall_hit := infill_space.intersect_ray(infill_wall_ray)
 		infill_collisions = infill_collisions and not wall_hit.is_empty() and wall_hit.get("collider") in wall.get_parent().get_children()
 		# Test the whole sidewalk corridor, not just its center line.
 		# The NPC capsule radius is 0.25 m and height 1.75 m.
