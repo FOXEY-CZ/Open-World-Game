@@ -2,6 +2,9 @@ extends RefCounted
 ## Local prototype economy. Future multiplayer must validate purchases on the server.
 const FARM_REWARD := 40
 const RACE_REWARD := 35
+const CITY_RACE_REWARD := 65
+var city_races_completed := 0
+var city_race_best_time := 0.0
 var races_completed := 0
 var race_best_time := 0.0
 var race_in_progress := false
@@ -274,11 +277,21 @@ func complete_race(elapsed: float) -> bool:
 		race_best_time = elapsed
 	return true
 
+func complete_city_race(elapsed: float) -> bool:
+	if races_completed<=0 or not is_finite(elapsed) or elapsed<=0.0 or elapsed>50.0 or city_races_completed>=MAX_DELIVERIES or cash>MAX_CASH-CITY_RACE_REWARD:
+		return false
+	city_races_completed += 1
+	cash += CITY_RACE_REWARD
+	city_race_best_time = elapsed if city_race_best_time<=0.0 else minf(city_race_best_time,elapsed)
+	return true
+
 func snapshot() -> Dictionary:
-	return {"races_completed":races_completed,"race_best_time":race_best_time,"farm_step":farm_step,"farm_shifts":farm_shifts,"cleanup_active":cleanup_active,"cleanup_mask":cleanup_mask,"cleanup_shifts":cleanup_shifts,"taxi_stage":taxi_stage,"taxi_trips":taxi_trips,"taxi_id":taxi_id,"taxi_earnings":taxi_earnings,"taxi_damage":taxi_damage,"taxi_last_condition":taxi_last_condition,"taxi_rated_trips":taxi_rated_trips,"taxi_stars_total":taxi_stars_total,"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"recorded_delivery_count":recorded_delivery_count,"recorded_delivery_earnings":recorded_delivery_earnings,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
+	return {"city_races_completed":city_races_completed,"city_race_best_time":city_race_best_time,"races_completed":races_completed,"race_best_time":race_best_time,"farm_step":farm_step,"farm_shifts":farm_shifts,"cleanup_active":cleanup_active,"cleanup_mask":cleanup_mask,"cleanup_shifts":cleanup_shifts,"taxi_stage":taxi_stage,"taxi_trips":taxi_trips,"taxi_id":taxi_id,"taxi_earnings":taxi_earnings,"taxi_damage":taxi_damage,"taxi_last_condition":taxi_last_condition,"taxi_rated_trips":taxi_rated_trips,"taxi_stars_total":taxi_stars_total,"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"recorded_delivery_count":recorded_delivery_count,"recorded_delivery_earnings":recorded_delivery_earnings,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
 
 func restore(data: Dictionary) -> void:
 	race_in_progress = false
+	city_races_completed = int(data.get("city_races_completed",0))
+	city_race_best_time = float(data.get("city_race_best_time",0.0))
 	races_completed = int(data.get("races_completed",0))
 	race_best_time = float(data.get("race_best_time",0.0))
 	farm_step = int(data.get("farm_step",0))
