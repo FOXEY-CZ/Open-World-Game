@@ -224,6 +224,61 @@ func _run() -> void:
 	await _frames(90)
 	player.touch_move = Vector2.ZERO
 	_check(player.position.x < 10.0, "House collision stops movement")
+	_check(world.infill_homes.size()==4, "Four additional urban homes are constructed")
+	var infill_clear := true
+	var infill_collisions := true
+	var infill_meshes := 0
+	var infill_statics := 0
+	var infill_windows := 0
+	var infill_space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
+	var infill_actor_exclusions: Array[RID] = []
+	for moving_body in world.find_children("*","CharacterBody3D",true,false):
+		infill_actor_exclusions.append(moving_body.get_rid())
+	for home in world.infill_homes:
+		infill_meshes += int(home.meshes)
+		infill_statics += int(home.static_bodies)
+		infill_windows += int(home.windows)
+		var center: Vector3 = home.center
+		var facing: int = home.facing
+		var wall: MeshInstance3D = home.wall
+		var walk: MeshInstance3D = home.walkway
+		var walk_box: BoxMesh = walk.mesh
+		var walk_end := absf(walk.global_position.x)+walk_box.size.x*0.5
+		var walk_start := absf(walk.global_position.x)-walk_box.size.x*0.5
+		infill_clear = infill_clear and absf(center.x)==26.5 and absf(center.z)==20.0 and signf(center.x)==float(facing) and absf(walk_box.size.x-1.5)<0.001 and walk_start<32.0 and walk_end>32.0 and walk_end<34.0
+		# Actual static wall must be hit from the sidewalk; the lane and sidewalk remain clear.
+		var wall_ray := PhysicsRayQueryParameters3D.create(Vector3(float(facing)*33.8,1.5,center.z),center+Vector3(0,1.5,0),1)
+		wall_ray.collide_with_bodies = true
+		wall_ray.exclude = infill_actor_exclusions
+		var wall_hit := infill_space.intersect_ray(wall_ray)
+		infill_collisions = infill_collisions and not wall_hit.is_empty() and wall_hit.get("collider") in wall.get_parent().get_children()
+		# Test the whole sidewalk corridor, not just its center line.
+		# The NPC capsule radius is 0.25 m and height 1.75 m.
+		var corridor := BoxShape3D.new()
+		corridor.size = Vector3(0.7,1.75,13.2)
+		var sidewalk_query := PhysicsShapeQueryParameters3D.new()
+		sidewalk_query.shape = corridor
+		sidewalk_query.transform = Transform3D(Basis.IDENTITY,Vector3(float(facing)*32.95,0.925,center.z))
+		sidewalk_query.collision_mask = 1
+		sidewalk_query.exclude = infill_actor_exclusions
+		infill_clear = infill_clear and infill_space.intersect_shape(sidewalk_query,1).is_empty()
+	_check(infill_clear, "Infill walkways connect to side sidewalks without entering road and preserve pedestrian lane")
+	_check(infill_collisions, "All four infill houses have real wall collision")
+	print("Infill geometry: meshes=%d static_bodies=%d windows=%d" % [infill_meshes,infill_statics,infill_windows])
+	_check(infill_meshes==272 and infill_statics==4 and infill_windows==36, "Infill geometry stays within the authored four-house budget")
+	var roof_size := Vector3(5.55,0.18,12.6)
+	var roof_resource_count := 0
+	for roof_color in [Color("#3d4247"),Color("#56514e")]:
+		var roof_key := "%s|%s" % [str(roof_size),roof_color.to_html()]
+		if world.box_meshes.has(roof_key) and world.box_meshes[roof_key] is BoxMesh:
+			roof_resource_count += 1
+	var roof_instances := 0
+	var shared_roofs := true
+	for mesh_node in world.get_children():
+		if mesh_node is MeshInstance3D and mesh_node.mesh is BoxMesh and mesh_node.mesh.size.is_equal_approx(roof_size):
+			roof_instances += 1
+			shared_roofs = shared_roofs and mesh_node.mesh in world.box_meshes.values()
+	_check(roof_resource_count==2 and roof_instances==36 and shared_roofs and world.gable_meshes.size()==12, "All 36 city roof panels share two mesh resources and 36 gables share twelve resources")
 	var car = world.get_node_or_null("TestCar")
 	_check(car != null, "Test vehicle exists")
 	if car != null:
