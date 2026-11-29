@@ -57,7 +57,7 @@ diff --git a/tests/prototype_smoke.gd b/tests/prototype_smoke.gd
 +	_check(world.traffic_signs.crossing_count==2 and world.traffic_signs.crossing_posts.size()==2 and sign_texts.count("PED")==2 and sign_texts.count("XING")==2, "Two pedestrian crossing warning signs with English lettering")
 +	var crossing_placement_ok := true
 +	for warning in world.traffic_signs.crossing_posts:
-+		var approach := -warning.transform.basis.z
++		var approach: Vector3 = -warning.transform.basis.z
 +		var crossing_z := -36.5 if warning.position.z<0.0 else 36.5
 +		var crossing := Vector3(warning.position.x,warning.position.y,crossing_z)
 +		var ahead := (crossing-warning.position).dot(approach)
