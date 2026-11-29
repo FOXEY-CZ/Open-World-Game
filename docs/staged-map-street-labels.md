@@ -1,6 +1,6 @@
 # Staged public-map street labels (not applied)
 
-Source base: #236 68e2276af6038cbfbd195adba03d8bf1ac14cb7a. Guarded literal replacements below, not active source. Apply only after verified merge, check exact contexts and assign next unused version; retain route, destination/waypoint picking and all previous tests/captures. One new layout assertion and required capture 259. Layout prioritizes fixed destination pins, clips to map bounds, rotates vertical names and skips impossible placements rather than overlapping; current player and active route stay above labels. The six-label fit assertion at 400×280 and 680×460 must pass using actual Godot font metrics; if it fails, adjust candidate positions/spacing, not the assertion. This source has not run in Godot yet. No changes to minimap, road geometry, save data or controls. Cedar approach anchor follows current authored road. Do not copy historical map bounds.
+Source base: #236 68e2276af6038cbfbd195adba03d8bf1ac14cb7a. Guarded literal replacements below, not active source. Apply only after verified merge, check exact contexts and assign next unused version; retain route, destination/waypoint picking and all previous tests/captures. One new layout assertion and required capture 259. Layout prioritizes fixed destination pins, clips to map bounds, rotates vertical names and skips impossible placements rather than overlapping; current player and active route stay above labels. The six-label fit assertion at 400×280 and 680×460 must pass using actual Godot font metrics; if it fails, adjust candidate positions/spacing, not the assertion. Preflight using actual authored destination coordinates and approximate glyph widths of 5–7 px / heights of 13–15 px found that the original greedy placement dropped South Street at 400×280. Revised priority puts South Street first and allows more candidate positions; all six labels fit in the eight sampled approximate layouts at 400×280 and 680×460. Displaced labels receive leader lines to their clamped road span. This is a geometry preflight only; the actual fallback font, engine compilation and rendered readability remain unverified. This source has not run in Godot yet. No changes to minimap, road geometry, save data or controls. Cedar approach anchor follows current authored road. Do not copy historical map bounds.
 
 ### scripts/public_map.gd
 
@@ -55,9 +55,11 @@ func street_label_layout(requested_size: Vector2 = Vector2.ZERO) -> Array[Dictio
 			hi = Vector2(maxf(hi.x,old.hi.x),maxf(hi.y,old.hi.y))
 		spans[name] = {"lo":lo,"hi":hi}
 	spans[roads.WEST_APPROACH_NAME] = {"lo":Vector2(-80,43),"hi":Vector2(-38,43)}
-	# Horizontal labels first; vertical names rotate to fit narrow city blocks.
+	# Place the constrained south road first, then the remaining horizontal and vertical names.
+	var order: Array[String] = []
+	order.assign([roads.HORIZONTAL_STREETS["south"],roads.HORIZONTAL_STREETS["north"],roads.WEST_APPROACH_NAME,roads.VERTICAL_STREETS["west"],roads.VERTICAL_STREETS["main"],roads.VERTICAL_STREETS["east"]])
 	for vertical in [false,true]:
-		for name in spans:
+		for name in order:
 			var span: Dictionary = spans[name]
 			var a := _project_to_rect(span.lo,rect)
 			var b := _project_to_rect(span.hi,rect)
@@ -69,8 +71,8 @@ func street_label_layout(requested_size: Vector2 = Vector2.ZERO) -> Array[Dictio
 			var extent := Vector2(text_size.y,text_size.x) if is_vertical else text_size
 			var normal := Vector2.RIGHT if is_vertical else Vector2.DOWN
 			var placed := false
-			for fraction in [0.5,0.35,0.65,0.2,0.8]:
-				for offset in [12.0,-12.0,18.0,-18.0,23.0,-23.0,0.0]:
+			for fraction in [0.5,0.35,0.65,0.2,0.8,0.05,0.95,0.0,1.0,-0.15,1.15]:
+				for offset in [12.0,-12.0,18.0,-18.0,23.0,-23.0,0.0,28.0,-28.0,34.0,-34.0]:
 					var center := a.lerp(b,float(fraction))+normal*float(offset)
 					var bounds := Rect2(center-extent*0.5,extent)
 					if not rect.grow(-2.0).encloses(bounds):
@@ -82,7 +84,7 @@ func street_label_layout(requested_size: Vector2 = Vector2.ZERO) -> Array[Dictio
 							break
 					if overlaps:
 						continue
-					labels.append({"name":name,"center":center,"bounds":bounds,"text_size":text_size,"angle":-PI*0.5 if is_vertical else 0.0})
+					labels.append({"name":name,"center":center,"anchor":a.lerp(b,clampf(float(fraction),0.0,1.0)),"bounds":bounds,"text_size":text_size,"angle":-PI*0.5 if is_vertical else 0.0})
 					occupied.append(bounds)
 					placed = true
 					break
@@ -91,7 +93,11 @@ func street_label_layout(requested_size: Vector2 = Vector2.ZERO) -> Array[Dictio
 	return labels
 
 func _draw_street_labels() -> void:
-	for entry in street_label_layout():
+	var labels := street_label_layout()
+	# Short leaders connect displaced labels to the correct road, below route and pins.
+	for entry in labels:
+		draw_line(entry.anchor,entry.center,Color("#a6b8ad"),1.0,true)
+	for entry in labels:
 		var text_size: Vector2 = entry.text_size
 		var name: String = entry.name
 		var width := font.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,STREET_FONT_SIZE).x
