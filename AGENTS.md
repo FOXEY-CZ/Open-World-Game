@@ -18,8 +18,8 @@ This snapshot is a starting point, not a substitute for checking GitHub live.
 
 - Last observed stable gameplay baseline: 0.6.0, verified head 02c359d704070bba41daa4ce35cf1c7480d106cf, Windows 46256928489 and Android 46256928485 both passed, including Windows launch and 254 required frames. PR #228 merged at 72018fcfdc41fe7bd2f6d32ddcb758905ecee567.
 - Canonical development head: #229 (0.6.1 Race Map), branch feature/race-map-061, head c2ea4e1efa0c791a6f7951eb0b983cd0c3450186. Public map south edge z=165 (exclusive, includes asphalt endpoint z=164), public router south endpoint z=164; minimap shares map bounds. Adds Pineway and City Circuit destinations without renumbering original five, locked city hint, gold active race polyline and next gate on public map, blocks map/navigation destination edits during race. No NPC graph or save schema changes. Six new smoke assertions (1090 expected), required capture 255.
-- Exact-head CI latest observed: runs not yet returned by GitHub. Physical playtest and complete AI lap with traffic remain unverified.
-- Historical #190–192 selectively recovered in merged #223–226. Preserve source branches.
+- Exact-head CI latest observed: Windows prototype build 46258100292: in_progress; Android prototype APK 46258100221: success. Physical playtest and complete AI lap with traffic remain unverified.
+- Historical #190–192 selectively recovered in merged #223–226; #183 testing guide refreshed on main. Closed these four superseded PRs without merging historical branches; original heads retained for audit. See BRANCH_AUDIT.md. Do not duplicate their features.
 - TESTING_GUIDE.md contains artifact links and save/signing cautions; update links when baseline changes. Artifacts expire.
 - #219 was an accidental duplicate from older main and closed without merging; its branch and commits are retained for audit. Canonical GPS is already in main.
 - Additional branch inventory: read BRANCH_AUDIT.md before recovering any older parallel feature. It records historical heads, divergence, CI and selective-port priorities; no old branch is authorized for wholesale merge.
