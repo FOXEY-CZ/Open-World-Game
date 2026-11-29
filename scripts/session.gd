@@ -342,6 +342,11 @@ func work_overview_text() -> String:
 	lines.append("%s: %d | $%d" % [language.label("Completed time trials"),economy.races_completed,economy.races_completed*economy.RACE_REWARD])
 	if economy.race_best_time>0.0:
 		lines.append("%s: %.2f s" % [language.label("Personal best"),economy.race_best_time])
+	lines.append("%s: %d | $%d" % [language.label("Completed city circuits"),economy.city_races_completed,economy.city_races_completed*economy.CITY_RACE_REWARD])
+	if economy.city_race_best_time>0.0:
+		lines.append("%s: %.2f s" % [language.label("City personal best"),economy.city_race_best_time])
+	if economy.races_completed==0:
+		lines.append(language.label("Complete a Pineway time trial to unlock City Circuit."))
 	if economy.taxi_rated_trips>0:
 		lines.insert(7,"%s: %.1f/5 ★" % [language.label("Taxi rating"),float(economy.taxi_stars_total)/economy.taxi_rated_trips])
 	if economy.taxi_stage>0:
@@ -707,6 +712,19 @@ func show_race_start() -> void:
 				detail.text = language.label("Duel unavailable"),world.economy.cash>world.economy.MAX_CASH-reward)
 	_button("Cancel",resume_game)
 
+func show_city_race_start() -> void:
+	if menu_state!="playing" or not world.can_start_city_race():
+		return
+	world.car.drive_axis = Vector2.ZERO
+	world.car.brake = false
+	world.car.handbrake = false
+	var record := language.label("No record yet") if world.economy.city_race_best_time<=0.0 else "%.2f s" % world.economy.city_race_best_time
+	_set_menu("city_race_start","City Circuit",language.label("Pass nine checkpoints in 50 seconds. Reward: $65.")+"\n"+language.label("Personal best")+": "+record)
+	_button("Start time trial",func():
+		if world.start_race(false,"normal",true):
+			resume_game())
+	_button("Cancel",resume_game)
+
 func show_duel_results() -> void:
 	if menu_state!="playing":
 		return
@@ -922,7 +940,7 @@ func _go_back() -> void:
 		show_settings(settings_return)
 	elif menu_state=="settings":
 		_leave_settings()
-	elif menu_state in ["market","service_shop","workshop","fuel_station","dealership","confirm_theft","confirm_surrender","race_start","duel_results"]:
+	elif menu_state in ["market","service_shop","workshop","fuel_station","dealership","confirm_theft","confirm_surrender","race_start","city_race_start","duel_results"]:
 		resume_game()
 	elif menu_state=="confirm_vehicle_sale":
 		show_dealership()
