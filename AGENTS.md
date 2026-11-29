@@ -23,7 +23,7 @@ This snapshot is a starting point, not a substitute for checking GitHub live.
 - TESTING_GUIDE.md contains artifact links and save/signing cautions; update links when baseline changes. Artifacts expire.
 - #219 was an accidental duplicate from older main and closed without merging; its branch and commits are retained for audit. Canonical GPS is already in main.
 - Additional branch inventory: read BRANCH_AUDIT.md before recovering any older parallel feature. It records historical heads, divergence, CI and selective-port priorities; no old branch is authorized for wholesale merge.
-- NEXT: check both repaired exact-head workflows of #229, diagnose failures before new gameplay, verify frame 255. Merge only after both pass and ancestry reconciled. Then consider dedicated full-lap Godot AI tests and weather-aware duel balancing (numerical review in BRANCH_AUDIT.md; keep solo record validation unchanged). Review live repository before changes.
+- NEXT: check both repaired exact-head workflows of #229, diagnose failures before new gameplay, verify frame 255. Merge only after both pass and ancestry reconciled. Then close pre-existing race navigation bypass in My vehicles (select_tracked_vehicle / clear_vehicle_tracking can change manual tracking during a race; unchanged since 0.6.0; guard UI and mutation entrypoints, test restore). Also consider dedicated full-lap Godot AI tests and weather-aware duel balancing (numerical review in BRANCH_AUDIT.md; keep solo record validation unchanged). Review live repository before changes.
 
 ## Product guardrails
 
