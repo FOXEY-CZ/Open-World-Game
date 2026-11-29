@@ -56,6 +56,23 @@ func _run() -> void:
 	_check(roads != null, "Connected road network exists")
 	if roads != null:
 		_check(roads.junctions.size() == 6 and roads.edges.size() == 7, "Six junctions and seven connected edges")
+		_check(roads.edge_street_name("north_main","south_main")=="Main Street" and roads.edge_street_name("south_main","north_main")=="Main Street" and roads.edge_street_name("north_west","south_east")=="", "Street names are direction independent and reject nonexistent edges")
+		_check(roads.junction_street_names("north_west")==["Alder Avenue","North Street"] and roads.junction_street_names("south_east")==["Pine Avenue","South Street"] and roads.junction_street_names("missing").is_empty(), "Junction street names come from current graph")
+		_check(world.traffic_signs.street_post_count==6 and world.traffic_signs.street_board_count==12 and world.traffic_signs.street_posts.size()==6, "Six junction street posts with twelve boards")
+		var street_labels_ok := true
+		var street_verges_ok := true
+		for street_id in roads.junctions:
+			var street_post: Node3D = world.traffic_signs.street_posts[street_id]
+			var street_names: Array[String] = roads.junction_street_names(street_id)
+			for i in range(2):
+				var street_board := street_post.get_node("VerticalStreet" if i==0 else "HorizontalStreet")
+				street_labels_ok = street_labels_ok and street_board.get_child_count()==2
+				for street_label in street_board.get_children():
+					street_labels_ok = street_labels_ok and street_label is Label3D and street_label.text==street_names[i]
+			var point := Vector2(street_post.position.x,street_post.position.z)
+			street_verges_ok = street_verges_ok and not roads.is_road(point) and street_post.find_children("*","CollisionObject3D",true,false).is_empty()
+		_check(street_labels_ok, "All street boards are named on both sides")
+		_check(street_verges_ok, "Street posts stay off asphalt and add no driving colliders")
 		_check(roads.connected("north_west","south_east") and roads.connected("south_west","north_east") and not roads.connected("missing","north_main"), "Road graph connects both residential loops")
 		_check(roads.is_road(Vector2(0,0)) and roads.is_road(Vector2(38,0)) and roads.is_road(Vector2(-38,0)) and roads.is_road(Vector2(20,43)) and roads.is_road(Vector2(-20,-43)), "Main and side streets have continuous asphalt")
 		_check(not roads.is_road(Vector2(15,0)) and not roads.is_road(Vector2(51,0)), "Residential plots remain outside road surface")
