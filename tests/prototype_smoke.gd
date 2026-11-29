@@ -3449,9 +3449,11 @@ func _run() -> void:
 	for traffic_car in session_world.traffic:
 		traffic_car.collision_layer = 0
 	painting_car.global_position = session_world.country.CITY_RACE_START
-	_check(session_world.open_city_race() and session_world.start_race(true,"easy",true), "City duel unlocks after city solo")
+	_check(session_world.open_city_race() and session.detail.text.contains(session_world.language.label("City duel time limit: %d s") % 85), "City menu announces separate duel time limit")
+	_check(session_world.start_race(true,"easy",true), "City duel unlocks after city solo")
 	session.resume_game()
 	_check(session_world.race_city and session_world.race_duel and session_world.race_rival.race_route!=null and session_world.race_countdown==3.0, "City duel deploys curved route with locked start")
+	_check(session_world.race_limit()==85.0, "City duel uses all-weather limit")
 	session_world.advance_race(3.0)
 	var first_city_yaw: float = session_world.race_rival.rotation.y
 	var rival_turned := false
@@ -3473,6 +3475,19 @@ func _run() -> void:
 		city_previous = city_target
 	_check(session_world.duel_result_city and session_world.duel_result_won and session_world.economy.cash==320 and session.menu_state=="duel_results", "City duel grants selected reward and result")
 	_check(session_world.economy.city_races_completed==1 and is_equal_approx(city_record,session_world.economy.city_race_best_time) and session_world.race_rival.race_route==null and not session_world.economy.race_in_progress, "City duel preserves solo record and clears route")
+	session._go_back()
+	painting_car.global_position = session_world.country.CITY_RACE_START
+	painting_car.force_update_transform()
+	_check(session_world.open_city_race() and session_world.start_race(true,"normal",true), "City duel can restart for timeout validation")
+	session.resume_game()
+	session_world.advance_race(3.0)
+	# Set the elapsed clock to boundary fixtures; do not simulate a fake lap.
+	session_world.race_elapsed = 50.0
+	session_world.advance_race(0.1)
+	_check(session_world.race_active and session_world.race_elapsed>50.0 and session_world.race_hud().contains("34.9 s"), "City duel survives old deadline and HUD uses new limit")
+	session_world.race_elapsed = 85.0
+	session_world.advance_race(0.1)
+	_check(not session_world.race_active and session_world.race_result=="Time trial expired" and session_world.duel_result_reward==0 and session_world.economy.cash==320 and is_equal_approx(city_record,session_world.economy.city_race_best_time) and session_world.race_limit()==20.0, "City duel timeout resets limit and preserves wallet and solo record")
 	session._go_back()
 	painting_car.set_occupied(false)
 	touch_player.set_driving(false)
