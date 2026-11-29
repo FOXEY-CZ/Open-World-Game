@@ -500,19 +500,19 @@ func show_my_vehicles() -> void:
 	for key in world.fleet:
 		var id: String = key
 		if bool(world.owned_vehicles.get(id,false)):
-			_button("%s: %s" % [language.label("Track vehicle"),world.fleet[id].profile_label()],func(): select_tracked_vehicle(id),not world.can_track_vehicle(id))
+			_button("%s: %s" % [language.label("Track vehicle"),world.fleet[id].profile_label()],func(): select_tracked_vehicle(id),world.race_active or not world.can_track_vehicle(id))
 	if not world.tracked_vehicle_id.is_empty():
-		_button("Clear vehicle tracking",clear_vehicle_tracking)
+		_button("Clear vehicle tracking",clear_vehicle_tracking,world.race_active)
 	_button("Back",func(): show_inventory())
 
 func select_tracked_vehicle(id: String) -> bool:
-	if menu_state!="my_vehicles" or not world.track_vehicle(id):
+	if menu_state!="my_vehicles" or world.race_active or not world.track_vehicle(id):
 		return false
 	resume_game()
 	return true
 
 func clear_vehicle_tracking() -> void:
-	if menu_state!="my_vehicles":
+	if menu_state!="my_vehicles" or world.race_active:
 		return
 	world.tracked_vehicle_id = ""
 	show_my_vehicles()

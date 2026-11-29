@@ -1717,6 +1717,15 @@ func _capture() -> void:
 	if not session.public_map.visible or session.public_map.displayed_route().size()<2 or not await _save_frame(folder.path_join("255-race-public-map.png")):
 		quit(1)
 		return
+	session.show_inventory()
+	session.show_my_vehicles()
+	var race_vehicle_button_count := 0
+	for race_vehicle_button in session.buttons.get_children():
+		if race_vehicle_button.text.begins_with(session.language.label("Track vehicle")+":") and race_vehicle_button.disabled:
+			race_vehicle_button_count += 1
+	if race_vehicle_button_count==0 or not await _save_frame(folder.path_join("256-race-vehicle-tracking-lock.png")):
+		quit(1)
+		return
 	session.resume_game()
 	session.world.reset_race()
 	paused = false

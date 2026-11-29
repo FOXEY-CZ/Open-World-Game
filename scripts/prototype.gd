@@ -1475,7 +1475,7 @@ func can_track_vehicle(id: String) -> bool:
 	return fleet.has(id) and bool(owned_vehicles.get(id,false)) and not fleet[id].occupied
 
 func track_vehicle(id: String) -> bool:
-	if not can_track_vehicle(id):
+	if race_active or not can_track_vehicle(id):
 		return false
 	reset_arrival_notice()
 	tracked_vehicle_id = id
@@ -1501,7 +1501,7 @@ func public_destination_label(id: String) -> String:
 	return result
 
 func track_place(id: String) -> bool:
-	if not PUBLIC_DESTINATIONS.has(id):
+	if race_active or not PUBLIC_DESTINATIONS.has(id):
 		return false
 	reset_arrival_notice()
 	tracked_place_id = id
@@ -1510,7 +1510,7 @@ func track_place(id: String) -> bool:
 	return true
 
 func track_custom_waypoint(point: Vector2) -> bool:
-	if not point.is_finite() or not PublicMapScript.BOUNDS.has_point(point):
+	if race_active or not point.is_finite() or not PublicMapScript.BOUNDS.has_point(point):
 		return false
 	reset_arrival_notice()
 	custom_waypoint = point
