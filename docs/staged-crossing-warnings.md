@@ -1,6 +1,6 @@
-# Staged crossing-warning implementation (not applied)
+# Crossing-warning implementation (applied in 0.6.8)
 
-Exact source base: #235 / 924d7f2508d81cbce87cae8402a55ad9e5cf0e10. This is a reviewable zero-context patch, not active Godot source. Apply only after #235 passes both platform workflows and merges; verify exact source matches, run `git apply --check --unidiff-zero` then `git apply --unidiff-zero` or port the changes with guarded replacements. Assign the next unused version at that time, update DEVELOPMENT_STATUS.md, retain all existing checks, and verify both CI runs. Two new smoke checks and required capture 258; no version bump in this patch. Warning posts are decorative, not a new pedestrian right-of-way mechanic. Actual capture and static furniture clearance still need review.
+Applied on feature/crossing-warnings-068 following verified merge #235. Retained below for provenance only; do not apply again. Exact source base: #235 / 924d7f2508d81cbce87cae8402a55ad9e5cf0e10. This is a reviewable zero-context patch, not active Godot source. Apply only after #235 passes both platform workflows and merges; verify exact source matches, run `git apply --check --unidiff-zero` then `git apply --unidiff-zero` or port the changes with guarded replacements. Assign the next unused version at that time, update DEVELOPMENT_STATUS.md, retain all existing checks, and verify both CI runs. Two new smoke checks and required capture 258; no version bump in this patch. Warning posts are decorative, not a new pedestrian right-of-way mechanic. Actual capture and static furniture clearance still need review.
 
 ```diff
 diff --git a/scripts/traffic_signs.gd b/scripts/traffic_signs.gd
