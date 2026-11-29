@@ -3275,6 +3275,8 @@ func _run() -> void:
 	session_world.wanted_level = 0
 	painting_car.fuel = 100.0
 	painting_car.speed = 0.0
+	painting_car.global_position = session_world.country.CITY_RACE_START
+	_check(not session_world.can_start_city_race() and not session_world.open_city_race(), "City circuit locked until rural solo completion")
 	painting_car.global_position = session_world.country.RACE_START
 	_check(session_world.open_race() and session_world.start_race(), "Pineway time trial starts at sign")
 	session.resume_game()
@@ -3354,6 +3356,42 @@ func _run() -> void:
 	session_world.finish_race(false)
 	_check(session_world.race_rival.target_speed==12.0 and session_world.duel_level=="normal" and session_world.economy.cash==220 and not session_world.economy.race_in_progress, "Cancelled duel resets difficulty and releases job lock")
 	session._go_back()
+	painting_car.global_position = session_world.country.CITY_RACE_START
+	var city_on_road := true
+	var city_previous: Vector3 = session_world.country.CITY_RACE_START
+	for city_target in session_world.country.CITY_RACE_POINTS:
+		var city_samples := ceili(city_previous.distance_to(city_target)*4.0)
+		for sample in range(city_samples+1):
+			var city_sample := city_previous.lerp(city_target,float(sample)/float(city_samples))
+			city_on_road = city_on_road and session_world.road_network.is_road(Vector2(city_sample.x,city_sample.z))
+		city_previous = city_target
+	_check(city_on_road and session_world.country.city_race_markers.size()==9, "City circuit gates and sampled route are on current roads")
+	_check(session_world.open_city_race() and not session_world.start_race(true,"normal",true) and session_world.start_race(false,"normal",true), "City circuit unlocks after rural solo and rejects duel")
+	session.resume_game()
+	_check(session_world.race_city and session_world.race_limit()==50.0 and session_world.country.city_race_markers[0].visible and not session_world.country.race_markers[0].visible and not session_world.economy.can_start_taxi(), "City circuit uses own gates and shared job lock")
+	city_previous = session_world.country.CITY_RACE_START
+	for city_target in session_world.country.CITY_RACE_POINTS:
+		var city_steps := ceili(city_previous.distance_to(city_target))
+		for step in range(1,city_steps+1):
+			painting_car.global_position = city_previous.lerp(city_target,float(step)/float(city_steps))
+			session_world.advance_race(0.1)
+		city_previous = city_target
+	_check(not session_world.race_active and session_world.economy.city_races_completed==1 and session_world.economy.cash==285 and session_world.economy.city_race_best_time>0.0, "City circuit awards 65 once and stores separate record")
+	_check(session_world.economy.races_completed==1 and is_equal_approx(session_world.economy.race_best_time,solo_record) and not session_world.country.city_race_markers[8].visible and not session_world.economy.race_in_progress, "City completion preserves rural record and resets gates")
+	session_world.finish_race(true)
+	_check(session_world.economy.cash==285, "City payout cannot repeat")
+	var city_snapshot: Dictionary = slot.capture(session_world)
+	_check(slot.validate(city_snapshot,session_world) and city_snapshot.economy.city_races_completed==1, "City record survives save validation")
+	city_snapshot.economy.city_race_best_time = 51.0
+	_check(not slot.validate(city_snapshot,session_world), "Invalid city record rejected")
+	city_snapshot.economy.erase("city_races_completed")
+	city_snapshot.economy.erase("city_race_best_time")
+	_check(slot.validate(city_snapshot,session_world), "Legacy save without city record accepted")
+	painting_car.global_position = session_world.country.CITY_RACE_START
+	_check(session_world.open_city_race() and session_world.start_race(false,"normal",true), "City circuit repeatable")
+	session.resume_game()
+	session_world.advance_race(51.0)
+	_check(not session_world.race_active and session_world.economy.cash==285 and session_world.race_result=="Time trial expired", "City timeout pays nothing")
 	painting_car.set_occupied(false)
 	touch_player.set_driving(false)
 	for suffix in ["",".bak",".tmp"]:
