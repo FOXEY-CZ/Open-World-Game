@@ -44,7 +44,7 @@ func _run() -> void:
 		push_error("Player missing")
 		quit(1)
 		return
-	_check(world.traffic_signs.sign_count == 4, "Four US-inspired road signs constructed")
+	_check(world.traffic_signs.sign_count == 6, "Six US-inspired road signs constructed")
 	_check(world.traffic_signs.yield_count==2 and world.traffic_signs.speed_limit_count==2 and world.traffic_signs.DISTRICT_SPEED_LIMIT_KMH==30, "Two yield and two metric speed limit signs")
 	var sign_texts: Array[String] = []
 	for sign_node in world.traffic_signs.get_children():
@@ -52,6 +52,18 @@ func _run() -> void:
 			if part is Label3D:
 				sign_texts.append(part.text)
 	_check(sign_texts.count("YIELD")==2 and sign_texts.count("SPEED")==2 and sign_texts.count("LIMIT")==2 and sign_texts.count("30")==2 and sign_texts.count("km/h")==2, "English road sign lettering and metric units present")
+	_check(world.traffic_signs.crossing_count==2 and world.traffic_signs.crossing_posts.size()==2 and sign_texts.count("PED")==2 and sign_texts.count("XING")==2, "Two pedestrian crossing warning signs with English lettering")
+	var crossing_placement_ok := true
+	for warning in world.traffic_signs.crossing_posts:
+		var approach: Vector3 = -warning.transform.basis.z
+		var crossing_z := -36.5 if warning.position.z<0.0 else 36.5
+		var crossing := Vector3(warning.position.x,warning.position.y,crossing_z)
+		var ahead: float = (crossing-warning.position).dot(approach)
+		crossing_placement_ok = crossing_placement_ok and is_equal_approx(ahead,8.0) and not world.road_network.is_road(Vector2(warning.position.x,warning.position.z)) and warning.find_children("*","CollisionObject3D",true,false).is_empty()
+		for other in world.traffic_signs.get_children():
+			if other!=warning:
+				crossing_placement_ok = crossing_placement_ok and warning.position.distance_to(other.position)>1.5
+	_check(crossing_placement_ok, "Crossing warnings face approaching drivers and stay clear of existing signs and road")
 	var roads = world.get_node_or_null("RoadNetwork")
 	_check(roads != null, "Connected road network exists")
 	if roads != null:
