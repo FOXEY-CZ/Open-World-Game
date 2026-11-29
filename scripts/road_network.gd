@@ -13,7 +13,26 @@ var edges: Array = [
 	["south_west","south_main"],["south_main","south_east"],
 	["north_west","south_west"],["north_main","south_main"],["north_east","south_east"]
 ]
+# Names belong to the current authored street graph, not to NPC route direction.
+const VERTICAL_STREETS := {"west":"Alder Avenue","main":"Main Street","east":"Pine Avenue"}
+const HORIZONTAL_STREETS := {"north":"North Street","south":"South Street"}
+const WEST_APPROACH_NAME := "Cedar Road"
 var asphalt_regions: Array[Rect2] = []
+
+func junction_street_names(id: String) -> Array[String]:
+	var names: Array[String] = []
+	if not junctions.has(id):
+		return names
+	var parts := id.split("_")
+	names.assign([VERTICAL_STREETS[parts[1]],HORIZONTAL_STREETS[parts[0]]])
+	return names
+
+func edge_street_name(from_id: String,to_id: String) -> String:
+	if not edges.has([from_id,to_id]) and not edges.has([to_id,from_id]):
+		return ""
+	var a := from_id.split("_")
+	var b := to_id.split("_")
+	return VERTICAL_STREETS[a[1]] if a[1]==b[1] else HORIZONTAL_STREETS[a[0]]
 
 func build(box: Callable) -> void:
 	for key in junctions:

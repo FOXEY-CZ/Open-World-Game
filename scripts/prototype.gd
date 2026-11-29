@@ -185,6 +185,7 @@ func _ready() -> void:
 	traffic_signs = TrafficSignsScript.new()
 	traffic_signs.name = "TrafficSigns"
 	add_child(traffic_signs)
+	traffic_signs.build_street_posts(road_network)
 	road_router.configure(self)
 	_build_taxi_passenger()
 	_build_hud()

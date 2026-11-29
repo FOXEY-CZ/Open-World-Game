@@ -97,6 +97,14 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("09-road-network.png")):
 		quit(1)
 		return
+	var street_post: Node3D = world.traffic_signs.street_posts["south_main"]
+	camera.global_position = street_post.global_position+Vector3(4.5,2.7,-6.0)
+	camera.look_at(street_post.global_position+Vector3(0,2.75,0))
+	camera.fov = 48.0
+	camera.make_current()
+	if not await _save_frame(folder.path_join("257-street-name-post.png")):
+		quit(1)
+		return
 	# Capture an actual AI-driven turn, using a deterministic initial placement.
 	var turning_car = world.traffic[0]
 	turning_car.reset_route_position(Vector3(2,0.02,-35.0))
