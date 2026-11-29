@@ -3,6 +3,17 @@ extends RefCounted
 const DEFAULT_PATH := "user://interface.cfg"
 const CZECH := {
 	"Personal world": "Osobní svět",
+	"Start duel": "Spustit souboj",
+	"Pineway Duel": "Souboj Pineway",
+	"Duel unavailable": "Souboj nyní není dostupný",
+	"Duel won": "Souboj vyhrán",
+	"Duel lost": "Souboj prohrán",
+	"Race starts in": "Závod začne za",
+	"Leading": "Vedeš",
+	"Behind": "Za soupeřem",
+	"Your time": "Tvůj čas",
+	"Rival time": "Čas soupeře",
+	"Not finished": "Nedokončeno",
 	"Time trial": "Časovka",
 	"E: time trial": "E: časovka",
 	"Pineway Time Trial": "Časovka Pineway",
