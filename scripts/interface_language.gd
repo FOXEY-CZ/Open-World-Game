@@ -3,6 +3,17 @@ extends RefCounted
 const DEFAULT_PATH := "user://interface.cfg"
 const CZECH := {
 	"Personal world": "Osobní svět",
+	"Time trial": "Časovka",
+	"E: time trial": "E: časovka",
+	"Pineway Time Trial": "Časovka Pineway",
+	"Pass four checkpoints in 20 seconds. Reward: $35.": "Projeď čtyři kontrolní body za 20 sekund. Odměna: $35.",
+	"Personal best": "Osobní rekord",
+	"No record yet": "Zatím bez rekordu",
+	"Start time trial": "Spustit časovku",
+	"Completed time trials": "Dokončené časovky",
+	"Time trial complete: $35": "Časovka dokončena: $35",
+	"Time trial cancelled": "Časovka zrušena",
+	"Time trial expired": "Časový limit vypršel",
 	"NPC recommendation": "Tip od obyvatele",
 	"A little maintenance goes a long way.": "Trocha údržby udělá velký rozdíl.",
 	"There are always more packages to deliver.": "Pořád je co rozvážet.",
