@@ -1651,6 +1651,23 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("246-taxi-rating.png")):
 		quit(1)
 		return
+	session.resume_game()
+	paused = true
+	session.world.car.global_position = session.world.country.RACE_START
+	session.world.car.speed = 0.0
+	session.world.car.fuel = 100.0
+	session.world.car.rotation.y = PI
+	session.world.wanted_level = 0
+	if not session.world.open_race() or not session.world.start_race():
+		quit(1)
+		return
+	session.resume_game()
+	paused = true
+	session.world.refresh_hud()
+	if not session.world.country.race_markers[0].visible or not await _save_frame(folder.path_join("249-pineway-time-trial.png")):
+		quit(1)
+		return
+	session.world.reset_race()
 	paused = false
 	quit(0)
 

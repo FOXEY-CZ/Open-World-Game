@@ -36,6 +36,9 @@ const FARM_BOARD := Vector3(-19,0.0,76)
 const CLEANUP_BOARD := Vector3(22,0,110)
 const CLEANUP_POINTS := [Vector3(26,0,113),Vector3(28,0,119),Vector3(26,0,128)]
 var cleanup_props: Array[Node3D] = []
+const RACE_START := Vector3(2,0.02,58)
+const RACE_POINTS := [Vector3(2,0.02,80),Vector3(2,0.02,105),Vector3(2,0.02,130),Vector3(2,0.02,153)]
+var race_markers: Array[Node3D] = []
 const FARM_CHECKPOINTS := [Vector3(-19,0.0,88),Vector3(-19,0.0,105),Vector3(-19,0.0,122)]
 const NORTH_MEADOW_PATH := Rect2(-119,68,22,4)
 var north_meadow_vegetation_count := 0
@@ -347,6 +350,7 @@ func build(game_world) -> void:
 	_service_details()
 	_farm_details()
 	_build_farm_work_points()
+	_build_race_markers()
 	_build_farm_tracks()
 	_rest_details()
 	_build_ranger_station()
@@ -627,6 +631,44 @@ func _rest_area() -> void:
 func refresh_cleanup_props(active: bool,mask: int) -> void:
 	for index in range(cleanup_props.size()):
 		cleanup_props[index].visible = active and (mask & (1<<index))==0
+
+func _build_race_markers() -> void:
+	# A roadside sign plus non-colliding virtual checkpoint gates.
+	_box(Vector3(5.8,1.3,59),Vector3(0.12,2.6,0.12),"#424b48",true)
+	_box(Vector3(5.8,2.1,59),Vector3(2.2,0.64,0.12),"#36594e")
+	_sign_text("PINEWAY TIME TRIAL",Vector3(5.8,2.1,58.92),PI,0.0045)
+	for i in range(RACE_POINTS.size()):
+		var gate := Node3D.new()
+		gate.name = "RaceCheckpoint%d" % (i+1)
+		gate.position = RACE_POINTS[i]
+		add_child(gate)
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color("#e6b849")
+		material.emission_enabled = true
+		material.emission = Color("#e6b849")
+		material.emission_energy_multiplier = 0.65
+		for spec in [[Vector3(-1.65,1.5,0),Vector3(0.10,3.0,0.10)],[Vector3(1.65,1.5,0),Vector3(0.10,3.0,0.10)],[Vector3(0,3.0,0),Vector3(3.4,0.12,0.10)]]:
+			var mesh := BoxMesh.new()
+			mesh.size = spec[1]
+			mesh.material = material
+			var bar := MeshInstance3D.new()
+			bar.mesh = mesh
+			bar.position = spec[0]
+			bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			gate.add_child(bar)
+		var label := Label3D.new()
+		label.text = str(i+1)+"/"+str(RACE_POINTS.size())
+		label.position = Vector3(0,3.35,0)
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.font_size = 48
+		label.pixel_size = 0.009
+		gate.add_child(label)
+		gate.hide()
+		race_markers.append(gate)
+
+func show_race_checkpoint(index: int) -> void:
+	for i in range(race_markers.size()):
+		race_markers[i].visible = i==index
 
 func _build_police_station() -> void:
 	# Compact fictional district outpost, outside the existing service and farm lots.

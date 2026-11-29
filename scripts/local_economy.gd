@@ -1,6 +1,10 @@
 extends RefCounted
 ## Local prototype economy. Future multiplayer must validate purchases on the server.
 const FARM_REWARD := 40
+const RACE_REWARD := 35
+var races_completed := 0
+var race_best_time := 0.0
+var race_in_progress := false
 const COFFEE_PRICE := 4
 const COFFEE_DURATION := 20.0
 var farm_step := 0 # 0 idle; 1–3 checkpoints; 4 return to board.
@@ -88,7 +92,7 @@ func delivery_label() -> String:
 	return str(DELIVERY_JOBS[delivery_id].label)
 
 func can_accept_delivery(id: String = "meadows") -> bool:
-	return DELIVERY_JOBS.has(id) and not delivery_active and not cleanup_active and taxi_stage==0 and farm_step==0 and deliveries_completed<MAX_DELIVERIES and cash<=MAX_CASH-int(DELIVERY_JOBS[id].reward)
+	return not race_in_progress and DELIVERY_JOBS.has(id) and not delivery_active and not cleanup_active and taxi_stage==0 and farm_step==0 and deliveries_completed<MAX_DELIVERIES and cash<=MAX_CASH-int(DELIVERY_JOBS[id].reward)
 
 func accept_delivery(id: String = "meadows") -> bool:
 	if not can_accept_delivery(id):
@@ -99,7 +103,7 @@ func accept_delivery(id: String = "meadows") -> bool:
 	return true
 
 func can_start_farm() -> bool:
-	return farm_step==0 and not delivery_active and not cleanup_active and taxi_stage==0 and farm_shifts<MAX_DELIVERIES and cash<=MAX_CASH-FARM_REWARD
+	return not race_in_progress and farm_step==0 and not delivery_active and not cleanup_active and taxi_stage==0 and farm_shifts<MAX_DELIVERIES and cash<=MAX_CASH-FARM_REWARD
 
 func advance_farm(step: int) -> bool:
 	if step==0:
@@ -123,7 +127,7 @@ func taxi_reward() -> int:
 	return int(TAXI_JOBS[taxi_id].reward)
 
 func can_start_taxi(id: String = "rest_town") -> bool:
-	return TAXI_JOBS.has(id) and taxi_stage==0 and not cleanup_active and not delivery_active and farm_step==0 and taxi_trips<MAX_DELIVERIES and cash<=MAX_CASH-int(TAXI_JOBS[id].reward)
+	return not race_in_progress and TAXI_JOBS.has(id) and taxi_stage==0 and not cleanup_active and not delivery_active and farm_step==0 and taxi_trips<MAX_DELIVERIES and cash<=MAX_CASH-int(TAXI_JOBS[id].reward)
 
 func start_taxi(id: String = "rest_town") -> bool:
 	if not can_start_taxi(id):
@@ -191,7 +195,7 @@ func cancel_taxi() -> bool:
 	return true
 
 func can_start_cleanup() -> bool:
-	return not cleanup_active and not delivery_active and taxi_stage==0 and farm_step==0 and cleanup_shifts<MAX_DELIVERIES and cash<=MAX_CASH-CLEANUP_REWARD
+	return not race_in_progress and not cleanup_active and not delivery_active and taxi_stage==0 and farm_step==0 and cleanup_shifts<MAX_DELIVERIES and cash<=MAX_CASH-CLEANUP_REWARD
 
 func start_cleanup() -> bool:
 	if not can_start_cleanup():
@@ -261,10 +265,22 @@ func complete_delivery() -> bool:
 	delivery_id = "meadows"
 	return true
 
+func complete_race(elapsed: float) -> bool:
+	if not is_finite(elapsed) or elapsed<=0.0 or elapsed>20.0 or races_completed>=MAX_DELIVERIES or cash>MAX_CASH-RACE_REWARD:
+		return false
+	races_completed += 1
+	cash += RACE_REWARD
+	if race_best_time<=0.0 or elapsed<race_best_time:
+		race_best_time = elapsed
+	return true
+
 func snapshot() -> Dictionary:
-	return {"farm_step":farm_step,"farm_shifts":farm_shifts,"cleanup_active":cleanup_active,"cleanup_mask":cleanup_mask,"cleanup_shifts":cleanup_shifts,"taxi_stage":taxi_stage,"taxi_trips":taxi_trips,"taxi_id":taxi_id,"taxi_earnings":taxi_earnings,"taxi_damage":taxi_damage,"taxi_last_condition":taxi_last_condition,"taxi_rated_trips":taxi_rated_trips,"taxi_stars_total":taxi_stars_total,"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"recorded_delivery_count":recorded_delivery_count,"recorded_delivery_earnings":recorded_delivery_earnings,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
+	return {"races_completed":races_completed,"race_best_time":race_best_time,"farm_step":farm_step,"farm_shifts":farm_shifts,"cleanup_active":cleanup_active,"cleanup_mask":cleanup_mask,"cleanup_shifts":cleanup_shifts,"taxi_stage":taxi_stage,"taxi_trips":taxi_trips,"taxi_id":taxi_id,"taxi_earnings":taxi_earnings,"taxi_damage":taxi_damage,"taxi_last_condition":taxi_last_condition,"taxi_rated_trips":taxi_rated_trips,"taxi_stars_total":taxi_stars_total,"cash":cash,"inventory":inventory.duplicate(true),"delivery_active":delivery_active,"delivery_id":delivery_id,"parcel_in_trunk":parcel_in_trunk,"deliveries_completed":deliveries_completed,"recorded_delivery_count":recorded_delivery_count,"recorded_delivery_earnings":recorded_delivery_earnings,"sprint_bonus_remaining":sprint_bonus_remaining,"light_bonus_remaining":light_bonus_remaining}
 
 func restore(data: Dictionary) -> void:
+	race_in_progress = false
+	races_completed = int(data.get("races_completed",0))
+	race_best_time = float(data.get("race_best_time",0.0))
 	farm_step = int(data.get("farm_step",0))
 	farm_shifts = int(data.get("farm_shifts",0))
 	cleanup_active = bool(data.get("cleanup_active",false))

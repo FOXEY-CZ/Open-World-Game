@@ -86,6 +86,12 @@ func validate(data: Variant, world) -> bool:
 	var economy: Variant = data.get("economy",{"cash":world.economy.START_CASH,"inventory":{}})
 	if not economy is Dictionary or not _integer(economy.get("cash"),0,world.economy.MAX_CASH) or not economy.get("inventory") is Dictionary:
 		return false
+	if economy.has("races_completed")!=economy.has("race_best_time"):
+		return false
+	if not _integer(economy.get("races_completed",0),0,world.economy.MAX_DELIVERIES) or not _number(economy.get("race_best_time",0.0),0.0,20.0):
+		return false
+	if (int(economy.get("races_completed",0))==0)!=(float(economy.get("race_best_time",0.0))==0.0):
+		return false
 	if not economy.get("delivery_active",false) is bool or not _integer(economy.get("deliveries_completed",0),0,world.economy.MAX_DELIVERIES):
 		return false
 	if economy.has("recorded_delivery_count")!=economy.has("recorded_delivery_earnings"):
@@ -543,6 +549,7 @@ func load_world(world) -> bool:
 	world.clear_dialogue()
 	world.suggested_place_id = ""
 	world.refresh_parcel_visual()
+	world.reset_race()
 	world.reset_taxi_animation()
 	world.refresh_taxi_passenger()
 	message = "Backup restored" if recovered else "Personal world loaded"
