@@ -3393,6 +3393,24 @@ func _run() -> void:
 	session.show_public_map()
 	_check(session.public_map.displayed_route()==race_nav_route and session.detail.text.contains(session_world.race_navigation_hint()), "Public map displays ordered race route and next checkpoint")
 	_check(not session.select_map_destination("fuel") and not session.select_map_waypoint(Vector2(0,0)) and session_world.custom_waypoint==Vector2(2,25), "Race map cannot replace pre-race waypoint")
+	_check(session_world.can_track_vehicle("trail") and not session_world.track_vehicle("trail") and not session_world.track_place("fuel") and not session_world.track_custom_waypoint(Vector2.ZERO) and session_world.custom_waypoint_active and session_world.custom_waypoint==Vector2(2,25), "Race rejects direct navigation changes including a valid parked vehicle")
+	session.show_inventory()
+	session.show_my_vehicles()
+	var race_tracking_disabled := true
+	var race_tracking_buttons := 0
+	for race_vehicle_button in session.buttons.get_children():
+		if race_vehicle_button.text.begins_with(session.language.label("Track vehicle")+":"):
+			race_tracking_buttons += 1
+			race_tracking_disabled = race_tracking_disabled and race_vehicle_button.disabled
+	_check(race_tracking_buttons>0 and race_tracking_disabled and not session.select_tracked_vehicle("trail") and session_world.custom_waypoint_active, "My vehicles cannot replace navigation during race")
+	# Simulate a pre-existing tracked vehicle instead of a custom waypoint.
+	session_world.custom_waypoint_active = false
+	session_world.tracked_vehicle_id = "trail"
+	session.show_my_vehicles()
+	session.clear_vehicle_tracking()
+	_check(session_world.tracked_vehicle_id=="trail", "My vehicles cannot clear pre-race vehicle tracking")
+	session_world.tracked_vehicle_id = ""
+	session_world.custom_waypoint_active = true
 	session.resume_game()
 	city_previous = session_world.country.CITY_RACE_START
 	for city_target in session_world.country.CITY_RACE_POINTS:
@@ -3403,6 +3421,8 @@ func _run() -> void:
 		city_previous = city_target
 	_check(not session_world.race_active and session_world.economy.city_races_completed==1 and session_world.economy.cash==285 and session_world.economy.city_race_best_time>0.0, "City circuit awards 65 once and stores separate record")
 	_check(session_world.race_navigation_route().is_empty() and session_world.race_navigation_target().is_empty() and session_world.custom_waypoint_active and session_world.minimap.tracked_point().point==Vector2(2,25), "Finishing race restores prior waypoint and removes race route")
+	_check(session_world.track_vehicle("trail") and session_world.tracked_vehicle_id=="trail" and not session_world.custom_waypoint_active, "Vehicle tracking becomes available after race")
+	session_world.tracked_vehicle_id = ""
 	session_world.clear_place_navigation()
 	_check(session_world.economy.races_completed==1 and is_equal_approx(session_world.economy.race_best_time,solo_record) and not session_world.country.city_race_markers[8].visible and not session_world.economy.race_in_progress, "City completion preserves rural record and resets gates")
 	session_world.finish_race(true)
