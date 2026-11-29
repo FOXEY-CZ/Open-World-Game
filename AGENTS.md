@@ -18,12 +18,12 @@ This snapshot is a starting point, not a substitute for checking GitHub live.
 
 - Last observed stable gameplay baseline: 0.5.9, verified corrected head 747dc41d7cdf8681778aea40dd71f2805d53a884, Windows 46255454713 and Android 46255454756 both passed, including Windows launch and 253 required frames. PR #227 merged at 996cc36cccec6390f39446daf19ca1ee6194afdb. Original duplicate capture variable repaired; city duel first-turn smoke passed, not full-lap real-device gameplay.
 - Canonical development head: #228 (0.6.0 Race Navigation), branch feature/race-navigation-060, head 02c359d704070bba41daa4ce35cf1c7480d106cf. Localized next-checkpoint counter, relative arrow/distance in existing navigation panel, gold remaining ordered checkpoint polyline and next gate on minimap, race priority without consuming manual waypoint, no duplicate world navigation marker. Existing minimap extent unchanged; full public map still uses ordinary navigation. Five new smoke assertions (1084 expected), required capture 254. No save schema changes.
-- Exact-head CI latest observed: runs not yet returned by GitHub. Physical playtest and complete AI lap with traffic remain unverified.
+- Exact-head CI latest observed: Windows prototype build 46256928489: in_progress; Android prototype APK 46256928485: success. Windows import and gameplay smoke passed. Physical playtest and complete AI lap with traffic remain unverified.
 - Historical #190–192 selectively recovered in merged #223–226. Preserve source branches.
 - TESTING_GUIDE.md contains artifact links and save/signing cautions; update links when baseline changes. Artifacts expire.
 - #219 was an accidental duplicate from older main and closed without merging; its branch and commits are retained for audit. Canonical GPS is already in main.
 - Additional branch inventory: read BRANCH_AUDIT.md before recovering any older parallel feature. It records historical heads, divergence, CI and selective-port priorities; no old branch is authorized for wholesale merge.
-- NEXT: check both exact-head workflows of #228, diagnose failures before new gameplay, verify frame 254. Merge only after both pass and ancestry reconciled. Then consider full-map race route/start discoverability and AI reliability, using live repository and BRANCH_AUDIT.md.
+- NEXT: check both exact-head workflows of #228, diagnose failures before new gameplay, verify frame 254. Merge only after both pass and ancestry reconciled. Then implement full-map race route/start discoverability using reviewed BRANCH_AUDIT.md notes: existing map ends at z=145, rural finish at z=153; extend actual mapped asphalt coverage and public router consistently, preserve manual waypoints and existing destination IDs, verify hit-testing and locked city start. AI reliability remains separate.
 
 ## Product guardrails
 
