@@ -54,6 +54,7 @@ var fleet: Dictionary = {}
 var active_vehicle_id := "starter"
 var tracked_vehicle_id := ""
 var tracked_place_id := ""
+var suggested_place_id := ""
 const PublicMapScript = preload("res://scripts/public_map.gd")
 var custom_waypoint_active := false
 var custom_waypoint := Vector2.ZERO
@@ -1326,7 +1327,13 @@ func greet_pedestrian() -> bool:
 		var parts := response.split(" / ",false,1)
 		greeting_message = npc.display_name+": "+parts[1] if language.locale=="cs" and parts.size()==2 else parts[0]
 	else:
-		greeting_message = "%s: %s" % [npc.display_name,language.label(npc.conversation_topic(world_clock.hour,weather.rain_intensity()>0.15))]
+		var topic := npc.conversation_topic(world_clock.hour,weather.rain_intensity()>0.15)
+		greeting_message = "%s: %s" % [npc.display_name,language.label(topic)]
+		if topic==npc.local_tip():
+			var suggestion := npc.local_tip_destination()
+			if PUBLIC_DESTINATIONS.has(suggestion):
+				suggested_place_id = suggestion
+				greeting_message += "\n"+language.label("NPC recommendation")+": "+navigation_to(PUBLIC_DESTINATIONS[suggestion].point)
 	greeting_remaining = 4.0
 	refresh_dialogue_panel()
 	return true

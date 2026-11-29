@@ -281,6 +281,20 @@ func _run() -> void:
 	_check(walker.conversation_topic(8.0,false)!=walker.conversation_topic(21.0,false), "Conversation responds to time of day")
 	walker.greeting_count = 5
 	_check(walker.conversation_topic(12.0,false)=="Pineway Workshop can upgrade your car.", "Fourth repeat topic gives a useful local service tip")
+	var mapped_tips := true
+	var mapped_ids: Array[String] = []
+	for tip_npc in world.pedestrians:
+		var destination_id: String = tip_npc.local_tip_destination()
+		if not destination_id.is_empty():
+			mapped_tips = mapped_tips and world.PUBLIC_DESTINATIONS.has(destination_id)
+			if not mapped_ids.has(destination_id):
+				mapped_ids.append(destination_id)
+	_check(mapped_tips and mapped_ids.size()==4, "NPC directions point only at existing mapped services")
+	walker.greeting_count = 4
+	walker.pause_remaining = 0.0
+	_check(world.track_place("fuel") and world.greet_pedestrian() and world.suggested_place_id=="workshop" and world.tracked_place_id=="fuel" and world.greeting_message.contains(world.language.label("NPC recommendation")), "NPC tip provides directions without replacing active navigation")
+	world.clear_place_navigation()
+	world.clear_dialogue()
 	var tip_keys: Array[String] = []
 	var tips_localized := true
 	for tip_npc in world.pedestrians:
@@ -2711,6 +2725,14 @@ func _run() -> void:
 	session.show_inventory()
 	session.show_navigation()
 	_check(session.menu_state=="navigation" and session.buttons.get_child_count()==8, "Navigation menu lists five destinations, map, minimap toggle and back")
+	session_world.suggested_place_id = "workshop"
+	session.show_navigation()
+	var recommended_buttons := 0
+	for nav_button in session.buttons.get_children():
+		if nav_button.text.begins_with(session.language.label("NPC recommendation")+":"):
+			recommended_buttons += 1
+	_check(recommended_buttons==1 and session.buttons.get_child_count()==8 and session_world.tracked_vehicle_id=="sport", "Navigation highlights recommendation without adding buttons or replacing tracked vehicle")
+	session_world.suggested_place_id = ""
 	session.toggle_minimap()
 	_check(not session_world.minimap_enabled and not session_world.minimap.visible, "Minimap can be disabled from navigation menu")
 	session.toggle_minimap()
@@ -2819,7 +2841,9 @@ func _run() -> void:
 	session._go_back()
 	_check(session.menu_state=="inventory", "Navigation back returns to inventory")
 	session.resume_game()
+	session_world.suggested_place_id = "workshop"
 	_check(session_world.track_place("market") and slot.load_world(session_world) and session_world.tracked_place_id.is_empty(), "Load resets transient destination")
+	_check(session_world.suggested_place_id.is_empty(), "Load clears transient NPC recommendation")
 	_check(session_world.track_custom_waypoint(Vector2(0,10)) and slot.load_world(session_world) and not session_world.custom_waypoint_active, "Load clears transient custom waypoint")
 	var arrival_origin: Vector3 = touch_player.global_position
 	var arrival_point := Vector2(arrival_origin.x,arrival_origin.z)
