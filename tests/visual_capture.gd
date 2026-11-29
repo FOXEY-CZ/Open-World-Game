@@ -1669,7 +1669,7 @@ func _capture() -> void:
 		return
 	session.world.reset_race()
 	session.world.car.global_position = session.world.country.RACE_START
-	if not session.world.open_race() or not session.world.start_race(true):
+	if not session.world.open_race() or not await _save_frame(folder.path_join("251-duel-difficulty.png")) or not session.world.start_race(true):
 		quit(1)
 		return
 	session.resume_game()

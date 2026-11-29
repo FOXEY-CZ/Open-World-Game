@@ -57,6 +57,8 @@ var tracked_place_id := ""
 var suggested_place_id := ""
 const RACE_LIMIT := 20.0
 const DUEL_REWARD := 50
+const DUEL_LEVELS := {"easy":{"speed":9.0,"reward":35},"normal":{"speed":12.0,"reward":50},"hard":{"speed":16.0,"reward":75}}
+var duel_level := "normal"
 const RivalScript = preload("res://scripts/race_rival.gd")
 var race_rival: RivalScript
 var race_duel := false
@@ -1064,12 +1066,15 @@ func open_race() -> bool:
 	session.show_race_start()
 	return true
 
-func start_race(duel: bool = false) -> bool:
-	if session==null or session.menu_state!="race_start" or not can_start_race() or (duel and (economy.cash>economy.MAX_CASH-DUEL_REWARD or not race_rival.clear_start())):
+func start_race(duel: bool = false, difficulty: String = "normal") -> bool:
+	if not DUEL_LEVELS.has(difficulty) or (not duel and difficulty!="normal"):
+		return false
+	if session==null or session.menu_state!="race_start" or not can_start_race() or (duel and (economy.cash>economy.MAX_CASH-int(DUEL_LEVELS[difficulty].reward) or not race_rival.clear_start())):
 		return false
 	race_active = true
 	economy.race_in_progress = true
 	race_duel = duel
+	duel_level = difficulty
 	race_countdown = 3.0 if duel else 0.0
 	duel_result_time = 0.0
 	duel_result_rival_time = 0.0
@@ -1077,6 +1082,7 @@ func start_race(duel: bool = false) -> bool:
 	duel_result_won = false
 	if duel:
 		race_rival.deploy()
+		race_rival.target_speed = float(DUEL_LEVELS[duel_level].speed)
 		car.race_start_locked = true
 	race_index = 0
 	race_elapsed = 0.0
@@ -1093,6 +1099,7 @@ func reset_race() -> void:
 	if is_instance_valid(race_rival):
 		race_rival.retire()
 	race_duel = false
+	duel_level = "normal"
 	race_countdown = 0.0
 	duel_result_time = 0.0
 	duel_result_rival_time = 0.0
@@ -1113,6 +1120,7 @@ func finish_race(success: bool, reason: String = "") -> void:
 		return
 	var elapsed := race_elapsed
 	var duel := race_duel
+	var reward := int(DUEL_LEVELS[duel_level].reward)
 	var rival_time: float = race_rival.finish_time if duel else 0.0
 	var won := success and duel and (rival_time<=0.0 or elapsed<rival_time)
 	reset_race()
@@ -1120,7 +1128,7 @@ func finish_race(success: bool, reason: String = "") -> void:
 		duel_result_time = elapsed
 		duel_result_rival_time = rival_time
 		duel_result_won = won
-		duel_result_reward = DUEL_REWARD if won and economy.cash<=economy.MAX_CASH-DUEL_REWARD else 0
+		duel_result_reward = reward if won and economy.cash<=economy.MAX_CASH-reward else 0
 		economy.cash += duel_result_reward
 		race_result = "Duel won" if won else ("Duel lost" if success else (reason if not reason.is_empty() else "Time trial cancelled"))
 		race_feedback = 6.0
@@ -1178,7 +1186,7 @@ func race_hud() -> String:
 		return "%s %d" % [language.label("Race starts in"),ceili(race_countdown)]
 	var status := "%s %d/%d | %.1f s | %d m" % [language.label("Pineway Duel" if race_duel else "Time trial"),race_index+1,country.RACE_POINTS.size(),maxf(0.0,RACE_LIMIT-race_elapsed),roundi(car.global_position.distance_to(target))]
 	if race_duel:
-		status += " | "+language.label("Behind" if race_rival.global_position.z>car.global_position.z else "Leading")
+		status += " | "+language.label("Duel "+duel_level)+" | "+language.label("Behind" if race_rival.global_position.z>car.global_position.z else "Leading")
 	return status
 
 func can_start_taxi(id: String = "rest_town") -> bool:

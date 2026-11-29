@@ -4,6 +4,9 @@ const DEFAULT_PATH := "user://interface.cfg"
 const CZECH := {
 	"Personal world": "Osobní svět",
 	"Start duel": "Spustit souboj",
+	"Duel easy": "Souboj – lehký",
+	"Duel normal": "Souboj – normální",
+	"Duel hard": "Souboj – těžký",
 	"Pineway Duel": "Souboj Pineway",
 	"Duel unavailable": "Souboj nyní není dostupný",
 	"Duel won": "Souboj vyhrán",
