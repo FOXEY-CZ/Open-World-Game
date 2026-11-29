@@ -3,6 +3,7 @@ extends "res://scripts/test_vehicle.gd"
 const START := Vector3(-2,0.02,58)
 const FINISH_Z := 153.0
 const CRUISE_SPEED := 12.0
+var target_speed := CRUISE_SPEED
 var deployed := false
 var finished := false
 var finish_time := 0.0
@@ -37,6 +38,7 @@ func deploy() -> void:
 	show()
 
 func retire() -> void:
+	target_speed = CRUISE_SPEED
 	deployed = false
 	finished = false
 	finish_time = 0.0
@@ -50,7 +52,7 @@ func advance_rival(delta: float, elapsed: float) -> void:
 	if not deployed or finished:
 		return
 	var dt := maxf(delta,0.0)
-	var limit := CRUISE_SPEED*minf(lerpf(1.0,0.75,road_wetness),lerpf(1.0,0.5,road_snow))
+	var limit := target_speed*minf(lerpf(1.0,0.75,road_wetness),lerpf(1.0,0.5,road_snow))
 	var blocked := test_move(global_transform,Vector3(0,0,maxf(2.0,speed*0.45+speed*speed/12.0)))
 	speed = move_toward(speed,0.0 if blocked else limit,dt*(7.0 if blocked else 3.2))
 	var motion := Vector3(0,0,minf(speed*dt,maxf(0.0,FINISH_Z-global_position.z)))
