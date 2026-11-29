@@ -18,7 +18,7 @@ This snapshot is a starting point, not a substitute for checking GitHub live.
 
 - Last observed stable gameplay baseline: 0.6.1, verified corrected head 370f60af06a5c933686eae572d35c7f6fb94d88f, Windows 46258522430 and Android 46258522434 both passed, including Windows launch and 255 required frames. PR #229 merged at 0a99e3f49ee7878016badefe4f0dad2ee478f883. Previous three outdated navigation assertions repaired.
 - Canonical development head: #230 (0.6.2 Race Navigation Protection), branch feature/race-navigation-lock-062, head 92e4e745ec0b688c0ffaea20971583eba04c714e. Closes pre-existing My vehicles navigation bypass: guards direct track_vehicle/track_place/track_custom_waypoint, disables/rejects selection and clearing via vehicle menu during race, retains read-only eligibility and internal load reset. Four new smoke assertions (1095 expected), required capture 256. No speed/reward/physics or save schema changes.
-- Exact-head CI latest observed: runs not yet returned by GitHub. Physical playtest and complete AI lap with traffic remain unverified.
+- Exact-head CI latest observed: Windows prototype build 46259682587: in_progress; Android prototype APK 46259682470: success. Physical playtest and complete AI lap with traffic remain unverified.
 - Historical #190–192 selectively recovered in merged #223–226; #183 testing guide refreshed on main. Closed these four superseded PRs without merging historical branches; original heads retained for audit. See BRANCH_AUDIT.md.
 - TESTING_GUIDE.md contains artifact links and save/signing cautions; update links when baseline changes. Artifacts expire.
 - #219 was an accidental duplicate from older main and closed without merging; its branch and commits are retained for audit. Canonical GPS is already in main.
