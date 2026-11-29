@@ -2,20 +2,20 @@
 
 Last checked: 2026-11-29. Selectively refreshed the documentation from historical PR #183, not merged wholesale. These links are time-limited, not permanent releases.
 
-## Verified baseline: 0.5.9
+## Verified baseline: 0.6.0
 
-Source head: 747dc41d7cdf8681778aea40dd71f2805d53a884. Windows 46255454713 and Android 46255454756 passed, including Windows headless launch.
+Source head: 02c359d704070bba41daa4ce35cf1c7480d106cf. Windows 46256928489 and Android 46256928485 passed, including Windows headless launch.
 
-- [Windows x64 ZIP](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46255454713/artifacts/15307713477).
-- [Android ARM64 ZIP](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46255454756/artifacts/15307389270).
-- [Rendered frames ZIP](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46255454713/artifacts/15307543762).
-
-## Candidate: 0.6.0
-
-Source head: 02c359d704070bba41daa4ce35cf1c7480d106cf; PR #228. Android package and Windows gameplay smoke passed; Windows capture/export/launch still pending when checked.
-
+- [Windows x64 ZIP](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46256928489/artifacts/15308477877).
 - [Android ARM64 ZIP](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46256928485/artifacts/15308421953).
-- [Windows workflow status](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46256928489).
+- [Rendered frames ZIP](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46256928489/artifacts/15308692056).
+
+## Candidate: 0.6.1
+
+Source head: 370f60af06a5c933686eae572d35c7f6fb94d88f; PR #229. Android package and Windows gameplay smoke passed after updating three outdated assertions; Windows capture/export/launch still pending when checked.
+
+- [Android ARM64 ZIP](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46258522434/artifacts/15309540962).
+- [Windows workflow status](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46258522430).
 
 Artifacts were present and unexpired when checked and expire on December 6, 2026. GitHub login may be necessary. Extract ZIP first, then launch EXE or install APK. These are development builds, not store releases. Android export/signature verification is not a physical-device playtest.
 
@@ -38,7 +38,8 @@ Record version, commit, OS/device, graphics preset, FPS cap, actual FPS range an
 - In 0.5.7+, verify three rural difficulty choices and matching $35/$50/$75 rewards; cancellation should reset the rival.
 - In 0.5.8+, unlock City Circuit after a rural solo completion, pass nine gates, check $65 payout, separate records, 50-second limit and save/load compatibility.
 - In 0.5.9+, finish a city solo circuit, then enter a city duel. Verify all four turns and complete AI lap without unrelated traffic first, then repeat with traffic and wet/snow conditions; report stalled AI, collisions, false lead/behind, countdown, rewards and whether each difficulty is achievable. An isolated first-turn smoke test is not a full lap.
-- In candidate 0.6.0, select a manual waypoint, enter either race, verify the next gate counter, arrow, distance and gold minimap route. Progress through gates; finish or cancel and check restoration of the previous waypoint. Existing map coverage ends before the rural finish; this is a known limitation, not a new navigation regression.
+- In 0.6.0, select a manual waypoint, enter either race, verify the next gate counter, arrow, distance and gold minimap route. Progress through gates; finish or cancel and check restoration of the previous waypoint. In 0.6.0 map coverage ends before the rural finish; this is addressed in candidate 0.6.1.
+- In candidate 0.6.1, verify both race start destinations and city unlock hint, the entire rural route on the map/minimap, gold route and next checkpoint on the public map during a race, and restoration of the previous destination after cancellation or finish. Verify map navigation selection cannot replace the original waypoint during a race.
 - Test actual route driving and whether the time limit is approachable, not only sampled checkpoint positions. Check low/high graphics and at least 15 minutes on physical PC/Android for frame rate, heat, input and crashes.
 
 No physical-device performance claim is made until measured. CI status and canonical lineage are maintained in AGENTS.md; historical branch inventory is in BRANCH_AUDIT.md.
