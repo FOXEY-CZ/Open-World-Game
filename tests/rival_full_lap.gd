@@ -84,6 +84,7 @@ func _run() -> void:
 		_check(float(weather_times["hard"])>0.0 and float(weather_times["hard"])<float(weather_times["normal"]) and float(weather_times["normal"])<float(weather_times["easy"]),"Difficulty ordering: "+str(weather_id))
 	for difficulty in ["easy","normal","hard"]:
 		_check(float(times["dry"][difficulty])>0.0 and float(times["dry"][difficulty])<float(times["wet"][difficulty]) and float(times["wet"][difficulty])<float(times["snow"][difficulty]),"Weather slows rival: "+difficulty)
+	_check(float(times["snow"]["easy"])>0.0 and float(times["snow"]["easy"])+15.0<=world.CITY_DUEL_LIMIT,"City duel cap includes at least 15 seconds beyond measured slowest snow lap")
 	# Real road traffic body, using the same continuous city lane as the rival.
 	# Only the selected traffic body is re-enabled; static scenery remains solid.
 	rival.retire()
