@@ -160,6 +160,7 @@ var reverse_material: StandardMaterial3D
 var headlamp_material: StandardMaterial3D
 var headlamps: Array[SpotLight3D] = []
 var speed := 0.0
+var race_start_locked := false
 var road_wetness := 0.0
 var road_snow := 0.0
 var visibility_loss := 0.0
@@ -660,6 +661,10 @@ func toggle_view() -> void:
 		camera.make_current()
 
 func _physics_process(delta: float) -> void:
+	if race_start_locked:
+		speed = 0.0
+		velocity = Vector3.ZERO
+		return
 	var axis := drive_axis if occupied else Vector2.ZERO
 	var stopping := brake if occupied else true
 	var parking := handbrake and occupied
