@@ -2,6 +2,8 @@ extends Node3D
 var sign_count := 0
 var yield_count := 0
 var speed_limit_count := 0
+var crossing_count := 0
+var crossing_posts: Array[Node3D] = []
 var street_post_count := 0
 var street_board_count := 0
 var street_posts: Dictionary = {}
@@ -12,6 +14,34 @@ func _ready() -> void:
 	_sign(Vector3(8.0,0,37.4),PI*0.5,true)
 	_sign(Vector3(5.5,0,-31.0),0.0,false)
 	_sign(Vector3(-5.5,0,31.0),PI,false)
+	_crossing_warning(Vector3(5.4,0.016,-28.5),0.0)
+	_crossing_warning(Vector3(-5.4,0.016,28.5),PI)
+
+func _crossing_warning(at: Vector3, yaw: float) -> void:
+	var post := Node3D.new()
+	post.name = "CrossingWarning_%d" % crossing_count
+	post.position = at
+	post.rotation.y = yaw
+	add_child(post)
+	var pole := CylinderMesh.new()
+	pole.top_radius = 0.035
+	pole.bottom_radius = 0.035
+	pole.height = 2.45
+	pole.radial_segments = 8
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color("#858b8e")
+	pole.material = metal
+	var shaft := MeshInstance3D.new()
+	shaft.mesh = pole
+	shaft.position.y = 1.225
+	post.add_child(shaft)
+	_face(post,[Vector2(0,0.46),Vector2(0.46,0),Vector2(0,-0.46),Vector2(-0.46,0)],Color("#242729"),0.0)
+	_face(post,[Vector2(0,0.43),Vector2(0.43,0),Vector2(0,-0.43),Vector2(-0.43,0)],Color("#e8bf57"),0.006)
+	_text(post,"PED",0.018,0.10,0.0025,Color("#242729"),48)
+	_text(post,"XING",0.018,-0.08,0.0023,Color("#242729"),48)
+	crossing_posts.append(post)
+	crossing_count += 1
+	sign_count += 1
 
 func _sign(at: Vector3, yaw: float, yield_sign: bool) -> void:
 	var root := Node3D.new()
