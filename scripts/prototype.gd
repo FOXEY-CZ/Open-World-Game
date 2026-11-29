@@ -1244,6 +1244,28 @@ func advance_race(delta: float) -> void:
 		else:
 			country.show_race_checkpoint(race_index,race_city)
 
+func race_navigation_target() -> Dictionary:
+	if not race_active or not player.driving or race_index<0 or race_index>=race_points().size():
+		return {}
+	var point: Vector3 = race_points()[race_index]
+	return {"point":point,"label":"%s %d/%d" % [language.label("Next checkpoint"),race_index+1,race_points().size()],"height":3.0}
+
+func race_navigation_route() -> PackedVector2Array:
+	var route := PackedVector2Array()
+	if race_navigation_target().is_empty():
+		return route
+	route.append(Vector2(car.global_position.x,car.global_position.z))
+	for i in range(race_index,race_points().size()):
+		var point: Vector3 = race_points()[i]
+		route.append(Vector2(point.x,point.z))
+	return route
+
+func race_navigation_hint() -> String:
+	var target := race_navigation_target()
+	if target.is_empty():
+		return ""
+	return "%s | %s" % [target.label,navigation_to(target.point)]
+
 func race_hud() -> String:
 	if not race_active:
 		return language.label(race_result) if race_feedback>0.0 else ""
@@ -1499,6 +1521,9 @@ func clear_place_navigation() -> void:
 
 func update_destination_arrival(delta: float) -> void:
 	arrival_notice_remaining = maxf(0.0,arrival_notice_remaining-delta)
+	if race_active:
+		destination_dwell = 0.0
+		return
 	var target := Vector3.ZERO
 	if custom_waypoint_active:
 		target = Vector3(custom_waypoint.x,0,custom_waypoint.y)
@@ -1901,6 +1926,8 @@ func manual_navigation_target() -> Dictionary:
 	return {}
 
 func active_navigation_target() -> Dictionary:
+	if race_active:
+		return race_navigation_target()
 	if custom_waypoint_active:
 		return {}
 	var target := manual_navigation_target()
@@ -1912,7 +1939,7 @@ func refresh_navigation_marker() -> void:
 	if not is_instance_valid(navigation_marker):
 		return
 	var target := active_navigation_target()
-	if target.is_empty() or not hud_layer.visible:
+	if race_active or target.is_empty() or not hud_layer.visible:
 		navigation_marker.hide()
 		return
 	var point: Vector3 = target.point
@@ -1924,7 +1951,7 @@ func refresh_navigation_marker() -> void:
 		navigation_marker.text = "%s\n▼" % str(target.label)
 
 func driving_route_hint() -> String:
-	if not player.driving:
+	if race_active or not player.driving:
 		return ""
 	var route := public_road_route()
 	if route.size()<2 or road_router.remaining_distance(route)<4.0:
@@ -1971,13 +1998,15 @@ func refresh_dialogue_panel() -> void:
 func refresh_navigation_panel() -> void:
 	if not is_instance_valid(navigation_panel):
 		return
-	var hint := tracked_vehicle_navigation()
-	if hint.is_empty():
-		hint = tracked_place_navigation()
-	if hint.is_empty() and economy.taxi_stage>0:
-		hint = taxi_progress_text()
-	if hint.is_empty() and arrival_notice_remaining>0.0:
-		hint = language.label("Destination reached")
+	var hint := race_navigation_hint()
+	if not race_active:
+		hint = tracked_vehicle_navigation()
+		if hint.is_empty():
+			hint = tracked_place_navigation()
+		if hint.is_empty() and economy.taxi_stage>0:
+			hint = taxi_progress_text()
+		if hint.is_empty() and arrival_notice_remaining>0.0:
+			hint = language.label("Destination reached")
 	navigation_panel.visible = not hint.is_empty()
 	if hint.is_empty():
 		return
