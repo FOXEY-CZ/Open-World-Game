@@ -56,6 +56,15 @@ var tracked_vehicle_id := ""
 var tracked_place_id := ""
 var suggested_place_id := ""
 const RACE_LIMIT := 20.0
+const DUEL_REWARD := 50
+const RivalScript = preload("res://scripts/race_rival.gd")
+var race_rival: RivalScript
+var race_duel := false
+var race_countdown := 0.0
+var duel_result_time := 0.0
+var duel_result_rival_time := 0.0
+var duel_result_reward := 0
+var duel_result_won := false
 var race_active := false
 var race_index := 0
 var race_elapsed := 0.0
@@ -155,6 +164,9 @@ func _ready() -> void:
 		add_child(owned)
 		fleet[id] = owned
 	car = fleet[active_vehicle_id]
+	race_rival = RivalScript.new()
+	race_rival.name = "PinewayRival"
+	add_child(race_rival)
 	_spawn_pedestrians()
 	_spawn_traffic()
 	_spawn_police()
@@ -1052,11 +1064,20 @@ func open_race() -> bool:
 	session.show_race_start()
 	return true
 
-func start_race() -> bool:
-	if session==null or session.menu_state!="race_start" or not can_start_race():
+func start_race(duel: bool = false) -> bool:
+	if session==null or session.menu_state!="race_start" or not can_start_race() or (duel and (economy.cash>economy.MAX_CASH-DUEL_REWARD or not race_rival.clear_start())):
 		return false
 	race_active = true
 	economy.race_in_progress = true
+	race_duel = duel
+	race_countdown = 3.0 if duel else 0.0
+	duel_result_time = 0.0
+	duel_result_rival_time = 0.0
+	duel_result_reward = 0
+	duel_result_won = false
+	if duel:
+		race_rival.deploy()
+		car.race_start_locked = true
 	race_index = 0
 	race_elapsed = 0.0
 	race_vehicle = active_vehicle_id
@@ -1067,6 +1088,16 @@ func start_race() -> bool:
 	return true
 
 func reset_race() -> void:
+	for key in fleet:
+		fleet[key].race_start_locked = false
+	if is_instance_valid(race_rival):
+		race_rival.retire()
+	race_duel = false
+	race_countdown = 0.0
+	duel_result_time = 0.0
+	duel_result_rival_time = 0.0
+	duel_result_reward = 0
+	duel_result_won = false
 	race_active = false
 	economy.race_in_progress = false
 	race_index = 0
@@ -1081,7 +1112,21 @@ func finish_race(success: bool, reason: String = "") -> void:
 	if not race_active:
 		return
 	var elapsed := race_elapsed
+	var duel := race_duel
+	var rival_time: float = race_rival.finish_time if duel else 0.0
+	var won := success and duel and (rival_time<=0.0 or elapsed<rival_time)
 	reset_race()
+	if duel:
+		duel_result_time = elapsed
+		duel_result_rival_time = rival_time
+		duel_result_won = won
+		duel_result_reward = DUEL_REWARD if won and economy.cash<=economy.MAX_CASH-DUEL_REWARD else 0
+		economy.cash += duel_result_reward
+		race_result = "Duel won" if won else ("Duel lost" if success else (reason if not reason.is_empty() else "Time trial cancelled"))
+		race_feedback = 6.0
+		if session!=null and session.menu_state=="playing":
+			session.show_duel_results()
+		return
 	if success and economy.complete_race(elapsed):
 		race_result = "Time trial complete: $35"
 	else:
@@ -1095,6 +1140,15 @@ func advance_race(delta: float) -> void:
 	if not player.driving or active_vehicle_id!=race_vehicle or wanted_level>0 or not bool(owned_vehicles.get(active_vehicle_id,false)) or economy.delivery_active or economy.cleanup_active or economy.taxi_stage>0 or economy.farm_step>0 or car.fuel<=0.0:
 		finish_race(false)
 		return
+	if race_countdown>0.0:
+		if car.global_position.distance_to(race_previous_position)>1.5:
+			finish_race(false)
+			return
+		race_countdown = maxf(0.0,race_countdown-maxf(delta,0.0))
+		if race_countdown<=0.0:
+			car.race_start_locked = false
+			race_previous_position = car.global_position
+		return
 	race_elapsed += maxf(0.0,delta)
 	if race_elapsed>RACE_LIMIT:
 		finish_race(false,"Time trial expired")
@@ -1105,6 +1159,9 @@ func advance_race(delta: float) -> void:
 		finish_race(false)
 		return
 	race_previous_position = car.global_position
+	if race_duel:
+		race_rival.set_road_conditions(weather.wetness,weather.state.z,weather.snow_cover,"asphalt")
+		race_rival.advance_rival(delta,race_elapsed)
 	var target: Vector3 = country.RACE_POINTS[race_index]
 	if car.global_position.distance_to(target)<2.6:
 		race_index += 1
@@ -1117,7 +1174,12 @@ func race_hud() -> String:
 	if not race_active:
 		return language.label(race_result) if race_feedback>0.0 else ""
 	var target: Vector3 = country.RACE_POINTS[race_index]
-	return "%s %d/%d | %.1f s | %d m" % [language.label("Time trial"),race_index+1,country.RACE_POINTS.size(),maxf(0.0,RACE_LIMIT-race_elapsed),roundi(car.global_position.distance_to(target))]
+	if race_countdown>0.0:
+		return "%s %d" % [language.label("Race starts in"),ceili(race_countdown)]
+	var status := "%s %d/%d | %.1f s | %d m" % [language.label("Pineway Duel" if race_duel else "Time trial"),race_index+1,country.RACE_POINTS.size(),maxf(0.0,RACE_LIMIT-race_elapsed),roundi(car.global_position.distance_to(target))]
+	if race_duel:
+		status += " | "+language.label("Behind" if race_rival.global_position.z>car.global_position.z else "Leading")
+	return status
 
 func can_start_taxi(id: String = "rest_town") -> bool:
 	return economy.can_start_taxi(id) and bool(owned_vehicles.get(active_vehicle_id,false)) and wanted_level==0
