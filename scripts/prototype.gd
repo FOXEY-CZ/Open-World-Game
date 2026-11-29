@@ -105,7 +105,9 @@ const PUBLIC_DESTINATIONS := {
 	"dealer":{"label":"Pineway Auto Sales","point":CountryScript.DEALER_POINT},
 	"workshop":{"label":"Pineway Workshop","point":Vector3(44,0,90.5)},
 	"farm":{"label":"Alder Farm","point":CountryScript.FARM_BOARD},
-	"market":{"label":"Cedar Glen Market","point":Vector3(-99,2.4,26)}
+	"market":{"label":"Cedar Glen Market","point":Vector3(-99,2.4,26)},
+	"race_pineway":{"label":"Pineway Time Trial","point":CountryScript.RACE_START},
+	"race_city":{"label":"City Circuit","point":CountryScript.CITY_RACE_START}
 }
 const VEHICLE_PRICES := {"sport":180,"trail":240}
 var owned_vehicles := {"starter":true,"sport":false,"trail":false}
@@ -125,7 +127,7 @@ var dialogue_label: Label
 const MinimapScript = preload("res://scripts/minimap.gd")
 const PublicRoadRouter = preload("res://scripts/public_road_router.gd")
 var road_router := PublicRoadRouter.new()
-const ROAD_APPROACHES := {"fuel":Vector2(0,69),"dealer":Vector2(0,69),"workshop":Vector2(0,91),"farm":Vector2(0,68),"market":Vector2(-104,26)}
+const ROAD_APPROACHES := {"fuel":Vector2(0,69),"dealer":Vector2(0,69),"workshop":Vector2(0,91),"farm":Vector2(0,68),"market":Vector2(-104,26),"race_pineway":Vector2(0,58),"race_city":Vector2(0,25)}
 var minimap: MinimapScript
 var minimap_enabled := true
 var navigation_marker: Label3D
@@ -1489,6 +1491,14 @@ func tracked_vehicle_navigation() -> String:
 		return ""
 	var target: VehicleScript = fleet[tracked_vehicle_id]
 	return "%s: %s | %s" % [language.label("Tracked vehicle"),target.profile_label(),navigation_to(target.global_position)]
+
+func public_destination_label(id: String) -> String:
+	if not PUBLIC_DESTINATIONS.has(id):
+		return ""
+	var result := language.label(PUBLIC_DESTINATIONS[id].label)
+	if id=="race_city" and economy.races_completed==0:
+		result += " ("+language.label("Locked: complete Pineway time trial")+")"
+	return result
 
 func track_place(id: String) -> bool:
 	if not PUBLIC_DESTINATIONS.has(id):
