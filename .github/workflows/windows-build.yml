@@ -316,6 +316,7 @@ jobs:
           test -s visual-capture/248-npc-local-tip.png
           test -s visual-capture/249-pineway-time-trial.png
           test -s visual-capture/250-pineway-duel.png
+          test -s visual-capture/251-duel-difficulty.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
