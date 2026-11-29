@@ -2724,14 +2724,14 @@ func _run() -> void:
 	session.pause_game()
 	session.show_inventory()
 	session.show_navigation()
-	_check(session.menu_state=="navigation" and session.buttons.get_child_count()==8, "Navigation menu lists five destinations, map, minimap toggle and back")
+	_check(session.menu_state=="navigation" and session.buttons.get_child_count()==10, "Navigation menu lists seven destinations, map, minimap toggle and back")
 	session_world.suggested_place_id = "workshop"
 	session.show_navigation()
 	var recommended_buttons := 0
 	for nav_button in session.buttons.get_children():
 		if nav_button.text.begins_with(session.language.label("NPC recommendation")+":"):
 			recommended_buttons += 1
-	_check(recommended_buttons==1 and session.buttons.get_child_count()==8 and session_world.tracked_vehicle_id=="sport", "Navigation highlights recommendation without adding buttons or replacing tracked vehicle")
+	_check(recommended_buttons==1 and session.buttons.get_child_count()==10 and session_world.tracked_vehicle_id=="sport", "Navigation highlights recommendation without adding buttons or replacing tracked vehicle")
 	session_world.suggested_place_id = ""
 	session.toggle_minimap()
 	_check(not session_world.minimap_enabled and not session_world.minimap.visible, "Minimap can be disabled from navigation menu")
@@ -2810,6 +2810,9 @@ func _run() -> void:
 	touch_player.global_position = farm_marker_point+Vector3(0,0.05,80)
 	session_world.refresh_hud()
 	_check(not session_world.navigation_marker.visible and session_world.navigation_panel.visible, "Distant target uses HUD without world marker")
+	_check(session_world.minimap.visible, "Minimap remains visible within expanded southern district")
+	touch_player.global_position = Vector3(0,0.05,166)
+	session_world.refresh_hud()
 	_check(not session_world.minimap.visible, "Minimap hides outside mapped district")
 	touch_player.global_position = marker_origin
 	_check(session_world.track_vehicle("sport"), "Vehicle target selected for world marker")
