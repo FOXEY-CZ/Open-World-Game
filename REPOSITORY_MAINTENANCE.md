@@ -26,3 +26,7 @@ No new gameplay code, branches, release, signing changes, billing changes or rep
 ### Updated CI observation
 
 Profile 46413008226 completed successfully (job 141828469999); nine comparator tests and 24 actual sample rows, exact checkout baseline 6d38901c50655c8b905c58c194cbaba52167c70e and candidate ff913ed3435c329fd7d38e7e7c38ccaf6310ea47. All 12 paired rows show lower mean draw calls (approximately 27.5–116 fewer). Live city FPS low 12.64→13.16, balanced 6.17→6.21, high 5.57→5.62; live residential FPS mixed/slightly lower. No general FPS improvement or device claim from a single software-rendered pair. Artifact https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46413008226/artifacts/15376053078 expires Dec 7. Windows capture stage passed and export in progress at review, launch not confirmed. Preserve current candidate, finish final checks before merging or implementing staged maintenance.
+
+### Verified baseline advanced
+
+#241 merged at f5cf6d32a900c3008893775c0aeb7fa3c2ef2dbe after both platform workflows and profile passed. Both actual platform checkouts 048408de7d7ca59897e7785708335fb67cbd5d3b differ from PR head only in AGENTS.md; merged tree differs only in maintenance documentation. Windows logs confirm both shrub assertions, zero smoke/race failures and 263 successful captures; exported EXE checksum/launch passed. TESTING_GUIDE.md refreshed. Next apply CI maintenance; no gameplay version bump.
