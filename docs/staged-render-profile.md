@@ -1,6 +1,6 @@
 # Staged rendered-frame performance diagnostic (not applied)
 
-Source reference #238 ea3e25d75ec411d79327b87b1b9caf23cd3f955a. Independent diagnostic for after verified garden integration. Create tests/render_profile.gd from the code below; first run on a verified baseline and then the candidate in the same runner, same resolution, rendering method, camera and quality. Actual frame intervals (not simulated delta), 30 warmup and 90 measured frames for two views and three quality settings in each of two modes (12 samples). Report mean FPS, frame time p50/p95, render draw calls, primitives and objects, adapter, resolution and game version. No save/preferences writes (only user://render_profile.json). Do not use fixed-fps, headless or disable-render-loop; use same driver/resolution and --disable-vsync for reproducibility. Example Linux: `timeout 600s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 960x540 --disable-vsync --script res://tests/render_profile.gd`. Verify engine API, output and sample integrity before adding optional diagnostic job; don't substitute this for existing smoke/race/capture gates. No absolute FPS assertion on a shared software-rendered CI host. Use two explicitly distinguished modes: a frozen snapshot after a fixed 90-physics-frame initialization, for comparing rendering budgets at identical world state, and a live sample for the combined game/rendering workload. Recreate the world for each quality/view/mode so the order of samples does not advance traffic/weather into the next sample. Live simulation state can still diverge with frame rate and runner load; repeat samples, keep adapter and resolution identical, and never describe frozen FPS as gameplay FPS. PC/Android physical-device performance still needs actual device measurements. This script has not run in Godot yet.
+Source reference #238 ea3e25d75ec411d79327b87b1b9caf23cd3f955a. Independent diagnostic for after verified garden integration. Create tests/render_profile.gd from the code below; first run on a verified baseline and then the candidate in the same runner, same resolution, rendering method, camera and quality. Actual frame intervals (not simulated delta), 30 warmup and 90 measured frames for two views and three quality settings in each of two modes (12 samples). Report mean FPS, frame time p50/p95, render draw calls, primitives and objects, adapter, resolution and game version. No save/preferences writes (only user://render_profile.json). Do not use fixed-fps, headless or disable-render-loop; use same driver/resolution and --disable-vsync for reproducibility. Example Linux: `timeout 600s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 960x540 --disable-vsync --script res://tests/render_profile.gd`. Verify engine API, output and sample integrity before adding optional diagnostic job; don't substitute this for existing smoke/race/capture gates. No absolute FPS assertion on a shared software-rendered CI host. Use two explicitly distinguished modes: a frozen snapshot after a fixed 90-physics-frame initialization, for comparing rendering budgets at identical world state, and a live sample for the combined game/rendering workload. Recreate the world for each quality/view/mode so the order of samples does not advance traffic/weather into the next sample. Live simulation state can still diverge with frame rate and runner load; repeat samples, keep adapter and resolution identical, and never describe frozen FPS as gameplay FPS. PC/Android physical-device performance still needs actual device measurements. Godot 4.3 RenderingServer documentation checked: get_current_rendering_method is unavailable; require explicit Compatibility command-line selection and check get_rendering_device()==null, with actual adapter name/API and engine version in the report. Renderer counters are documented in 4.3. This script has not run in Godot yet.
 
 ```gdscript
 extends SceneTree
@@ -17,6 +17,14 @@ func _run() -> void:
 	var scene := load("res://scenes/prototype.tscn") as PackedScene
 	if scene==null or DisplayServer.get_name()=="headless":
 		push_error("Performance sample requires a rendering display")
+		quit(1)
+		return
+	# Godot 4.3 has no get_current_rendering_method(). Require the explicit
+	# Compatibility command-line selection and check that no RD backend exists.
+	var args := OS.get_cmdline_args()
+	var method_index := args.find("--rendering-method")
+	if method_index<0 or method_index+1>=args.size() or args[method_index+1]!="gl_compatibility" or RenderingServer.get_rendering_device()!=null:
+		push_error("Performance profile requires explicit --rendering-method gl_compatibility")
 		quit(1)
 		return
 	var settings := DeviceSettings.new()
@@ -93,7 +101,7 @@ func _run() -> void:
 		push_error("Cannot write performance report")
 		quit(1)
 		return
-	output.store_string(JSON.stringify({"version":ProjectSettings.get_setting("application/config/version"),"resolution":str(root.size),"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"samples":report},"\t"))
+	output.store_string(JSON.stringify({"version":ProjectSettings.get_setting("application/config/version"),"resolution":str(root.size),"renderer":"gl_compatibility","adapter":RenderingServer.get_video_adapter_name(),"adapter_api":RenderingServer.get_video_adapter_api_version(),"engine":str(Engine.get_version_info()["string"]),"samples":report},"\t"))
 	output.close()
 	print("PERF_REPORT ",ProjectSettings.globalize_path("user://render_profile.json"))
 	quit(0)
