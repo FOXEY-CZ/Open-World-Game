@@ -336,6 +336,7 @@ jobs:
           test -s visual-capture/259-map-street-names.png
           test -s visual-capture/260-east-residential-infill.png
           test -s visual-capture/261-west-residential-infill.png
+          test -s visual-capture/262-residential-garden.png
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
