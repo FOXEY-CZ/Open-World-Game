@@ -141,6 +141,7 @@ var rng := RandomNumberGenerator.new()
 var materials: Dictionary = {}
 var box_meshes: Dictionary = {}
 var infill_homes: Array[Dictionary] = []
+var infill_garden_root: Node3D
 var gable_meshes: Dictionary = {}
 var headless_physics_frames := 0
 var startup_check := false
@@ -315,6 +316,7 @@ func _build_world() -> void:
 	landscape.name = "Landscape"
 	add_child(landscape)
 	_build_street_details()
+	_build_infill_gardens()
 	# Preserve the north boundary; south opens into the next district.
 	_box(Vector3(0,0.8,-49.5),Vector3(160,1.7,0.25),Color("#70746a"),true)
 	for side in [-1,1]:
@@ -363,6 +365,48 @@ func _build_street_details() -> void:
 			_box(Vector3(-3.2 + i * 0.8, 0.043, z), Vector3(0.39, 0.008, 2.7), Color("#e0ded1"))
 		for side in [-1,1]:
 			_box(Vector3(side * 4.05, 0.012, z), Vector3(0.34, 0.02, 2.7), Color("#b5a789"))
+
+# Eight side planting beds on private plots; leave the narrow front strip and
+# the NPC sidewalk unobstructed. Reuse existing seasonal shrub materials.
+func _build_infill_gardens() -> void:
+	infill_garden_root = Node3D.new()
+	infill_garden_root.name = "InfillGardens"
+	add_child(infill_garden_root)
+	var shrubs: Array[Array] = [[],[]]
+	var soil := _shared_box_mesh(Vector3(2.4,0.04,1.65),Color("#655645"))
+	for home in infill_homes:
+		var center: Vector3 = home.center
+		var side: float = float(home.facing)
+		for offset in [-8.0,8.0]:
+			var bed_center := Vector3(side*29.6,0.02,center.z+float(offset))
+			var bed := MeshInstance3D.new()
+			bed.name = "Bed_%d" % infill_garden_root.get_child_count()
+			bed.mesh = soil
+			bed.position = bed_center
+			infill_garden_root.add_child(bed)
+			for i in range(3):
+				var scale := 0.88+0.12*float((i+int(center.z>0.0))%3)
+				var at := bed_center+Vector3(-0.74+0.74*i,0.02+0.28*scale,0)
+				var variant := (i+int(offset>0.0))%2
+				shrubs[variant].append(Transform3D(Basis(Vector3.UP,0.3*float(i)).scaled(Vector3.ONE*scale),at))
+	for variant in range(2):
+		var color := Color("#536944") if variant==0 else Color("#40563d")
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.34
+		mesh.height = 0.56
+		mesh.radial_segments = 8
+		mesh.rings = 4
+		mesh.material = shrub_materials[color]
+		var group := MultiMesh.new()
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.mesh = mesh
+		group.instance_count = shrubs[variant].size()
+		for i in range(group.instance_count):
+			group.set_instance_transform(i,shrubs[variant][i])
+		var node := MultiMeshInstance3D.new()
+		node.name = "Shrubs_%d" % variant
+		node.multimesh = group
+		infill_garden_root.add_child(node)
 
 func _front_garden(p: Vector3, facing: int) -> void:
 	# Paired planting beds flank the entrance; no fence blocks the path.
