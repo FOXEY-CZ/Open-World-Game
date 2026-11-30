@@ -272,13 +272,36 @@ func _run() -> void:
 		var roof_key := "%s|%s" % [str(roof_size),roof_color.to_html()]
 		if world.box_meshes.has(roof_key) and world.box_meshes[roof_key] is BoxMesh:
 			roof_resource_count += 1
-	var roof_instances := 0
-	var shared_roofs := true
+	# Cedar Glen also builds its four homes with world._house(), parenting their
+	# meshes directly to world. Count each authored district, not just city roofs.
+	var infill_city_roofs := 0
+	var infill_rural_roofs := 0
+	var infill_city_gables := 0
+	var infill_rural_gables := 0
+	var infill_roof_resources: Array[Mesh] = []
+	var infill_gable_resources: Array[Mesh] = []
+	var infill_roofs_shared := true
 	for mesh_node in world.get_children():
-		if mesh_node is MeshInstance3D and mesh_node.mesh is BoxMesh and mesh_node.mesh.size.is_equal_approx(roof_size):
-			roof_instances += 1
-			shared_roofs = shared_roofs and mesh_node.mesh in world.box_meshes.values()
-	_check(roof_resource_count==2 and roof_instances==36 and shared_roofs and world.gable_meshes.size()==12, "All 36 city roof panels share two mesh resources and 36 gables share twelve resources")
+		if not mesh_node is MeshInstance3D:
+			continue
+		var infill_rural_mesh: bool = mesh_node.position.x < -80.0
+		if mesh_node.mesh is BoxMesh and mesh_node.mesh.size.is_equal_approx(roof_size):
+			if infill_rural_mesh:
+				infill_rural_roofs += 1
+			else:
+				infill_city_roofs += 1
+			infill_roofs_shared = infill_roofs_shared and mesh_node.mesh in world.box_meshes.values()
+			if not mesh_node.mesh in infill_roof_resources:
+				infill_roof_resources.append(mesh_node.mesh)
+		elif mesh_node.mesh in world.gable_meshes.values():
+			if infill_rural_mesh:
+				infill_rural_gables += 1
+			else:
+				infill_city_gables += 1
+			if not mesh_node.mesh in infill_gable_resources:
+				infill_gable_resources.append(mesh_node.mesh)
+	print("House mesh cache: city roofs=%d rural roofs=%d city gables=%d rural gables=%d used roof resources=%d used gable resources=%d cached gables=%d" % [infill_city_roofs,infill_rural_roofs,infill_city_gables,infill_rural_gables,infill_roof_resources.size(),infill_gable_resources.size(),world.gable_meshes.size()])
+	_check(roof_resource_count==2 and infill_city_roofs==36 and infill_rural_roofs==8 and infill_roofs_shared and infill_roof_resources.size()==2 and infill_city_gables==36 and infill_rural_gables==8 and infill_gable_resources.size()==12 and world.gable_meshes.size()==12, "City and Cedar Glen houses share two roof meshes and twelve gable meshes across 44 panels and 44 gables")
 	var car = world.get_node_or_null("TestCar")
 	_check(car != null, "Test vehicle exists")
 	if car != null:
