@@ -302,6 +302,38 @@ func _run() -> void:
 				infill_gable_resources.append(mesh_node.mesh)
 	print("House mesh cache: city roofs=%d rural roofs=%d city gables=%d rural gables=%d used roof resources=%d used gable resources=%d cached gables=%d" % [infill_city_roofs,infill_rural_roofs,infill_city_gables,infill_rural_gables,infill_roof_resources.size(),infill_gable_resources.size(),world.gable_meshes.size()])
 	_check(roof_resource_count==2 and infill_city_roofs==36 and infill_rural_roofs==8 and infill_roofs_shared and infill_roof_resources.size()==2 and infill_city_gables==36 and infill_rural_gables==8 and infill_gable_resources.size()==12 and world.gable_meshes.size()==12, "City and Cedar Glen houses share two roof meshes and twelve gable meshes across 44 panels and 44 gables")
+	var garden_root: Node3D = world.infill_garden_root
+	var garden_beds := 0
+	var garden_shrubs := 0
+	var garden_batches := 0
+	var garden_bounds_ok := true
+	var garden_shared_ok := true
+	for garden_child in garden_root.get_children():
+		if garden_child is MeshInstance3D:
+			garden_beds += 1
+			var garden_bed_at: Vector3 = garden_child.position
+			var garden_bed_mesh: BoxMesh = garden_child.mesh
+			garden_bounds_ok = garden_bounds_ok and absf(garden_bed_at.x)+garden_bed_mesh.size.x*0.5<32.0 and absf(garden_bed_at.x)-garden_bed_mesh.size.x*0.5>21.0
+			for garden_home in world.infill_homes:
+				var garden_house_at: Vector3 = garden_home.center
+				if signf(garden_house_at.x)==signf(garden_bed_at.x):
+					garden_bounds_ok = garden_bounds_ok and absf(garden_house_at.z-garden_bed_at.z)-garden_bed_mesh.size.z*0.5>6.35
+		elif garden_child is MultiMeshInstance3D:
+			garden_batches += 1
+			var garden_group: MultiMesh = garden_child.multimesh
+			garden_shrubs += garden_group.instance_count
+			garden_shared_ok = garden_shared_ok and garden_group.mesh.material in world.shrub_materials.values() and garden_group.mesh.material in world.landscape.foliage_materials
+			for garden_i in range(garden_group.instance_count):
+				var garden_transform := garden_group.get_instance_transform(garden_i)
+				var garden_radius := 0.34*garden_transform.basis.get_scale().x
+				garden_bounds_ok = garden_bounds_ok and absf(garden_transform.origin.x)+garden_radius<32.0
+				for garden_home in world.infill_homes:
+					var garden_house_at: Vector3 = garden_home.center
+					if signf(garden_house_at.x)==signf(garden_transform.origin.x):
+						garden_bounds_ok = garden_bounds_ok and absf(garden_house_at.z-garden_transform.origin.z)-garden_radius>6.35
+	_check(garden_beds==8 and garden_shrubs==24 and garden_batches==2, "Eight residential planting beds and 24 shrubs use two batches")
+	_check(garden_bounds_ok and garden_root.find_children("*","CollisionObject3D",true,false).is_empty(), "Residential gardens remain off sidewalks and house footprints")
+	_check(garden_shared_ok, "Residential shrubs reuse existing seasonal foliage materials")
 	var car = world.get_node_or_null("TestCar")
 	_check(car != null, "Test vehicle exists")
 	if car != null:
