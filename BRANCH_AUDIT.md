@@ -118,3 +118,25 @@ Reviewed candidate #235 head 924d7f2508d81cbce87cae8402a55ad9e5cf0e10 and histor
 ## Visual capture duration audit (2026-11-29)
 
 While #237 head b57dbda3fed76cbd08001dd1faba8e1770108df4 was running, checked all eight guarded residential infill replacements against that exact source; each matched once, including map-era smoke and capture files. No active source changed. Prior verified #236 Windows job 141482263634 emitted 258 successful capture lines; elapsed first-to-last PNG was 537.266 s, leaving under 63 s of the 600 s capture-command timeout before accounting for startup/shutdown. Slowest individual interval was storm flash (10.719 s); most cost is distributed over the suite, not a single blocked capture. `_save_frame` waits ten real post-draw frames then saves a 1280×720 PNG; do not reduce frame settling or remove visual assertions without validating equivalent output. With further world growth, review capture wall time and proactively raise the command timeout to 900 s and job timeout to 35 min if needed, or partition the suite into independent deterministic scenarios and compare images before adopting. Preserve all required frames, actual rendering, Windows launch and Android gates. No workflow changed during this audit; #237 still requires its exact-head completed result. Next implement already-staged housing after verified merge, not a duplicate map or housing patch.
+
+## Repository health recheck (2026-11-30)
+
+Main at 29c4d3aa20946d722b5a6f9ae19952e306a73a84 is one handoff-only commit beyond verified diagnostic merge bbd64e192d2ba721e437ac0de0429e5c53561fa9; its smoke run 46412288980 passed. #241 is the only current candidate. Initial parser failure repaired at ff913ed3435c329fd7d38e7e7c38ccaf6310ea47; corrected Android passed, Windows and render comparison pending at this observation. Do not merge until both required platform gates and candidate checks pass. No branch closures or deletions during review.
+
+Enumerated 244 branches across three pages and all 12 open PRs; 11 historical PRs remain divergent. Exact-head status and ahead/behind relative to main at review:
+
+| PR | Ahead / behind | Windows / Android |
+|---|---:|---|
+| #166 | 4 / 638 | pass / pass |
+| #165 | 3 / 638 | pass / pass |
+| #164 | 2 / 639 | pass / pass |
+| #163 | 1 / 640 | pass / pass |
+| #138 | 88 / 680 | no run / fail (smoke fail) |
+| #129 | 65 / 680 | fail / fail |
+| #101 | 33 / 680 | no run / no run |
+| #48 | 1 / 711 | fail / pass |
+| #47 | 1 / 710 | pass / pass |
+| #29 | 32 / 1040 | pass / pass |
+| #28 | 17 / 1040 | pass / pass |
+
+Map/urban work in #163–166 has been partially recovered in canonical main, including street names, crossing warnings, infill and map labels; do not assume all old map coverage/zoom features are recovered. Review remaining journal, economy, fuel, underground and mobile performance changes selectively. Historic checks do not certify compatibility with current main. Repository is public, main reports unprotected and no rulesets returned. Recommend requiring exact-head Windows/Android checks before merge; do not change repository settings automatically. No GitHub releases exist; baseline ZIP artifacts verified present and unexpired through December 7, 2026. Signing secret configuration, physical device performance, full security audit and actual capture appearance are not verified.
