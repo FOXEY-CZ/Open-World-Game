@@ -113,6 +113,20 @@ func _capture() -> void:
 	if not await _save_frame(folder.path_join("258-crossing-warning.png")):
 		quit(1)
 		return
+	# Actual infill neighborhood from each side street.
+	camera.global_position = Vector3(38,5.4,32)
+	camera.look_at(Vector3(26.5,2.4,5))
+	camera.fov = 70.0
+	camera.make_current()
+	if not await _save_frame(folder.path_join("260-east-residential-infill.png")):
+		quit(1)
+		return
+	camera.global_position = Vector3(-38,5.4,-32)
+	camera.look_at(Vector3(-26.5,2.4,-5))
+	camera.make_current()
+	if not await _save_frame(folder.path_join("261-west-residential-infill.png")):
+		quit(1)
+		return
 	# Capture an actual AI-driven turn, using a deterministic initial placement.
 	var turning_car = world.traffic[0]
 	turning_car.reset_route_position(Vector3(2,0.02,-35.0))
