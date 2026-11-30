@@ -40,7 +40,7 @@ def load_profile(path):
 def compare(before_path, after_path):
     before, base = load_profile(before_path)
     after, candidate = load_profile(after_path)
-    for field in ("resolution", "renderer", "adapter"):
+    for field in ("resolution", "renderer", "adapter", "adapter_api", "engine"):
         if not before.get(field) or before[field] != after.get(field):
             raise ValueError(f"Different or absent {field}; profiles are not comparable")
     comparisons = []
@@ -55,7 +55,8 @@ def compare(before_path, after_path):
                             "metrics": changes})
     return {"baseline_version": before["version"], "candidate_version": after["version"],
             "resolution": before["resolution"], "renderer": before["renderer"],
-            "adapter": before["adapter"], "comparisons": comparisons,
+            "adapter": before["adapter"], "adapter_api": before["adapter_api"],
+            "engine": before["engine"], "comparisons": comparisons,
             "note": "Descriptive comparison only; shared-runner FPS is not device FPS."}
 
 if __name__ == "__main__":
