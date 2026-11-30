@@ -140,3 +140,7 @@ Enumerated 244 branches across three pages and all 12 open PRs; 11 historical PR
 | #28 | 17 / 1040 | pass / pass |
 
 Map/urban work in #163–166 has been partially recovered in canonical main, including street names, crossing warnings, infill and map labels; do not assume all old map coverage/zoom features are recovered. Review remaining journal, economy, fuel, underground and mobile performance changes selectively. Historic checks do not certify compatibility with current main. Repository is public, main reports unprotected and no rulesets returned. Recommend requiring exact-head Windows/Android checks before merge; do not change repository settings automatically. No GitHub releases exist; baseline ZIP artifacts verified present and unexpired through December 7, 2026. Signing secret configuration, physical device performance, full security audit and actual capture appearance are not verified.
+
+## Maintenance quarantine (2026-11-30)
+
+Converted all 11 open historical PRs to drafts, confirmed the original head SHA of each is unchanged and all remain open. No branches deleted, no old changes merged. #241 remains the only open non-draft PR. Draft status is reversible and blocks normal merging; it is not a substitute for main branch protection. The branch audit dispositions above remain authoritative for selective recovery. Historical feature coverage is not assumed complete. See REPOSITORY_MAINTENANCE.md for CI and security observations.
