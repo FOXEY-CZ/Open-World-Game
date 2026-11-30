@@ -2,15 +2,15 @@
 
 Last checked: 2026-11-29. Selectively refreshed the documentation from historical PR #183, not merged wholesale. These links are time-limited, not permanent releases.
 
-## Verified baseline: 0.6.9
+## Verified baseline: 0.6.10
 
-Source head: b57dbda3fed76cbd08001dd1faba8e1770108df4. Windows 46307780161 and Android 46307780122 passed, including exported Windows launch, 259 required captures and 33 dedicated rival tests.
+Source head: ea3e25d75ec411d79327b87b1b9caf23cd3f955a. Windows 46333516633 and Android 46333516629 passed, including exported Windows launch, 261 required captures and 33 dedicated rival tests.
 
-- [Windows x64 ZIP](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46307780161/artifacts/15329255575).
-- [Android ARM64 ZIP](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46307780122/artifacts/15328137856).
-- [Rendered frames ZIP](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46307780161/artifacts/15329165971).
+- [Windows x64 ZIP](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46333516633/artifacts/15338894688).
+- [Android ARM64 ZIP](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46333516629/artifacts/15339136251).
+- [Rendered frames ZIP](https://github.com/FOXEY-CZ/Open-World-Game/actions/runs/46333516633/artifacts/15339865900).
 
-Artifacts were present and unexpired when checked and expire on December 6, 2026. GitHub login may be necessary. Extract ZIP first, then launch EXE or install APK. These are development builds, not store releases. Android export/signature verification is not a physical-device playtest.
+Artifacts were present and unexpired when checked and expire on December 7, 2026. GitHub login may be necessary. Extract ZIP first, then launch EXE or install APK. These are development builds, not store releases. Android export/signature verification is not a physical-device playtest.
 
 ## Android signing and saved games
 
