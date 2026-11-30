@@ -8,14 +8,6 @@ on:
         default: false
   pull_request:
     branches: [main]
-    paths:
-      - 'project.godot'
-      - 'export_presets.cfg'
-      - 'scripts/**'
-      - 'scenes/**'
-      - 'shaders/**'
-      - 'tests/**'
-      - '.github/workflows/android-build.yml'
   push:
     branches: [main]
     paths:
@@ -36,6 +28,17 @@ jobs:
       GODOT: /tmp/godot/Godot_v4.3-stable_linux.x86_64
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify source revision
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          git rev-parse HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

@@ -3,14 +3,6 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [main]
-    paths:
-      - 'project.godot'
-      - 'scripts/**'
-      - 'scenes/**'
-      - 'shaders/**'
-      - 'tests/**'
-      - 'export_presets.cfg'
-      - '.github/workflows/windows-build.yml'
   push:
     branches: [main]
     paths:
@@ -30,6 +22,19 @@ jobs:
       GODOT: /tmp/godot/Godot_v4.3-stable_linux.x86_64
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify source revision
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          git rev-parse HEAD
+      - name: Validate visual manifest and checker
+        run: python3 tests/validate_visual_frames.py --self-test
       - name: Install pinned engine and Windows export template
         shell: bash
         run: |
@@ -75,269 +80,7 @@ jobs:
           set -euo pipefail
           timeout 900s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --script res://tests/visual_capture.gd 2>&1 | tee /tmp/capture.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/capture.log; then exit 1; fi
-          test -s visual-capture/01-third-person.png
-          test -s visual-capture/02-first-person.png
-          test -s visual-capture/03-overview.png
-          test -s visual-capture/04-character.png
-          test -s visual-capture/05-driving.png
-          test -s visual-capture/06-cockpit.png
-          test -s visual-capture/07-pedestrians.png
-          test -s visual-capture/08-traffic.png
-          test -s visual-capture/09-road-network.png
-          test -s visual-capture/10-traffic-turn.png
-          test -s visual-capture/11-junction-priority.png
-          test -s visual-capture/12-sunset.png
-          test -s visual-capture/13-night.png
-          test -s visual-capture/14-sunrise.png
-          test -s visual-capture/15-night-windows.png
-          test -s visual-capture/16-night-traffic.png
-          test -s visual-capture/17-overcast.png
-          test -s visual-capture/18-rain.png
-          test -s visual-capture/19-fog.png
-          test -s visual-capture/20-after-rain.png
-          test -s visual-capture/21-windy-rain.png
-          test -s visual-capture/22-verge-grass.png
-          test -s visual-capture/23-wind-vegetation.png
-          test -s visual-capture/24-spring.png
-          test -s visual-capture/25-summer.png
-          test -s visual-capture/26-autumn.png
-          test -s visual-capture/27-winter.png
-          test -s visual-capture/28-snowfall.png
-          test -s visual-capture/29-snowy-woodland.png
-          test -s visual-capture/30-thaw.png
-          test -s visual-capture/31-summer-evening.png
-          test -s visual-capture/32-winter-evening.png
-          test -s visual-capture/33-main-menu.png
-          test -s visual-capture/34-pause-menu.png
-          test -s visual-capture/35-czech-menu.png
-          test -s visual-capture/36-language-settings.png
-          test -s visual-capture/37-graphics-settings.png
-          test -s visual-capture/38-low-quality.png
-          test -s visual-capture/39-high-quality.png
-          test -s visual-capture/40-mobile-walking.png
-          test -s visual-capture/41-mobile-driving.png
-          test -s visual-capture/42-country-road.png
-          test -s visual-capture/43-service-stop.png
-          test -s visual-capture/44-alder-farm.png
-          test -s visual-capture/45-horizon-low.png
-          test -s visual-capture/46-horizon-high.png
-          test -s visual-capture/47-meadow-detail.png
-          test -s visual-capture/48-farm-track.png
-          test -s visual-capture/49-meadow-mound.png
-          test -s visual-capture/50-tree-closeup.png
-          test -s visual-capture/51-woodland-floor.png
-          test -s visual-capture/52-woodland-mushrooms.png
-          test -s visual-capture/53-meadow-pond.png
-          test -s visual-capture/54-pond-shore.png
-          test -s visual-capture/55-pond-wading.png
-          test -s visual-capture/56-pond-splash.png
-          test -s visual-capture/57-canopy-leaves.png
-          test -s visual-capture/58-conifer-crown.png
-          test -s visual-capture/59-clouds-day.png
-          test -s visual-capture/60-clouds-twilight.png
-          test -s visual-capture/61-morning-mist.png
-          test -s visual-capture/62-full-moon.png
-          test -s visual-capture/63-quarter-moon.png
-          test -s visual-capture/64-storm-flash.png
-          test -s visual-capture/65-branching-lightning.png
-          test -s visual-capture/66-wet-road-puddles.png
-          test -s visual-capture/67-wet-vehicle.png
-          test -s visual-capture/68-rainy-windshield.png
-          test -s visual-capture/69-ranger-station.png
-          test -s visual-capture/70-ranger-interior.png
-          test -s visual-capture/71-ranger-log.png
-          test -s visual-capture/72-old-pine-relay.png
-          test -s visual-capture/73-relay-panel.png
-          test -s visual-capture/74-southwood-overview.png
-          test -s visual-capture/75-southwood-trail.png
-          test -s visual-capture/76-listening-post.png
-          test -s visual-capture/77-receiver-interior.png
-          test -s visual-capture/78-southwood-shelter.png
-          test -s visual-capture/79-shelter-dark.png
-          test -s visual-capture/80-shelter-flashlight.png
-          test -s visual-capture/81-cellar-entrance.png
-          test -s visual-capture/82-cellar-interior.png
-          test -s visual-capture/83-cellar-transmitter.png
-          test -s visual-capture/84-radio-room-closed.png
-          test -s visual-capture/85-radio-room-open.png
-          test -s visual-capture/86-radio-room-opening.png
-          test -s visual-capture/87-cellar-emergency-light.png
-          test -s visual-capture/88-hidden-corridor.png
-          test -s visual-capture/89-underground-archive.png
-          test -s visual-capture/90-secret-panel.png
-          test -s visual-capture/91-story-journal.png
-          test -s visual-capture/92-southwood-ridge.png
-          test -s visual-capture/93-ridge-trail.png
-          test -s visual-capture/94-southwood-lookout.png
-          test -s visual-capture/95-lookout-interior.png
-          test -s visual-capture/96-ridge-mixed-forest.png
-          test -s visual-capture/97-ridge-understory.png
-          test -s visual-capture/98-ridge-creek.png
-          test -s visual-capture/99-creek-bridge.png
-          test -s visual-capture/100-ridge-cascade.png
-          test -s visual-capture/101-creek-pool.png
-          test -s visual-capture/102-rock-shelter-entrance.png
-          test -s visual-capture/103-rock-shelter-interior.png
-          test -s visual-capture/104-abandoned-quarry.png
-          test -s visual-capture/105-quarry-weigh-station.png
-          test -s visual-capture/106-quarry-processing-hall.png
-          test -s visual-capture/107-processing-hall-interior.png
-          test -s visual-capture/108-quarry-conveyor.png
-          test -s visual-capture/109-quarry-excavator.png
-          test -s visual-capture/110-quarry-dump-truck.png
-          test -s visual-capture/111-quarry-crew-room.png
-          test -s visual-capture/112-quarry-office.png
-          test -s visual-capture/113-quarry-supervisor-log.png
-          test -s visual-capture/114-old-pumping-station.png
-          test -s visual-capture/115-pump-flooded-bay.png
-          test -s visual-capture/116-pump-receiver.png
-          test -s visual-capture/117-lower-quarry-access.png
-          test -s visual-capture/118-lower-quarry-interior.png
-          test -s visual-capture/119-lower-quarry-flashlight.png
-          test -s visual-capture/120-mine-gallery.png
-          test -s visual-capture/121-mine-ore-cart.png
-          test -s visual-capture/122-mine-inspection-room.png
-          test -s visual-capture/123-sealed-signal-door.png
-          test -s visual-capture/124-signal-installation.png
-          test -s visual-capture/125-signal-record.png
-          test -s visual-capture/126-signal-door-opening.png
-          test -s visual-capture/127-signal-event.png
-          test -s visual-capture/128-northstar-highlands.png
-          test -s visual-capture/129-mountain-road.png
-          test -s visual-capture/130-northstar-view.png
-          test -s visual-capture/131-northstar-observatory.png
-          test -s visual-capture/132-northstar-radio-dish.png
-          test -s visual-capture/133-highland-conifers.png
-          test -s visual-capture/134-observatory-control-room.png
-          test -s visual-capture/135-observatory-lab.png
-          test -s visual-capture/136-observatory-terrace.png
-          test -s visual-capture/137-western-ridge.png
-          test -s visual-capture/138-western-relay-tower.png
-          test -s visual-capture/139-western-relay-console.png
-          test -s visual-capture/140-northern-valley.png
-          test -s visual-capture/141-valley-track.png
-          test -s visual-capture/142-valley-quarry-link.png
-          test -s visual-capture/143-quarry-link-road.png
-          test -s visual-capture/144-valley-cabin.png
-          test -s visual-capture/145-valley-cabin-interior.png
-          test -s visual-capture/146-valley-understory.png
-          test -s visual-capture/147-valley-camp.png
-          test -s visual-capture/148-valley-camp-log.png
-          test -s visual-capture/149-waterworks-district.png
-          test -s visual-capture/150-old-waterworks.png
-          test -s visual-capture/151-waterworks-interior.png
-          test -s visual-capture/152-waterworks-pumps.png
-          test -s visual-capture/153-northstar-reservoir.png
-          test -s visual-capture/154-reservoir-dam.png
-          test -s visual-capture/155-reservoir-pier.png
-          test -s visual-capture/156-reservoir-service.png
-          test -s visual-capture/157-reservoir-console.png
-          test -s visual-capture/158-dam-equipment.png
-          test -s visual-capture/159-dam-inspection-portal.png
-          test -s visual-capture/160-dam-inspection-gallery.png
-          test -s visual-capture/161-dam-access-gate.png
-          test -s visual-capture/162-dam-access-chamber.png
-          test -s visual-capture/163-research-access-ramp.png
-          test -s visual-capture/164-research-station.png
-          test -s visual-capture/165-research-console.png
-          test -s visual-capture/166-research-equipment.png
-          test -s visual-capture/167-northstar-meadows.png
-          test -s visual-capture/168-meadow-picnic.png
-          test -s visual-capture/169-cedar-glen.png
-          test -s visual-capture/170-cedar-residence.png
-          test -s visual-capture/171-cedar-town-link.png
-          test -s visual-capture/172-town-west-approach.png
-          test -s visual-capture/173-cedar-traffic.png
-          test -s visual-capture/174-cedar-traffic-slope.png
-          test -s visual-capture/175-cedar-resident-west.png
-          test -s visual-capture/176-cedar-resident-east.png
-          test -s visual-capture/177-cedar-market-exterior.png
-          test -s visual-capture/178-cedar-market-interior.png
-          test -s visual-capture/179-cedar-market-menu.png
-          test -s visual-capture/180-cedar-market-purchase.png
-          test -s visual-capture/181-market-delivery-menu.png
-          test -s visual-capture/182-market-parcel-drop.png
-          test -s visual-capture/183-carried-parcel.png
-          test -s visual-capture/184-first-person-parcel.png
-          test -s visual-capture/185-waterworks-parcel-drop.png
-          test -s visual-capture/186-cabin-parcel-drop.png
-          test -s visual-capture/187-alder-farm-work.png
-          test -s visual-capture/188-pineway-fuel-bays.png
-          test -s visual-capture/189-pineway-service-menu.png
-          test -s visual-capture/190-vehicle-variants-menu.png
-          test -s visual-capture/191-sport-vehicle.png
-          test -s visual-capture/192-trail-vehicle.png
-          test -s visual-capture/193-owned-vehicle-fleet.png
-          test -s visual-capture/194-pineway-auto-sales.png
-          test -s visual-capture/195-vehicle-theft-confirmation.png
-          test -s visual-capture/196-wanted-driving.png
-          test -s visual-capture/197-pineway-police-red.png
-          test -s visual-capture/198-pineway-police-blue.png
-          test -s visual-capture/199-police-surrender.png
-          test -s visual-capture/200-police-arrest-countdown.png
-          test -s visual-capture/201-police-search-hud.png
-          test -s visual-capture/202-pineway-police-station.png
-          test -s visual-capture/203-city-police-response.png
-          test -s visual-capture/204-uniformed-police-officer.png
-          test -s visual-capture/205-npc-obstacle-navigation.png
-          test -s visual-capture/206-outer-street-resident.png
-          test -s visual-capture/207-urban-jogger.png
-          test -s visual-capture/208-portable-save-import.png
-          test -s visual-capture/209-pineway-service-interior.png
-          test -s visual-capture/210-pineway-service-shop.png
-          test -s visual-capture/211-pineway-service-clerk.png
-          test -s visual-capture/212-pineway-workshop.png
-          test -s visual-capture/213-sport-wheel-detail.png
-          test -s visual-capture/214-custom-body-kit.png
-          test -s visual-capture/215-workshop-mechanic.png
-          test -s visual-capture/216-workshop-menu.png
-          test -s visual-capture/217-paint-shop-menu.png
-          test -s visual-capture/218-sport-brakes-menu.png
-          test -s visual-capture/219-vehicle-resale.png
-          test -s visual-capture/220-my-vehicles-menu.png
-          test -s visual-capture/221-vehicle-locator-hud.png
-          test -s visual-capture/222-public-navigation-menu.png
-          test -s visual-capture/223-public-navigation-hud.png
-          test -s visual-capture/224-mobile-navigation-panel.png
-          test -s visual-capture/225-world-waypoint.png
-          test -s visual-capture/226-public-map.png
-          test -s visual-capture/227-interactive-map-selected.png
-          test -s visual-capture/228-custom-map-waypoint.png
-          test -s visual-capture/229-custom-waypoint-hud.png
-          test -s visual-capture/230-minimap-mobile.png
-          test -s visual-capture/231-road-route-minimap.png
-          test -s visual-capture/232-road-route-map.png
-          test -s visual-capture/233-driving-route-guidance.png
-          test -s visual-capture/234-opposite-heading-guidance.png
-          test -s visual-capture/235-destination-reached.png
-          test -s visual-capture/236-work-overview.png
-          test -s visual-capture/237-work-earnings.png
-          test -s visual-capture/238-rest-area-delivery.png
-          test -s visual-capture/239-cleanup-job.png
-          test -s visual-capture/240-taxi-contract.png
-          test -s visual-capture/241-taxi-pickup.png
-          test -s visual-capture/242-taxi-route-selection.png
-          test -s visual-capture/243-taxi-gps.png
-          test -s visual-capture/244-taxi-boarding.png
-          test -s visual-capture/245-taxi-exiting.png
-          test -s visual-capture/246-taxi-rating.png
-          test -s visual-capture/247-contextual-dialogue.png
-          test -s visual-capture/248-npc-local-tip.png
-          test -s visual-capture/249-pineway-time-trial.png
-          test -s visual-capture/250-pineway-duel.png
-          test -s visual-capture/251-duel-difficulty.png
-          test -s visual-capture/252-city-circuit.png
-          test -s visual-capture/253-city-duel.png
-          test -s visual-capture/254-race-navigation.png
-          test -s visual-capture/255-race-public-map.png
-          test -s visual-capture/256-race-vehicle-tracking-lock.png
-          test -s visual-capture/257-street-name-post.png
-          test -s visual-capture/258-crossing-warning.png
-          test -s visual-capture/259-map-street-names.png
-          test -s visual-capture/260-east-residential-infill.png
-          test -s visual-capture/261-west-residential-infill.png
-          test -s visual-capture/262-residential-garden.png
-          test -s visual-capture/263-main-street-gardens.png
+          python3 tests/validate_visual_frames.py
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility

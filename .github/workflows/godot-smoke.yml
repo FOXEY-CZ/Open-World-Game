@@ -13,6 +13,8 @@ on:
       - 'shaders/**'
       - 'scenes/**'
       - 'tests/**'
+      - 'assets/**'
+      - 'export_presets.cfg'
       - '.github/workflows/godot-smoke.yml'
 concurrency:
   group: godot-smoke-${{ github.ref }}
@@ -27,6 +29,8 @@ jobs:
       LIBGL_ALWAYS_SOFTWARE: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Install pinned Godot
         run: |
           curl --fail --location --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o /tmp/godot.zip
