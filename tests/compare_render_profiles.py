@@ -21,7 +21,7 @@ def load_profile(path):
             raise ValueError(f"{path}: duplicate or incomplete sample {key}")
         for metric in METRICS:
             value = row[metric]
-            if not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
+            if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
                 raise ValueError(f"{path}: invalid {metric} in {key}")
         if row["p50_ms"] > row["p95_ms"]:
             raise ValueError(f"{path}: reversed percentiles in {key}")

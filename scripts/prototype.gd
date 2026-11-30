@@ -35,6 +35,8 @@ var climate: ClimateScript
 var weather: WeatherScript
 var landscape: LandscapeScript
 var shrub_materials: Dictionary = {}
+var garden_shrub_meshes: Dictionary = {}
+var main_garden_batches: Node3D
 var world_clock: WorldClockScript
 var junction_control: JunctionControlScript
 var traffic_signs: TrafficSignsScript
@@ -343,10 +345,17 @@ func _build_world() -> void:
 
 func _build_street_details() -> void:
 	# Leave the road, entry paths and the existing house collision test lane clear.
+	var main_shrub_transforms: Array[Array] = [[],[],[],[]]
 	for i in range(4):
 		var z: float = -31.0 + i * 19.0
-		_front_garden(Vector3(-8.1, 0, z), 1)
-		_front_garden(Vector3(8.1, 0, z + 4), -1)
+		_front_garden(Vector3(-8.1, 0, z), 1,main_shrub_transforms)
+		_front_garden(Vector3(8.1, 0, z + 4), -1,main_shrub_transforms)
+	main_garden_batches = Node3D.new()
+	main_garden_batches.name = "MainGardenShrubs"
+	add_child(main_garden_batches)
+	for batch_index in range(4):
+		var color := Color("#536944") if batch_index%2==0 else Color("#40563d")
+		_add_garden_shrub_batch(main_garden_batches,"Shrubs_%d" % batch_index,color,main_shrub_transforms[batch_index])
 	# Parallel parking bays in the verge, not in the driving lane.
 	for side in [-1, 1]:
 		var x: float = side * 7.25
@@ -391,42 +400,41 @@ func _build_infill_gardens() -> void:
 				shrubs[variant].append(Transform3D(Basis(Vector3.UP,0.3*float(i)).scaled(Vector3.ONE*scale),at))
 	for variant in range(2):
 		var color := Color("#536944") if variant==0 else Color("#40563d")
+		_add_garden_shrub_batch(infill_garden_root,"Shrubs_%d" % variant,color,shrubs[variant])
+
+func _garden_shrub_mesh(color: Color) -> SphereMesh:
+	if not garden_shrub_meshes.has(color):
 		var mesh := SphereMesh.new()
 		mesh.radius = 0.34
 		mesh.height = 0.56
 		mesh.radial_segments = 8
 		mesh.rings = 4
+		if not shrub_materials.has(color):
+			shrub_materials[color] = landscape.foliage_material(color) if landscape != null else _material(color)
 		mesh.material = shrub_materials[color]
-		var group := MultiMesh.new()
-		group.transform_format = MultiMesh.TRANSFORM_3D
-		group.mesh = mesh
-		group.instance_count = shrubs[variant].size()
-		for i in range(group.instance_count):
-			group.set_instance_transform(i,shrubs[variant][i])
-		var node := MultiMeshInstance3D.new()
-		node.name = "Shrubs_%d" % variant
-		node.multimesh = group
-		infill_garden_root.add_child(node)
+		garden_shrub_meshes[color] = mesh
+	return garden_shrub_meshes[color]
 
-func _front_garden(p: Vector3, facing: int) -> void:
+func _add_garden_shrub_batch(parent: Node3D, batch_name: String, color: Color, transforms: Array) -> void:
+	var group := MultiMesh.new()
+	group.transform_format = MultiMesh.TRANSFORM_3D
+	group.mesh = _garden_shrub_mesh(color)
+	group.instance_count = transforms.size()
+	for i in range(group.instance_count):
+		group.set_instance_transform(i,transforms[i])
+	var node := MultiMeshInstance3D.new()
+	node.name = batch_name
+	node.multimesh = group
+	parent.add_child(node)
+
+func _front_garden(p: Vector3, facing: int, transforms: Array[Array]) -> void:
 	# Paired planting beds flank the entrance; no fence blocks the path.
 	for offset in [-3.4, 3.4]:
 		var center: Vector3 = p + Vector3(-facing * 0.65, 0, offset)
 		_box(center + Vector3(0, 0.02, 0), Vector3(1.0, 0.04, 2.8), Color("#655645"))
 		for j in range(3):
-			var shrub := MeshInstance3D.new()
-			var mesh := SphereMesh.new()
-			mesh.radius = 0.34
-			mesh.height = 0.56
-			mesh.radial_segments = 8
-			mesh.rings = 4
-			var color := Color("#536944") if j%2==0 else Color("#40563d")
-			if not shrub_materials.has(color):
-				shrub_materials[color] = landscape.foliage_material(color) if landscape != null else _material(color)
-			mesh.material = shrub_materials[color]
-			shrub.mesh = mesh
-			shrub.position = center + Vector3(0, 0.28, -0.82 + j * 0.82)
-			add_child(shrub)
+			var batch_index := (0 if p.x<0.0 else 2)+j%2
+			transforms[batch_index].append(Transform3D(Basis.IDENTITY,center+Vector3(0,0.28,-0.82+j*0.82)))
 	# Short side dividers behind the parking verge, preserving entrance gaps.
 	for offset in [-6.4, 6.4]:
 		_box(p + Vector3(-facing * 0.9, 0.42, offset), Vector3(1.4, 0.84, 0.09), Color("#87877a"), true)
