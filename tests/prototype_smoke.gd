@@ -345,7 +345,7 @@ func _run() -> void:
 					var main_shrub_pos := Vector3(float(main_shrub_side)*8.75,0.28,main_shrub_z+(0.0 if main_shrub_side<0 else 4.0)+float(main_shrub_offset)-0.82+main_shrub_j*0.82)
 					main_shrub_expected[main_shrub_expected_index].append(main_shrub_pos)
 	var main_shrub_total := 0
-	var main_shrub_ok := world.main_garden_batches.get_child_count()==4
+	var main_shrub_ok: bool = world.main_garden_batches.get_child_count()==4
 	for main_shrub_index in range(4):
 		var main_shrub_node := world.main_garden_batches.get_node_or_null("Shrubs_%d" % main_shrub_index) as MultiMeshInstance3D
 		if main_shrub_node==null:
@@ -359,7 +359,7 @@ func _run() -> void:
 			var main_shrub_transform := main_shrub_group.get_instance_transform(main_shrub_i)
 			main_shrub_ok = main_shrub_ok and main_shrub_transform.origin.is_equal_approx(main_shrub_expected[main_shrub_index][main_shrub_i]) and main_shrub_transform.basis.is_equal_approx(Basis.IDENTITY)
 	_check(main_shrub_ok and main_shrub_total==48 and world.main_garden_batches.find_children("*","CollisionObject3D",true,false).is_empty(), "All 48 original Main Street shrubs preserve transforms and colors in four batches")
-	var main_shrub_resources_ok := world.garden_shrub_meshes.size()==2
+	var main_shrub_resources_ok: bool = world.garden_shrub_meshes.size()==2
 	for main_shrub_variant in range(2):
 		var main_shrub_infill := world.infill_garden_root.get_node_or_null("Shrubs_%d" % main_shrub_variant) as MultiMeshInstance3D
 		var main_shrub_infill_color := Color("#536944") if main_shrub_variant==0 else Color("#40563d")
