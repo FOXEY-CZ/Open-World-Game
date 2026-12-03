@@ -29,3 +29,18 @@ mono_crash.*.json
 
 # Local native export output
 /build/
+
+# Local credentials and generated test/export files
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+/render-reports/
+*.apk

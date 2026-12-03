@@ -1,14 +1,32 @@
 name: Godot visual capture
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/visual-capture.yml'
+      - 'tests/validate_visual_frames.py'
 permissions:
   contents: read
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify source revision
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          git rev-parse HEAD
+      - name: Validate visual manifest and checker
+        run: python3 tests/validate_visual_frames.py --self-test
       - name: Install Godot and software graphics
         run: |
           sudo apt-get update -qq
@@ -17,20 +35,33 @@ jobs:
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.3-stable_linux.x86_64
       - name: Import
-        run: /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --editor --import
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --editor --import 2>&1 | tee /tmp/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log; then exit 1; fi
       - name: Render actual game screenshots
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
+        shell: bash
         run: |
-          set -o pipefail
-          timeout 120s xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --path . --rendering-method gl_compatibility --resolution 1280x720 --script res://tests/visual_capture.gd 2>&1 | tee /tmp/capture.log
+          set -euo pipefail
+          timeout 900s xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --script res://tests/visual_capture.gd 2>&1 | tee /tmp/capture.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/capture.log; then exit 1; fi
-          test -s visual-capture/01-third-person.png
-          test -s visual-capture/02-first-person.png
-          test -s visual-capture/03-overview.png
+          python3 tests/validate_visual_frames.py
       - uses: actions/upload-artifact@v4
         with:
           name: godot-screenshots-compatibility
           path: visual-capture/*.png
           retention-days: 7
           if-no-files-found: error
+      - name: Upload visual diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-capture-diagnostics
+          path: |
+            /tmp/import.log
+            /tmp/capture.log
+          if-no-files-found: warn
+          retention-days: 7

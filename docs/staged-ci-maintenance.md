@@ -1,6 +1,6 @@
-# Staged CI maintenance — not active
+# CI maintenance specification — implemented on candidate, verification pending
 
-Reviewed against candidate ff913ed3435c329fd7d38e7e7c38ccaf6310ea47. Apply only once #241 passes and is merged/reconciled; re-read actual workflow source and guard every edit. No gameplay version bump. This staging does not change current Actions or cancel ongoing runs.
+Reviewed against candidate ff913ed3435c329fd7d38e7e7c38ccaf6310ea47. Apply only once #241 passes and is merged/reconciled; re-read actual workflow source and guard every edit. No gameplay version bump. The specification is retained for audit. The maintenance PR implements the shared manifest and adds a targeted visual PR trigger for migration validation. Do not apply twice.
 
 ## A. Build provenance and complete PR coverage
 
